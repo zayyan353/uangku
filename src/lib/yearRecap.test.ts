@@ -59,7 +59,8 @@ describe('2026 year recap', () => {
   });
 
   it('compares streaks at both boundaries and between purchases, preferring the earliest on ties', () => {
-    const source = data(entry('after-four','2026-01-05',10),entry('after-five','2026-01-11',10));
+    const source = data(entry('opening-income','2025-12-31',50,{type:'income'}),
+      entry('after-four','2026-01-05',10),entry('after-five','2026-01-11',10));
     expect(recap(source,'2026-01-08').longestNoSpend).toEqual({start:'2026-01-01',end:'2026-01-04',days:4});
     expect(recap(source,'2026-01-16').longestNoSpend).toEqual({start:'2026-01-06',end:'2026-01-10',days:5});
     expect(recap(source,'2026-01-17').longestNoSpend).toEqual({start:'2026-01-12',end:'2026-01-17',days:6});
@@ -71,8 +72,40 @@ describe('2026 year recap', () => {
   it('distinguishes no elapsed days, no recorded spending, and spending every elapsed day', () => {
     expect(recap(data(),'2025-12-31')).toMatchObject({spending:0,peakDay:null,longestNoSpend:null,ageDays:null});
     expect(recap(data())).toMatchObject({peakDay:null,peakMonth:null,topCategories:[],topMerchants:[],
-      longestNoSpend:{start:'2026-01-01',end:'2026-12-31',days:365}});
+      longestNoSpend:null});
     expect(recap(data(entry('today','2026-01-01',10)),'2026-01-01').longestNoSpend).toBeNull();
+  });
+
+  it('counts November 2 through December 1 for a first recorded purchase on November 1', () => {
+    const source = data(entry('first-purchase', '2026-11-01', 10));
+    expect(recap(source, '2026-12-01').longestNoSpend).toEqual({ start: '2026-11-02', end: '2026-12-01', days: 30 });
+  });
+
+  it('starts the streak at the first dated activity in each currency', () => {
+    const source = data(entry('buy', '2026-12-01', 10),
+      entry('salary', '2026-11-01', 30, { type: 'income' }),
+      entry('cash-only', '2025-01-01', 9, { walletId: 'cash' }),
+      entry('pending-dollar', '2026-11-27', 8, { walletId: 'b', type: 'unreviewed' }));
+    expect(recap(source, '2026-10-31').longestNoSpend).toBeNull();
+    expect(recap(source, '2026-11-01').longestNoSpend).toEqual({ start: '2026-11-01', end: '2026-11-01', days: 1 });
+    expect(recap(source, '2026-12-01').longestNoSpend).toEqual({ start: '2026-11-01', end: '2026-11-30', days: 30 });
+    expect(buildYearRecap(source, 'USD', '2026-12-01').longestNoSpend)
+      .toEqual({ start: '2026-11-27', end: '2026-12-01', days: 5 });
+    expect(buildYearRecap(source, 'USD', '2026-11-26').longestNoSpend).toBeNull();
+  });
+
+  it('uses each transfer posting date and ignores an unknown leg, including its fee', () => {
+    const source = data(entry('fx', '2026-01-01', 40, { type: 'transfer', toWalletId: 'b', toAmount: 20, fee: 5 }));
+    const transfer = { entryId: 'fx', sourceDate: '2026-11-27', destinationDate: '2026-11-29' };
+    source.metadata = { policy: SOURCE_POLICY, facts: [], links: [], statements: [], transfers: [transfer] };
+    expect(recap(source, '2026-12-01')).toMatchObject({ spending: 5,
+      longestNoSpend: { start: '2026-11-28', end: '2026-12-01', days: 4 } });
+    expect(buildYearRecap(source, 'USD', '2026-12-01')).toMatchObject({ spending: 0,
+      longestNoSpend: { start: '2026-11-29', end: '2026-12-01', days: 3 } });
+    source.metadata.transfers = [{ ...transfer, sourceDate: null }];
+    expect(recap(source, '2026-12-01')).toMatchObject({ spending: 0, longestNoSpend: null });
+    source.metadata.transfers = [{ ...transfer, destinationDate: null }];
+    expect(buildYearRecap(source, 'USD', '2026-12-01').longestNoSpend).toBeNull();
   });
 
   it('uses FIFO age at the reporting cutoff, including receipts from the preceding year', () => {

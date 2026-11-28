@@ -36,7 +36,7 @@ function RecapDialog({ data, currency, today, onClose }: Props & { onClose: () =
     { title: 'Kategori teratas', body: ranked(recap.topCategories, 'Belum ada pengeluaran terkonfirmasi.') },
     { title: 'Merchant teratas', body: ranked(recap.topMerchants, 'Belum ada merchant yang dikenali.') },
     { title: 'Pengeluaran tertinggi', body: recap.peakMonth && recap.peakDay ? <dl><dt>{monthLabel(recap.peakMonth.period)}</dt><dd>{money(recap.peakMonth.total)}</dd><dt>{formatDate(recap.peakDay.period)}</dt><dd>{money(recap.peakDay.total)}</dd></dl> : <p>Belum ada pengeluaran terkonfirmasi.</p> },
-    { title: 'Hari tanpa pengeluaran tercatat', body: recap.longestNoSpend ? <><p><strong>{recap.longestNoSpend.days} hari berturut-turut</strong></p><p>{formatDate(recap.longestNoSpend.start)} – {formatDate(recap.longestNoSpend.end)}</p></> : <p>Ada pengeluaran tercatat setiap hari.</p> },
+    { title: 'Hari tanpa pengeluaran tercatat', body: recap.longestNoSpend ? <><p><strong>{recap.longestNoSpend.days} hari berturut-turut</strong></p><p>{formatDate(recap.longestNoSpend.start)} – {formatDate(recap.longestNoSpend.end)}</p></> : <p>{recap.peakDay ? 'Ada pengeluaran tercatat setiap hari dalam periode yang dihitung.' : 'Belum ada transaksi bertanggal untuk mata uang ini hingga batas rekap.'}</p> },
     { title: 'Umur uang', body: recap.ageDays === null ? <p>Belum cukup data untuk menghitung umur uang.</p> : <p><strong>{recap.ageDays} hari</strong> rata-rata umur uang saat dipakai pada sepuluh pengeluaran terakhir yang dapat ditelusuri.</p> },
   ];
   const move = (step: number) => setIndex(current => Math.max(0, Math.min(cards.length - 1, current + step)));
