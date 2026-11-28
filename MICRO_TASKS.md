@@ -3358,12 +3358,23 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     Kebocoran yang disimulasikan hanya pada tooltip saldo Dompet juga membuat
     kedua kasus gagal. Pada build MW-153b keduanya lulus, termasuk 12
     perbandingan byte ledger. Fixture disiapkan satu kali per profil.
-    *Belum terbukti.* Pembacaan dengan pembaca layar manual dan tampilan pada
-    telepon fisik. Pengamat DOM mengukur saat muat ulang halaman. Untuk tombol
-    Kembali, pemeriksaan terpisah pada Chromium menemukan DOM lama dapat
-    memuat nominal ketika halaman dipulihkan dari cache browser. Nominal
-    sudah tersamar pada callback animasi pertama yang terukur. Paparan pada
-    layar atau pembaca layar saat pemulihan itu belum terbukti.
+    *Batas mode privasi saat memakai tombol Kembali, 28 November 2026.* Pada
+    build produksi lokal `cbe8587`, tab pertama membuka Rekap 2026 dengan
+    nominal terlihat, lalu berpindah halaman. Tab kedua mengaktifkan mode
+    privasi. Saat tab pertama kembali, Chromium 154.0.8037.57 memulihkan
+    halaman Rekap dari cache riwayat (`pageshow.persisted`). Dalam 3 dari
+    20 pemulihan, piksel nominal lama sempat tampil sebelum masker. Piksel
+    diukur langsung dari layar virtual X11 pada area nominal dan cocok persis
+    dengan gambar pembanding. Jarak dari akhir pembacaan sampel angka pertama
+    hingga awal pembacaan sampel angka terakhir adalah 30,1–33,4 ms. Pada
+    uji DOM, callback animasi pertama sudah melihat masker. Byte ledger
+    sintetis tetap identik pada seluruh 20 pemulihan.
+    *Belum teratasi.* Dua percobaan lokal menyamarkan nominal saat halaman
+    akan dibekukan atau lebih awal saat navigasi dimulai. Keduanya masih
+    menampilkan piksel lama pada sebagian pemulihan. Uji muat ulang pada
+    MW-153c tetap berlaku.
+    *Belum terbukti.* Penyamaran sebelum tampilan pertama sesudah Kembali,
+    serta perilaku pembaca layar, perangkat fisik, dan mesin browser lain.
 
 - [x] **MW-154 — Umur uang (Age of Money)**
   Ukuran dari YNAB: rata-rata berapa hari antara uang masuk dan uang itu
