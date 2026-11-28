@@ -3583,7 +3583,8 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     kategori Biaya transfer. Merchant memakai pokok belanja dan keterangan
     bank bila tersedia. Peringkat seri diurutkan menurut nama, periode puncak
     atau rentang seri memakai yang paling awal. Hari tanpa pengeluaran
-    berarti tidak ada pengeluaran tercatat pada hari itu.
+    berarti tidak ada pengeluaran tercatat pada hari itu. MW-170 membatasi
+    perhitungan ke masa sejak catatan pertama mata uang yang dipilih.
     *Tes:* suite awal gagal memuat modul yang belum tersedia. Tujuh kasus
     menguji periode dan jendela tampil, batas nominal aman, urutan peringkat,
     pengeluaran per mata uang, umur uang, hari kosong dan rentang di tepi.
@@ -3693,3 +3694,20 @@ atau kebijakan pembukuan.
   benar untuk keduanya adalah 7 hari (rata-rata 6,5, dibulatkan).
   *Belum terbukti.* Usia dana sebelum memasuki kolam serta urutan transaksi
   dalam satu hari ketika catatan hanya memuat tanggal.
+
+- [x] **MW-170 — Hitung hari tanpa pengeluaran sejak catatan pertama mata uang**
+  *Selesai.* Kartu Rekap 2026 mencari rentang tanpa pengeluaran sejak tanggal
+  posting pertama di rekening mata uang terpilih, paling awal 1 Januari 2026.
+  Jika belum ada transaksi bertanggal hingga batas rekap, kartu memberi tahu
+  pengguna bahwa riwayatnya belum tersedia.
+  *Keputusan agen.* Pemasukan, belanja, dan perpindahan dana dapat menjadi
+  catatan pertama. Sisi transfer ikut pada tanggal posting rekening tersebut.
+  Dompet kas lama berada di luar cakupan Rekap. Saldo awal tanpa tanggal
+  serta tanggal transfer yang tidak diketahui tidak memulai hitungan.
+  *Tes.* Pada batas 1 Desember, belanja pertama tanggal 1 November dahulu
+  menghasilkan 304 hari. Hasil yang benar adalah 30 hari, dari 2 November
+  hingga 1 Desember. Jika uang pertama masuk 1 November dan belanja baru
+  terjadi 1 Desember, rentangnya 1–30 November. Tes juga mencakup mata uang
+  kedua, biaya transfer, riwayat sebelum 2026, dan mata uang tanpa catatan.
+  *Belum terbukti.* Hari tanpa pengeluaran tercatat hanya menggambarkan
+  data yang dimasukkan pengguna. Transaksi di luar catatan tidak teramati.

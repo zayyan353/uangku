@@ -983,6 +983,9 @@ def recap_2026(case):
             expect(card.locator('dd')).to_have_text(['TRY •••••', 'TRY •••••'])
         if i in (1, 2):
             expect(card).to_contain_text('Rincian disamarkan.')
+        if i == 4:
+            expect(card).to_contain_text('30 hari berturut-turut')
+            expect(card).to_contain_text('1 Nov 2026 – 30 Nov 2026')
         snapshot = card.aria_snapshot().casefold()
         assert all(secret.casefold() not in snapshot for secret in secrets)
         assert all(secret.casefold() not in card.inner_html().casefold() for secret in secrets)
@@ -1032,7 +1035,7 @@ def recap_2026(case):
     following.click()
     expect(card).to_contain_text('Belum ada pengeluaran terkonfirmasi.')
     following.click()
-    expect(card).to_contain_text('365 hari berturut-turut')
+    expect(card).to_contain_text('Belum ada transaksi bertanggal untuk mata uang ini hingga batas rekap.')
     following.click()
     expect(card).to_contain_text('Belum cukup data')
     dialog.get_by_role('button', name='Tutup', exact=True).click()
@@ -1151,7 +1154,7 @@ def cases():
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([
-        entry('salary', 1_234_567, 'income', date='2026-01-01'),
+        entry('salary', 1_234_567, 'income', date='2026-11-01'),
         entry('buy', 98_765, 'expense', date='2026-12-01', category='Kategori Sintetis', note='Toko Sintetis'),
         entry('last', 10_000, 'expense', date='2026-12-31', note='Toko Lain'),
     ], [wallet(), wallet('usd', 'Synthetic dollar bank', currency='USD')])
