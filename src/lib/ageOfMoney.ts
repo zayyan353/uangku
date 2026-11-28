@@ -4,7 +4,7 @@ import { deviceDay } from './today';
 import { createPostingDateIndex, transferPostingDates } from './transferPostings';
 
 const SAMPLE_SIZE = 10;
-type EventKind = 'receipt' | 'exchange' | 'purchase';
+type EventKind = 'receipt' | 'withdrawal' | 'purchase';
 interface PoolEvent { day: number; id: string; kind: EventKind; amount: bigint }
 interface Lot { day: number | null; remaining: bigint }
 interface Sample { weightedDays: bigint; amount: bigint }
@@ -29,7 +29,6 @@ function meanAge(samples: Sample[]): number | null {
 /** Average age in whole days of the last ten fully dated purchases, or null when unknown. */
 export function ageOfMoney(data: SourceDocument, currency: Currency, through = deviceDay()): number | null {
   if (!isValidDate(through)) throw new RangeError('Tanggal acuan umur uang tidak valid.');
-  const wallets = new Map(data.state.wallets.map(wallet => [wallet.id, wallet]));
   const inPool = new Set(data.state.wallets.filter(wallet => wallet.kind !== 'cash' && wallet.currency === currency).map(wallet => wallet.id));
   const opening = data.state.wallets.reduce((sum, wallet) => inPool.has(wallet.id) ? sum + minor(wallet.openingBalance) : sum, 0n);
   const dates = createPostingDateIndex(data.metadata);
@@ -47,13 +46,17 @@ export function ageOfMoney(data: SourceDocument, currency: Currency, through = d
     if (entry.type === 'transfer') {
       const to = inPool.has(entry.toWalletId!);
       if (!from && !to) continue;
-      const fx = wallets.get(entry.walletId)?.currency !== wallets.get(entry.toWalletId!)?.currency;
       const posting = transferPostingDates(entry, dates);
       if (from) {
-        if (fx) add(entry, posting.source, 'exchange', minor(entry.amount));
+        // Principal stays in the FIFO only when both wallets belong to this currency pool.
+        if (!to) add(entry, posting.source, 'withdrawal', minor(entry.amount));
         add(entry, posting.source, 'purchase', minor(entry.fee ?? 0));
       }
-      if (to && fx) add(entry, posting.destination, 'receipt', minor(entry.toAmount!));
+      if (to && !from) add(entry, posting.destination, 'receipt', minor(entry.toAmount!));
+    } else if (from && entry.type === 'movement') {
+      const amount = minor(entry.amount);
+      if (amount > 0n) add(entry, entry.date, 'receipt', amount);
+      else add(entry, entry.date, 'withdrawal', -amount);
     } else if (from && entry.type === 'income') {
       add(entry, entry.date, 'receipt', minor(entry.amount));
     } else if (from && entry.type === 'expense') {
