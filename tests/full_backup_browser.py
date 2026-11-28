@@ -351,7 +351,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
     # loss cannot be told and the restore would replace the only copy, so the backup is put forward.
     unreadable = (r'Catatan yang tersimpan di browser ini tidak dapat dibaca, jadi tidak bisa dibandingkan dengan file\. '
                   r'Cadangkan dulu: sesudah dipulihkan, data yang tersimpan sekarang tidak bisa diambil lagi\.')
-    for stored, reason in [(None, r'Di browser ini hanya ada data contoh\.'), ({'app': 'uangku', 'version': 999}, unreadable)]:
+    for stored, reason in [(None, r'Di browser ini hanya ada data contoh\.'), ({'app': 'uangku', 'version': 1, 'state': None}, unreadable)]:
         with synthetic_page(browser, url, width, stored, settings, route=route, verify=verify) as other_profile:
             before_other = raw_pair(other_profile)
             banner = other_profile.locator('.demo-banner')

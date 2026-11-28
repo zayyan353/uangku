@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { commitCandidate, isQuotaError, LEDGER_LOCK, LedgerPersistenceController, prepareCandidate, STORAGE_FULL_MESSAGE, type PersistenceLocks, type PersistencePorts, type PersistenceStorage } from './persistence';
-import { STORAGE_KEY, makeDemoData, serializeBackup, validateBackup, type StoredData, type StoredRead } from './storage';
-import { CATEGORY_LOCK, finishInterruptedRestore, RESTORE_JOURNAL } from './fullRestoreStorage';
+import { STORAGE_KEY, makeDemoData, readStored, serializeBackup, validateBackup, type StoredData, type StoredRead } from './storage';
+import { CATEGORY_LOCK, finishInterruptedRestore, RESTORE_JOURNAL, writeRestoredProfile } from './fullRestoreStorage';
 import { CATEGORY_SETTINGS_KEY, type CategorySettings } from './categorySettings';
+import { newerVersionMessage } from './newerVersion';
 import { BUDGETS_KEY, type BudgetMap } from './budgets';
 import { TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 
@@ -227,6 +228,68 @@ describe('coordinated persistence: fresh minimum reconstruction', () => {
     const env = environment(JSON.stringify(data())); const controller = env.controller();
     expect(await controller.setCandidate(data(['one']), '', { expectedToken: undefined })).toBe(true);
     expect(JSON.parse(env.storage.raw!).state.entries[0].id).toBe('one');
+  });
+
+  it('refuses a direct coordinated write based on an exact newer ledger token', async () => {
+    const raw = '{ "app": "uangku", "version": 4 }';
+    const env = environment(raw);
+    expect(await commitCandidate(data(['older']), raw, env.storage, env.locks)).toMatchObject({
+      status: 'failed', message: newerVersionMessage,
+    });
+    expect(env.storage.raw).toBe(raw);
+    expect(env.storage.writes).toBe(0);
+  });
+
+  it('never retries over a newer ledger token supplied by a stale form', async () => {
+    const raw = '{ "app": "uangku", "version": 4 }';
+    const env = environment();
+    const controller = env.controller();
+    expect(await controller.setCandidate(data(['older']), '', { expectedToken: raw })).toBe(false);
+    env.storage.raw = raw;
+    expect(await controller.retry()).toBe(false);
+    expect(env.storage.raw).toBe(raw);
+    expect(env.storage.writes).toBe(0);
+  });
+
+  it('refuses an explicit full restore that would replace a newer ledger', async () => {
+    const raw = '{ "app": "uangku", "version": 4 }';
+    const env = environment(raw);
+    await expect(writeRestoredProfile(env.storage, raw, JSON.stringify(data()), "{}", "{}")).rejects.toThrow(newerVersionMessage);
+    expect(env.storage.raw).toBe(raw);
+    expect(env.storage.writes).toBe(0);
+  });
+
+  it('keeps an unsaved draft when another tab writes a newer envelope', async () => {
+    const raw = '{ "app": "uangku", "version": 4 }';
+    const env = environment();
+    vi.stubGlobal('localStorage', env.storage);
+    try {
+      const controller = new LedgerPersistenceController(readStored(), { ...env.ports, read: readStored });
+      env.storage.failWrites = true;
+      expect(await controller.setCandidate(data(['unsaved']))).toBe(false);
+      env.storage.failWrites = false;
+      env.storage.raw = raw;
+      controller.checkRemote();
+      expect(controller.getSnapshot()).toMatchObject({ blocked: true, dirty: true, error: newerVersionMessage });
+      expect(JSON.parse(controller.recoveryText()).state.entries[0].id).toBe('unsaved');
+      expect(await controller.retry()).toBe(false);
+      expect(env.storage.raw).toBe(raw);
+      expect(env.storage.writes).toBe(0);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it('refuses even a confirmed replacement while a newer ledger is protected', async () => {
+    const raw = '{ "app": "uangku", "version": 4 }';
+    const env = environment(raw);
+    vi.stubGlobal('localStorage', env.storage);
+    try {
+      const controller = new LedgerPersistenceController(readStored(), { ...env.ports, read: readStored });
+      controller.checkRemote();
+      expect(await controller.setCandidate(data(['older']), '', { replaceBlocked: true })).toBe(false);
+      expect(controller.getSnapshot()).toMatchObject({ blocked: true, dirty: false, error: newerVersionMessage });
+      expect(env.storage.raw).toBe(raw);
+      expect(env.storage.writes).toBe(0);
+    } finally { vi.unstubAllGlobals(); }
   });
 
   it('protects corrupted storage until an explicitly confirmed replacement', async () => {

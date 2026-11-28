@@ -710,7 +710,7 @@ def storage_gating_case(browser, args, output, mobile):
     label = 'storage-gating'
     checked = []
     for name, stored, banner in [('sample', None, '.demo-banner'),
-                                 ('unreadable', json.dumps({'app': 'uangku', 'version': 999}), '.notice.save-problem')]:
+                                 ('unreadable', json.dumps({'app': 'uangku', 'version': 1, 'state': None}), '.notice.save-problem')]:
         context, page, errors = storage_page(browser, mobile, stored)
         try:
             page.goto(args.url, wait_until='networkidle')

@@ -7,6 +7,7 @@ import type { StoredData } from '../lib/storage';
 
 function readLedger() {
   const stored = readStored();
+  if (stored.newerVersion) return stored;
   try {
     if (localStorage.getItem(RESTORE_JOURNAL) !== null) {
       return { ...stored, data: makeDemoData(), blocked: true, error: restorePending };

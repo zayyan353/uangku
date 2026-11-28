@@ -9,7 +9,9 @@ export const MAX_BACKUP_BYTES = 8 * 1024 * 1024;
 export const MAX_RESTORE_BYTES = 32 * 1024 * 1024;
 
 import { sourceDocumentUsesMovement, sourceDocumentUsesCurrencyFeatures, sourceKeys, validateSourceDocument, type SourceDocument } from './sourceModel';
-import { decodeSourceWire, prepareSourceBackup } from './sourceCodec';
+import { decodeSourceWire, MULTICURRENCY_SOURCE_CODEC, prepareSourceBackup } from './sourceCodec';
+import { NewerVersionError, rejectNewerVersion } from './newerVersion';
+import { utf8Bytes } from './jsonBudget';
 export type StoredData = SourceDocument;
 
 export interface StoredRead {
@@ -20,6 +22,7 @@ export interface StoredRead {
   persisted: boolean;
   /** A blocked read must never trigger an automatic persistence write. */
   blocked: boolean;
+  newerVersion?: true;
 }
 
 export function createEmptyState(): State {
@@ -74,6 +77,39 @@ export function validateBackup(value: unknown): StoredData {
   if (data.metadata) return prepareSourceBackup(data).data;
   return data;
 }
+/** A declared version from a Uangku ledger parsed from JSON. */
+function assertLedgerVersion(value: unknown): void {
+  if (value && typeof value === 'object' && 'app' in value && value.app === 'uangku' && 'version' in value) {
+    rejectNewerVersion(value.version, 3);
+    if (value.version === 2 && 'codec' in value && typeof value.codec === 'string') {
+      const version = /^table-tuples-v([1-9]\d*)$/.exec(value.codec);
+      if (version) rejectNewerVersion(Number(version[1]), Number(MULTICURRENCY_SOURCE_CODEC.split('-v')[1]));
+    }
+    if ((value.version === 1 || value.version === 3) && 'state' in value) {
+      const state = value.state;
+      if (state && typeof state === 'object' && 'version' in state) rejectNewerVersion(state.version, 1);
+    }
+  }
+}
+
+export function readLedgerEnvelope(value: unknown): StoredData {
+  assertLedgerVersion(value);
+  return validateBackup(value);
+}
+
+function rawByteLength(raw: string): number {
+  return raw.length > MAX_RESTORE_BYTES ? Infinity : utf8Bytes(raw);
+}
+
+/** Inspect only the version, within the same raw JSON budget as restoring a file. */
+export function protectNewerLedger(raw: string | null, bytes = raw === null ? 0 : rawByteLength(raw)): void {
+  if (raw === null || bytes > MAX_RESTORE_BYTES) return;
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); }
+  catch { return; } // Malformed JSON still uses the existing recovery path.
+  assertLedgerVersion(parsed);
+}
+
 /** Persisted representation and export use exactly the same bounded format. */
 export function serializeBackup(data: StoredData): string {
   return prepareBackup(data).raw;
@@ -82,7 +118,7 @@ export function parseBackupText(text: string): StoredData {
   if (new TextEncoder().encode(text).byteLength > MAX_RESTORE_BYTES) {
     throw new Error('Ukuran mentah file pemulihan maksimal 32 MiB; data logis tetap maksimal 8 MiB.');
   }
-  return validateBackup(JSON.parse(text));
+  return readLedgerEnvelope(JSON.parse(text));
 }
 export function readStored(): StoredRead {
   let text: string | null = null;
@@ -98,9 +134,16 @@ export function readStored(): StoredRead {
   }
   if (text === null) return { data: makeDemoData(), error: null, blocked: false, token: null, persisted: false };
   try {
-    if (new TextEncoder().encode(text).byteLength > MAX_BACKUP_BYTES) throw new Error('Ukuran data tersimpan melebihi 8 MB.');
-    return { data: validateBackup(JSON.parse(text)), error: null, blocked: false, token: text, persisted: true };
+    const bytes = rawByteLength(text);
+    if (bytes > MAX_BACKUP_BYTES) {
+      protectNewerLedger(text, bytes);
+      throw new Error('Ukuran data tersimpan melebihi 8 MB.');
+    }
+    return { data: readLedgerEnvelope(JSON.parse(text)), error: null, blocked: false, token: text, persisted: true };
   } catch (error) {
+    if (error instanceof NewerVersionError) {
+      return { data: makeDemoData(), blocked: true, newerVersion: true, token: text, persisted: false, error: error.message };
+    }
     const detail = error instanceof SyntaxError ? 'Format data tersimpan tidak terbaca.'
       : error instanceof Error ? error.message : 'Data tersimpan tidak valid.';
     return {
