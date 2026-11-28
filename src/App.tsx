@@ -1,7 +1,7 @@
 import Modal, { ModalConflictContext, ModalOpenedContext } from './components/Modal';
 import StartOwnModal from './components/StartOwnModal';
 import TransactionModal, { type TxMode, type EntrySaveOptions } from './components/TransactionModal';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Activity, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowLeftRight, ArrowRight, CheckCheck, CheckCircle2, ChevronLeft, ChevronRight, CircleHelp,
   AlertTriangle, Download, History, Leaf, Plus,
@@ -62,7 +62,7 @@ import { maskedMoney, PrivateAmount, PrivacyToggle, usePrivacyAmounts } from './
 import CategoryManager from './components/CategoryManager';
 import CategoryAutomation from './components/CategoryAutomation';
 import { CategorySettingsContext, useCategorySettings } from './hooks/useCategorySettings';
-import { NewerVersionError } from './lib/newerVersion';
+import { NewerVersionError, newerVersionMessage } from './lib/newerVersion';
 import type { CategorySettings } from './lib/categorySettings';
 import { applyBankDecisions, type BankCategoryAssignment as CategoryAssignment } from './lib/bankDecisions';
 import { activeAccountState, isCashLinkedEntry, removeUnusedCashWallets } from './lib/cashScope';
@@ -90,9 +90,28 @@ function downloadBackup(content: string, kind: string): string {
 }
 
 export default function App() {
+  const ledger = useLedgerStorage();
+  const original = ledger.newerLedger;
+  const locked = original !== null;
+  const [opened, setOpened] = useState(!locked);
+  useEffect(() => { if (!locked) setOpened(true); }, [locked]);
+  return <>
+    {original !== null && <main className="main-content"><section className="panel">
+      <h1>Uangku</h1>
+      <p role="alert">{newerVersionMessage}</p>
+      <div className="page-actions">
+        <button className="button primary" onClick={() => window.location.reload()}>Muat ulang halaman</button>
+        <button className="button secondary" onClick={() => downloadBackup(original, 'data-asli')}>Unduh data asli</button>
+        {ledger.dirty && <button className="button secondary" onClick={() => downloadBackup(ledger.recoveryText(), 'cadangan')}>Unduh pekerjaan yang belum tersimpan</button>}
+      </div>
+    </section></main>}
+    {(opened || !locked) && <Activity mode={locked ? 'hidden' : 'visible'}><LedgerApp ledger={ledger} /></Activity>}
+  </>;
+}
+
+function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) {
   const { hidden } = usePrivacyAmounts();
   const displayMoney = (amount: number | bigint, code: Currency) => hidden ? maskedMoney(code) : formatMoney(amount, code);
-  const ledger = useLedgerStorage();
   const categoryPreferences = useCategorySettings();
   const [categoryManager, setCategoryManager] = useState<{ settings: CategorySettings; budgets: BudgetMap; budgetsError: string } | null>(null);
   const categorySettingsBase = useRef<string | null>(null);

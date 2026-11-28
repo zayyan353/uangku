@@ -1,5 +1,5 @@
 import { CATEGORY_SETTINGS_KEY } from './categorySettings';
-import { STORAGE_KEY } from './storage';
+import { protectNewerLedger, STORAGE_KEY } from './storage';
 import { digestStorageText, MetadataConflict, storageClaimName, withMetadataClaims } from './metadataClaims';
 import type { PersistenceLocks, PersistenceStorage } from './persistence';
 
@@ -105,6 +105,7 @@ export async function recoverProfile(storage: PersistenceStorage, readerLocks?: 
   const raw = storage.getItem(RESTORE_JOURNAL);
   if (raw === null) return true;
   const ledger = storage.getItem(STORAGE_KEY);
+  protectNewerLedger(ledger);
   if (readerLocks?.claim) {
     const release = await readerLocks.claim(await baseClaimName(ledger));
     if (release === null) return false;
@@ -140,6 +141,7 @@ export async function finishInterruptedRestore(storage: PersistenceStorage, lock
 /** Caller has checked both exact tokens under both writer locks. No normal write changes formats. */
 export async function writeRestoredProfile(storage: PersistenceStorage, previousLedger: string | null,
   nextLedger: string, previousCategories: string | null, nextCategories: string) {
+  protectNewerLedger(previousLedger);
   if (previousLedger === nextLedger) {
     if (previousCategories !== nextCategories) storage.setItem(CATEGORY_SETTINGS_KEY, nextCategories);
     return;

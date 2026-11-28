@@ -3711,3 +3711,21 @@ atau kebijakan pembukuan.
   kedua, biaya transfer, riwayat sebelum 2026, dan mata uang tanpa catatan.
   *Belum terbukti.* Hari tanpa pengeluaran tercatat hanya menggambarkan
   data yang dimasukkan pengguna. Transaksi di luar catatan tidak teramati.
+
+- [x] **MW-171 — Lindungi catatan dari versi Uangku yang lebih baru saat dimuat**
+  *Selesai.* Pembaca ledger tersimpan dan pembaca file cadangan mengenali
+  penanda versi yang sama. Jika versinya lebih baru, layar terkunci menampilkan
+  “Data ini dibuat oleh Uangku versi lebih baru. Muat ulang halaman.”
+  Pengguna dapat memuat ulang atau mengunduh byte asli. Catatan serta jurnal
+  pemulihan yang sudah ada dilindungi dari penulisan dan penghapusan.
+  *Keputusan agen.* Saat versi baru datang dari tab lain, pengguna dapat
+  mengunduh draf yang gagal ditulis dan byte asli secara terpisah. Isian
+  formulir yang belum dikirim tetap ada dalam memori jika tab lain
+  mengembalikan byte ledger semula. Pembacaan tidak menambah kunci browser.
+  *Tes.* Pada induk MW-170, empat bentuk versi baru diakui sebagai kerusakan
+  biasa. Regresi mencakup pembacaan awal dengan jurnal, upaya mengganti data
+  dengan token yang cocok, pemulihan lengkap, draf konflik dan isian terbuka.
+  Pengujian memeriksa pesan, byte unduhan, serta panggilan penulisan browser.
+  *Belum terbukti.* Pengujian memakai penanda versi sintetis. Pembaca
+  memeriksa penanda sampai batas JSON mentah 32 MiB yang berlaku untuk file
+  cadangan. Struktur yang kelak dipakai Uangku belum diketahui.

@@ -3,9 +3,8 @@ import { assertJsonBudget, utf8Bytes } from './jsonBudget';
 import { BUDGETS_LIMIT, isEmptyBudgets, validateBudgets, type BudgetMap } from './budgets';
 import { TEMPLATES_LIMIT, validateTemplates, type TransactionTemplate } from './transactionTemplates';
 import { NewerVersionError, rejectNewerVersion } from './newerVersion';
-import { MULTICURRENCY_SOURCE_CODEC } from './sourceCodec';
 import { sourceKeys } from './sourceModel';
-import { MAX_RESTORE_BYTES, serializeBackup, validateBackup, type StoredData } from './storage';
+import { MAX_RESTORE_BYTES, serializeBackup, readLedgerEnvelope, type StoredData } from './storage';
 
 const FULL_BACKUP_APP = 'uangku-full-backup';
 const FULL_BACKUP_FIELDS = ['app', 'version', 'ledger', 'categorySettings'] as const;
@@ -43,29 +42,13 @@ export function restoreFailure(reason: unknown): { message: string; detail: stri
   return { message: UNREADABLE_RESTORE_FILE, detail: reason instanceof Error ? reason.message : typeof reason === 'string' ? reason : '' };
 }
 
-/** Check the version on either a standalone ledger or the ledger inside a full file. */
-function readLedgerFile(value: unknown): StoredData {
-  if (value && typeof value === 'object' && 'app' in value && value.app === 'uangku' && 'version' in value) {
-    rejectNewerVersion(value.version, 3);
-    if (value.version === 2 && 'codec' in value && typeof value.codec === 'string') {
-      const version = /^table-tuples-v([1-9]\d*)$/.exec(value.codec);
-      if (version) rejectNewerVersion(Number(version[1]), Number(MULTICURRENCY_SOURCE_CODEC.split('-v')[1]));
-    }
-    if ((value.version === 1 || value.version === 3) && 'state' in value) {
-      const state = value.state;
-      if (state && typeof state === 'object' && 'version' in state) rejectNewerVersion(state.version, 1);
-    }
-  }
-  return validateBackup(value);
-}
-
 /** Decode both sections before any caller can offer to apply the restore. */
 export function parseRestoreFile(text: string): RestoreFile {
   if (text.length > MAX_RESTORE_BYTES || utf8Bytes(text) > MAX_RESTORE_BYTES) {
     throw new RestoreRefusal('Ukuran mentah file pemulihan maksimal 32 MiB.');
   }
   const file = JSON.parse(text);
-  if (file?.app !== FULL_BACKUP_APP) return { kind: 'ledger', ledger: readLedgerFile(file) };
+  if (file?.app !== FULL_BACKUP_APP) return { kind: 'ledger', ledger: readLedgerEnvelope(file) };
   rejectNewerVersion(file.version, 1);
 
   const full = sourceKeys(file, [...FULL_BACKUP_FIELDS, ...FULL_BACKUP_OPTIONAL], FULL_BACKUP_FIELDS, 'cadangan lengkap');
@@ -82,5 +65,5 @@ export function parseRestoreFile(text: string): RestoreFile {
     assertJsonBudget(full.templates, TEMPLATES_LIMIT, 'template cadangan');
     templates = validateTemplates(full.templates);
   }
-  return { kind: 'full', ledger: readLedgerFile(full.ledger), categorySettings, ...(budgets ? { budgets } : {}), ...(templates ? { templates } : {}) };
+  return { kind: 'full', ledger: readLedgerEnvelope(full.ledger), categorySettings, ...(budgets ? { budgets } : {}), ...(templates ? { templates } : {}) };
 }

@@ -1,5 +1,5 @@
 /** Fresh minimum reconstruction. This is not a byte-for-byte restore of cloud Package B. */
-import { STORAGE_KEY, prepareBackup, serializeBackup, type StoredData, type StoredRead } from './storage';
+import { STORAGE_KEY, prepareBackup, protectNewerLedger, serializeBackup, type StoredData, type StoredRead } from './storage';
 import { CATEGORY_SETTINGS_KEY, validateCategorySettings, type CategorySettings } from './categorySettings';
 import { effectiveCategorySettings } from './categorySettingsUpgrade';
 import { serializeFullBackup } from './fullBackup';
@@ -7,6 +7,7 @@ import { BUDGETS_KEY, parseStoredBudgets, serializeBudgets, type BudgetMap } fro
 import { parseStoredTemplates, serializeTemplates, TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 import { BASE_CLAIM_MS, LEDGER_LOCK, CATEGORY_LOCK, RESTORE_JOURNAL, baseClaimName, recoverProfile, restorePending, withProfileLocks, writeRestoredProfile } from './fullRestoreStorage';
 import { recordBackup } from './backupReminder';
+import { NewerVersionError } from './newerVersion';
 import { withMetadataClaims } from './metadataClaims';
 
 export { BASE_CLAIM_MS, LEDGER_LOCK };
@@ -44,6 +45,7 @@ export interface CandidateOptions {
 export interface PersistenceSnapshot {
   data: StoredData;
   blocked: boolean;
+  newerLedger: string | null;
   status: PersistenceStatus;
   error: string;
   dirty: boolean;
@@ -129,11 +131,12 @@ async function ledgerWritten(locks: PersistenceLocks, names: ClaimNames, release
 
 async function commitPrepared(
   prepared: PreparedCandidate, expectedToken: string | null,
-  storage: PersistenceStorage | undefined, locks: PersistenceLocks | undefined,
+  storage: PersistenceStorage | undefined, locks: PersistenceLocks | undefined, tokenWasValidated = false,
 ): Promise<CommitResult> {
   if (!locks) return { status: 'unsupported', message: unsupportedMessage };
   if (!storage) return { status: 'failed', message: 'Penyimpanan browser tidak tersedia. Perubahan lokal belum tersimpan.' };
   try {
+    if (!tokenWasValidated) protectNewerLedger(expectedToken);
     const names = await claimNames(locks, expectedToken, prepared.raw);
     // Every cooperating tab uses this same lock. Comparison and setItem occur in
     // one exclusive section; a storage listener alone would not prevent races.
@@ -166,6 +169,7 @@ async function commitPrepared(
       return { status: 'saved' as const, data: prepared.data, token: prepared.raw };
     });
   } catch (reason) {
+    if (reason instanceof NewerVersionError) return { status: 'failed', message: reason.message };
     return { status: 'failed', message: isQuotaError(reason) ? STORAGE_FULL_MESSAGE : 'Penyimpanan gagal. Perubahan lokal belum tersimpan; unduh pemulihan atau coba lagi.' };
   }
 }
@@ -203,7 +207,7 @@ export class LedgerPersistenceController {
     this.blockedRaw = initial.blocked ? initial.token : null;
     this.knownTokens.set(data, initial.token);
     this.snapshot = {
-      data, blocked: initial.blocked, supported, dirty: false, pending: false, remoteChanged: false,
+      data, blocked: initial.blocked, newerLedger: initial.newerVersion ? initial.token : null, supported, dirty: false, pending: false, remoteChanged: false,
       revisionToken: initial.token,
       status: initial.blocked ? 'blocked' : !supported ? 'unsupported' : initial.persisted ? 'saved' : 'unsaved',
       error: initial.error ?? (!supported ? unsupportedMessage : ''),
@@ -223,7 +227,7 @@ export class LedgerPersistenceController {
   async setCandidate(value: StoredData, _message = '', options: CandidateOptions = {}): Promise<boolean> {
     // A second event cannot replace a pending or failed draft, even before React
     // has rerendered to disable its controls.
-    if (this.snapshot.pending || this.snapshot.dirty) return false;
+    if (this.snapshot.pending || this.snapshot.dirty || this.snapshot.newerLedger !== null) return false;
     if (this.snapshot.blocked && !options.replaceBlocked) {
       this.update({ status: 'blocked', error: 'Data tersimpan belum dapat dibaca. Gunakan pemulihan atau mulai ulang yang dikonfirmasi; data lama belum diubah.' });
       return false;
@@ -408,10 +412,11 @@ export class LedgerPersistenceController {
 
   private async writeDraft(): Promise<boolean> {
     const draft = this.draft;
-    if (!draft || this.snapshot.pending || this.draftRetryBlocked) return false;
+    if (!draft || this.snapshot.pending || this.snapshot.newerLedger !== null || this.draftRetryBlocked) return false;
     const locks = this.ports.locks();
     this.update({ pending: true, status: 'saving', error: '', supported: Boolean(locks) });
-    const result = await commitPrepared(draft, this.draftToken, this.ports.storage(), locks);
+    const tokenWasValidated = !this.snapshot.blocked && this.draftToken === this.baseToken;
+    const result = await commitPrepared(draft, this.draftToken, this.ports.storage(), locks, tokenWasValidated);
     if (result.status === 'saved') {
       this.baseToken = result.token;
       this.blockedRaw = null;
@@ -456,7 +461,7 @@ export class LedgerPersistenceController {
     if (latest.blocked) {
       this.blockedRaw = latest.token;
       if (!this.snapshot.dirty) this.baseToken = latest.token;
-      this.update({ blocked: true, status: 'blocked', error: latest.error ?? 'Data terbaru tidak dapat dibaca.', remoteChanged: true });
+      this.update({ blocked: true, newerLedger: latest.newerVersion ? latest.token : null, status: 'blocked', error: latest.error ?? 'Data terbaru tidak dapat dibaca.', remoteChanged: true });
       return false;
     }
     const data = freezeData(latest.data);
@@ -466,7 +471,7 @@ export class LedgerPersistenceController {
     this.draftRetryBlocked = false;
     this.knownTokens.set(data, latest.token);
     const supported = Boolean(this.ports.locks());
-    this.update({ data, blocked: false, supported, dirty: false, pending: false, remoteChanged: false,
+    this.update({ data, blocked: false, newerLedger: null, supported, dirty: false, pending: false, remoteChanged: false,
       status: !supported ? 'unsupported' : latest.persisted ? 'saved' : 'unsaved', error: supported ? '' : unsupportedMessage });
     return true;
   };
@@ -490,7 +495,7 @@ export class LedgerPersistenceController {
       if (latest.blocked) {
         this.blockedRaw = latest.token;
         this.baseToken = latest.token;
-        this.update({ blocked: true, status: 'blocked', error: latest.error ?? 'Data terbaru tidak dapat dibaca.', remoteChanged: true });
+        this.update({ blocked: true, newerLedger: latest.newerVersion ? latest.token : null, status: 'blocked', error: latest.error ?? 'Data terbaru tidak dapat dibaca.', remoteChanged: true });
         return;
       }
       this.reloadLatest();
@@ -499,9 +504,18 @@ export class LedgerPersistenceController {
     try {
       const storage = this.ports.storage();
       if (!storage) throw new Error('Storage unavailable');
-      if (storage.getItem(STORAGE_KEY) !== this.draftToken) {
+      const current = storage.getItem(STORAGE_KEY);
+      if (current !== this.draftToken || this.snapshot.newerLedger !== null) {
         if (this.discardConflictingCleanup()) return;
-        this.update({ status: 'conflict', error: conflictMessage, remoteChanged: true });
+        try { protectNewerLedger(current); }
+        catch (error) {
+          if (!(error instanceof NewerVersionError)) throw error;
+          this.blockedRaw = current;
+          this.update({ blocked: true, newerLedger: current, status: 'blocked', error: error.message, remoteChanged: true });
+          return;
+        }
+        this.update({ status: 'conflict', error: conflictMessage, remoteChanged: true,
+          ...(this.snapshot.newerLedger !== null ? { blocked: false, newerLedger: null } : {}) });
       }
     } catch {
       this.update({ status: 'failed', error: 'Penyimpanan tidak dapat diperiksa. Perubahan lokal tetap tersedia untuk pemulihan.' });

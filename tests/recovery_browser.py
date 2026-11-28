@@ -20,6 +20,7 @@ import re
 import sys
 import tempfile
 import time
+from urllib.parse import urlsplit
 from xml.sax.saxutils import escape
 from zipfile import ZipFile, ZIP_DEFLATED
 
@@ -795,6 +796,90 @@ def test_stale_modal_delete(browser, output):
         assert stored(a)['state']['entries'][0]['id'] == 'original'
 
 
+TRACE_STORAGE_MUTATIONS = """(() => {
+window.storageMutations = [];
+for (const method of ['setItem','removeItem','clear']) {
+    const original = Storage.prototype[method];
+    Storage.prototype[method] = function (...args) {
+        if (this === window.localStorage) window.storageMutations.push([method, args[0]]);
+        return original.apply(this, args);
+    };
+}
+})()"""
+
+
+def test_newer_stored_ledger(browser, output):
+    raw = '{  "app": "uangku", "version": 4, "future": "synthetic" }\n'
+    message = 'Data ini dibuat oleh Uangku versi lebih baru. Muat ulang halaman.'
+    # A journal from another version must not be cleared by the old app on mount.
+    address = urlsplit(URL)
+    for journal in (None, json.dumps({'beforeLedger': None, 'afterLedger': '0' * 64,
+                                      'beforeCategories': None, 'afterCategories': '{}'})):
+        values = {KEY: raw}
+        if journal:
+            values['uangku:full-restore:v1'] = journal
+        with browser.new_context(storage_state={'cookies': [], 'origins': [
+            {'origin': f'{address.scheme}://{address.netloc}', 'localStorage': [
+                {'name': key, 'value': value} for key, value in values.items()]}]}) as context:
+            context.add_init_script(TRACE_STORAGE_MUTATIONS)
+            page = context.new_page()
+            page.goto(URL, wait_until='networkidle')
+            expect(page.get_by_role('main').get_by_role('alert')).to_have_text(message)
+            expect(page.get_by_role('button', name=re.compile('pulihkan|mulai (ulang|pakai data sendiri)', re.I))).to_have_count(0)
+            expect(page.locator('input[type=file]')).to_have_count(0)
+            assert not re.search(r'pulihkan cadangan|mulai ulang|pemulihan diperlukan', page.locator('body').inner_text(), re.I)
+            with page.expect_download() as downloaded:
+                page.get_by_role('button', name='Unduh data asli').click()
+            assert downloaded.value.path().read_bytes() == raw.encode('utf-8')
+            assert page.evaluate('Object.fromEntries(Object.entries(localStorage))') == values
+            assert page.evaluate('window.storageMutations') == []
+
+
+def test_newer_ledger_preserves_draft(browser, output):
+    raw = '{ "version": 4, "app": "uangku" }\n'
+    with isolated(browser, fixture(), output, 'newer-ledger-with-draft') as (_, new_page, _):
+        page, other = new_page(), new_page()
+        form = open_expense(page, note='Unsaved synthetic draft')
+        save_expense(other, note='Peer edit')
+        form.get_by_role('button', name='Simpan transaksi', exact=True).click()
+        conflict = form.get_by_test_id('save-status')
+        expect(conflict).to_contain_text('konflik')
+        with page.expect_download() as before:
+            conflict.get_by_role('button', name='Unduh pekerjaan yang belum tersimpan', exact=True).click()
+        prior_draft = before.value.path().read_bytes()
+        assert 'Unsaved synthetic draft' in [entry['note'] for entry in json.loads(prior_draft)['state']['entries']]
+        page.evaluate(TRACE_STORAGE_MUTATIONS)
+        other.evaluate('([key, raw]) => localStorage.setItem(key, raw)', [KEY, raw])
+        expect(page.get_by_role('main').get_by_role('alert')).to_have_text('Data ini dibuat oleh Uangku versi lebih baru. Muat ulang halaman.')
+        with page.expect_download() as original:
+            page.get_by_role('button', name='Unduh data asli', exact=True).click()
+        assert original.value.path().read_bytes() == raw.encode('utf-8')
+        with page.expect_download() as draft:
+            page.get_by_role('button', name='Unduh pekerjaan yang belum tersimpan', exact=True).click()
+        assert draft.value.path().read_bytes() == prior_draft
+        assert other.evaluate('(key) => localStorage.getItem(key)', KEY) == raw
+        assert page.evaluate('window.storageMutations') == []
+
+
+def test_newer_ledger_keeps_open_form(browser, output):
+    with isolated(browser, fixture(), output, 'newer-ledger-open-form') as (_, new_page, _):
+        page, other = new_page(), new_page()
+        original = other.evaluate('(key) => localStorage.getItem(key)', KEY)
+        form = open_expense(page, note='Isian sebelum versi berubah', amount='17')
+        page.evaluate(TRACE_STORAGE_MUTATIONS)
+        remote = '{ "app": "uangku", "version": 4 }'
+        other.evaluate('([key, raw]) => localStorage.setItem(key, raw)', [KEY, remote])
+        expect(page.get_by_role('main').get_by_role('alert')).to_have_text('Data ini dibuat oleh Uangku versi lebih baru. Muat ulang halaman.')
+        expect(page.get_by_role('dialog')).to_have_count(0)
+        assert page.evaluate('window.storageMutations') == []
+        assert page.evaluate('(key) => localStorage.getItem(key)', KEY) == remote
+        other.evaluate('([key, raw]) => localStorage.setItem(key, raw)', [KEY, original])
+        expect(form).to_be_visible()
+        expect(form.get_by_label(re.compile('Keterangan'))).to_have_value('Isian sebelum versi berubah')
+        expect(form.get_by_label('Nominal', exact=True)).to_have_value('17')
+        assert page.evaluate('(key) => localStorage.getItem(key)', KEY) == original
+
+
 def test_blocked_metadata_confirmation(browser, output):
     initial = fixture([expense('source', 100, note='Unsupported source document')])
     initial['metadata'] = {'policy': 'synthetic-source', 'facts': [], 'links': [], 'statements': []}
@@ -1196,6 +1281,9 @@ def main():
         ('transaction-draft-close', test_transaction_draft_close),
         ('pending-writer-modal-guard', test_pending_writer_modal_guard),
         ('stale-modal-delete', test_stale_modal_delete),
+        ('newer-stored-ledger', test_newer_stored_ledger),
+        ('newer-ledger-preserves-draft', test_newer_ledger_preserves_draft),
+        ('newer-ledger-keeps-open-form', test_newer_ledger_keeps_open_form),
         ('blocked-metadata-confirmation', test_blocked_metadata_confirmation),
         ('denied-storage-backup', test_denied_storage_backup),
         ('carry-demo-transactions', test_carry_demo_transactions),

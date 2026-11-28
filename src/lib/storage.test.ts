@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createEmptyState, makeDemoData, readStored, serializeBackup, STORAGE_KEY, validateBackup, type StoredData } from './storage';
+import { createEmptyState, makeDemoData, readStored, serializeBackup, MAX_BACKUP_BYTES, MAX_RESTORE_BYTES, STORAGE_KEY, validateBackup, type StoredData } from './storage';
+import { newerVersionMessage } from './newerVersion';
 import { walletBalance, type Entry } from './finance';
 
 function empty(): StoredData {
@@ -183,7 +184,35 @@ describe('reading browser storage is non-destructive', () => {
     expect(setItem).not.toHaveBeenCalled();
   });
 
-  it.each(['{broken json', JSON.stringify({ app: 'other' }), 'null'])('blocks malformed saved data without overwriting it', (text) => {
+  it.each([
+    { app: 'uangku', version: 4 },
+    { app: 'uangku', version: 2, codec: 'table-tuples-v7' },
+    { app: 'uangku', version: 1, state: { version: 2 } },
+    { app: 'uangku', version: 3, state: { version: 2 } },
+  ])('protects newer ledger formats with their exact bytes', value => {
+    const token = JSON.stringify(value, null, 2);
+    const setItem = vi.fn(), removeItem = vi.fn();
+    vi.stubGlobal('localStorage', { getItem: () => token, setItem, removeItem });
+    expect(readStored()).toMatchObject({ blocked: true, persisted: false, token, error: newerVersionMessage });
+    expect(setItem).not.toHaveBeenCalled();
+    expect(removeItem).not.toHaveBeenCalled();
+  });
+
+  it('recognizes a newer oversized ledger within the bounded raw import budget', () => {
+    const large = '界'.repeat(Math.ceil(MAX_BACKUP_BYTES / 3));
+    const setItem = vi.fn(), removeItem = vi.fn();
+    let token = JSON.stringify({ app: 'uangku', version: 4, note: large });
+    vi.stubGlobal('localStorage', { getItem: () => token, setItem, removeItem });
+    expect(readStored().error).toBe(newerVersionMessage);
+    token = JSON.stringify({ app: 'uangku', version: 1, note: large });
+    expect(readStored().error).toContain('melebihi 8 MB');
+    token = JSON.stringify({ app: 'uangku', version: 4 }) + ' '.repeat(MAX_RESTORE_BYTES);
+    expect(readStored().error).toContain('melebihi 8 MB');
+    expect(setItem).not.toHaveBeenCalled();
+    expect(removeItem).not.toHaveBeenCalled();
+  });
+
+  it.each(['{broken json', JSON.stringify({ app: 'other', version: 25 }), JSON.stringify({ app: 'uangku', version: '4' }), 'null'])('blocks malformed saved data without overwriting it', (text) => {
     const setItem = vi.fn();
     const removeItem = vi.fn();
     vi.stubGlobal('localStorage', { getItem: vi.fn(() => text), setItem, removeItem });
