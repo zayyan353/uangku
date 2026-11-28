@@ -3373,10 +3373,11 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
   pemasukan menjadi "ember" berurut tanggal, pengeluaran mengambil dari ember
   tertua, lalu umur 10 pengeluaran terakhir dirata-rata.
   - [x] **a.** (S–M) `src/lib/ageOfMoney.ts` + tes, per mata uang. Ember berasal
-    dari pemasukan terkonfirmasi (termasuk pengembalian dana); pengeluaran
-    terkonfirmasi (termasuk biaya) mengambil dari ember tertua. Pindah uang
-    antar dompet sendiri bermata uang sama tidak dihitung; transfer lintas mata
-    uang keluar dari kolam asal dan masuk ke kolam tujuan pada tanggal masuknya.
+    dari pemasukan terkonfirmasi (termasuk pengembalian dana) dan dana yang
+    masuk dari luar kolam rekening mata uang itu. Pengeluaran terkonfirmasi
+    termasuk biaya mengambil dari ember tertua. Pokok transfer di dalam kolam
+    mempertahankan umurnya. Perpindahan yang melintasi batas kolam mengikuti
+    keputusan MW-169 di bawah.
     Saldo awal dompet tidak bertanggal, jadi uang dari saldo awal tidak diberi
     umur dan pengeluaran yang memakainya tidak ikut dirata-rata (tidak
     ditebak). Baris "Perlu dicek" belum ikut. Bila riwayatnya belum cukup,
@@ -3625,7 +3626,7 @@ bagian F):
 | MW | Siapa | Pertanyaan |
 |---|---|---|
 | MW-152b | pemilik | File mati temuan knip boleh dihapus? Daftarnya dilaporkan dulu. |
-| MW-154a | agen | Aturan transfer lintas mata uang untuk umur uang. |
+| MW-154a | agen | FIFO per mata uang. Pokok movement keluar dan transfer ke luar kolam mengurangi dana tanpa menambah sampel. Dana dari luar mulai berumur saat diterima kolam. Lihat MW-169. |
 | MW-159b | pemilik | Nilai investasi dicatat di Uangku (format data baru)? |
 | MW-160b | agen | Pindah ke mode penuh React Compiler bila hasil ukurnya nyata. |
 
@@ -3672,3 +3673,23 @@ atau kebijakan pembukuan.
 **Ditunda:** MW-126b, 130c, 131, 114, 157, 158, 159a, 160, 105c, 105d,
 106c, 107, 100b, 138, 141c, 141d, 142b, 142c, 143, 144a, 144b, 151b,
 152c, 155c, 156b, 156c dan bagian CSS yang ditunda atau diusulkan dibuang di F7.
+
+## Tambahan audit 28 November 2026
+
+- [x] **MW-169 — Umur uang saat dana masuk atau keluar dari kolam rekening**
+  *Selesai.* Arus keluar lewat `movement` atau transfer ke dompet di luar
+  kolam mengambil dana dari ember FIFO tertua. Pokok arus itu tidak menambah
+  jumlah pengeluaran yang dirata-rata. Biaya transfer tetap menjadi sampel
+  tersendiri pada tanggal debit.
+  *Keputusan agen (MW-154a).* Ukur umur sejak dana tersedia dalam rekening
+  mata uang yang dipilih. Movement positif menutup defisit lebih dulu,
+  kemudian sisanya mulai berumur pada tanggal transaksi. Transfer dari kas
+  lama atau mata uang lain memakai tanggal kredit pada rekening tujuan.
+  Tanggal posting yang belum diketahui tetap belum diketahui.
+  *Tes.* Dalam dua riwayat sintetis, setiap bulan gaji 2.000 masuk tanggal
+  1, sejumlah 1.000 keluar tanggal 2, lalu sepuluh belanja 100 menghabiskan
+  sisanya pada tanggal 3–12. Sebelum perbaikan, Ringkasan dan Rekap 2026
+  menunjukkan 190 hari untuk movement dan transfer ke kas lama. Nilai yang
+  benar untuk keduanya adalah 7 hari (rata-rata 6,5, dibulatkan).
+  *Belum terbukti.* Usia dana sebelum memasuki kolam serta urutan transaksi
+  dalam satu hari ketika catatan hanya memuat tanggal.

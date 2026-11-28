@@ -52,12 +52,60 @@ describe('age of money', () => {
     expect(age(data)).toBe(31);
   });
 
-  it('does not learn ages from cash, movements, unresolved rows, adjustments or an internal transfer principal', () => {
+  it('excludes cash purchases, unresolved rows, adjustments and internal transfer principal', () => {
     const data = source([row('salary', 'income', 100, '2026-01-05'), row('large', 'transfer', 100, '2026-01-06', { toWalletId:'other', toAmount:100 }),
-      ...(['unreviewed', 'movement', 'adjustment'] as const).map(type => row(type, type, -300, '2026-01-06')),
+      ...(['unreviewed', 'adjustment'] as const).map(type => row(type, type, -300, '2026-01-06')),
       row('cash', 'expense', 100, '2026-01-06', { walletId:'cash' }), ...purchases(9, '2026-01-15'),
       row('fee', 'transfer', 100, '2026-01-15', { toWalletId:'other', toAmount:100, fee:1 })]);
     expect(age(data)).toBe(10);
+  });
+
+  it.each(['movement', 'legacy cash transfer'] as const)('uses only money still in the pool after a %s withdrawal', kind => {
+    const data = source([]);
+    for (let month = 1; month <= 12; month++) {
+      const yearMonth = `2026-${String(month).padStart(2, '0')}`;
+      data.state.entries.push(row(`salary-${month}`, 'income', 2_000, yearMonth + '-01'));
+      const withdrawal = kind === 'movement'
+        ? row(`withdraw-${month}`, 'movement', -1_000, yearMonth + '-02')
+        : row(`withdraw-${month}`, 'transfer', 1_000, yearMonth + '-02', { toWalletId: 'cash', toAmount: 1_000 });
+      data.state.entries.push(withdrawal);
+      for (let day = 3; day <= 12; day++) {
+        data.state.entries.push(row(`buy-${month}-${day}`, 'expense', 100, yearMonth + '-' + String(day).padStart(2, '0')));
+      }
+    }
+    // December's purchases consume only December's salary, aged 2 through 11 days.
+    expect(ageOfMoney(data, 'IDR', '2026-12-31')).toBe(7);
+    expect(ageOfMoney(data, 'IDR', '2026-01-11')).toBeNull();
+  });
+
+  it('dates a positive movement when it reaches the pool and first repays a prior deficit', () => {
+    const data = source([row('withdraw', 'movement', -7, '2026-01-01'), row('deposit', 'movement', 16, '2026-01-20'),
+      ...purchases(10, '2026-01-25')]);
+    expect(age(data)).toBeNull(); // Only nine of ten purchases are funded.
+    data.state.entries[1].amount = 17;
+    expect(age(data)).toBe(5);
+  });
+
+  it('dates a cash deposit from the bank credit posting, even when the cash debit date is unknown', () => {
+    const data = source([row('deposit', 'transfer', 10, '2026-01-01', { walletId: 'cash', toWalletId: 'bank', toAmount: 10 }),
+      ...purchases(10, '2026-01-25')]);
+    data.metadata = { policy: SOURCE_POLICY, facts: [], links: [], statements: [], transfers: [
+      { entryId: 'deposit', sourceDate: null, destinationDate: '2026-01-20' },
+    ] };
+    expect(age(data)).toBe(5);
+    data.metadata.transfers![0].destinationDate = null;
+    // Even with enough other dated funds, FIFO cannot place the missing credit.
+    data.state.entries.push(row('salary', 'income', 10, '2026-01-22'));
+    expect(age(data)).toBeNull();
+  });
+
+  it('consumes a cash withdrawal before its fee, and only the fee counts as a purchase', () => {
+    const data = source([row('old', 'income', 30, '2026-01-01'), row('new', 'income', 10, '2026-01-20'),
+      row('withdraw', 'transfer', 30, '2026-01-22', { toWalletId: 'cash', toAmount: 30, fee: 1 }),
+      ...purchases(9, '2026-01-30')]);
+    expect(age(data)).toBe(9); // (2 + 9 × 10) / 10.
+    delete data.state.entries[2].fee;
+    expect(age(data)).toBeNull();
   });
 
   it('spends FX principal without adding a purchase and ages the received currency from its own posting day', () => {

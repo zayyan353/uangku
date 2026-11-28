@@ -886,6 +886,46 @@ def age_of_money(case):
     case.assert_unchanged()
 
 
+def monthly_age_fixture(outflow):
+    wallets = [wallet(opening=0)]
+    if outflow == 'legacy-cash':
+        wallets.append(wallet('cash', 'Synthetic legacy cash', opening=0, kind='cash'))
+    entries = []
+    for month in range(1, 13):
+        prefix = f'2026-{month:02d}'
+        entries.append(entry(f'salary-{month}', 2_000, 'income', date=f'{prefix}-01'))
+        if outflow == 'legacy-cash':
+            entries.append(entry(f'withdrawal-{month}', 1_000, 'transfer', date=f'{prefix}-02',
+                                 toWalletId='cash', toAmount=1_000))
+        else:
+            entries.append(entry(f'movement-{month}', -1_000, 'movement', date=f'{prefix}-02'))
+        entries.extend(entry(f'purchase-{month}-{day}', 100, 'expense', date=f'{prefix}-{day:02d}',
+                             category='Belanja') for day in range(3, 13))
+    return document(entries, wallets)
+
+
+def monthly_age_in_overview_and_recap(case):
+    page = case.page
+    page.clock.set_system_time('2026-12-31T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    recap = page.get_by_role('button', name='Rekap 2026', exact=True)
+    expect(recap).to_be_visible()
+    card = page.get_by_role('region', name='Umur uang', exact=True)
+    overview_age = card.locator('.stat-value').inner_text()
+    case.assert_unchanged()
+    recap.click()
+    dialog = page.get_by_role('dialog', name='Rekap 2026', exact=True)
+    for _ in range(5):
+        dialog.get_by_role('button', name='Berikutnya', exact=True).click()
+    card = dialog.locator('.recap-card')
+    expect(card.get_by_role('heading', name='Umur uang', exact=True)).to_be_visible()
+    recap_age = card.locator('strong').inner_text()
+    case.assert_unchanged()
+    # All 2,000 units are used each month. The last ten purchases use December salary
+    # aged 2 through 11 days, a mean of 6.5 that rounds to 7 on both surfaces.
+    assert (overview_age, recap_age) == ('7 hari', '7 hari'), (overview_age, recap_age)
+
+
 def recap_2026(case):
     page = case.page
     privacy = 'uangku:privacy:v1'
@@ -1108,6 +1148,8 @@ def cases():
         [wallet(opening=0), wallet('other', 'Synthetic second bank', opening=0),
          wallet('usd', 'Synthetic dollar bank', currency='USD', opening=0)])
     result.append(('age-of-money-currency', {'data': aged}, age_of_money))
+    for outflow in ('movement', 'legacy-cash'):
+        result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([
         entry('salary', 1_234_567, 'income', date='2026-01-01'),
         entry('buy', 98_765, 'expense', date='2026-12-01', category='Kategori Sintetis', note='Toko Sintetis'),
