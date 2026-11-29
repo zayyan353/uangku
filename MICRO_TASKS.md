@@ -3740,3 +3740,11 @@ atau kebijakan pembukuan.
   *Belum terbukti.* Pengujian memakai penanda versi sintetis. Pembaca
   memeriksa penanda sampai batas JSON mentah 32 MiB yang berlaku untuk file
   cadangan. Struktur yang kelak dipakai Uangku belum diketahui.
+
+## Audit mode privasi 29 November 2026
+
+- [ ] **MW-172 — Uji Web Lock per dokumen untuk tombol Kembali**
+  Satu tab memegang Web Lock dengan nama unik selama nominal terlihat.
+  Saat tab menyamarkan nominal, kunci dilepas. Keputusan rilis memakai
+  pengukuran piksel pada layar ketika pengguna kembali sesudah tab lain
+  mengaktifkan privasi. Ukur juga latensi kembali pada 10.000 entri sintetis.

@@ -1,10 +1,13 @@
 import { Eye, EyeOff } from 'lucide-react';
 import {
-  createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore,
+  createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore,
   type Dispatch, type ReactNode, type SetStateAction,
 } from 'react';
-import { formatMoney, type Currency } from '../lib/finance';
-import { readPrivacyMode, subscribePrivacyMode, writePrivacyMode } from '../lib/privacyMode';
+import { formatMoney, makeId, type Currency } from '../lib/finance';
+import { holdPrivacyHistoryLock, readPrivacyMode, subscribePrivacyMode, writePrivacyMode } from '../lib/privacyMode';
+
+// A different document must be able to acquire its own lock immediately.
+const historyLockName = `uangku:privacy-history:${makeId()}`;
 
 type Peek = { id: string; text: string } | null;
 const PrivacyContext = createContext<{ hidden: boolean; readHidden: () => boolean; toggle: () => boolean } | null>(null);
@@ -14,6 +17,9 @@ export function PrivacyAmountsProvider({ children }: { children: ReactNode }) {
   const [protectTab, setProtectTab] = useState(false);
   const readHidden = useCallback(() => protectTab || readPrivacyMode(), [protectTab]);
   const hidden = useSyncExternalStore(subscribePrivacyMode, readHidden);
+  useLayoutEffect(() => {
+    if (!hidden) return holdPrivacyHistoryLock(historyLockName);
+  }, [hidden]);
   const [peek, setPeek] = useState<Peek>(null);
   useEffect(() => {
     if (!peek) return;

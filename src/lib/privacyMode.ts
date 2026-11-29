@@ -28,3 +28,22 @@ export function subscribePrivacyMode(refresh: () => void): () => void {
     window.removeEventListener(CHANGE_EVENT, refresh);
   };
 }
+
+/** Keep an unmasked document out of history caches that respect held Web Locks. */
+export function holdPrivacyHistoryLock(name: string): (() => void) | undefined {
+  try {
+    const locks = navigator.locks;
+    if (!locks) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    // Aborting cancels a queued request. Once granted, the callback must also finish.
+    const untilReleased = new Promise<void>(resolve => {
+      signal.addEventListener('abort', () => resolve(), { once: true });
+    });
+    void locks.request(name, { signal }, () => untilReleased).catch(() => {});
+    return () => controller.abort();
+  } catch {
+    // Storage policies may deny access to the lock manager itself.
+    return;
+  }
+}

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PRIVACY_KEY, readPrivacyMode, subscribePrivacyMode, writePrivacyMode } from './privacyMode';
+import { holdPrivacyHistoryLock, PRIVACY_KEY, readPrivacyMode, subscribePrivacyMode, writePrivacyMode } from './privacyMode';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -82,5 +82,36 @@ describe('browser privacy preference', () => {
     expect(readPrivacyMode()).toBe(true);
     expect(refresh).not.toHaveBeenCalled();
     unsubscribe();
+  });
+});
+
+describe('history lock for visible amounts', () => {
+  it('holds the granted lock until cleanup and aborts a request still waiting for a grant', async () => {
+    const requests: { name: string; signal: AbortSignal; grant: () => Promise<void> }[] = [];
+    vi.stubGlobal('navigator', { locks: {
+      request(name: string, options: LockOptions, grant: () => Promise<void>) {
+        requests.push({ name, signal: options.signal!, grant });
+        return Promise.resolve();
+      },
+    } });
+    const release = holdPrivacyHistoryLock('first-document');
+    expect(requests[0].name).toBe('first-document');
+    let finished = false;
+    const held = requests[0].grant().then(() => { finished = true; });
+    await Promise.resolve();
+    expect(finished).toBe(false);
+    release!();
+    await held;
+    expect(requests[0].signal.aborted).toBe(true);
+
+    const cancel = holdPrivacyHistoryLock('second-document');
+    cancel!();
+    expect(requests[1].signal.aborted).toBe(true);
+    await requests[1].grant();
+  });
+
+  it('allows the app to open when the browser denies access to Web Locks', () => {
+    vi.stubGlobal('navigator', { get locks() { throw new DOMException('Denied', 'SecurityError'); } });
+    expect(holdPrivacyHistoryLock('denied')).toBeUndefined();
   });
 });

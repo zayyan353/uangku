@@ -391,6 +391,40 @@ def privacy_mode_case(browser, args, output, mobile):
         context.close()
 
 
+def privacy_history_lock_case(browser, args, output, mobile):
+    """The browser holds one independent history lock for each unmasked document."""
+    def held_names(page, count):
+        deadline = time.monotonic() + 5
+        while True:
+            names = page.evaluate("""async () => (await navigator.locks.query()).held
+              .map(lock => lock.name).filter(name => name.startsWith('uangku:privacy-history:')).sort()""")
+            if len(names) == count:
+                return names
+            assert time.monotonic() < deadline, (count, names)
+            time.sleep(0.05)
+
+    with browser.new_context() as context:
+        first = new_page(context)
+        first.goto(args.url, wait_until='networkidle')
+        first_toggle = first.get_by_role('button', name='Mode privasi', exact=True)
+        expect(first_toggle).to_have_attribute('aria-pressed', 'false')
+        first_lock, = held_names(first, 1)
+        second = another_page(context)
+        second.goto(args.url, wait_until='networkidle')
+        both = held_names(second, 2)
+        assert first_lock in both and len(set(both)) == 2, both
+        second.get_by_role('button', name='Mode privasi', exact=True).click()
+        expect(first_toggle).to_have_attribute('aria-pressed', 'true')
+        assert held_names(first, 0) == []
+        first_toggle.click()
+        assert held_names(first, 2) == both
+        second.close()
+        assert held_names(first, 1) == [first_lock]
+        assert first.evaluate('(key) => localStorage.getItem(key)', KEY) is None
+    return {'name': 'privacy-history-lock', 'status': 'passed',
+            'distinct_document_locks': 2, 'cross_tab_release_and_reacquire': True}
+
+
 def open_privacy(page):
     privacy = page.get_by_role('button', name='Lokal & pribadi', exact=True)
     (privacy if privacy.is_visible() else backup_action(page, 'Privasi')).click()
@@ -1754,6 +1788,7 @@ def main():
                                        ('storage-desktop', storage_case, False), ('storage-mobile', storage_case, True),
                                        ('privacy-mode-desktop', privacy_mode_case, False),
                                        ('privacy-mode-mobile', privacy_mode_case, True),
+                                       ('privacy-history-lock', privacy_history_lock_case, False),
                                        ('storage-gating', storage_gating_case, False),
                                        ('build-update-desktop', build_update_case, False), ('build-update-mobile', build_update_case, True),
                                        ('routes-desktop', route_case, False), ('routes-mobile', route_case, True),
