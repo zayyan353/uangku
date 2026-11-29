@@ -6,6 +6,7 @@ export function PrivacyNotice({ onClose, persistence = 'not-requested', usage = 
   const persistenceText = persistenceLabel(persistence);
   return <Modal title="Privasi dan cadangan" subtitle="Pahami tempat catatanmu disimpan" onClose={onClose}>
     <div className="modal-body privacy-notice">
+      <p>Nyalakan mode privasi sebelum meninggalkan Uangku di sebuah tab, karena tab yang tersimpan di riwayat bisa sempat menampilkan layar lamanya saat kamu menekan Kembali.</p>
       <h3>Di mana catatanmu disimpan</h3>
       <p>Hanya di browser ini, di perangkat ini. Uangku tidak memerlukan akun. Saat kamu kembali ke jendela Uangku, browser memeriksa versi terbaru di alamat situs yang sama. Permintaan itu tidak menyertakan isi catatan, file, pengaturan, atau cookie. Browser atau profil lain, juga alamat situs lain, punya catatannya sendiri.</p>
       <p data-testid="storage-persistence" data-status={persistence}><strong>Penyimpanan persisten: {persistenceText.answer}.</strong> {persistenceText.detail}</p>
