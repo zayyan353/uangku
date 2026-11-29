@@ -3373,8 +3373,58 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     akan dibekukan atau lebih awal saat navigasi dimulai. Keduanya masih
     menampilkan piksel lama pada sebagian pemulihan. Uji muat ulang pada
     MW-153c tetap berlaku.
-    *Belum terbukti.* Penyamaran sebelum tampilan pertama sesudah Kembali,
-    serta perilaku pembaca layar, perangkat fisik, dan mesin browser lain.
+    *Percobaan Web Lock per dokumen, 29 November 2026 (MW-172, PR #169).*
+    Pada kandidat `e38c985`, tiap tab menahan kunci eksklusif dengan nama
+    tersendiri selama nominal terlihat dan melepasnya ketika privasi aktif.
+    Dua tes unit dan satu kasus browser gagal lebih dulu di `75cf364`.
+    Pada kandidat, 2.093 tes unit di 89 berkas, build produksi, dan uji
+    dua tab yang mengambil, melepas, lalu mengambil kembali kunci lulus.
+
+    Pengukuran memakai dua tab, Rekap 2026 dengan nominal sintetis
+    ₺12.345,67, dan pembanding piksel nominal terbuka dan tersamar pada X11.
+    Tab pertama meninggalkan Rekap, tab kedua mengaktifkan privasi, lalu tab
+    pertama kembali. Tanpa kueri daftar kunci selama tab pertama berada di
+    riwayat, Chromium 154 memulihkan dokumen kandidat dari cache 40/40 kali.
+    Nominal lama tampil pada 9/40 percobaan (270 sampel layar). Chrome 158
+    juga memulihkan 40/40 dokumen dan memperlihatkan nominal pada 19/40
+    percobaan (653 sampel). Pada `75cf364`, nominal terlihat pada 3/40 dan
+    17/40 percobaan di kedua browser tersebut. Kedua tab kandidat sudah
+    memegang kunci masing-masing sebelum navigasi. Byte ledger tetap identik.
+
+    Firefox ESR 153.8 memulihkan Rekap dengan nominal terbuka pada 8/8
+    percobaan pembanding. Pada kandidat, Firefox memuat dokumen baru pada
+    40/40 percobaan. Nominal lama terlihat pada 0/40 percobaan dalam
+    6.123 sampel area Rekap dan 6.142 sampel area Ringkasan. Kontrol dengan
+    nominal terbuka dan tersamar terdeteksi. Tidak ada kueri daftar kunci
+    selama rangkaian pengukuran Firefox ini.
+
+    WebKitGTK 2.54.3 memulihkan Rekap dan memperlihatkan nominal pada
+    40/40 percobaan pembanding dan 40/40 percobaan kandidat. Pada kandidat,
+    2.954 dari 3.927 sampel layar cocok dengan nominal terbuka, termasuk
+    sampel terakhir setiap percobaan. Pilihan tersimpan sudah aktif dan
+    tombol di dokumen lama masih menunjukkan privasi mati. Dua kunci sudah
+    dipegang sebelum berangkat dan tidak ada kueri kunci selama tab pergi.
+    Tiga profil menyumbang 19, 6, dan 15 pengamatan. Satu proses WebKit
+    terhenti dan satu kalibrasi gambar gagal, keduanya sebelum Kembali.
+
+    Memanggil `navigator.locks.query()` dari tab kedua ketika Rekap masih
+    di riwayat mengubah hasil. Chromium 154 memuat dokumen baru 40/40 kali
+    dan Chrome 158 sebanyak 34/34 kali pada seri diagnostik yang selesai.
+    Keduanya melaporkan `weblocks-contention`. Hasil tanpa nominal lama pada
+    rangkaian itu bergantung pada kueri alat ukur.
+
+    Dengan 10.000 entri sintetis pada Chromium 154 desktop, lama Kembali
+    diukur sampai piksel saldo tersamar dan tombol siap digunakan. Pada
+    kandidat, median/persentil ke-95 adalah 43/77 ms saat browser memakai
+    cache riwayat dan 402/500 ms saat dokumen harus dimuat ulang. Pada
+    `75cf364` hasilnya 41/67 ms dan 388/452 ms. Tiap kondisi diuji 40 kali,
+    dengan cache HTTP hangat di localhost. Semua 160 klik berhasil dan byte
+    ledger tetap identik. Muat ulang pada kandidat memenuhi ambang yang
+    dipilih sebelum pengukuran (median ≤1.000 ms, persentil ke-95 ≤2.500 ms).
+    *Belum teratasi.* Kandidat MW-172 gagal memenuhi syarat nol piksel
+    nominal pada Chromium. Sampel layar berkala memiliki jeda. Pengukuran
+    desktop Linux ini belum mencakup Safari/iOS, perangkat fisik pemilik,
+    pembaca layar, atau biaya muat ulang dengan cache HTTP dingin.
 
 - [x] **MW-154 — Umur uang (Age of Money)**
   Ukuran dari YNAB: rata-rata berapa hari antara uang masuk dan uang itu
@@ -3740,3 +3790,10 @@ atau kebijakan pembukuan.
   *Belum terbukti.* Pengujian memakai penanda versi sintetis. Pembaca
   memeriksa penanda sampai batas JSON mentah 32 MiB yang berlaku untuk file
   cadangan. Struktur yang kelak dipakai Uangku belum diketahui.
+
+## Audit mode privasi 29 November 2026
+
+- [x] **MW-172 — Percobaan Web Lock per dokumen untuk tombol Kembali**
+  Kandidat `e38c985` masih menampilkan nominal lama. PR #169 ditutup tanpa
+  merge. Penyamaran saat Kembali tetap menjadi batas yang diketahui di
+  MW-153c, bersama hasil piksel dan pengukuran dengan 10.000 entri.
