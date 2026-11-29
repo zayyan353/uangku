@@ -3797,3 +3797,9 @@ atau kebijakan pembukuan.
   Kandidat `e38c985` masih menampilkan nominal lama. PR #169 ditutup tanpa
   merge. Penyamaran saat Kembali tetap menjadi batas yang diketahui di
   MW-153c, bersama hasil piksel dan pengukuran dengan 10.000 entri.
+
+- [x] **MW-173 — Jelaskan kapan menyalakan mode privasi sebelum meninggalkan tab**
+  Kalimat panduan di awal dialog Privasi dan cadangan menjelaskan kapan layar
+  lama dapat terlihat saat Kembali. Batas penyamaran tercatat di MW-153c.
+  *Tes.* Pemeriksaan kalimat persis pada dialog desktop dan ponsel gagal di
+  build induk. Kedua kasus memeriksa bahwa kalimat itu terlihat saat dialog dibuka.
