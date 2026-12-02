@@ -1,5 +1,6 @@
 import Modal, { ModalConflictContext, ModalOpenedContext } from './components/Modal';
 import StartOwnModal from './components/StartOwnModal';
+import ManualMergeModal from './components/ManualMergeModal';
 import TransactionModal, { type TxMode, type EntrySaveOptions } from './components/TransactionModal';
 import { Activity, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
@@ -15,6 +16,7 @@ import {
 import { createEmptyState, MAX_RESTORE_BYTES, prepareBackup, serializeBackup, type StoredData } from './lib/storage';
 import { parseRestoreFile, restoreFailure, RestoreRefusal } from './lib/fullBackup';
 import { compareRestore, restoreComparisonCopy, restoreNeedsBackupFirst } from './lib/restoreComparison';
+import { mergeManualEntries } from './lib/manualMerge';
 import { backupFileCheckCopy, checkBackupFile, type BackupFileCheck } from './lib/backupFileCheck';
 import { measureStorageUsage } from './lib/storageUsage';
 import { describeFailure, failureClause } from './lib/failureText';
@@ -192,6 +194,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const [walletModal, setWalletModal] = useState<Wallet | 'new' | null>(null);
   const [walletPrompt, setWalletPrompt] = useState('');
   const [demoReview, setDemoReview] = useState<{ data: StoredData; token: string | null } | null>(null);
+  /** MW-134: a chosen backup file and the stored data the merge is guarded to add to. */
+  const [manualMerge, setManualMerge] = useState<{ file: StoredData; fileName: string; base: StoredData; token: string | null } | null>(null);
   const [walletView, setWalletView] = useState<'active' | 'archive'>('active');
   const walletEditorBase = useRef<{ data: StoredData; token: string | null; editingId?: string } | null>(null);
   const [txModal, setTxModal] = useState<{ type: TxMode; walletId?: string; existing?: Entry; template?: TransactionTemplate; repeat?: Entry } | null>(null);
@@ -820,7 +824,10 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       // Compared once per chosen file, against the same data the restore is guarded to replace. A blocked browser shows a placeholder, not its own records.
       const comparison = compareRestore(blocked ? null : data, restored), comparisonCopy = restoreComparisonCopy(comparison), backupForward = restoreNeedsBackupFirst(comparison);
       // What would be lost comes first: on a short phone screen the end of this box is below the fold.
-      const detail = <p className={`notice${backupForward ? ' warning' : ''}`} role={backupForward ? 'note' : undefined} data-testid="restore-comparison"><span>{backupForward ? <><strong>{comparisonCopy.difference}</strong> {comparisonCopy.counts}</> : <>{comparisonCopy.counts}{comparisonCopy.difference && <> {comparisonCopy.difference}</>}</>}</span></p>;
+      const comparisonBox = <p className={`notice${backupForward ? ' warning' : ''}`} role={backupForward ? 'note' : undefined} data-testid="restore-comparison"><span>{backupForward ? <><strong>{comparisonCopy.difference}</strong> {comparisonCopy.counts}</> : <>{comparisonCopy.counts}{comparisonCopy.difference && <> {comparisonCopy.difference}</>}</>}</span></p>;
+      // MW-134: the third way out adds the file's typed records instead of replacing anything. Only for the user's own readable records.
+      const mergeBase = { file: restored, fileName: file.name, base: data, token: ledger.revisionToken };
+      const detail = blocked || data.demo ? comparisonBox : <>{comparisonBox}<div className="manual-merge-offer"><p className="confirm-copy">Mencatat di dua perangkat? Kamu bisa hanya menambahkan catatan manual dari file ini tanpa mengganti isi browser.</p><button type="button" className="button secondary" disabled={ledger.pending} onClick={() => { if (mutationInFlight.current) return; setConfirm(null); setManualMerge(mergeBase); }}>Gabungkan catatan manual…</button></div></>;
       // The dialog stays open: the download only reads, so the restore can still be confirmed or cancelled afterwards.
       const backupFirst = { label: 'Cadangkan dulu', primary: backupForward, run: () => { if (blocked || data.demo) backupCurrent(); else void backupAll(); } };
       if (backup.kind === 'full') {
@@ -852,6 +859,20 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       }
     } catch (err) { const failure = restoreFailure(err); notifyError(failure.message, failure.detail); }
     finally { if (restoreRef.current) restoreRef.current.value = ''; }
+  }
+  /** MW-134: one controller write that adds the chosen records, guarded by the stored data the file was compared with. */
+  async function mergeManual(ids: readonly string[]) {
+    if (!manualMerge || mutationInFlight.current) return;
+    const { base, token, file } = manualMerge;
+    let next: StoredData;
+    try { next = mergeManualEntries(base, file, ids, new Date().toISOString()); }
+    catch (error) { notifyError(error instanceof Error ? error.message : 'Catatan belum bisa digabung.'); return; }
+    try {
+      if (await persistCandidate(next, { expectedData: base, expectedToken: token })) {
+        setManualMerge(null);
+        notify(`${ids.length} catatan manual ditambahkan dari file. Catatan lain di browser ini tidak berubah.`);
+      } else notifyError('Catatan belum digabung. Periksa status penyimpanan, lalu pilih file itu lagi.');
+    } catch (error) { notifyError(error instanceof Error ? error.message : 'Catatan belum digabung; catatan lama dipertahankan.'); }
   }
   /** MW-105d: validates a saved backup file and compares it with what is stored. Reads only: nothing is written or recorded. */
   async function checkBackup(file?: File) {
@@ -1455,6 +1476,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     {cashArchiveOpen && <CashArchive data={data} onClose={() => setCashArchiveOpen(false)} />}
     {privacyOpen && <PrivacyNotice persistence={persistence} usage={storageUsage} onClose={() => setPrivacyOpen(false)} />}
     {demoReview && <StartOwnModal data={demoReview.data} persisted={demoReview.token !== null} busy={ledger.pending} onClose={() => { if (!mutationInFlight.current) setDemoReview(null); }} onCarry={ids => void finishStartOwn(demoReview, ids)} onEmpty={walletIds => void finishStartOwn(demoReview, undefined, false, walletIds)} />}
+    {manualMerge && <ManualMergeModal browser={manualMerge.base} file={manualMerge.file} fileName={manualMerge.fileName} busy={ledger.pending} onClose={() => { if (!mutationInFlight.current) setManualMerge(null); }} onMerge={ids => void mergeManual(ids)} />}
     {confirm &&
     <Modal
       title={confirm.title}
