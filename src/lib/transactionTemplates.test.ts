@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appendTemplate, markTemplateRecorded, removeTemplate, setTemplateDueDay, renameTemplate, templateFill, MAX_TEMPLATES, parseStoredTemplates, serializeTemplates, TEMPLATES_LIMIT, validateTemplates, type TransactionTemplate } from './transactionTemplates';
+import { appendTemplate, markRoutineRecorded, markTemplateRecorded, monthlyRoutines, removeTemplate, setTemplateDueDay, renameTemplate, templateFill, MAX_TEMPLATES, parseStoredTemplates, serializeTemplates, TEMPLATES_LIMIT, validateTemplates, type TransactionTemplate } from './transactionTemplates';
 
 const coffee: TransactionTemplate = { id: 't1', name: 'Kopi pagi', type: 'expense', walletId: 'bank', currency: 'TRY', category: 'Makan & minum', amount: 4500, note: 'Kopi dekat kampus' };
 const salary: TransactionTemplate = { id: 't2', name: 'Gaji', type: 'income', walletId: 'bank', currency: 'IDR', category: 'Gaji', note: '' };
@@ -155,5 +155,52 @@ describe('templateFill (MW-13b)', () => {
     const fill = templateFill({ ...coffee, category: 'Kategori lama' }, wallets, categories, '2026-11-09');
     expect(fill.category).toBe('Belum dikategorikan');
     expect(fill.warnings.join(' ')).toMatch(/Kategori lama/);
+  });
+});
+
+describe('monthlyRoutines (MW-133b)', () => {
+  const rent: TransactionTemplate = { ...coffee, id: 'r1', name: 'Sewa', dueDay: 5 };
+  const net: TransactionTemplate = { ...coffee, id: 'r2', name: 'Internet', dueDay: 20 };
+  const endOfMonth: TransactionTemplate = { ...salary, id: 'r3', name: 'Gaji akhir bulan', dueDay: 31 };
+
+  it('lists only templates with a due day, unrecorded first by due date', () => {
+    const rows = monthlyRoutines([coffee, net, { ...rent, lastRecordedOn: '2026-12-03' }, endOfMonth, salary], '2026-12-21');
+    expect(rows.map(row => [row.template.name, row.dueOn, row.recorded, row.overdue])).toEqual([
+      ['Internet', '2026-12-20', false, true],
+      ['Gaji akhir bulan', '2026-12-31', false, false],
+      ['Sewa', '2026-12-05', true, false],
+    ]);
+    expect(monthlyRoutines([coffee, salary], '2026-12-21')).toEqual([]);
+  });
+
+  it('uses the last day of a shorter month and is not overdue on the due day itself', () => {
+    expect(monthlyRoutines([endOfMonth], '2027-02-28')[0]).toMatchObject({ dueOn: '2027-02-28', overdue: false });
+    expect(monthlyRoutines([endOfMonth], '2028-02-10')[0].dueOn).toBe('2028-02-29');
+    expect(monthlyRoutines([endOfMonth], '2026-11-30')[0].dueOn).toBe('2026-11-30');
+    expect(monthlyRoutines([rent], '2026-12-05')[0].overdue).toBe(false);
+    expect(monthlyRoutines([rent], '2026-12-06')[0].overdue).toBe(true);
+  });
+
+  it('counts a record from an earlier month as not recorded this month', () => {
+    expect(monthlyRoutines([{ ...rent, lastRecordedOn: '2026-11-30' }], '2026-12-01')[0].recorded).toBe(false);
+    expect(monthlyRoutines([{ ...rent, lastRecordedOn: '2026-12-01' }], '2026-12-01')[0].recorded).toBe(true);
+    expect(monthlyRoutines([{ ...rent, lastRecordedOn: '2027-01-02' }], '2026-12-31')[0].recorded).toBe(true);
+  });
+
+  it('keeps list order for routines due on the same day and rejects an invalid day', () => {
+    const twin = { ...net, id: 'r4', name: 'Listrik' };
+    expect(monthlyRoutines([net, twin], '2026-12-01').map(row => row.template.name)).toEqual(['Internet', 'Listrik']);
+    expect(() => monthlyRoutines([rent], '2026-13-01')).toThrow(/tidak valid/);
+  });
+
+  it('marks only a routine: a template without a due day keeps its stored bytes', () => {
+    const raw = serializeTemplates([coffee, rent]);
+    expect(markRoutineRecorded(raw, coffee.id, '2026-12-02')).toBeNull();
+    expect(markRoutineRecorded(raw, 'gone', '2026-12-02')).toBeNull();
+    expect(markRoutineRecorded(null, rent.id, '2026-12-02')).toBeNull();
+    const marked = markRoutineRecorded(raw, rent.id, '2026-12-02')!;
+    expect(marked.templates).toEqual([coffee, { ...rent, lastRecordedOn: '2026-12-02' }]);
+    expect(monthlyRoutines(parseStoredTemplates(marked.raw), '2026-12-10')[0]).toMatchObject({ recorded: true, overdue: false });
+    expect(() => markRoutineRecorded('{bad', rent.id, '2026-12-02')).toThrow(/tidak dapat dibaca/);
   });
 });

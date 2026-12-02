@@ -1205,6 +1205,128 @@ def template_quick_fill(case):
     case.unchanged()
 
 
+def monthly_routines(case):
+    """MW-133b: a template with a due day is listed under "Rutin bulan ini"; Catat only fills the form."""
+    p = case.page
+    templates = [
+        {'id': 'sewa', 'name': 'Sewa kamar', 'type': 'expense', 'walletId': 'bank', 'currency': 'TRY',
+         'category': 'Makan & minum', 'amount': 4500, 'note': 'Sewa kamar bulanan'},
+        {'id': 'kopi', 'name': 'Kopi pagi', 'type': 'expense', 'walletId': 'bank', 'currency': 'TRY',
+         'category': 'Makan & minum', 'amount': 300, 'note': 'Kopi tanpa jadwal'},
+    ]
+    raw = compact(templates)
+    stored = lambda: p.evaluate('(key)=>localStorage.getItem(key)', TEMPLATES)
+    p.evaluate('([key,value])=>localStorage.setItem(key,value)', [TEMPLATES, raw])
+    p.reload(wait_until='networkidle')
+    panel = p.get_by_test_id('monthly-routines')
+    # No template has a due day yet: the overview shows no routine panel.
+    nav(p, 'Ringkasan')
+    expect(p.locator('.dashboard-columns')).to_have_count(1)
+    expect(panel).to_have_count(0)
+    # The due day is set in Kelola template; only that template changes and the ledger is untouched.
+    nav(p, 'Transaksi')
+    p.get_by_role('button', name='Catat transaksi', exact=True).click()
+    dialog = p.get_by_role('dialog')
+    quick = dialog.get_by_role('group', name='Template transaksi', exact=True)
+    quick.get_by_role('button', name='Kelola template', exact=True).click()
+    due = quick.get_by_label('Jatuh tempo bulanan template Sewa kamar', exact=True)
+    expect(due).to_have_value('')
+    due.select_option('5')
+    p.wait_for_function('([key, before]) => localStorage.getItem(key) !== before', arg=[TEMPLATES, raw])
+    expect(due).to_have_value('5')
+    with_due = json.loads(stored())
+    assert with_due == [{**templates[0], 'dueDay': 5}, templates[1]], with_due
+    assert not page_overflows(dialog), 'Template list overflows the dialog'
+    quick.get_by_role('button', name='Selesai', exact=True).click()
+    dialog.get_by_role('button', name='Batal', exact=True).click()
+    expect(p.get_by_role('dialog')).to_have_count(0)
+    case.unchanged()
+    # The fixed test clock is 31 Oct 2026, so a routine due on the 5th is late.
+    nav(p, 'Ringkasan')
+    expect(panel).to_be_visible()
+    expect(panel.get_by_role('heading', name='Rutin bulan ini')).to_be_visible()
+    expect(panel.locator('.routine-list li')).to_have_count(1)
+    expect(panel).to_contain_text('1 belum dicatat')
+    expect(panel).to_contain_text('Jatuh tempo 5 Okt')
+    expect(panel).to_contain_text('Terlambat')
+    expect(panel).not_to_contain_text('Kopi pagi')
+    assert not page_overflows(panel), 'Routine panel overflows'
+    panel.scroll_into_view_if_needed()
+    p.screenshot(path=str(case.args.output / f'{case.name}-routine-due.png'))
+    # Catat opens the filled form and writes nothing; leaving it keeps the routine unrecorded.
+    record = panel.get_by_role('button', name='Catat rutin Sewa kamar', exact=True)
+    record.click()
+    dialog = p.get_by_role('dialog')
+    expect(dialog.get_by_label('Nominal', exact=True)).to_have_value('45')
+    expect(dialog.get_by_label(re.compile('^Keterangan'))).to_have_value('Sewa kamar bulanan')
+    expect(dialog.locator('input[type=date]')).to_have_value('2026-10-31')
+    expect(dialog.get_by_role('group', name='Template transaksi', exact=True).get_by_role('status')).to_contain_text('Sewa kamar')
+    case.unchanged()
+    assert json.loads(stored()) == with_due
+    dialog.get_by_role('button', name='Batal', exact=True).click()
+    dialog.get_by_role('button', name='Buang isian', exact=True).click()
+    expect(p.get_by_role('dialog')).to_have_count(0)
+    case.unchanged()
+    assert json.loads(stored()) == with_due
+    expect(record).to_be_visible()
+    # Saving the transaction is what marks the routine.
+    record.click()
+    dialog = p.get_by_role('dialog')
+    expect(dialog.get_by_label('Nominal', exact=True)).to_have_value('45')
+    dialog.get_by_role('button', name='Simpan transaksi', exact=True).click()
+    expect(p.get_by_role('dialog')).to_have_count(0)
+    document = stored_document(p)
+    added = [entry for entry in document['state']['entries'] if entry['note'] == 'Sewa kamar bulanan']
+    assert len(added) == 1, added
+    assert {k: added[0][k] for k in ['type', 'walletId', 'amount', 'category', 'date']} == {
+        'type': 'expense', 'walletId': 'bank', 'amount': 4500, 'category': 'Makan & minum', 'date': '2026-10-31'}, added
+    p.wait_for_function('(key) => JSON.parse(localStorage.getItem(key)).some(row => row.lastRecordedOn)', arg=TEMPLATES)
+    marked = json.loads(stored())
+    assert marked == [{**templates[0], 'dueDay': 5, 'lastRecordedOn': '2026-10-31'}, templates[1]], marked
+    expect(panel).to_contain_text('Semua sudah dicatat')
+    expect(panel).to_contain_text('Sudah dicatat')
+    expect(panel).not_to_contain_text('Terlambat')
+    expect(panel.get_by_role('button', name=re.compile('^Catat rutin '))).to_have_count(0)
+    panel.scroll_into_view_if_needed()
+    p.screenshot(path=str(case.args.output / f'{case.name}-routine-recorded.png'))
+    case.raw = p.evaluate('(key)=>localStorage.getItem(key)', FINANCE)
+    # A template without a due day is never written to when a transaction is filled from it.
+    marked_raw = stored()
+    nav(p, 'Transaksi')
+    p.get_by_role('button', name='Catat transaksi', exact=True).click()
+    dialog = p.get_by_role('dialog')
+    dialog.get_by_role('group', name='Template transaksi', exact=True).get_by_role(
+        'button', name='Isi dari template Kopi pagi', exact=True).click()
+    expect(dialog.get_by_label('Nominal', exact=True)).to_have_value('3')
+    dialog.get_by_role('button', name='Simpan transaksi', exact=True).click()
+    expect(p.get_by_role('dialog')).to_have_count(0)
+    document = stored_document(p)
+    assert len([entry for entry in document['state']['entries'] if entry['note'] == 'Kopi tanpa jadwal']) == 1
+    assert stored() == marked_raw, 'A template without a due day was written to'
+    # Clearing the due day removes the panel and the field, keeping the date of the last record.
+    case.raw = p.evaluate('(key)=>localStorage.getItem(key)', FINANCE)
+    p.get_by_role('button', name='Catat transaksi', exact=True).click()
+    dialog = p.get_by_role('dialog')
+    quick = dialog.get_by_role('group', name='Template transaksi', exact=True)
+    quick.get_by_role('button', name='Kelola template', exact=True).click()
+    due = quick.get_by_label('Jatuh tempo bulanan template Sewa kamar', exact=True)
+    expect(due).to_have_value('5')
+    due.select_option('')
+    p.wait_for_function('([key, before]) => localStorage.getItem(key) !== before', arg=[TEMPLATES, marked_raw])
+    assert json.loads(stored()) == [{**templates[0], 'lastRecordedOn': '2026-10-31'}, templates[1]], stored()
+    quick.get_by_role('button', name='Selesai', exact=True).click()
+    dialog.get_by_role('button', name='Batal', exact=True).click()
+    expect(p.get_by_role('dialog')).to_have_count(0)
+    case.unchanged()
+    nav(p, 'Ringkasan')
+    expect(p.locator('.dashboard-columns')).to_have_count(1)
+    expect(panel).to_have_count(0)
+
+
+def page_overflows(locator):
+    return locator.evaluate('(el)=>el.scrollWidth>el.clientWidth+1')
+
+
 def visuals(case):
     dialog = case.manager()
     case.capture('manager')
@@ -1264,7 +1386,9 @@ def main():
              ('transaction-templates-desktop', {}, transaction_templates),
              ('transaction-templates-mobile-dark', {'width': 390, 'theme': 'dark'}, transaction_templates),
              ('template-quick-fill-desktop', {}, template_quick_fill),
-             ('template-quick-fill-mobile-dark', {'width': 390, 'theme': 'dark'}, template_quick_fill)]
+             ('template-quick-fill-mobile-dark', {'width': 390, 'theme': 'dark'}, template_quick_fill),
+             ('monthly-routines-desktop', {}, monthly_routines),
+             ('monthly-routines-mobile-dark', {'width': 390, 'theme': 'dark'}, monthly_routines)]
     for width, theme in [(1440, 'light'), (1440, 'dark'), (390, 'light'), (390, 'dark'), (320, 'dark')]:
         cases.append((f'visual-{width}-{theme}', {'width': width, 'theme': theme}, visuals))
     with sync_playwright() as pw:

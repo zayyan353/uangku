@@ -27,6 +27,8 @@ import { budgetProgress, categoryBudgetRows, type BudgetMap } from './lib/budget
 import { useBuildUpdate } from './hooks/useBuildUpdate';
 import { useLedgerStorage } from './hooks/useLedgerStorage';
 import { useTransactionTemplates } from './hooks/useTransactionTemplates';
+import { monthlyRoutines, type TransactionTemplate } from './lib/transactionTemplates';
+import MonthlyRoutines from './components/MonthlyRoutines';
 import { useBalanceChecks } from './hooks/useBalanceChecks';
 import { balanceCheckedOn } from './lib/balanceChecks';
 import RecoveryImportView from './components/RecoveryImportView';
@@ -182,7 +184,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const [demoReview, setDemoReview] = useState<{ data: StoredData; token: string | null } | null>(null);
   const [walletView, setWalletView] = useState<'active' | 'archive'>('active');
   const walletEditorBase = useRef<{ data: StoredData; token: string | null; editingId?: string } | null>(null);
-  const [txModal, setTxModal] = useState<{ type: TxMode; walletId?: string; existing?: Entry } | null>(null);
+  const [txModal, setTxModal] = useState<{ type: TxMode; walletId?: string; existing?: Entry; template?: TransactionTemplate } | null>(null);
   const [confirm, setConfirm] = useState<{ title: string; text: string; detail?: ReactNode; label: string; danger?: boolean; requireReason?: boolean; allowBankAnnotations?: boolean; extra?: { label: string; primary?: boolean; run: () => void }; action: (reason?: string, useBankAnnotations?: boolean) => void | Promise<void> } | null>(null);
   const [confirmReason, setConfirmReason] = useState('');
   const [confirmBankAnnotations, setConfirmBankAnnotations] = useState(false);
@@ -602,7 +604,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     } catch (error) { notifyError(error instanceof Error ? error.message : 'Catatan belum dapat disimpan.'); }
     finally { setDemoReview(null); }
   }
-  function openTx(type: TxMode, walletId = activityWalletId) {
+  function openTx(type: TxMode, walletId = activityWalletId, template?: TransactionTemplate) {
     if (mutationInFlight.current) return;
     if (walletId && isWalletArchived(data, walletId)) { notify('Dompet diarsipkan. Pulihkan sebelum mencatat transaksi baru.'); return; }
     if (!availableWallets.length) { openWallet('new', 'Tambahkan satu dompet terlebih dahulu.'); return; }
@@ -612,7 +614,13 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     catch (error) { notifyError(error instanceof Error ? error.message : 'Saldo aktual belum dapat dipastikan.'); return; }
     }
     editorBaseToken.current = ledger.revisionToken;
-    setTxModal({ type, walletId: walletId ?? preferredWallet(availableWallets, currency, preferences) });
+    setTxModal({ type, walletId: walletId ?? preferredWallet(availableWallets, currency, preferences), ...(template ? { template } : {}) });
+  }
+  // MW-133b: routines are the user's own reminders, so sample data shows none and marks none.
+  const routines = useMemo(() => data.demo ? [] : monthlyRoutines(transactionTemplates.templates, clockDay), [data.demo, transactionTemplates.templates, clockDay]);
+  function routineRecorded(id: string, day: string) {
+    if (data.demo) return;
+    transactionTemplates.markRecorded(id, day).catch(() => notifyError('Transaksi sudah tersimpan, tetapi tanda “sudah dicatat” pada rutin belum tersimpan. Rutin itu masih tampil belum dicatat bulan ini.', ''));
   }
   // "Mata uang lain…" in the new-wallet form: the form gives way to Kelola mata uang and returns when that closes.
   const resumeWalletForm = useRef(false);
@@ -1130,6 +1138,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         <CashflowOverview {...cashflowResult} previous={previousFlow} startGuide={startGuide} monthControl={phoneOverview ? <>{currencyManageButton}{monthControl}</> : undefined} afterCards={<>{phoneOverview && banners}{currencyBalances}</>} balanceCard={!mobileOverview && balanceCard} currency={currency} month={month} period={cashflowPeriod} walletId={cashflowScope} wallets={currencyWallets} archivedWalletIds={new Set(archivedCurrencyWallets.map(wallet => wallet.id))} onPeriodChange={setCashflowPeriod} onWalletChange={setCashflowWallet} />
         {isYearRecapVisible(clockDay) && <YearRecap data={data} currency={currency} today={clockDay} />}
         {mobileOverview && overviewRecent}
+        <MonthlyRoutines routines={routines} today={clockDay} onRecord={template => openTx(template.type, undefined, template)} />
         <div className="dashboard-columns">
           <section className="panel wallet-panel">
             <div className="panel-header">
@@ -1335,6 +1344,9 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       onSaveTemplate={transactionTemplates.add}
       onRemoveTemplate={transactionTemplates.remove}
       onRenameTemplate={transactionTemplates.rename}
+      onSetTemplateDueDay={transactionTemplates.setDueDay}
+      onTemplateRecorded={routineRecorded}
+      initialTemplate={txModal.template}
       templates={transactionTemplates.templates}
       templatesError={transactionTemplates.error}
       budgets={data.demo ? undefined : categoryPreferences.budgets}

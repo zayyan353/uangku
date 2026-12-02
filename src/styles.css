@@ -1606,7 +1606,22 @@ button.transaction-open { border: 0; background: none; padding: 0; font-family: 
 html[data-theme="dark"] .icon-button.danger { color: #f0a394; }
 .category-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 6px; font-size: 13px; color: var(--muted, #52634f); }
 .category-suggest .text-link { min-height: 28px; }
+/* MW-133b: rutin bulanan */
+.template-manage-list li select.template-due { flex: 0 1 128px; width: 128px; min-width: 0; padding: 6px 8px; font-size: 13px; }
+.routine-panel { margin-bottom: 25px; }
+.routine-panel .panel-header h2 { display: inline-flex; align-items: center; gap: 7px; }
+.routine-list { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.routine-list li { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-raised); }
+.routine-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.routine-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.routine-name > span { font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
+.routine-panel .field-help { margin: 0; }
 @media (max-width: 640px) {
+  .routine-list li { flex-wrap: wrap; }
+  .routine-name { flex-basis: 100%; }
+  .routine-list .button.small { min-height: 44px; min-width: 64px; margin-left: auto; }
+  .template-manage-list li select.template-due { flex: 1 1 128px; min-height: 44px; }
+  .template-manage-list li:has(.template-due) .template-manage-name { flex-basis: 100%; }
   .template-manage-list li { flex-wrap: wrap; }
   .template-manage-list .icon-button, .category-suggest .text-link { min-width: 44px; min-height: 44px; }
 }
