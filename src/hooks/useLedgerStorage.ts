@@ -75,6 +75,7 @@ export function useLedgerStorage() {
     recoveryText: controller.recoveryText,
     exportFullBackup: controller.exportFullBackup,
     retry: controller.retry,
+    restorePrevious: controller.restorePrevious,
     reloadLatest: controller.reloadLatest,
     setAsideJournals,
     /** Hides the notice now. Once the mark is stored the count is read again, so a refresh in between cannot bring it back. */

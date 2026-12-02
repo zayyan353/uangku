@@ -1304,3 +1304,104 @@ describe('coordinated full restore', () => {
     expect(origin.locks.revoked).toEqual([]);
   });
 });
+
+describe('MW-126b: Urungkan writes the previous document back only over the text the deletion left', () => {
+  const changed = { status: 'changed' };
+  /** A tab that holds ['keep', 'gone'] and has just deleted 'gone'. */
+  async function deleted() {
+    const origin = new Origin(text(['keep', 'gone']));
+    const a = origin.tab('A');
+    expect(await a.controller.setCandidate(data(['keep']))).toBe(true);
+    return { origin, a, undo: () => a.controller.restorePrevious(data(['keep', 'gone']), text(['keep'])) };
+  }
+
+  it('puts the deleted transaction back, byte for byte, and the next save goes on top of it', async () => {
+    const { origin, a, undo } = await deleted();
+    expect(await undo()).toEqual({ status: 'saved' });
+    expect(origin.ledger).toBe(text(['keep', 'gone']));
+    expect(a.controller.getSnapshot()).toMatchObject({ dirty: false, pending: false, status: 'saved', error: '', revisionToken: text(['keep', 'gone']) });
+    expect(notes(serializeBackup(a.controller.getSnapshot().data))).toEqual(['keep', 'gone']);
+    // The deletion's claim on the text now stored again does not stand in the way of the next save, or of deleting again.
+    expect(await a.controller.setCandidate(data(['keep']))).toBe(true);
+    expect(await a.controller.setCandidate(data(['keep', 'later']))).toBe(true);
+    expect(origin.ledgerWriters).toEqual(['A', 'A', 'A', 'A']);
+  });
+
+  it('refuses after a later save of this tab, and leaves no draft behind', async () => {
+    const { origin, a, undo } = await deleted();
+    expect(await a.controller.setCandidate(data(['keep', 'later']))).toBe(true);
+    expect(await undo()).toEqual(changed);
+    expect(notes(origin.ledger)).toEqual(['keep', 'later']);
+    expect(a.controller.getSnapshot()).toMatchObject({ dirty: false, pending: false, status: 'saved', error: '' });
+    expect(notes(a.controller.recoveryText())).toEqual(['keep', 'later']);
+    expect(await a.controller.retry()).toBe(false);
+    expect(origin.ledgerWriters).toEqual(['A', 'A']);
+  });
+
+  it("refuses over another tab's save that this tab has not seen, and then shows that save", async () => {
+    const { origin, a, undo } = await deleted();
+    const b = origin.tab('B');
+    expect(await b.controller.setCandidate(data(['keep', 'theirs']))).toBe(true);
+    // No storage event has arrived: A still reads the text its deletion left.
+    expect(a.storage.getItem(STORAGE_KEY)).toBe(text(['keep']));
+    expect(await undo()).toEqual(changed);
+    expect(notes(origin.ledger)).toEqual(['keep', 'theirs']);
+    expect(origin.ledgerWriters).toEqual(['A', 'B']);
+    expect(a.controller.getSnapshot()).toMatchObject({ dirty: false, pending: false, status: 'saved' });
+    origin.deliver(); a.controller.checkRemote();
+    expect(notes(serializeBackup(a.controller.getSnapshot().data))).toEqual(['keep', 'theirs']);
+    expect(await undo()).toEqual(changed);
+    expect(notes(origin.ledger)).toEqual(['keep', 'theirs']);
+  });
+
+  it("refuses once another tab's save has reached storage, even before this tab looked", async () => {
+    const { origin, a, undo } = await deleted();
+    const b = origin.tab('B');
+    expect(await b.controller.setCandidate(data(['keep', 'theirs']))).toBe(true);
+    // The other tab's claim has run out and the event arrived; only the comparison inside the lock is left.
+    await origin.locks.revoke(claimName(text(['keep'])));
+    origin.deliver();
+    expect(await undo()).toEqual(changed);
+    expect(notes(origin.ledger)).toEqual(['keep', 'theirs']);
+    expect(origin.ledgerWriters).toEqual(['A', 'B']);
+    expect(a.controller.getSnapshot()).toMatchObject({ dirty: false, pending: false, status: 'saved' });
+    expect(notes(serializeBackup(a.controller.getSnapshot().data))).toEqual(['keep', 'theirs']);
+  });
+
+  it('a write the browser refuses changes nothing and leaves no draft to retry', async () => {
+    const { origin, a, undo } = await deleted();
+    a.storage.refuse = key => key === STORAGE_KEY;
+    expect(await undo()).toEqual({ status: 'failed', message: STORAGE_FULL_MESSAGE });
+    expect(origin.ledger).toBe(text(['keep']));
+    expect(a.controller.getSnapshot()).toMatchObject({ dirty: false, pending: false, status: 'saved', error: '' });
+    expect(await a.controller.retry()).toBe(false);
+    // The claim was given back: the same undo works once there is room.
+    a.storage.refuse = null;
+    expect(await undo()).toEqual({ status: 'saved' });
+    expect(origin.ledger).toBe(text(['keep', 'gone']));
+  });
+
+  it('does not touch unsaved work that came after the deletion', async () => {
+    const { origin, a, undo } = await deleted();
+    a.storage.refuse = key => key === STORAGE_KEY;
+    expect(await a.controller.setCandidate(data(['keep', 'draft']))).toBe(false);
+    a.storage.refuse = null;
+    expect((await undo()).status).toBe('failed');
+    expect(origin.ledger).toBe(text(['keep']));
+    expect(a.controller.getSnapshot()).toMatchObject({ dirty: true, status: 'failed' });
+    expect(notes(a.controller.recoveryText())).toEqual(['keep', 'draft']);
+    expect(await a.controller.retry()).toBe(true);
+    expect(notes(origin.ledger)).toEqual(['keep', 'draft']);
+  });
+
+  it('never writes without Web Locks', async () => {
+    const origin = new Origin(text(['keep']));
+    const storage = origin.tab('A').storage;
+    const read = (): StoredRead => ({ data: validateBackup(JSON.parse(storage.getItem(STORAGE_KEY)!)), token: storage.getItem(STORAGE_KEY), persisted: true, blocked: false, error: null });
+    const controller = new LedgerPersistenceController(read(), { read, storage: () => storage, locks: () => undefined });
+    expect((await controller.restorePrevious(data(['keep', 'gone']), text(['keep']))).status).toBe('failed');
+    expect(origin.ledger).toBe(text(['keep']));
+    expect(origin.ledgerWriters).toEqual([]);
+    expect(controller.getSnapshot().dirty).toBe(false);
+  });
+});

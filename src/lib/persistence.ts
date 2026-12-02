@@ -59,6 +59,10 @@ export type CommitResult =
   | { status: 'saved'; data: StoredData; token: string }
   | { status: 'failed' | 'conflict' | 'unsupported'; message: string };
 
+/** MW-126b: `changed` means the stored record is no longer the one the undone action left. */
+export type RestorePreviousResult = { status: 'saved' | 'changed' } | { status: 'failed'; message: string };
+const undoBusyMessage = 'Masih ada perubahan yang belum tersimpan. Selesaikan dulu lewat status penyimpanan.';
+
 const unsupportedMessage = 'Browser ini tidak mendukung Web Locks. Perubahan belum tersimpan; unduh pemulihan dan gunakan browser yang mendukungnya.';
 const conflictMessage = 'Data berubah di tab lain atau sejak formulir dibuka. Perubahan lokal belum tersimpan. Unduh pemulihan sebelum memuat data terbaru.';
 const staleBackupMessage = 'Cadangan lengkap belum dapat dibuat. Periksa status penyimpanan dan muat catatan serta kategori terbaru.';
@@ -432,6 +436,35 @@ export class LedgerPersistenceController {
     this.update({ data: draft.data, pending: false, dirty: true, status: result.status, error: result.message, remoteChanged: result.status === 'conflict' || this.snapshot.remoteChanged });
     return false;
   }
+
+  /**
+   * MW-126b: puts back the document a save of this tab just replaced, for "Urungkan" after a deletion.
+   * `replacedBy` is the token that save stored. The document is written only while that exact text is still
+   * what this tab shows and what the browser holds; the comparison is repeated inside the ledger lock.
+   * Unlike setCandidate, a refusal leaves no draft and changes nothing on screen: an undo that cannot be
+   * done must not turn into unsaved work that could later be written over someone's newer change.
+   */
+  restorePrevious = async (value: StoredData, replacedBy: string): Promise<RestorePreviousResult> => {
+    const before = this.snapshot;
+    if (before.pending || before.dirty) return { status: 'failed', message: undoBusyMessage };
+    if (before.blocked || before.newerLedger !== null || this.baseToken !== replacedBy) { this.checkRemote(); return { status: 'changed' }; }
+    let prepared: PreparedCandidate;
+    try { prepared = prepareCandidate(value); }
+    catch (reason) { return { status: 'failed', message: reason instanceof Error ? reason.message : 'Data tidak valid.' }; }
+    this.update({ pending: true, status: 'saving', error: '' });
+    const result = await commitPrepared(prepared, replacedBy, this.ports.storage(), this.ports.locks());
+    if (result.status === 'saved') {
+      this.baseToken = result.token;
+      this.knownTokens.set(result.data, result.token);
+      this.update({ data: result.data, pending: false, dirty: false, status: 'saved', error: '', remoteChanged: false });
+      this.checkRemote();
+      return { status: 'saved' };
+    }
+    // Nothing was written: the view goes back to what it was, then catches up with storage if that moved.
+    this.update({ pending: false, status: before.status, error: before.error });
+    this.checkRemote();
+    return result.status === 'conflict' ? { status: 'changed' } : { status: 'failed', message: result.message };
+  };
 
   retry = async (): Promise<boolean> => this.writeDraft();
 

@@ -119,6 +119,8 @@ def transfer_lifecycle(browser,out):
         dlg=page.get_by_role('dialog');dlg.get_by_label('Alasan tindakan',exact=True).fill('Uji penghapusan grup sintetis')
         dlg.get_by_role('button',name='Hapus transaksi',exact=True).click()
         expect(page.locator('.toast')).to_have_text('Transaksi dihapus; data mutasi bank yang tersedia tetap dipertahankan.')
+        # MW-126b: a deletion that leaves bank data behind is not offered back.
+        expect(page.locator('.toast').get_by_role('button',name='Urungkan',exact=True)).to_have_count(0)
         deleted=wait_doc(page,lambda d:len(d['state']['entries'])==0)
         assert len(deleted['metadata']['deletedTransfers'])==1 and deleted['metadata']['facts']==paired['metadata']['facts']
         nav(page,'Impor mutasi');page.get_by_label('Alasan pemulihan transfer',exact=True).fill('Memulihkan seluruh grup uji')
@@ -194,11 +196,15 @@ def quota_metadata_retry(browser,out,initial):
     finally:context.close()
 
 def manual_delete_after_metadata(browser,out):
-    """MW-87: manual entries made after the document gained source metadata can still be deleted."""
+    """MW-87: manual entries made after the document gained source metadata can still be deleted.
+    MW-126b: the toast offers Urungkan, which writes the document from before the deletion back, and
+    only while the stored text is still the one the deletion left."""
     initial=fixture();initial['state']['wallets'][0]['openingBalance']=100_000
     context,page,errors=context_page(browser,initial)
     try:
         dialog=lambda:page.get_by_role('dialog')
+        raw=lambda:page.evaluate('(key)=>localStorage.getItem(key)',KEY)
+        undo=page.locator('.toast').get_by_role('button',name='Urungkan',exact=True)
         def remove(note,remaining):
             nav(page,'Transaksi')
             page.get_by_label('Filter jenis transaksi',exact=True).select_option('all')
@@ -206,7 +212,8 @@ def manual_delete_after_metadata(browser,out):
             page.get_by_role('button',name='Ubah '+note,exact=True).click()
             dialog().get_by_role('button',name='Hapus',exact=True).click()
             dialog().get_by_role('button',name='Hapus transaksi',exact=True).click()
-            expect(page.locator('.toast')).to_have_text('Transaksi dihapus.')
+            expect(page.locator('.toast > span')).to_have_text('Transaksi dihapus.')
+            expect(undo).to_be_visible()
             after=wait_doc(page,lambda d:len(d['state']['entries'])==remaining)
             assert all(e['note']!=note for e in after['state']['entries'])
             expect(page.get_by_role('button',name='Ubah '+note,exact=True)).to_have_count(0)
@@ -232,8 +239,34 @@ def manual_delete_after_metadata(browser,out):
         full=wait_doc(page,lambda d:len(d['state']['entries'])==3)
         assert sorted(e['type']for e in full['state']['entries'])==['adjustment','expense','transfer']
         assert len(full['metadata']['creationOrigins'])==3
+        makan=page.get_by_role('button',name='Ubah Makan sintetis MW-87',exact=True)
+        # Urungkan puts the stored text back byte for byte, and the row is on screen again.
+        stored_before=raw()
         remove('Makan sintetis MW-87',2)
-        page.reload(wait_until='networkidle')
+        box=undo.bounding_box();width=page.viewport_size['width']
+        assert box and box['x']>=0 and box['x']+box['width']<=width and box['height']>=24,box
+        undo.click()
+        expect(page.locator('.toast')).to_have_text('Transaksi dikembalikan.')
+        expect(page.get_by_test_id('save-status')).to_contain_text('Tersimpan di browser')
+        assert stored_document(page)==full and raw()==stored_before
+        expect(makan).to_have_count(1)
+        page.reload(wait_until='networkidle');assert raw()==stored_before
+        # A record that changed after the deletion is left alone: here another writer put a different valid text in place.
+        remove('Makan sintetis MW-87',2)
+        after_delete=raw()
+        other=json.dumps(initial,ensure_ascii=False,separators=(',',':'))
+        assert other not in (after_delete,stored_before)
+        page.evaluate('([key,text])=>localStorage.setItem(key,text)',[KEY,other])
+        undo.click()
+        expect(page.locator('.toast.error')).to_contain_text('Catatan sudah berubah sejak transaksi itu dihapus, jadi penghapusannya tidak diurungkan.')
+        expect(undo).to_have_count(0)
+        expect(page.get_by_test_id('save-status')).to_contain_text('Tersimpan di browser')
+        assert raw()==other,'Urungkan wrote over a record that had changed'
+        expect(page.locator('body')).not_to_contain_text('sintetis MW-87')
+        page.wait_for_timeout(300);assert raw()==other
+        # Back to the text the deletion left, for the rest of the MW-87 case.
+        page.evaluate('([key,text])=>localStorage.setItem(key,text)',[KEY,after_delete])
+        page.reload(wait_until='networkidle');assert raw()==after_delete
         after=remove('Cek saldo sintetis MW-87',1)
         assert after['state']==base['state'] and after['metadata']==base['metadata']
         page.reload(wait_until='networkidle');assert stored_document(page)==after
