@@ -2876,10 +2876,15 @@ run tersusul push yang lebih baru di branch yang sama.
     dijalankan lewat `category_browser.py`, yang ada di CI. Tes browser disebut
     berjalan di Chromium, Firefox, dan WebKit; daftar suite dirujuk ke `ci.yml`,
     tidak disalin.
+    *Tinjauan:* draf awal menulis bahwa gate menjalankan `tests/*_browser.py` di
+    ketiga mesin. Itu tidak tepat: `visual_browser.py` tidak ada di `ci.yml`,
+    `performance_browser.py` hanya di job Chromium, dan `browser_smoke.py` tidak
+    cocok dengan pola nama itu. Kalimatnya diganti agar tidak mengklaim lebih
+    dari isi `ci.yml`.
     *Keputusan agen:* bagian batasan dipertahankan (angka batas 8 MiB, 128 KiB,
     dan kuota 5.242.880 karakter adalah tetapan aplikasi dan browser, sama
     dengan `README.md`). Baris perangkat fisik ditambah keterangan bahwa CI
-    menguji mesin browser di runner, bukan perangkat. Hasil 41 baris, melewati
+    menguji mesin browser di runner, bukan perangkat. Hasil 42 baris, melewati
     batas ≤ 30 baris dari MW-02, karena tautan Actions dan penjelasan
     `full_backup_browser.py` menggantikan angka. Tidak ada tes dokumen baru:
     repo belum punya tes yang membaca file `.md`.
