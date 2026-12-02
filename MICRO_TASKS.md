@@ -4614,10 +4614,64 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     yang sudah lewat. Sekarang tertulis “yang berikutnya belum (biasanya …)”;
     statusnya tetap “Sudah tercatat bulan ini”. Satu kasus panel ditambah
     (gagal tanpa perbaikan ini), jadi `npm test` 100 berkas / 2.187 tes.
-  - [ ] **c.** (M) `src/lib/balanceForecast.ts` + tes dan kartu "Perkiraan saldo
+  - [x] **c.** (M) `src/lib/balanceForecast.ts` + tes dan kartu "Perkiraan saldo
     akhir bulan" per mata uang: saldo aktual hari ini (`actualWalletBalance`)
     ditambah pola rutin yang belum lewat bulan ini, dengan daftar penyumbangnya
     dan label "perkiraan".
+    *Selesai 2 Des 2026:* kartu lipat “Perkiraan saldo akhir bulan” di
+    Ringkasan, di bawah “Kelihatannya rutin”, untuk mata uang yang dipilih.
+    Isinya: angka perkiraan berlabel “Perkiraan” dengan tanggal akhir bulan,
+    hitungannya (saldo hari ini, pemasukan rutin yang ditunggu, pengeluaran
+    rutin yang ditunggu), dan daftar “Yang ikut dihitung”: kunci merchant,
+    nominal bertanda (“sekitar” bila nominalnya tidak selalu sama), pemasukan
+    atau pengeluaran, tiap minggu atau tiap bulan, nama dompet, dan perkiraan
+    tanggalnya. Hitungannya ada di `src/lib/balanceForecast.ts`
+    (`balanceForecast`); tampilannya `src/components/BalanceForecastCard.tsx`.
+    Kartu hanya membaca: tidak ada tombol selain pelipatnya, tidak ada catatan
+    yang dibuat, dan tidak ada yang ditulis ke penyimpanan.
+    *Keputusan agen (mudah dibatalkan):* “belum lewat bulan ini” berarti
+    perkiraan tanggalnya dari hari ini sampai hari terakhir bulan; yang jatuh
+    tepat hari ini masih dihitung. Pola yang tanggal biasanya sudah lewat dan
+    belum tercatat tidak dihitung, tetapi jumlah polanya disebut di bawah
+    daftar supaya tidak hilang diam-diam; akibatnya perkiraan bisa terlalu
+    tinggi bila tagihan itu hanya terlambat. Pola mingguan dihitung sekali
+    untuk tiap minggu yang tersisa. Saldo hari ini diambil dari
+    `currentCurrencyBalances` (jumlah `actualWalletBalance` semua rekening dan
+    e-wallet mata uang itu, sama dengan kartu “Saldo per mata uang”), bukan
+    dijumlah sendiri, supaya saldo yang belum dapat dipastikan (tanggal
+    transfer tidak diketahui) tidak diam-diam dianggap pasti: saat itu kartu
+    menulis “Belum dapat diperkirakan” dan tetap menampilkan daftarnya. Dompet
+    tunai tidak ikut, sama dengan panel Ringkasan lain. Kartu mulai terlipat
+    dan riwayat baru dicari saat dibuka, seperti “Kelihatannya rutin”. Biaya
+    admin tidak ikut nominal (aturan MW-157a). Kartunya satu, mengikuti mata
+    uang yang dipilih di Ringkasan, bukan satu kartu per mata uang sekaligus.
+    *Tes:* dua suite baru gagal sebelum modul ada. Tujuh kasus
+    `balanceForecast` (jumlah saldo dan penyumbang yang dihitung tangan, batas
+    hari ini dan terlambat, batas akhir bulan termasuk Februari kabisat, pola
+    mingguan beberapa kali dan bulanan sekali, cakupan dompet dan mata uang,
+    saldo tidak diketahui, tanggal tidak valid dan data tidak berubah) dan
+    enam kasus kartu (terlipat tanpa menghitung, isi dan hitungan, pola
+    terlambat, keadaan kosong dan tanpa kontrol, saldo tidak diketahui, mode
+    sembunyikan nominal), semuanya data sintetis. Sepuluh mutan gagal (hari
+    ini tidak dihitung, lewat akhir bulan ikut, dompet tunai ikut, mata uang
+    lain ikut, pola bulanan diulang tiap minggu, batas terlambat, hitungan
+    terlambat dibuang, tanda terbalik, kartu mulai terbuka, nominal bocor
+    saat disembunyikan); mutan “bulanan diulang tiap minggu” semula lolos
+    dan satu pemeriksaan ditambah untuknya. `npm test` 112 berkas / 2.289 tes
+    (sebelumnya 110 / 2.276) dan build produksi lulus.
+    `tests/cashflow_browser.py` mendapat lima kasus baru (1440 terang dan
+    gelap, 390 terang, 320 gelap, dan mata uang tanpa pola): isi dan urutan
+    penyumbang, perkiraan = saldo + pemasukan − pengeluaran, catatan pola
+    terlambat, lebar halaman, byte data tidak berubah.
+    *Belum terbukti:* tes browser tidak dijalankan di mesin pengembang
+    (Playwright tidak terpasang); hanya CI yang menjalankannya. Kontras warna
+    kartu tidak diukur terpisah; kartu memakai warna teks yang sudah ada.
+    Belum dicoba pada riwayat bank sungguhan, jadi belum diketahui seberapa
+    dekat perkiraan ini dengan saldo akhir bulan yang sebenarnya; belanja
+    harian tidak ikut sampai MW-157d. Bila “Kelihatannya rutin” dan kartu ini
+    sama-sama terbuka, riwayat dicari dua kali; waktunya belum diukur di HP.
+    `docs/PETA_KODE.md` tidak dibuat ulang di sini supaya tidak bertabrakan
+    dengan PR lain.
   - [ ] **d.** (S, opsional) Baris terpisah "pengeluaran harian biasa": median
     pengeluaran tidak rutin per hari (90 hari terakhir) × sisa hari, ditampilkan
     terpisah supaya jelas itu tebakan statistik.

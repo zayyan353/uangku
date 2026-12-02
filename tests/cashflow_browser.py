@@ -989,6 +989,75 @@ def recurring_panel(case):
     case.assert_unchanged()
 
 
+def forecast_card(case):
+    """MW-157c: read-only month-end estimate: today's balance plus what still looks due this month."""
+    page = case.page
+    mobile = case.width < 600
+    panel = page.locator('.forecast-panel')
+    toggle = page.get_by_role('button', name=re.compile('^Perkiraan saldo akhir bulan'))
+    rows = panel.locator('.forecast-row')
+    expect(toggle).to_have_attribute('aria-expanded', 'false')
+    expect(toggle).to_contain_text('semua rekening TRY')
+    expect(panel.get_by_test_id('forecast-total')).to_have_count(0)
+    # The estimate is about today's month whatever month the report above shows.
+    case.month('2026-09')
+
+    def press():
+        if mobile:
+            toggle.tap()
+        else:
+            toggle.click()
+    press()
+    expect(toggle).to_have_attribute('aria-expanded', 'true')
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    total = panel.get_by_test_id('forecast-total')
+    expect(total).to_contain_text('Perkiraan')
+    expect(total).to_contain_text('Saldo 31 Okt 2026')
+    # Today is the month's last day: only what is expected today still counts. The rent already came, the
+    # music subscription is overdue, and cash, other-currency, pending and one-off rows never count.
+    expect(rows).to_have_count(2)
+    expect(rows.locator('.recurring-name')).to_have_text(['internet sintetis', 'uang saku sintetis'])
+    assert rows.evaluate_all('rows => rows.map(row => [row.dataset.type, row.dataset.date])') == [
+        ['expense', '2026-10-31'], ['income', '2026-10-31']]
+    assert rows.locator('.recurring-amount').evaluate_all('cells => cells.map(cell => cell.dataset.amount)') == ['-40000', '10000']
+    expect(rows.nth(0).locator('.recurring-meta')).to_have_text('Pengeluaran tiap bulan · Synthetic bank alpha · perkiraan 31 Okt 2026')
+    expect(rows.nth(1).locator('.recurring-meta')).to_have_text('Pemasukan tiap minggu · Synthetic ewallet · perkiraan 31 Okt 2026')
+    amount = lambda name: int(panel.get_by_test_id('forecast-' + name).get_attribute('data-amount'))
+    assert (amount('income'), amount('expense')) == (10_000, 40_000)
+    assert amount('balance') > 0 and amount('total') == amount('balance') - 30_000, 'Forecast is not balance plus what is expected'
+    expect(panel.get_by_test_id('forecast-balance').locator('xpath=preceding-sibling::dt')).to_have_text('Saldo hari ini · 31 Okt 2026')
+    expect(panel.get_by_test_id('forecast-overdue')).to_contain_text('1 pola rutin sudah lewat tanggal biasanya')
+    expect(panel.locator('.forecast-caption')).to_contain_text('Ini perkiraan, bukan saldo bank')
+    expect(panel.locator('.forecast-caption')).to_contain_text('tidak ada catatan yang dibuat atau diubah')
+    # Read-only: the fold toggle is the card's only control.
+    expect(panel.locator('button, input, select, a')).to_have_count(1)
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
+    assert panel.evaluate('el => el.scrollWidth <= el.clientWidth + 1'), 'Forecast card does not fit its panel'
+    panel.evaluate("el => el.scrollIntoView({ block: 'center' })")
+    panel.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    case.assert_unchanged()
+    press()
+    expect(toggle).to_have_attribute('aria-expanded', 'false')
+    expect(rows).to_have_count(0)
+    case.assert_unchanged()
+
+
+def forecast_card_empty(case):
+    page = case.page
+    panel = page.locator('.forecast-panel')
+    toggle = page.get_by_role('button', name=re.compile('^Perkiraan saldo akhir bulan'))
+    expect(toggle).to_contain_text('semua rekening USD')
+    toggle.click()
+    expect(panel.get_by_test_id('forecast-empty')).to_contain_text('perkiraannya sama dengan saldo hari ini')
+    expect(panel.locator('.forecast-row')).to_have_count(0)
+    # Nothing is expected, so the estimate is today's balance: the opening balance of the only USD account.
+    expect(panel.get_by_test_id('forecast-total')).to_have_attribute('data-amount', '0')
+    expect(panel.get_by_test_id('forecast-balance')).to_have_attribute('data-amount', '0')
+    expect(panel.get_by_test_id('forecast-overdue')).to_have_count(0)
+    expect(panel.locator('.forecast-caption')).to_contain_text('rekening dan e-wallet USD')
+    case.assert_unchanged()
+
+
 def recurring_panel_empty(case):
     page = case.page
     toggle = page.get_by_role('button', name=re.compile('^Kelihatannya rutin'))
@@ -1344,6 +1413,14 @@ def cases():
         result.append((f'recurring-panel-{width}-{theme}', {'width': width, 'theme': theme, 'data': recurring_data}, recurring_panel))
     result.append(('recurring-panel-empty-currency', {'data': document([entry('try-only', 300, 'expense', category='Makan')],
         [wallet(), wallet('usd', 'Synthetic dollar bank', currency='USD', opening=0)]), 'currency': 'USD'}, recurring_panel_empty))
+    forecast_data = copy.deepcopy(recurring_data)
+    forecast_data['state']['entries'] += [
+        entry(f'internet-{date}', 40_000, 'expense', date=f'2026-{date}', category='Tagihan', note='Internet sintetis')
+        for date in ['07-31', '08-31', '09-30']]
+    for width, theme in [(1440, 'light'), (1440, 'dark'), (390, 'light'), (320, 'dark')]:
+        result.append((f'forecast-card-{width}-{theme}', {'width': width, 'theme': theme, 'data': forecast_data}, forecast_card))
+    result.append(('forecast-card-empty-currency', {'data': document([entry('try-only', 300, 'expense', category='Makan')],
+        [wallet(), wallet('usd', 'Synthetic dollar bank', currency='USD', opening=0)]), 'currency': 'USD'}, forecast_card_empty))
     export = ordinary_fixture()
     export['state']['wallets'] += [wallet('usd', currency='USD'), wallet('second-usd', currency='USD')]
     export['state']['entries'] += [
