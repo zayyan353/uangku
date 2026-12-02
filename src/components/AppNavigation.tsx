@@ -1,6 +1,7 @@
 import { ArrowLeftRight, ChevronRight, Download, History, LayoutDashboard, Leaf, Plus, ShieldCheck, Upload, Wallet as WalletIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { NICKNAME_MAX } from '../lib/nickname';
+import { buildLabel, servedFromCache } from '../lib/offlineMode';
 
 export type Page = 'overview' | 'wallets' | 'transactions' | 'import';
 
@@ -30,7 +31,8 @@ export function AppSidebar({ page, pendingCount, lastBackupText, initial, onNavi
 /** Mobile footer note. Backup and privacy live in the account menu. */
 export function MobileFooter({ onBackupAll }: { onBackupAll?: () => void }) {
   const build = typeof __UANGKU_BUILD__ === 'string' ? __UANGKU_BUILD__ : 'lokal';
-  return <footer className="bottom-note"><span><Leaf size={14} /> Nggak harus rapi sekaligus. Yang penting mulai.</span><span className="bottom-note-end">{onBackupAll ? <button type="button" className="text-link" title="Unduh cadangan lengkap sekarang" onClick={onBackupAll}>Cadangkan secara berkala</button> : 'Cadangkan secara berkala'}<span className="build-version" data-testid="build-version" title="Versi build ini">build {build}</span></span></footer>;
+  const offline = servedFromCache(typeof document === 'undefined' ? undefined : document);
+  return <footer className="bottom-note"><span><Leaf size={14} /> Nggak harus rapi sekaligus. Yang penting mulai.</span><span className="bottom-note-end">{onBackupAll ? <button type="button" className="text-link" title="Unduh cadangan lengkap sekarang" onClick={onBackupAll}>Cadangkan secara berkala</button> : 'Cadangkan secara berkala'}<span className="build-version" data-testid="build-version" data-offline={offline || undefined} title={offline ? 'Dibuka dari salinan terakhir di perangkat ini karena jaringan tidak tersedia' : 'Versi build ini'}>{buildLabel(build, offline)}</span></span></footer>;
 }
 
 /** Avatar button in the topbar that opens backup, restore and privacy actions. */

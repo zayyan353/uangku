@@ -2010,19 +2010,77 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   oleh pemeriksa kedua. Kegagalan offline diuji terhadap `npm run preview`
   saja; belum terbukti berapa lama cache HTTP browser di GitHub Pages atau
   aplikasi terpasang di iOS/Android menjembatani jeda singkat.
-  - [ ] **a.** `public/sw.js`: halaman network-first dengan cadangan salinan
+  - [x] **a.** `public/sw.js`: halaman network-first dengan cadangan salinan
     terakhir; manifest dan ikon dari cache. Daftarkan hanya di alamat publik;
     untuk tes butir b sediakan cara eksplisit mendaftarkannya di
     `npm run preview`, sementara tes lain tetap memblokir service worker. Saat
     halaman dilayani dari cache, tampilkan "Offline · versi `<commit>`" di
     footer.
+    *Selesai 2 Des 2026, dengan saklar publik masih mati:* `public/sw.js`
+    menyimpan lima hal saja di cache `uangku-offline-v1`: halaman aplikasi,
+    manifest, dan tiga ikon. Halaman selalu diminta ke jaringan dulu; salinan
+    terakhir hanya dipakai bila permintaan jaringan gagal. Halaman baru yang
+    berhasil dimuat menggantikan salinan. Manifest dan ikon dijawab dari
+    salinan lalu diperbarui di latar belakang. Permintaan lain, termasuk
+    `BUILD_INFO.json`, tidak disentuh, jadi pemeriksaan versi baru tetap
+    seperti semula. Service worker tidak membaca atau menulis catatan; ia tidak
+    punya akses ke `localStorage`. Halaman yang dijawab dari salinan diberi
+    tanda `<meta name="uangku-served" content="cache">`, dan footer lalu
+    menulis "Offline · versi `<commit>`" (`src/lib/offlineMode.ts`,
+    `src/components/AppNavigation.tsx`). Pendaftaran ada di `src/main.tsx`.
+    *Cara mendaftarkan di preview (untuk butir b):* buka
+    `http://127.0.0.1:<port>/?uangku-offline=uji`. Parameter ini hanya berlaku
+    di `127.0.0.1`, `localhost`, dan `[::1]`. Tanpa parameter itu preview dan
+    semua tes lain tidak pernah mendaftarkan service worker, jadi tes yang ada
+    tidak perlu diubah.
+    *Keputusan agen (2 Des 2026, mudah dibatalkan):* pemilik meminta MW ini
+    dikerjakan tanpa menunggu, dan pekerjaannya dibagi per sub-huruf. Entri
+    ini melarang service worker terbit sebelum tes butir b lulus di CI. Maka
+    pendaftaran di alamat publik (https, bukan loopback) sudah ditulis dan
+    diuji, tetapi dimatikan oleh satu konstanta, `PUBLIC_OFFLINE_ENABLED =
+    false` di `src/lib/offlineMode.ts`. **Butir b menyalakannya** di PR yang
+    sama dengan tesnya. Sampai saat itu situs terbit hanya mendapat file
+    `sw.js` yang tidak dipakai siapa pun, dan perilaku untuk pengguna tidak
+    berubah. Tanda halaman-dari-salinan disisipkan ke HTML oleh service
+    worker, bukan lewat pesan, supaya tidak bergantung pada service worker
+    yang masih hidup. Halaman galat (404, 5xx) dan pengalihan diteruskan apa
+    adanya dan tidak disimpan. `skipWaiting` dipakai supaya perbaikan
+    `sw.js` cepat berlaku; `clients.claim` tidak dipakai. Cara membatalkan
+    setelah menyala: matikan konstanta dan tambahkan `unregister()`; cache
+    hanya berisi salinan file statis.
+    *Tes:* `npm test` 90 file / 2.107 tes (sebelumnya 89 / 2.091), termasuk
+    16 tes baru di `src/lib/offlineMode.test.ts`; 10 di antaranya menjalankan
+    `public/sw.js` terhadap Cache Storage dan jaringan tiruan. Build
+    produksi lulus dan `dist/sw.js` ikut tersalin. Enam mutan masing-masing
+    menggagalkan tes: tanpa tanda, menyimpan halaman galat, menangani semua
+    navigasi, saklar publik menyala, parameter uji longgar, dan halaman
+    cache-first. Satu mutan lolos: membuang `waitUntil` pada penyegaran aset
+    (tiruan tidak mematikan service worker). Pemeriksaan sekali jalan dengan
+    Chrome headless (Playwright Node, bukan bagian dari repo) terhadap
+    `npm run preview`: alamat biasa 0 pendaftaran; dengan parameter uji cache
+    berisi 5 alamat; muat ulang online tetap "build `<commit>`"; muat ulang
+    offline menampilkan "Offline · versi `<commit>`" dan kunci
+    `localStorage` tidak berubah; tab baru sesudah tab pertama ditutup
+    terbuka offline; kembali online labelnya kembali "build".
+    *Belum terbukti:* `tests/*_browser.py` tidak dijalankan lokal (hanya CI),
+    dan belum ada tes browser di repo untuk jalur ini sampai butir b. Firefox,
+    WebKit, Safari, HP fisik, dan aplikasi Layar Utama tidak diuji. Situs
+    terbit tidak diuji karena saklarnya mati. Jaringan yang menggantung
+    (tersambung tetapi tidak menjawab) menunggu batas waktu browser; tidak
+    ada batas waktu sendiri. Di jalur offline belum ada data sintetis yang
+    disimpan lewat aplikasi; itu bagian butir b.
   - [ ] **b.** Tes browser baru (muat, offline, muat ulang, simpan, buka lagi
     setelah ditutup).
     Tes yang ada memblokir service worker (`tests/full_backup_browser.py:33`).
+    Daftarkan lewat `?uangku-offline=uji` (lihat butir a) dan, bila tesnya
+    lulus di CI, nyalakan `PUBLIC_OFFLINE_ENABLED` di PR yang sama.
   - [ ] **c.** Satu kalimat di Privasi dan README.
 
   Butir a–c dikerjakan dalam satu PR (pengecualian dari aturan sub-huruf):
   service worker tidak boleh terbit ke situs sebelum tes butir b lulus di CI.
+  *2 Des 2026:* butir a masuk lewat PR sendiri dengan pendaftaran publik
+  dimatikan (lihat keputusan di butir a), jadi syarat di atas tetap dipegang:
+  service worker baru aktif di situs lewat PR butir b.
 
   *Keputusan:* terima satu file statis tambahan di samping `index.html`, dan
   bahwa sesi offline menjalankan build terakhir yang pernah dimuat perangkat itu.
@@ -3040,7 +3098,7 @@ MW-107. Tindakan pemilik lain ada di F2.
 | MW-108 | pemilik | Mau cadangan berfrasa sandi? |
 | MW-109 | pemilik | Tetap `localStorage` dengan meter, atau pindah/kompres sekarang? |
 | MW-111 | agen | 111a mengukur biaya encode 5.000 baris di kontainer 4 CPU. Target simpan di HP menunggu pengukuran perangkat. |
-| MW-114 | agen | Service worker untuk offline: ya atau tidak? |
+| MW-114 | agen | Diputuskan 2 Des 2026: ya. 114a menambah service worker dengan saklar publik mati; 114b menyalakannya bersama tes browsernya. |
 | MW-116b | pemilik | Boleh menambah kunci untuk tanggal "terakhir dicek" per dompet? |
 | MW-117b | agen | Diputuskan: arah isian dapat dibalik dan selisih lebih dari 100 kali diberi peringatan. |
 | MW-120c | pemilik | Boleh menerapkan ulang entri baru otomatis saat konflik dua tab? |
