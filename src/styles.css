@@ -1944,3 +1944,6 @@ html[data-theme="dark"] .spending-calendar {
 @media (max-width: 1320px) {
   .topbar .persistence-indicator { display: none; }
 }
+/* MW-105d: result of "Uji file cadangan". File names can be one long word. */
+.backup-check .confirm-copy { overflow-wrap: anywhere; }
+.backup-check .backup-check-line { display: block; }

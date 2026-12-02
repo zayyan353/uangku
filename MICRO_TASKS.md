@@ -1586,9 +1586,57 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     benar-benar tersimpan. Apakah Safari menerima `share` sesudah cadangan
     disiapkan tanpa ketukan kedua belum diketahui. Tes browser hanya
     dijalankan CI, tidak di laptop.
-  - [ ] **d.** (S) — **butuh keputusan** "Uji file cadangan": pilih file yang sudah
+  - [x] **d.** (S) — **butuh keputusan** "Uji file cadangan": pilih file yang sudah
     disimpan, validasi tanpa menulis, bandingkan dengan catatan tersimpan.
     Mengubah batasan yang diterima di MW-06.
+    **Selesai.** Menu akun (avatar di bilah atas, semua lebar layar) memuat
+    **Uji file cadangan** di bawah **Pulihkan cadangan**. Sesudah file
+    dipilih, jendela **Hasil uji file cadangan** menyebut: apakah file terbaca
+    oleh pembaca yang sama dengan pemulihan (`parseRestoreFile`); jenisnya
+    (cadangan lengkap atau transaksi saja) dan jumlah dompet, transaksi,
+    kategori, aturan; lalu perbandingan dengan catatan tersimpan: sama persis,
+    atau jumlah dan tanggal terbaru di kedua sisi, berapa catatan yang hanya
+    ada di browser, dan berapa transaksi yang hanya ada di file. File yang
+    ditolak pemulihan dilaporkan "tidak lolos uji" dengan kalimat penolakan
+    yang sama. Logika ada di `src/lib/backupFileCheck.ts`.
+    **Keputusan agen.** (1) Dikerjakan (keputusan pemilik 2 Desember 2026:
+    butir "butuh keputusan" langsung dikerjakan dengan pilihan paling aman).
+    (2) Uji ini tidak menulis apa pun: tidak ada kunci penyimpanan baru, dan
+    "Cadangan terakhir" (`uangku:last-backup:v1`) tidak ikut diperbarui
+    walaupun file terbukti sama persis. Batasan MW-06 jadi tidak diubah di
+    data, hanya dilengkapi: pengguna kini bisa memeriksa sendiri file yang
+    tersimpan. Mencatat hasil uji bisa ditambahkan nanti tanpa mengubah format.
+    (3) "Sama persis" berarti isi file, sesudah dibaca dan ditulis ulang
+    dalam bentuk baku, sama dengan cadangan lengkap yang dibuat saat itu lewat
+    controller (`exportFullBackup`, hanya membaca); untuk file transaksi saja
+    yang dibandingkan hanya dompet dan transaksi. Beda spasi atau urutan
+    penulisan tidak dihitung beda. (4) Bila tidak sama persis, yang dihitung
+    adalah keberadaan catatan (aturan yang sama dengan dialog pemulihan,
+    `compareRestore`, dibaca dua arah). Peringatan hanya muncul bila browser
+    punya catatan yang tidak ada di file, atau isinya berbeda. (5) Uji ditolak
+    selama ada penyimpanan berjalan atau pekerjaan belum tersimpan, karena
+    pembandingnya catatan tersimpan. Dengan data contoh atau data tersimpan
+    yang tidak terbaca, file tetap divalidasi tetapi tidak dibandingkan isinya.
+    (6) Tombol hanya di menu akun, tidak di bilah sisi desktop, seperti butir c.
+    **Tes.** `src/lib/backupFileCheck.test.ts` (10 tes: sama persis, beda
+    spasi, catatan hanya di browser, hanya di file, catatan diubah, pengaturan
+    berbeda, file transaksi saja, file ditolak, data contoh dan data tidak
+    terbaca, browser kosong). Tes browser `check-backup-file-mobile` (390 px)
+    dan `check-backup-file-desktop-dark` di `tests/category_browser.py`: file
+    dari **Cadangkan semuanya** dan **Cadangkan transaksi saja** dilaporkan
+    sama persis; file dengan pengaturan kategori berbeda dan file terpotong
+    dilaporkan sesuai; seluruh isi `localStorage` sama sebelum dan sesudah
+    tiap uji; kontras dan luapan jendela hasil diperiksa, termasuk nama file
+    panjang tanpa spasi.
+    **Belum terbukti.** Pemilih file di iPhone (Safari dan Layar Utama) dan
+    Android belum pernah dicoba (MW-105b); di sana file yang disimpan lewat
+    menu Bagikan harus bisa dipilih dari aplikasi File. Uji hanya membuktikan
+    file yang dipilih terbaca saat itu, bukan bahwa file itu tetap ada atau
+    tersimpan di tempat yang aman. Cadangan dari versi aplikasi lama yang
+    isinya sama bisa dilaporkan "tidak sama persis" bila bentuk bakunya
+    berubah; itu belum diuji dengan file lama sungguhan. Catatan yang sama
+    tetapi diubah tidak ditunjukkan satu per satu. Tes browser hanya
+    dijalankan CI, tidak di laptop.
 
 - [ ] **MW-106 — Batas pembaca PDF dan XLSX agar file rusak tidak membekukan tab** (S)
   File impor tidak bisa menjalankan kode atau merusak data menurut peninjau
