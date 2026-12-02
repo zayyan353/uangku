@@ -65,6 +65,8 @@ import WalletsPage, { WalletSymbol, kindLabel } from './components/WalletsPage';
 import { historyCsv, historyCsvRows } from './lib/csvExport';
 import { persistenceNotice, requestPersistentStorage, type PersistenceStatus } from './lib/storagePersistence';
 import { LAST_BACKUP_KEY, REMINDER_DISMISSED_KEY, backupReminderReason, dismissReminder, lastBackupLabel, ledgerFingerprint, readLastBackup, readReminderDismissed, recordBackup } from './lib/backupReminder';
+import { autoBackupNotice } from './lib/autoBackupFile';
+import { useAutoBackupFile } from './hooks/useAutoBackupFile';
 import ThemePicker from './components/ThemePicker';
 import { maskedMoney, PrivateAmount, PrivacyToggle, usePrivacyAmounts } from './components/PrivacyAmounts';
 import CategoryManager from './components/CategoryManager';
@@ -347,6 +349,37 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       notifyError(reason instanceof Error ? reason.message : 'Cadangan lengkap belum dapat dibuat.');
     }
   }
+  // MW-100d: after a successful save the picked file is rewritten with the same full backup. It runs after the save and
+  // apart from it, so a file problem is only reported. Sample data, an empty or unreadable profile and unsaved work never
+  // reach the file, and "Cadangan terakhir" is left to the backups the user makes by hand.
+  const autoBackup = useAutoBackupFile({
+    eligible: !data.demo && !blocked && ledger.supported && !ledger.dirty && !ledger.pending && ledger.revisionToken !== null && state.entries.length > 0,
+    ledgerRaw: ledger.revisionToken, settingsRaw: categoryPreferences.raw, budgetsRaw: categoryPreferences.budgetsRaw, templatesRaw: transactionTemplates.raw,
+    produce: () => ledger.exportFullBackup(categoryPreferences.raw),
+    onProblem: problem => { if (problem.kind === 'failed') notifyError(problem.message, problem.detail); },
+  });
+  const autoBackupNote = autoBackup && autoBackupNotice(autoBackup.state);
+  async function allowAutoBackup() {
+    if (!autoBackup) return;
+    if (await autoBackup.allow()) notify('Izin diberikan. Cadangan otomatis ke file berjalan lagi.');
+    else notifyError('Izin menulis ke file cadangan belum diberikan, jadi filenya belum diperbarui. Catatan di browser tetap tersimpan.', '');
+  }
+  async function chooseAutoBackup() {
+    if (!autoBackup) return;
+    try {
+      if (await autoBackup.choose()) notify('Cadangan otomatis aktif. File itu ditulis ulang setiap kali catatan berhasil disimpan.');
+    } catch (reason) { notifyError(reason instanceof Error ? reason.message : 'File cadangan otomatis belum dapat dipilih.', reason instanceof Error && reason.cause instanceof Error ? reason.cause.message : ''); }
+  }
+  async function stopAutoBackup() {
+    if (!autoBackup) return;
+    try { await autoBackup.stop(); notify('Cadangan otomatis dihentikan. File yang sudah ada tidak dihapus.'); }
+    catch { notifyError('Cadangan otomatis belum dapat dihentikan di browser ini. Coba lagi.', ''); }
+  }
+  const autoBackupWaiting = autoBackup?.state.status === 'needs-permission';
+  useEffect(() => {
+    // The browser may ask again after a restart, and only a click can answer it.
+    if (autoBackupWaiting) notify('Cadangan otomatis ke file menunggu izin browser.', { label: 'Izinkan', run: () => void allowAutoBackup() });
+  }, [autoBackupWaiting]);
   // MW-105c: offered only where the browser says it can share a JSON file; "Cadangkan semuanya" stays the download.
   const canShareBackup = useMemo(() => canShareBackupFiles(), []);
   async function sendBackupToShareSheet(file: File, exportedToken: string | null, freshTap = false) {
@@ -1136,7 +1169,13 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             title={`${persistenceNote.full}. ${persistenceNote.hint}`}
             data-testid="persistence-indicator"
             onClick={() => setPrivacyOpen(true)}
-          >{persistenceNote.short}</button>}
+          >{persistenceNote.short}</button>}{autoBackupNote && <button
+            type="button"
+            className="local-indicator persistence-indicator"
+            title={autoBackupNote.hint}
+            data-testid="auto-backup-indicator"
+            onClick={() => setPrivacyOpen(true)}
+          >{autoBackupNote.short}</button>}
           <button
             type="button"
             className="local-indicator"
@@ -1156,6 +1195,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             onCheckBackup={() => checkBackupRef.current?.click()}
             onPrivacy={() => setPrivacyOpen(true)}
             persistenceNote={persistenceNote}
+            autoBackupNote={autoBackupNote}
           />
         </div>
       </header>
@@ -1453,7 +1493,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     {categoryAutomation && <CategoryAutomation data={categoryAutomation.data} settingsRaw={categoryPreferences.raw} settingsError={categoryPreferences.error} onSaveSettings={categoryPreferences.save} disabled={ledger.dirty || blocked || !ledger.supported} onApply={applyAutomaticCategories} onClose={() => { if (!mutationInFlight.current) setCategoryAutomation(null); }} />}
     </ModalConflictContext.Provider>
     {cashArchiveOpen && <CashArchive data={data} onClose={() => setCashArchiveOpen(false)} />}
-    {privacyOpen && <PrivacyNotice persistence={persistence} usage={storageUsage} onClose={() => setPrivacyOpen(false)} />}
+    {privacyOpen && <PrivacyNotice persistence={persistence} usage={storageUsage} autoBackup={autoBackup && { state: autoBackup.state, eligible: autoBackup.eligible, onChoose: () => void chooseAutoBackup(), onAllow: () => void allowAutoBackup(), onRetry: () => void autoBackup.retry(), onStop: () => void stopAutoBackup() }} onClose={() => setPrivacyOpen(false)} />}
     {demoReview && <StartOwnModal data={demoReview.data} persisted={demoReview.token !== null} busy={ledger.pending} onClose={() => { if (!mutationInFlight.current) setDemoReview(null); }} onCarry={ids => void finishStartOwn(demoReview, ids)} onEmpty={walletIds => void finishStartOwn(demoReview, undefined, false, walletIds)} />}
     {confirm &&
     <Modal

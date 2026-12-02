@@ -1,8 +1,34 @@
 import { Modal } from './Modal';
 import { persistenceLabel, type PersistenceStatus } from '../lib/storagePersistence';
+import { autoBackupLabel, type AutoBackupState } from '../lib/autoBackupFile';
 import { storageUsageText, STORAGE_WARNING_PERCENT, type StorageUsage } from '../lib/storageUsage';
-/** Plain-language boundary disclosure. This component performs no storage writes. */
-export function PrivacyNotice({ onClose, persistence = 'not-requested', usage = null }: { onClose: () => void; persistence?: PersistenceStatus; usage?: StorageUsage | null }) {
+/** MW-100d: what the privacy window needs to show and steer the automatic backup file. Absent where the browser cannot offer it. */
+export interface AutoBackupPanel {
+  state: AutoBackupState;
+  /** False while there are no stored records of the user's own to write. */
+  eligible: boolean;
+  onChoose: () => void;
+  onAllow: () => void;
+  onRetry: () => void;
+  onStop: () => void;
+}
+function AutoBackupSection({ panel }: { panel: AutoBackupPanel }) {
+  const { state } = panel, text = autoBackupLabel(state), off = state.status === 'off';
+  return <div data-testid="auto-backup" data-status={state.status}>
+    <h3>Cadangan otomatis ke file</h3>
+    <p><strong>Cadangan otomatis: {text.answer}.</strong> <span data-testid="auto-backup-detail">{text.detail}</span></p>
+    <p>Hanya di Chrome atau Edge di komputer. File itu selalu berisi keadaan terakhir saja dan bisa dibaca siapa pun yang memegangnya. Kegagalan menulis file tidak membatalkan simpanan di browser. Pengingat cadangan tetap muncul: sesekali tetap pilih <strong>Cadangkan semuanya</strong> untuk salinan di tempat lain.</p>
+    {off && <p>Di jendela simpan, pakai nama file baru. File lama dengan nama yang sama akan ditimpa.{!panel.eligible && <> Tersedia setelah catatanmu sendiri tersimpan di browser ini.</>}</p>}
+    <p className="auto-backup-actions">
+      {state.status === 'needs-permission' && <button type="button" className="button primary small" onClick={panel.onAllow}>Izinkan menulis ke file</button>}
+      {state.status === 'failed' && <button type="button" className="button primary small" onClick={panel.onRetry}>Coba tulis lagi</button>}
+      <button type="button" className="button secondary small" disabled={!panel.eligible} onClick={panel.onChoose}>{off ? 'Pilih file cadangan otomatis' : 'Ganti file'}</button>
+      {!off && <button type="button" className="button secondary small" onClick={panel.onStop}>Hentikan cadangan otomatis</button>}
+    </p>
+  </div>;
+}
+/** Plain-language boundary disclosure. This component performs no storage writes itself; the automatic backup buttons call back to the app. */
+export function PrivacyNotice({ onClose, persistence = 'not-requested', usage = null, autoBackup = null }: { onClose: () => void; persistence?: PersistenceStatus; usage?: StorageUsage | null; autoBackup?: AutoBackupPanel | null }) {
   const persistenceText = persistenceLabel(persistence);
   return <Modal title="Privasi dan cadangan" subtitle="Pahami tempat catatanmu disimpan" onClose={onClose}>
     <div className="modal-body privacy-notice">
@@ -13,6 +39,7 @@ export function PrivacyNotice({ onClose, persistence = 'not-requested', usage = 
       {usage && <p data-testid="storage-usage" data-level={usage.level}><strong>Ruang penyimpanan: {usage.percent}% terpakai.</strong><meter className="storage-meter" aria-label="Ruang penyimpanan terpakai" min={0} max={usage.quotaChars} low={usage.quotaChars * STORAGE_WARNING_PERCENT / 100} high={usage.quotaChars * 0.9} optimum={0} value={Math.min(usage.usedChars, usage.quotaChars)} /> {storageUsageText(usage)}, dihitung dari semua yang tersimpan di alamat situs ini. Bila penuh, simpan atau impor berikutnya ditolak dan catatan yang sudah tersimpan tetap utuh. Batas ini berlaku di Chrome dan Edge; batas browser lain belum diukur dan bisa lebih kecil.</p>}
       <h3>Supaya tidak hilang</h3>
       <p>Menghapus data situs di browser ikut menghapus catatan. Safari dapat menghapus catatan setelah 7 hari penggunaan Safari tanpa interaksi dengan Uangku. Pilih <strong>Cadangkan semuanya</strong> secara berkala dan simpan filenya di tempat pribadi. File cadangan berisi transaksi dan data mutasi bank dalam bentuk yang bisa dibaca siapa pun yang memegangnya; jangan dibagikan atau diunggah ke tempat umum.</p>
+      {autoBackup && <AutoBackupSection panel={autoBackup} />}
       <h3>Pindah perangkat atau browser</h3>
       <p>Di tempat lama pilih Cadangkan semuanya. Di tempat baru pilih Pulihkan cadangan, periksa jumlah dompet, transaksi, kategori, dan aturan, lalu pilih Pulihkan semuanya.</p>
       <h3>Tambah ke Layar Utama</h3>

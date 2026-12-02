@@ -779,6 +779,108 @@ def persistence_case(browser, args, output, mobile):
     return {'name': label, 'status': 'passed', 'answers_checked': checked, 'browser_answer_replaced': True}
 
 
+AUTO_BACKUP_DB = 'uangku-auto-backup'
+# The save dialog cannot be answered from a test, so it is replaced by a file in the origin-private file system. That
+# handle has no permission methods, so the app treats it as writable; the browser permission prompt is not covered.
+AUTO_BACKUP_PICKER_JS = '''window.showSaveFilePicker = async (options) => {
+  window.__autoBackupPicks = (window.__autoBackupPicks || 0) + 1;
+  window.__autoBackupSuggested = options && options.suggestedName;
+  const root = await navigator.storage.getDirectory();
+  return root.getFileHandle('uangku-cadangan-otomatis.json', { create: true });
+};'''
+AUTO_BACKUP_NO_PICKER_JS = 'delete window.showSaveFilePicker; delete Window.prototype.showSaveFilePicker;'
+AUTO_BACKUP_FILE_JS = '''async () => { if (!navigator.storage || !navigator.storage.getDirectory) return null;
+  const root = await navigator.storage.getDirectory();
+  try { return await (await (await root.getFileHandle('uangku-cadangan-otomatis.json')).getFile()).text(); }
+  catch (error) { return null; } }'''
+AUTO_BACKUP_DB_JS = '''async (name) => typeof indexedDB.databases !== 'function' ? null
+  : (await indexedDB.databases()).some(info => info.name === name)'''
+
+
+def auto_backup_file_text(page):
+    return page.evaluate(AUTO_BACKUP_FILE_JS)
+
+
+def wait_for_auto_backup(page, needle, label):
+    deadline = time.monotonic() + 15
+    text = None
+    while time.monotonic() < deadline:
+        text = auto_backup_file_text(page)
+        if text and needle in text:
+            return json.loads(text)
+        page.wait_for_timeout(200)
+    raise AssertionError(f'{label}: the automatic backup file never held {needle!r}: {(text or "")[:200]!r}')
+
+
+def auto_backup_case(browser, args, output, mobile):
+    """MW-100d: the automatic backup file is offered only where the browser has a save dialog, is opt-in (nothing is
+    stored before a file is picked), rewrites the whole backup after each successful save and can be stopped."""
+    label = 'auto-backup-mobile' if mobile else 'auto-backup-desktop'
+    raw = json.dumps(fixture(), ensure_ascii=False, separators=(',', ':'))
+    context, page, errors = storage_page(browser, mobile, raw)
+    picker = not mobile and browser_name() == 'chromium'
+    context.add_init_script(AUTO_BACKUP_PICKER_JS if picker else AUTO_BACKUP_NO_PICKER_JS)
+    section = page.get_by_test_id('auto-backup')
+    try:
+        page.goto(args.url, wait_until='networkidle')
+        expect(page.locator('.balance-card')).to_be_visible()
+        dialog = open_privacy(page)
+        if not picker:
+            # Phones and engines without the save dialog get no section, no indicator and no new storage.
+            expect(section).to_have_count(0)
+            close_privacy(page, dialog)
+            expect(page.get_by_test_id('auto-backup-indicator')).to_have_count(0)
+            assert page.evaluate(AUTO_BACKUP_DB_JS, AUTO_BACKUP_DB) in (False, None)
+            assert page.evaluate('(key)=>localStorage.getItem(key)', KEY) == raw, 'Auto backup changed the ledger'
+            assert not errors, errors
+            return {'name': label, 'status': 'passed', 'offered': False, 'engine': browser_name()}
+        expect(section).to_have_attribute('data-status', 'off')
+        expect(section).to_contain_text('Cadangan otomatis: tidak aktif.')
+        # Opt-in: opening the window stores nothing and writes no file.
+        assert page.evaluate(AUTO_BACKUP_DB_JS, AUTO_BACKUP_DB) is False, 'Handle database exists before a pick'
+        assert auto_backup_file_text(page) is None
+        section.get_by_role('button', name='Pilih file cadangan otomatis', exact=True).click()
+        expect(section).to_have_attribute('data-status', 'ready')
+        expect(section).to_contain_text('Cadangan otomatis: aktif.')
+        expect(section.get_by_test_id('auto-backup-detail')).to_contain_text('File: uangku-cadangan-otomatis.json.')
+        assert page.evaluate('window.__autoBackupSuggested') == 'uangku-cadangan-otomatis.json'
+        assert wait_for_auto_backup(page, 'Synthetic current row 064', label), 'Empty automatic backup'
+        expect(section.get_by_test_id('auto-backup-detail')).to_contain_text('Terakhir ditulis')
+        assert page.evaluate('(key)=>localStorage.getItem(key)', KEY) == raw, 'Picking the file changed the ledger'
+        page.screenshot(path=str(output / f'{label}-privacy.png'))
+        close_privacy(page, dialog)
+        # A successful save rewrites the whole backup, new row included.
+        expect(record_expense(page, 'Synthetic auto backup row')).to_have_count(0)
+        wait_for_auto_backup(page, 'Synthetic auto backup row', label)
+        stored = page.evaluate('(key)=>localStorage.getItem(key)', KEY)
+        assert 'Synthetic auto backup row' in stored and 'Synthetic current row 064' in stored
+        expect(page.get_by_test_id('auto-backup-indicator')).to_have_count(0)
+        # The choice survives a reload; reading it back does not open the save dialog.
+        page.reload(wait_until='networkidle')
+        expect(page.locator('.balance-card')).to_be_visible()
+        dialog = open_privacy(page)
+        expect(section).to_have_attribute('data-status', 'ready')
+        section.get_by_role('button', name='Hentikan cadangan otomatis', exact=True).click()
+        expect(section).to_have_attribute('data-status', 'off')
+        close_privacy(page, dialog)
+        # Stopping forgets the file but leaves it in place; the next save does not touch it.
+        kept = auto_backup_file_text(page)
+        assert kept and 'Synthetic auto backup row' in kept
+        expect(record_expense(page, 'Synthetic after stop row')).to_have_count(0)
+        page.wait_for_function('(key)=>(localStorage.getItem(key)||"").includes("Synthetic after stop row")', arg=KEY)
+        page.wait_for_timeout(500)
+        assert auto_backup_file_text(page) == kept, 'Stopped automatic backup still wrote the file'
+        assert page.evaluate('window.__autoBackupPicks') in (None, 0), 'Reload or stop opened the save dialog'
+        assert not errors, errors
+        return {'name': label, 'status': 'passed', 'offered': True, 'save_dialog_replaced': True,
+                'permission_prompt_checked': False}
+    except Exception:
+        page.screenshot(path=str(output / f'{label}-failure.png'), full_page=True)
+        raise
+    finally:
+        context.close()
+
+
 def storage_gating_case(browser, args, output, mobile):
     """MW-96: over the threshold, sample data and unreadable stored data show the meter but not the warning."""
     label = 'storage-gating'
@@ -1831,6 +1933,8 @@ def main():
                                        ('storage-gating', storage_gating_case, False),
                                        ('persistence-desktop', persistence_case, False),
                                        ('persistence-mobile', persistence_case, True),
+                                       ('auto-backup-desktop', auto_backup_case, False),
+                                       ('auto-backup-mobile', auto_backup_case, True),
                                        ('build-update-desktop', build_update_case, False), ('build-update-mobile', build_update_case, True),
                                        ('routes-desktop', route_case, False), ('routes-mobile', route_case, True),
                                        ('dialog-back-desktop', dialog_back_case, False),

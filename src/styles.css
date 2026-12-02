@@ -1794,6 +1794,7 @@ html[data-theme="dark"] .date-pill select option { background: var(--surface); c
 /* 5.8.1 Privasi bersubjudul */
 .privacy-notice h3 { margin: 18px 0 6px; font-size: 15px; font-weight: 650; color: var(--text); }
 .privacy-notice h3:first-child { margin-top: 0; }
+.privacy-notice .auto-backup-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .privacy-technical { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 10px; }
 .privacy-technical summary { cursor: pointer; font-weight: 600; font-size: 14px; min-height: 36px; display: flex; align-items: center; }
 /* 5.9.1 tanya dulu sebelum membuang perubahan */
