@@ -574,9 +574,40 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
   navigasi berlangsung 0,16 detik.
   *Belum terbukti:* sentuhan fisik dan pemeriksaan hover khusus Firefox/Safari.
 
-- [ ] **MW-76 — Cincin fokus seragam**
+- [x] **MW-76 — Cincin fokus seragam**
   Campuran 3px/offset 3px, 2px/offset 2px, 2px/offset −2px, dan
   `:focus-within` di pemilih tema. Satu gaya lewat token `--focus`.
+  *Selesai:* satu aturan dasar di `src/styles.css` untuk tombol, isian,
+  pilihan, tautan, `summary` dan baris status riwayat: garis
+  `--focus-width` (2px) berwarna `--focus` dengan jarak `--focus-offset`
+  (2px). Sepuluh aturan per komponen yang mengulang lebar dan jaraknya
+  dihapus, begitu juga tiga aturan warna per tema. Permukaan gelap mengganti warnanya lewat token yang sama:
+  `.sidebar` dan `.balance-card` memakai `--lime`, pemberitahuan galat
+  memakai `#ffd0c2`. Pemilih tema memakai `:has(select:focus-visible)`,
+  jadi cincinnya muncul saat dicapai dengan papan ketik dan tidak lagi saat
+  diklik.
+  *Keputusan agen:* 2px/2px, bukan 3px/3px. Ukuran ini sudah dipakai kontrol
+  di tempat rapat (baris riwayat, nominal, kartu dompet), dan cincin yang
+  lebih kecil tidak menimpa tetangganya. Dua pengecualian tetap, keduanya
+  lewat `--focus-offset-inset`: tombol menu akun (cincin di dalam supaya
+  tidak terpotong tepi panel) dan kotak hari kalender pengeluaran (warna
+  `--text`, sama dengan tanda hari terpilih, karena hijau `--focus` tidak
+  terbaca di atas kotak hijau).
+  *Tes:* `src/lib/focusRing.test.ts` gagal 4/4 sebelum perubahan dan lulus
+  sesudahnya: aturan fokus tidak boleh berisi lebar, jarak atau warna tetap,
+  dan `:focus-within` tidak boleh menggambar garis. Kasus papan ketik di
+  `tests/theme_browser.py` kini memeriksa cincin 2px/2px pada pemilih tema;
+  skrip itu hanya jalan di CI. 2.097 tes unit di 91 berkas dan build produksi
+  lulus.
+  *Belum terbukti:* tampilan cincin belum dilihat di browser mana pun pada
+  mesin ini. Warna cincin tidak diubah kecuali satu: di tema gelap kotak hari
+  kalender pengeluaran dulu ikut aturan warna tema (`--focus`, hijau muda) dan
+  kini memakai `--text` seperti di tema terang (temuan tinjauan; terbacanya di
+  atas kotak hijau tema gelap belum dilihat). Cincin tombol dan isian umum
+  menyusut dari 3px/3px ke 2px/2px; keterlihatannya belum dicek pada
+  perangkat fisik atau dengan pembesaran layar. Di browser tanpa `:has()`
+  cincin pemilih tema jatuh ke `select`-nya (lewat `@supports`); jalur itu
+  tidak diuji, dan di HP `select` itu tembus pandang.
 
 - [x] **MW-77 — Target sentuh ≥ 44px di HP**
   `.button.small` 32px, `.icon-button` 34px, `.modal-close` 30px, tombol baris
@@ -3058,7 +3089,7 @@ ada entri D6 yang diubah atau dicentang oleh bagian ini.
   opsional, bukan membuang.
 - **Menunggu pemilik:** penjadwalan MW-70 dan pilihan tampilan modal HP
   di MW-81. **Keputusan agen:** pilihan font MW-72 saat dijadwalkan.
-  MW-76 kecil dan opsional.
+  MW-76 selesai.
 
 ### F8. Dipertimbangkan, tidak diusulkan
 
