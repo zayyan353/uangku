@@ -3086,6 +3086,10 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     Sesudah form ditutup, fokus tidak kembali ke baris asal karena rinciannya
     sudah tertutup. Menyalin transaksi yang sama dua kali menghasilkan dua
     catatan; tidak ada peringatan duplikat.
+    *Tinjauan (2 Desember 2026):* catatan "Belum ada yang dicatat" tadinya
+    tetap tampil sesudah **Simpan & catat lagi** menyimpan salinannya, padahal
+    saat itu sudah ada yang dicatat. Kini catatan itu hilang begitu salinan
+    tersimpan; kasus browser `repeat_entry` memeriksanya.
 
   Kelemahan yang diketahui: tagihan yang masuk lewat impor bank tetap terdaftar
   "belum dicatat", karena tautannya hanya dibuat saat isi cepat dari template.

@@ -425,6 +425,8 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
       if (saved && repeat) {
         cleanDraft.current = { ...draft, amount: '', note: '' };
         setAmount(''); setNote(''); setError('');
+        // MW-133d: the copy is saved now, so "Belum ada yang dicatat" would no longer be true for the emptied form.
+        setRepeatNotice(null);
         requestAnimationFrame(() => amountRef.current?.focus());
       }
     } finally {

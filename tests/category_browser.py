@@ -1388,6 +1388,17 @@ def repeat_entry(case):
         'type': 'expense', 'walletId': 'bank', 'amount': 7500, 'category': 'Pendidikan', 'date': '2026-10-31'}, added
     assert not added.get('sourceKey') and not added.get('importBatch'), added
     case.raw = p.evaluate('(key)=>localStorage.getItem(key)', FINANCE)
+    # "Simpan & catat lagi" saves the copy and empties the form; the notice that nothing is recorded yet must go.
+    open_detail('ulang').get_by_role('button', name='Catat lagi seperti ini', exact=True).click()
+    dialog = p.get_by_role('dialog', name='Catat transaksi', exact=True)
+    expect(dialog.get_by_test_id('repeat-notice')).to_have_count(1)
+    dialog.get_by_role('button', name='Simpan & catat lagi', exact=True).click()
+    expect(dialog.get_by_label('Nominal', exact=True)).to_have_value('')
+    expect(dialog.get_by_test_id('repeat-notice')).to_have_count(0)
+    assert len(entries('Fotokopi diktat sintetis')) == 3
+    dialog.get_by_role('button', name='Batal', exact=True).click()
+    expect(p.get_by_role('dialog')).to_have_count(0)
+    case.raw = p.evaluate('(key)=>localStorage.getItem(key)', FINANCE)
     # A transfer keeps both wallets, the amount and the fee.
     before_transfer = entries('Pindah tabungan sintetis')
     open_detail('pindah').get_by_role('button', name='Catat lagi seperti ini', exact=True).click()
