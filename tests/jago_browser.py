@@ -131,11 +131,29 @@ def wait_doc(page, predicate):
     raise AssertionError('Persisted document did not reach expected state')
 
 
-def context_page(browser, mobile):
+# Counts the answers that come back from Web Workers, so a test can tell a worker read the file.
+COUNT_WORKER_REPLIES = """(() => {
+  window.__uangkuWorkerReplies = 0;
+  const Original = window.Worker;
+  if (!Original) return;
+  window.Worker = class extends Original {
+    constructor(...args) { super(...args); this.addEventListener('message', () => { window.__uangkuWorkerReplies += 1; }); }
+  };
+})();"""
+# A browser or policy that refuses to start workers.
+BLOCK_WORKERS = "window.__uangkuWorkerReplies = 0; window.Worker = function () { throw new Error('Worker diblokir untuk uji'); };"
+
+
+def worker_replies(page):
+    return page.evaluate('() => window.__uangkuWorkerReplies')
+
+
+def context_page(browser, mobile, workers=COUNT_WORKER_REPLIES):
     context = browser.new_context(viewport={'width': 390, 'height': 844} if mobile else {'width': 1440, 'height': 1000},
                                   is_mobile=mobile, has_touch=mobile, timezone_id='Asia/Jakarta')
     raw = json.dumps(fixture(), ensure_ascii=False, separators=(',', ':'))
     context.add_init_script('if(localStorage.getItem("uangku:v1")===null)localStorage.setItem("uangku:v1",' + json.dumps(raw) + ');')
+    context.add_init_script(workers)
     page = new_page(context); page.set_default_timeout(15000)
     errors = []; page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto(URL, wait_until='networkidle')
@@ -162,6 +180,8 @@ def import_and_save(browser, out, mobile):
         open_jago(page)
         page.get_by_label('File mutasi Bank Jago', exact=True).set_input_files(path)
         expect(page.get_by_role('heading', name='Periksa sebelum disimpan')).to_be_visible()
+        # The PDF was read in a Web Worker, not on the page's own thread (MW-106c).
+        assert worker_replies(page) == 1, worker_replies(page)
         save = page.get_by_role('button', name=f'Simpan {len(ROWS)} transaksi', exact=True)
         expect(save).to_be_enabled()
         # Nothing is left to tidy: rows without a keyword get a general category from their direction.
@@ -198,6 +218,7 @@ def import_and_save(browser, out, mobile):
         page.get_by_label('File mutasi Bank Jago', exact=True).set_input_files(path)
         expect(page.get_by_role('heading', name='Periksa sebelum disimpan')).to_be_visible()
         expect(page.get_by_role('button', name='Simpan 0 transaksi', exact=True)).to_be_disabled()
+        assert worker_replies(page) == 2, worker_replies(page)
         assert stored_document(page) == saved
         page.reload(wait_until='networkidle'); assert stored_document(page) == saved
         assert not errors, errors
@@ -213,6 +234,8 @@ def refuses_other_files(browser, out):
         other = out / 'bukan-jago.pdf'; other.write_bytes(pdf([[(20, 700, 10, 'Rekening koran bank contoh')]]))
         page.get_by_label('File mutasi Bank Jago', exact=True).set_input_files(other)
         expect(page.get_by_role('alert').first).to_contain_text('bukan PDF riwayat transaksi Bank Jago')
+        # The refusal is the reader's own message, carried back from the worker.
+        assert worker_replies(page) == 1, worker_replies(page)
         filtered = out / 'jago-terfilter.pdf'; filtered.write_bytes(jago_statement([ROWS[0], ROWS[2]]))
         page.get_by_label('File mutasi Bank Jago', exact=True).set_input_files(filtered)
         expect(page.get_by_role('alert').first).to_contain_text('Saldo antarbaris tidak cocok')
@@ -220,6 +243,26 @@ def refuses_other_files(browser, out):
         page.get_by_label('File mutasi Bank Jago', exact=True).set_input_files(sheet)
         expect(page.get_by_role('alert').first).to_contain_text('hanya membaca PDF riwayat transaksi Bank Jago')
         assert page.get_by_role('heading', name='Periksa sebelum disimpan').count() == 0
+        assert page.evaluate('localStorage.getItem("uangku:v1")') == before
+        assert not errors, errors
+    finally:
+        context.close()
+
+
+def reads_without_worker(browser, out):
+    """Where workers cannot start, the file is read on the page's own thread as before."""
+    context, page, errors = context_page(browser, False, BLOCK_WORKERS)
+    try:
+        before = page.evaluate('localStorage.getItem("uangku:v1")')
+        open_jago(page)
+        other = out / 'bukan-jago-tanpa-worker.pdf'; other.write_bytes(pdf([[(20, 700, 10, 'Rekening koran bank contoh')]]))
+        page.get_by_label('File mutasi Bank Jago', exact=True).set_input_files(other)
+        expect(page.get_by_role('alert').first).to_contain_text('bukan PDF riwayat transaksi Bank Jago')
+        path = out / 'jago-tanpa-worker.pdf'; path.write_bytes(jago_statement(ROWS))
+        page.get_by_label('File mutasi Bank Jago', exact=True).set_input_files(path)
+        expect(page.get_by_role('heading', name='Periksa sebelum disimpan')).to_be_visible()
+        expect(page.get_by_role('button', name=f'Simpan {len(ROWS)} transaksi', exact=True)).to_be_enabled()
+        assert worker_replies(page) == 0, worker_replies(page)
         assert page.evaluate('localStorage.getItem("uangku:v1")') == before
         assert not errors, errors
     finally:
@@ -234,7 +277,8 @@ def main():
         browser = launch_browser(p)
         for name, run in [('jago-pdf-import-desktop', lambda: import_and_save(browser, args.output, False)),
                           ('jago-pdf-import-mobile', lambda: import_and_save(browser, args.output, True)),
-                          ('jago-pdf-refuses-other-files', lambda: refuses_other_files(browser, args.output))]:
+                          ('jago-pdf-refuses-other-files', lambda: refuses_other_files(browser, args.output)),
+                          ('jago-pdf-reads-without-worker', lambda: reads_without_worker(browser, args.output))]:
             try:
                 run(); results.append({'name': name, 'status': 'passed'})
             except Exception as error:
