@@ -1344,9 +1344,11 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     permintaan pemilik. Yang ditampilkan hanya jawaban "tidak"; "ya", "tidak
     tersedia", dan data contoh tetap hanya di jendela Privasi supaya topbar
     tidak bertambah ramai. Di layar selebar lebih dari 1320px tombol
-    **Persisten: tidak** berada tepat di samping label simpan. Di bawah itu
-    label simpan sendiri sudah menjadi titik, jadi baris **Penyimpanan
-    persisten: tidak** berada di menu akun (tampil di semua lebar). Keduanya
+    **Persisten: tidak** berada tepat di samping label simpan. Pada lebar
+    1320px ke bawah tombol itu disembunyikan supaya topbar tidak sesak (label
+    simpan sendiri baru menjadi titik pada 1190px ke bawah, jadi di antara
+    1191px dan 1320px catatannya tidak bersebelahan dengan label simpan);
+    baris **Penyimpanan persisten: tidak** di menu akun tampil di semua lebar. Keduanya
     membuka Privasi dan cadangan. Saat ada masalah simpan, catatan ini
     disembunyikan. Tidak ada tempat simpan baru dan tidak ada penulisan data;
     membatalkannya cukup dengan menghapus dua tombol itu.
