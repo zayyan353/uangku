@@ -3,7 +3,8 @@
  * never inside the ledger format.
  *
  * Limits: a browser cannot confirm that the file was really kept on the device.
- * The record refers to the download trigger or to the local completion of a full restore.
+ * The record refers to the download trigger, a completed share sheet (MW-105c) or the local
+ * completion of a full restore.
  */
 export const LAST_BACKUP_KEY = 'uangku:last-backup:v1';
 

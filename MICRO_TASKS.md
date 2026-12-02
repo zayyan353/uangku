@@ -1634,8 +1634,44 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     build sebelumnya. Pengujian memakai jam browser terkontrol.
   - [ ] **b.** (pemilik) Jalankan cadangkan → pulihkan sekali di iPhone (Safari dan
     Layar Utama) dan Android; catat hasilnya di `STATUS.md`.
-  - [ ] **c.** (S–M) Bila `navigator.canShare({files})` tersedia, tawarkan "Bagikan /
+  - [x] **c.** (S–M) Bila `navigator.canShare({files})` tersedia, tawarkan "Bagikan /
     simpan ke Files"; unduhan biasa tetap ada.
+    **Selesai.** Menu akun (avatar di bilah atas, semua lebar layar) memuat
+    tombol **Bagikan / simpan ke Files** tepat di bawah **Cadangkan semuanya**,
+    hanya bila browser menjawab `canShare` benar untuk file JSON dan
+    `navigator.share` ada. Tombol itu membuat cadangan lengkap yang sama lewat
+    controller (`exportFullBackup`, hanya membaca) dan menyerahkannya ke menu
+    Bagikan perangkat sebagai `uangku-lengkap-<tanggal>-<jam>.json`; tidak ada
+    unduhan yang ikut dimulai. **Cadangkan semuanya** tidak berubah. Logika
+    berbagi ada di `src/lib/shareFile.ts`.
+    **Keputusan agen.** (1) Tombol terpisah di menu, bukan pengganti unduhan,
+    dan tidak muncul sama sekali di browser yang tidak bisa berbagi file JSON,
+    supaya tampilan dan alur lama tidak berubah di sana. (2) Menu Bagikan yang
+    selesai dicatat sebagai "Cadangan terakhir" seperti unduhan yang dimulai;
+    yang dibatalkan atau ditolak tidak dicatat. Ini memakai kunci
+    `uangku:last-backup:v1` yang sudah ada, tanpa format atau tempat simpan
+    baru. (3) Bila browser menolak karena ketukan pertama sudah terpakai saat
+    file disiapkan (`NotAllowedError`), pemberitahuan menawarkan **Bagikan
+    sekarang** untuk file yang sama, satu kali; penolakan berikutnya
+    dilaporkan sebagai gagal dengan arahan memakai unduhan. (4) Tombol tidak
+    ditambahkan ke bilah sisi desktop: MW ini tentang HP, dan menu akun
+    tersedia di semua lebar.
+    **Tes.** `src/lib/shareFile.test.ts` (6 tes: file yang dibangun, syarat
+    penawaran, isi yang diserahkan, tiga jenis penolakan). Tes browser
+    `share-backup-mobile` (390 px) dan `share-backup-desktop-dark` di
+    `tests/category_browser.py` memakai menu Bagikan tiruan: tombol tidak ada
+    tanpa dukungan browser; batal dan tolak tidak mencatat cadangan; ketukan
+    ulang menyerahkan satu file; isinya sama byte demi byte dengan hasil
+    **Cadangkan semuanya**; berbagi tidak memulai unduhan; data keuangan
+    tersimpan tidak berubah.
+    **Belum terbukti.** Menu Bagikan sungguhan di iPhone (Safari dan Layar
+    Utama) dan Android belum pernah dicoba (MW-105b): tes hanya memakai
+    tiruan. Chrome Android kemungkinan menolak file `.json` di `canShare`,
+    sehingga tombolnya tidak muncul di sana dan unduhan biasa tetap satu-satunya
+    jalan. Browser hanya melaporkan menu Bagikan selesai, bukan bahwa file
+    benar-benar tersimpan. Apakah Safari menerima `share` sesudah cadangan
+    disiapkan tanpa ketukan kedua belum diketahui. Tes browser hanya
+    dijalankan CI, tidak di laptop.
   - [ ] **d.** (S) — **butuh keputusan** "Uji file cadangan": pilih file yang sudah
     disimpan, validasi tanpa menulis, bandingkan dengan catatan tersimpan.
     Mengubah batasan yang diterima di MW-06.

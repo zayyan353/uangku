@@ -215,6 +215,87 @@ def download_link_lifetime(case, *, settings):
     case.unchanged()
 
 
+SHARE_STUB = """(() => {
+  // Synthetic share sheet: accepts one JSON file, records what it was given, and fails on request.
+  window.__uangkuShares = [];
+  const canShare = data => !!data && Array.isArray(data.files) && data.files.length === 1
+    && data.files[0].type === 'application/json' && data.files[0].name.endsWith('.json');
+  const share = async data => {
+    const mode = sessionStorage.getItem('synthetic-share-mode') || 'ok';
+    if (mode === 'gesture') sessionStorage.setItem('synthetic-share-mode', 'ok');
+    if (mode !== 'ok') throw new DOMException('synthetic', mode === 'gesture' ? 'NotAllowedError' : mode === 'cancel' ? 'AbortError' : 'DataError');
+    const file = data.files[0];
+    window.__uangkuShares.push({ name: file.name, type: file.type, text: await file.text() });
+  };
+  for (const [name, value] of [['canShare', canShare], ['share', share]])
+    Object.defineProperty(Navigator.prototype, name, { configurable: true, writable: true, value });
+})()"""
+
+
+def share_backup(case):
+    """MW-105c: where the browser can share a JSON file, the account menu offers the full backup to the share sheet."""
+    page = case.page
+    label, marker = 'Bagikan / simpan ke Files', "localStorage.getItem('uangku:last-backup:v1')"
+    menu = page.get_by_role('button', name='Menu akun', exact=True)
+    offer = page.get_by_role('button', name=label, exact=True)
+    toast = page.locator('.toast')
+    downloads = []
+    page.on('download', lambda item: downloads.append(item))
+
+    def choose(mode):
+        page.evaluate("mode => sessionStorage.setItem('synthetic-share-mode', mode)", mode)
+        menu.click()
+        offer.click()
+        expect(offer).to_have_count(0)
+
+    if not page.evaluate("typeof navigator.canShare === 'function' && typeof navigator.share === 'function'"):
+        menu.click()
+        expect(page.get_by_role('button', name='Cadangkan semuanya', exact=True).last).to_be_visible()
+        expect(offer).to_have_count(0)
+        page.keyboard.press('Escape')
+    case.context.add_init_script(SHARE_STUB)
+    page.reload(wait_until='networkidle')
+    expect(page.get_by_label('Tema tampilan', exact=True)).to_be_visible()
+    assert page.evaluate(marker) is None
+
+    choose('cancel')
+    expect(toast).to_contain_text('Berbagi dibatalkan')
+    assert page.evaluate(marker) is None, 'A cancelled share was recorded as a backup'
+    choose('refuse')
+    expect(toast).to_contain_text('Cadangan belum dapat dibagikan dari browser ini.')
+    assert page.evaluate(marker) is None, 'A refused share was recorded as a backup'
+    assert page.evaluate('window.__uangkuShares.length') == 0
+
+    # The first tap is used up: the toast offers the same file again from a fresh tap.
+    choose('gesture')
+    expect(toast).to_contain_text('Cadangan siap dibagikan.')
+    assert page.evaluate(marker) is None
+    again = toast.get_by_role('button', name='Bagikan sekarang', exact=True)
+    box, viewport = again.bounding_box(), page.viewport_size
+    assert box and box['x'] >= 0 and box['x'] + box['width'] <= viewport['width'], 'Share button leaves the screen'
+    again.click()
+    expect(toast).to_contain_text(re.compile(r'Cadangan lengkap dibagikan sebagai uangku-lengkap-\d{4}-\d{2}-\d{2}-\d{4}\.json\.'))
+    shares = page.evaluate('window.__uangkuShares')
+    assert len(shares) == 1 and shares[0]['type'] == 'application/json'
+    assert re.fullmatch(r'uangku-lengkap-\d{4}-\d{2}-\d{2}-\d{4}\.json', shares[0]['name'])
+    shared = json.loads(shares[0]['text'])
+    assert shared['app'] == 'uangku-full-backup' and shared['version'] == 1
+    assert json.loads(page.evaluate(marker))['fingerprint']
+    menu.click()
+    expect(page.get_by_test_id('last-backup-menu')).not_to_have_text('Cadangan terakhir: belum ada')
+    page.keyboard.press('Escape')
+    assert not downloads, 'Sharing also started a download'
+
+    # The ordinary download is still there and carries the same file.
+    with page.expect_download() as pending:
+        backup_action(page, 'Cadangkan semuanya').click()
+    path = case.args.output / f'{case.name}-{pending.value.suggested_filename}'
+    pending.value.save_as(path)
+    assert path.read_text(encoding='utf-8') == shares[0]['text'], 'Shared backup differs from the downloaded one'
+    assert page.evaluate('window.__uangkuShares.length') == 1
+    case.unchanged()
+
+
 def manager_lifecycle(case):
     p = case.page
     dialog = case.manager()
@@ -1228,6 +1309,8 @@ def main():
     cases = [('manager-desktop-light', {}, manager_lifecycle),
              ('download-link-full', {'width': 390}, lambda c: download_link_lifetime(c, settings=False)),
              ('download-link-settings', {'width': 390}, lambda c: download_link_lifetime(c, settings=True)),
+             ('share-backup-mobile', {'width': 390}, share_backup),
+             ('share-backup-desktop-dark', {'theme': 'dark'}, share_backup),
              ('category-unload-unapplied-fields', {}, category_unload),
              ('rename-category-desktop', {}, rename_category),
              ('rename-category-mobile-dark', {'width': 390, 'theme': 'dark'}, rename_category),
