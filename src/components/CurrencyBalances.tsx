@@ -2,7 +2,7 @@ import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { currentCurrencyBalances, formatDate, type Currency, type PostingDateIndex, type State } from '../lib/finance';
 import { useReferenceRates } from '../hooks/useReferenceRates';
-import { estimateReferenceTotal, parseRateText, rateInputText, type ReferenceRates } from '../lib/referenceRates';
+import { estimateReferenceTotal, rateInputText, ratesFromForm, type ReferenceRates } from '../lib/referenceRates';
 
 export default function CurrencyBalances({ state, day, postings, demo = false }: { state: State; day: string; postings: PostingDateIndex; demo?: boolean }) {
   const { hidden } = usePrivacyAmounts();
@@ -41,6 +41,8 @@ function ReferenceTotal({ balances }: { balances: ReadonlyMap<Currency, number |
     setInputs(inputsFor(settings, storedBase, codes.filter(code => code !== storedBase)));
   }, [raw]); // eslint-disable-line react-hooks/exhaustive-deps
   const estimate = settings && estimateReferenceTotal(balances, settings);
+  // A currency that appeared after the form was filled shows (and keeps) its stored rate until edited.
+  const storedText = (code: Currency) => settings?.base === base && Object.hasOwn(settings.rates, code) ? rateInputText(settings.rates[code]) : '';
 
   function changeBase(next: Currency) {
     setBase(next);
@@ -50,16 +52,9 @@ function ReferenceTotal({ balances }: { balances: ReadonlyMap<Currency, number |
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    // Rates of currencies not shown here are kept while the base stays the same.
-    const rates: Record<string, string> = settings?.base === base ? { ...settings.rates } : {};
-    for (const code of others) {
-      const text = inputs[code]?.trim() ?? '';
-      if (!text) { delete rates[code]; continue; }
-      const rate = parseRateText(text);
-      if (!rate) { setMessage({ kind: 'warning', text: `Kurs ${code} belum valid. Gunakan angka positif tanpa pemisah ribuan; koma atau titik untuk desimal.` }); return; }
-      rates[code] = rate;
-    }
-    delete rates[base];
+    const form = ratesFromForm(settings, base, others, inputs);
+    if ('invalid' in form) { setMessage({ kind: 'warning', text: `Kurs ${form.invalid} belum valid. Gunakan angka positif tanpa pemisah ribuan; koma atau titik untuk desimal.` }); return; }
+    const { rates } = form;
     await store({ base, rates }, Object.keys(rates).length ? 'Kurs acuan tersimpan.' : 'Kurs acuan dihapus.');
   }
 
@@ -96,7 +91,7 @@ function ReferenceTotal({ balances }: { balances: ReadonlyMap<Currency, number |
           <span className="field-label">1 {code} =</span>
           <span className="reference-rate-input">
             <input className="field-input" aria-label={`Kurs 1 ${code} dalam ${base}`} aria-describedby="reference-rates-help" inputMode="decimal" autoComplete="off" maxLength={30}
-              placeholder="Belum diisi" disabled={unreadable || busy} value={inputs[code] ?? ''}
+              placeholder="Belum diisi" disabled={unreadable || busy} value={inputs[code] ?? storedText(code)}
               onChange={event => { const text = event.target.value; setInputs(current => ({ ...current, [code]: text })); setMessage(null); }} />
             <span>{base}</span>
           </span>

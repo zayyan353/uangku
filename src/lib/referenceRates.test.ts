@@ -4,7 +4,7 @@ import { CATEGORY_LOCK, RESTORE_JOURNAL } from './fullRestoreStorage';
 import type { PersistenceLocks } from './persistence';
 import {
   MAX_REFERENCE_RATES, REFERENCE_RATES_KEY, estimateReferenceTotal, parseRateText, parseStoredReferenceRates,
-  rateInputText, saveReferenceRates, serializeReferenceRates, validateReferenceRates,
+  rateInputText, ratesFromForm, saveReferenceRates, serializeReferenceRates, validateReferenceRates,
 } from './referenceRates';
 
 class MemoryStorage {
@@ -115,4 +115,16 @@ describe('MW-132b reference rates', () => {
     expect(storage.getItem(REFERENCE_RATES_KEY)).toBe('{"base":"IDR","rates":{"TRY":"471"}}');
   });
 
+  it('builds rates from the form without dropping a stored rate whose field was never shown or edited', () => {
+    const settings = validateReferenceRates({ base: 'IDR', rates: { EUR: '17500', TRY: '470', USD: '16000' } });
+    const others = ['TRY', 'USD', 'EUR'] as Currency[];
+    // EUR appeared after the form was filled (no input yet): its stored rate stays. An emptied field removes its rate.
+    expect(ratesFromForm(settings, 'IDR' as Currency, others, { TRY: ' 471,5 ', USD: '' }))
+      .toEqual({ rates: { EUR: '17500', TRY: '471.5' } });
+    expect(ratesFromForm(settings, 'IDR' as Currency, others, { TRY: '470', USD: '1.000,5' })).toEqual({ invalid: 'USD' });
+    // A new base starts empty: old rates mean something else there, and the base itself never has a rate.
+    expect(ratesFromForm(settings, 'USD' as Currency, ['IDR', 'TRY'] as Currency[], { IDR: '0,000062', TRY: '' }))
+      .toEqual({ rates: { IDR: '0.000062' } });
+    expect(ratesFromForm(null, 'IDR' as Currency, ['TRY'] as Currency[], {})).toEqual({ rates: {} });
+  });
 });

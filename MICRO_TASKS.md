@@ -3425,6 +3425,12 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     semuanya” dan tidak berubah saat cadangan dipulihkan; kalimat di form
     menyebutnya. HP fisik dan pembaca layar belum diperiksa. Baris tabel
     “Keputusan yang perlu diambil” untuk MW-132b sengaja tidak disentuh.
+    *Perbaikan tinjauan:* mata uang yang muncul sesudah form terisi (misalnya
+    dompet baru) tampil kosong padahal kursnya tersimpan, lalu **Simpan kurs**
+    menghapus kurs itu diam-diam. Sekarang isian yang belum disentuh
+    menampilkan dan mempertahankan kurs tersimpan; hitungan form dipindah ke
+    `ratesFromForm` dengan tes unit ke-8 (mutan perilaku lama gagal).
+    `npm test` 111 berkas / 2.302 tes dan build lulus.
 
 - [x] **MW-133 — Rutin bulanan** (L) — **butuh keputusan**
   Template tidak punya tanggal jatuh tempo, hanya untuk pengeluaran/pemasukan,

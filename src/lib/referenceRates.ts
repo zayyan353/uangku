@@ -36,6 +36,28 @@ export function parseRateText(text: string): string | null {
 /** The stored rate as it is typed in this app: comma for decimals, no thousands separators. */
 export function rateInputText(rate: string): string { return rate.replace('.', ','); }
 
+/**
+ * The rates to store from the form for `base`. `inputs[code]` is the typed text; `undefined` means the
+ * field was never shown or edited (for example a currency that appeared after the form was filled), so
+ * its stored rate is kept rather than silently removed. Rates of currencies not on the form are kept
+ * while the base stays the same. Returns the first currency whose text is not a valid rate.
+ */
+export function ratesFromForm(settings: ReferenceRates | null, base: Currency, others: readonly Currency[],
+  inputs: Readonly<Record<string, string | undefined>>): { rates: Record<string, string> } | { invalid: Currency } {
+  const rates: Record<string, string> = settings?.base === base ? { ...settings.rates } : {};
+  for (const code of others) {
+    const typed = inputs[code];
+    if (typed === undefined) continue;
+    const text = typed.trim();
+    if (!text) { delete rates[code]; continue; }
+    const rate = parseRateText(text);
+    if (!rate) return { invalid: code };
+    rates[code] = rate;
+  }
+  delete rates[base];
+  return { rates };
+}
+
 function fail(message: string): never { throw new Error(`Kurs acuan: ${message}`); }
 
 /** Validates and normalises the settings. Rate codes are sorted, so equal settings serialise identically. Throws on anything else. */
