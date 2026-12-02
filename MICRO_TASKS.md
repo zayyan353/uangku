@@ -2924,10 +2924,24 @@ run tersusul push yang lebih baru di branch yang sama.
     teks di `tests/kerangka_browser.py:1,303`. `AGENTS.md`, `README.md`,
     `LOCAL_WORKFLOW.md`, dan `README_LOCAL.txt` tidak menyebut file-file ini.
     `MICRO_TASKS.md` tetap di akar.
-  - [ ] **c.** (S) `LOCAL_WORKFLOW.md:11` meminta Node 24 sedangkan `README.md` dan
+  - [x] **c.** (S) `LOCAL_WORKFLOW.md:11` meminta Node 24 sedangkan `README.md` dan
     `package.json` menyebut 22.12 ke atas (CI memakai 24, dan `README.md:201`
     sudah menyebut keduanya); samakan kalimat `LOCAL_WORKFLOW.md` dengan
     `README.md`, `engines` tidak diubah.
+    *Selesai:* kalimat prasyarat di `LOCAL_WORKFLOW.md` kini sama dengan
+    `README.md`: Node.js 22.12 atau lebih baru, dan workflow memakai Node.js 24.
+    `engines` di `package.json` tidak diubah.
+    *Keputusan agen:* hanya `LOCAL_WORKFLOW.md` yang diubah, sesuai butir ini.
+    Pesan galat di `Jalankan-Uangku.cmd` masih menyarankan memasang Node.js 24.
+    Itu saran versi untuk orang yang belum punya Node, bukan batas minimum, dan
+    Node 24 memenuhi `engines`, jadi dibiarkan. Tidak ada tes dokumen baru:
+    repo belum punya tes yang membaca file `.md`.
+    *Tes:* pencarian `Node` di `LOCAL_WORKFLOW.md`, `README.md`, dan
+    `package.json` menunjukkan batas yang sama (22.12 ke atas); `ci.yml` dan `pages.yml`
+    memasang `node-version: 24`. 2.093 tes unit di 90 berkas dan build produksi
+    lulus pada Node 24 (hanya dokumen yang berubah).
+    *Belum terbukti:* aplikasi tidak dijalankan pada Node 22.12; batas bawah itu
+    berasal dari `engines`, tidak diuji di sini maupun di CI.
   - [ ] **d.** (S) `vite.config.ts:16` memasang host `0.0.0.0` port 5173 (hanya
     berlaku untuk `vite` polos; skrip npm menimpanya). Samakan dengan
     `127.0.0.1:4180` atau hapus bloknya.
