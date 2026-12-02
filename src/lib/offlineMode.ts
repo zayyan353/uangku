@@ -4,10 +4,10 @@
  */
 
 /**
- * Public switch. It stays off until the browser test of MW-114b passes in CI: the entry forbids
- * publishing a service worker that no browser test has exercised.
+ * Public switch, on since MW-114b: `tests/offline_browser.py` exercises the worker in CI.
+ * To withdraw offline opening, turn this off and unregister the worker; its cache holds static files only.
  */
-const PUBLIC_OFFLINE_ENABLED: boolean = false;
+const PUBLIC_OFFLINE_ENABLED: boolean = true;
 
 /** `?uangku-offline=uji` on a loopback address registers the worker for a browser test. */
 const TEST_PARAMETER = 'uangku-offline';

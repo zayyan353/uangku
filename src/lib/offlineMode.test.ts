@@ -4,14 +4,15 @@ import { buildLabel, offlineRegistration, servedFromCache } from './offlineMode'
 
 describe('MW-114a offlineRegistration', () => {
   const published = { protocol: 'https:', hostname: 'zayyan353.github.io', search: '' };
-  it('keeps the published address without a worker until the public switch is turned on', () => {
-    expect(offlineRegistration(published)).toBeNull();
-    expect(offlineRegistration(published, true)).toBe('public');
+  it('registers on the published https address (MW-114b), and not when the public switch is off', () => {
+    expect(offlineRegistration(published)).toBe('public');
+    expect(offlineRegistration({ ...published, search: '?uangku-offline=uji' })).toBe('public');
+    expect(offlineRegistration(published, false)).toBeNull();
   });
   it('never registers on a published address that is not https, with or without the test query', () => {
     expect(offlineRegistration({ ...published, protocol: 'http:' }, true)).toBeNull();
     expect(offlineRegistration({ ...published, protocol: 'file:' }, true)).toBeNull();
-    expect(offlineRegistration({ ...published, search: '?uangku-offline=uji' })).toBeNull();
+    expect(offlineRegistration({ ...published, search: '?uangku-offline=uji' }, false)).toBeNull();
   });
   it('leaves preview and dev addresses without a worker, also when the public switch is on', () => {
     for (const hostname of ['127.0.0.1', 'localhost', '[::1]']) {
