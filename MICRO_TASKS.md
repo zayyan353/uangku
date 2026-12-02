@@ -2371,7 +2371,7 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   `src/lib/historyView.ts:94–95`. Status antrean tersendiri di
   `src/App.tsx:121,356` mempertahankan cakupan semua mata uang dan periode.
   Keluar lewat **Semua transaksi** atau **Reset filter**. Ini memperbarui
-  perilaku dropdown yang dicatat di `KERANGKA_HALAMAN.md` 3.3.4 dan 3.6.1.
+  perilaku dropdown yang dicatat di `docs/archive/KERANGKA_HALAMAN.md` 3.3.4 dan 3.6.1.
   *Tes:* sebelum perubahan, satu tes unit menampilkan pengeluaran yang sudah rapi
   dan tes Chromium kehilangan judul antrean saat memilih Pengeluaran. Setelah
   perbaikan, 2.051 tes unit dalam 88 berkas dan build produksi lulus. Chromium
@@ -2531,7 +2531,7 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     Delapan pemeriksaan tambahan mencakup 1440 terang dan 320 gelap.
     *Belum terbukti:* HP fisik dan pembaca layar belum diuji.
   - [x] **c.** (S) Angka bulan sebelumnya di baris itu. Catatan: perbandingannya
-    bulan penuh lawan bulan berjalan (`KERANGKA_HALAMAN.md` 1.3.2).
+    bulan penuh lawan bulan berjalan (`docs/archive/KERANGKA_HALAMAN.md` 1.3.2).
     *Selesai 24 Nov 2026:* Ringkasan menyebut pemasukan, pengeluaran dan
     selisih untuk bulan kalender sebelumnya pada baris pembanding. Nama
     bulan, tahun, dan “sebulan penuh” tertulis di situ. `src/App.tsx` dan
@@ -2557,7 +2557,7 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   Tidak diusulkan: menyamakan angka "keluar" halaman Transaksi dengan total
   kategori di Ringkasan lewat penambahan biaya transfer (usul awal peninjau).
   Angka itu juga menghitung baris Perpindahan dana, jadi tetap tidak akan sama,
-  dan perilakunya dicatat di `KERANGKA_HALAMAN.md:751-755`; mengubahnya butuh
+  dan perilakunya dicatat di `docs/archive/KERANGKA_HALAMAN.md:751-755`; mengubahnya butuh
   keputusan tersendiri.
 
 - [x] **MW-166 — Judul panel kategori yang dilipat tidak berkata "belum ada pengeluaran" saat total gagal dihitung** (S) (ditambahkan 24 November 2026, tindak lanjut MW-128a)
@@ -2993,7 +2993,7 @@ run tersusul push yang lebih baru di branch yang sama.
     penyiapan lingkungan yang memasang Python Playwright 1.64.1, atau satu tes
     asap Node Playwright (muat, tambah, ubah, cadangkan).
 
-- [ ] **MW-143 — Dokumen status selaras dengan kode**
+- [x] **MW-143 — Dokumen status selaras dengan kode**
   - [x] **a.** (S) `STATUS.md` bertanggal 9 Nov, menyebut 48 file / 1.533 tes, dan
     berkata `full_backup_browser.py` belum masuk CI (bertentangan dengan catatan
     MW-03b). Tulis ulang tanpa angka yang cepat usang; tautkan ke Actions.
@@ -3021,13 +3021,32 @@ run tersusul push yang lebih baru di branch yang sama.
     di 89 berkas dan build produksi lulus (hanya dokumen yang berubah).
     *Belum terbukti:* tes browser hanya berjalan di CI. Isi halaman Actions
     tidak diperiksa selain bahwa alamatnya terbuka.
-  - [ ] **b.** (S) Pindahkan `KERANGKA_HALAMAN.md` (104 KB, ditandai selesai) dan 13
+  - [x] **b.** (S) Pindahkan `KERANGKA_HALAMAN.md` (104 KB, ditandai selesai) dan 13
     laporan JSON lama di `docs/` ke `docs/archive/`. Arsipkan, jangan hapus;
     perbarui rujukan di PR yang sama: `MICRO_TASKS.md` (MW-118, MW-122, MW-128,
     dan butir ini), `docs/ISTILAH.md:3`, `docs/BANK_ONLY_AUTOMATION.md:16`, dan
     teks di `tests/kerangka_browser.py:1,303`. `AGENTS.md`, `README.md`,
     `LOCAL_WORKFLOW.md`, dan `README_LOCAL.txt` tidak menyebut file-file ini.
     `MICRO_TASKS.md` tetap di akar.
+    *Selesai:* `KERANGKA_HALAMAN.md` dan 13 laporan JSON dipindahkan dengan
+    `git mv` ke `docs/archive/`; isinya tidak diubah dan tidak ada yang dihapus.
+    `docs/` kini hanya berisi `BANK_ONLY_AUTOMATION.md`, `ISTILAH.md`,
+    `ORIGINAL_AUDIT.md`, dan folder `archive/`. Rujukan di MW-118, MW-122,
+    MW-128, `docs/ISTILAH.md`, `docs/BANK_ONLY_AUTOMATION.md`, dan dua teks di
+    `tests/kerangka_browser.py` (docstring dan isi `scope` laporan, kini di
+    baris 340) menunjuk ke alamat baru.
+    *Keputusan agen:* isi file arsip tidak disentuh. Akibatnya
+    `docs/archive/RECOVERY_STATUS.json` masih menulis alamat lama
+    `docs/<NAMA>_REPORT.json` untuk laporan yang kini bersebelahan dengannya,
+    dan templat prompt di dalam `KERANGKA_HALAMAN.md` masih menyebut namanya
+    tanpa folder. Keduanya catatan sejarah, jadi dibiarkan apa adanya. Isi 13
+    laporan JSON tidak dibuka; hanya namanya yang dipakai.
+    *Tes:* pencarian nama ke-14 file di luar `docs/archive/` hanya menemukan
+    rujukan yang sudah beralamat baru. Tidak ada tes, workflow, atau kode di
+    `src/` yang membaca atau menulis file-file ini. 2.115 tes unit di 93
+    berkas dan build produksi lulus.
+    *Belum terbukti:* `tests/kerangka_browser.py` hanya berjalan di CI; yang
+    berubah di sana cuma teks docstring dan teks `scope`, bukan pemeriksaan.
   - [x] **c.** (S) `LOCAL_WORKFLOW.md:11` meminta Node 24 sedangkan `README.md` dan
     `package.json` menyebut 22.12 ke atas (CI memakai 24, dan `README.md:201`
     sudah menyebut keduanya); samakan kalimat `LOCAL_WORKFLOW.md` dengan
