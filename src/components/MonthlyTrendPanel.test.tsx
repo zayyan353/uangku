@@ -1,0 +1,89 @@
+import { describe, expect, it, vi } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import type { Entry } from '../lib/finance';
+import * as trendModule from '../lib/monthlyTrend';
+import type { SourceDocument } from '../lib/sourceModel';
+
+const privacy = vi.hoisted(() => ({ hidden: false }));
+vi.mock('./PrivacyAmounts', async () => {
+  const { formatMoney } = await import('../lib/finance');
+  return {
+    usePrivacyAmounts: () => ({ hidden: privacy.hidden }),
+    PrivateAmount: ({ value, currency }: { value: number; currency: import('../lib/finance').Currency }) => privacy.hidden ? `${currency} •••••` : formatMoney(value, currency),
+  };
+});
+vi.mock('../lib/monthlyTrend', async importOriginal => {
+  const actual = await importOriginal<typeof import('../lib/monthlyTrend')>();
+  return { ...actual, buildMonthlyTrend: vi.fn(actual.buildMonthlyTrend) };
+});
+const { default: MonthlyTrendPanel, MonthlyTrendTable } = await import('./MonthlyTrendPanel');
+
+function entry(id: string, date: string, amount: number, extra: Partial<Entry> = {}): Entry {
+  return { id, date, amount, type: 'expense', walletId: 'a', note: 'Sintetis', category: 'Makan', ...extra };
+}
+function data(...entries: Entry[]): SourceDocument {
+  return { app: 'uangku', version: 1, demo: false, state: { version: 1, entries, wallets: [
+    { id: 'a', name: 'A', kind: 'bank', currency: 'IDR', openingBalance: 0 },
+  ] } };
+}
+const table = (source: SourceDocument, today = '2026-06-15') =>
+  renderToStaticMarkup(<MonthlyTrendTable trend={trendModule.buildMonthlyTrend(source, { currency: 'IDR', today })} />);
+const widths = (html: string) => [...html.matchAll(/trend-bar (income|expense)" style="width:([\d.]+)%"/g)].map(match => [match[1], match[2]]);
+
+describe('MW-131b monthly trend panel', () => {
+  it('starts folded and does not compute the trend until it is opened', () => {
+    vi.mocked(trendModule.buildMonthlyTrend).mockClear();
+    const html = renderToStaticMarkup(<MonthlyTrendPanel data={data(entry('x', '2026-06-01', 500))} currency="IDR" today="2026-06-15" />);
+    expect(trendModule.buildMonthlyTrend).not.toHaveBeenCalled();
+    expect(html).toContain('Tren 6 bulan');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('data-trend-fold="true"');
+    expect(html).not.toContain('<table');
+  });
+
+  it('lists six months oldest first with bars measured against the largest amount in the table', () => {
+    const html = table(data(
+      entry('pay', '2026-01-10', 1000, { type: 'income', category: 'Gaji' }),
+      entry('rent', '2026-01-20', 250),
+      entry('small', '2026-05-03', 1),
+      entry('now', '2026-06-15', 500),
+      entry('later', '2026-06-16', 999_999),
+    ));
+    expect([...html.matchAll(/data-month="([\d-]+)"/g)].map(match => match[1]))
+      .toEqual(['2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06']);
+    // A tiny amount keeps a visible sliver; a date after today is not counted.
+    expect(widths(html)).toEqual([['income', '100.0'], ['expense', '25.0'], ['expense', '2.0'], ['expense', '50.0']]);
+    expect(html).toContain('<td data-trend="income" data-amount="1000">');
+    expect(html).toContain('<td data-trend="expense" data-amount="500">');
+    expect(html).toContain('Jan 2026</th>');
+    expect(html).toContain('Jun 2026<small class="trend-partial">sampai 15 Jun 2026</small>');
+    expect(html.match(/trend-partial/g)).toHaveLength(1);
+    // An empty side is a dash that a screen reader still hears as zero.
+    expect(html.match(/data-amount="0"/g)).toHaveLength(8);
+    expect(html).toContain('Panjang batang dibandingkan dengan angka terbesar di tabel ini.');
+  });
+
+  it('says so when six months hold nothing, and marks a month past the safe limit instead of drawing it', () => {
+    const empty = table(data(entry('old', '2025-12-31', 77)));
+    expect(empty).not.toContain('<table');
+    expect(empty).toContain('Belum ada pemasukan atau pengeluaran terkonfirmasi dalam enam bulan ini.');
+    expect(empty).not.toContain('Panjang batang');
+
+    const big = table(data(entry('big-1', '2026-04-01', Number.MAX_SAFE_INTEGER), entry('big-2', '2026-04-02', 1), entry('ok', '2026-05-01', 40)));
+    expect(big).toContain('<td data-trend="expense"><span class="cashflow-none">Terlalu besar</span></td>');
+    expect(widths(big)).toEqual([['expense', '100.0']]);
+    expect(big).toContain('melampaui batas hitung aplikasi');
+  });
+
+  it('draws no bars and exposes no amounts while amounts are hidden', () => {
+    privacy.hidden = true;
+    try {
+      const html = table(data(entry('pay', '2026-01-10', 1000, { type: 'income', category: 'Gaji' }), entry('rent', '2026-01-20', 250)));
+      expect(html).not.toContain('trend-bar');
+      expect(html).not.toContain('data-amount');
+      expect(html).not.toMatch(/1\.000|250/);
+      expect(html).toContain('IDR •••••');
+      expect(html).not.toContain('Panjang batang');
+    } finally { privacy.hidden = false; }
+  });
+});

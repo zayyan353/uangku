@@ -3063,9 +3063,44 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     browser. Waktu hitung pada catatan yang sangat banyak belum diukur. Bila
     catatan tidak sah (misalnya nominal negatif), `buildCashflowReport`
     menolak seluruh laporan sedangkan modul ini melewatkan baris itu.
-  - [ ] **b.** (M) Panel lipat "Tren 6 bulan" di Ringkasan dengan tabel kecil dan
+  - [x] **b.** (M) Panel lipat "Tren 6 bulan" di Ringkasan dengan tabel kecil dan
     batang CSS (tanpa pustaka grafik), dihitung hanya saat dibuka supaya
     anggaran performa tidak terganggu.
+    *Selesai 2 Des 2026:* panel “Tren 6 bulan” ada di Ringkasan, di atas
+    “Kalender pengeluaran”, dan selalu mulai terlipat. Saat dibuka tampil
+    tabel enam bulan (terlama di atas) berisi pemasukan dan pengeluaran
+    terkonfirmasi, masing-masing dengan batang CSS di bawah angkanya
+    (`src/components/MonthlyTrendPanel.tsx`). Hitungannya memakai
+    `buildMonthlyTrend` (MW-131a) dan baru dijalankan ketika panel dibuka.
+    Panel hanya membaca catatan; tidak ada data tersimpan atau format yang
+    berubah.
+    *Keputusan agen (mudah dibatalkan):* cakupannya semua rekening dan
+    e-wallet pada mata uang yang sedang dipilih, sama seperti Kalender
+    pengeluaran, dan selalu berakhir di bulan berjalan; pilihan dompet dan
+    bulan laporan di atas tidak mengubahnya. Semua batang diukur terhadap
+    satu angka terbesar di tabel, supaya pemasukan dan pengeluaran bisa
+    dibandingkan langsung; angka kecil tetap diberi batang minimal 2%. Sisi
+    yang nol ditulis “—”. Bulan berjalan yang belum habis diberi keterangan
+    “sampai <tanggal>”. Bulan yang jumlahnya melampaui batas hitung ditulis
+    “Terlalu besar” tanpa batang. Dalam mode privasi angka disamarkan dan
+    batang tidak digambar. Kolom selisih tidak dibuat supaya tabel muat di
+    layar 320 px. Pilihan buka/tutup tidak diingat saat pindah halaman.
+    *Tes:* empat tes unit baru (`MonthlyTrendPanel.test.tsx`) gagal sebelum
+    komponen ada; empat mutan gagal (dihitung walau terlipat, skala batang
+    salah, batang tetap digambar saat mode privasi, bulan terlalu besar
+    tidak ditandai). `npm test` 97 berkas / 2.161 tes dan build produksi
+    lulus. Lima kasus baru di `tests/cashflow_browser.py` (1440 px terang
+    dan gelap, 390 px terang, 320 px gelap, mata uang tanpa catatan) memakai
+    data sintetis: isi tiap sel, lebar batang, warna, tidak ada geser
+    mendatar, dan data tersimpan tidak berubah. Dijalankan di Chrome 158
+    lokal terhadap build produksi: `cashflow_browser.py` 46 dari 46,
+    `theme_browser.py` 23, `ux_browser.py` 27, `kerangka_browser.py` 6, dan
+    `performance_browser.py` lulus dengan anggaran CI (median 5.500 ms).
+    *Belum terbukti:* Firefox dan WebKit baru diuji di CI. Tampilan di HP
+    fisik dan pembacaan oleh pembaca layar belum diperiksa. Keterangan
+    “sampai <tanggal>” hanya diuji di tes unit, karena jam tes browser jatuh
+    pada hari terakhir bulan. Waktu hitung saat panel dibuka pada catatan
+    yang sangat banyak belum diukur.
   - [ ] **c.** (S) Pilih satu kategori untuk melihat barisnya selama 6 bulan.
 
 - [ ] **MW-132 — Saldo semua mata uang berdampingan**
