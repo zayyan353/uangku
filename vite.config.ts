@@ -13,5 +13,5 @@ export default defineConfig({
   plugins: [react(), viteSingleFile()],
   base: './',
   define: { __UANGKU_BUILD__: JSON.stringify(buildCommit()) },
-  server: { host: '0.0.0.0', port: 5173, strictPort: true },
+  server: { host: '127.0.0.1', port: 4180, strictPort: true },
 });
