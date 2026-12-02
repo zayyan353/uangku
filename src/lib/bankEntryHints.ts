@@ -47,8 +47,11 @@ export function createBankEntryHintLookup(data: SourceDocument) {
   };
 }
 
-/** Read-only presentation. Source wording and user notes remain separate. */
-export function createBankEntryPresentationLookup(data: SourceDocument) {
+/**
+ * Read-only presentation. Source wording and user notes remain separate.
+ * Reads `metadata` only, so a caller may key its cache on that field alone.
+ */
+export function createBankEntryPresentationLookup(data: Pick<SourceDocument, 'metadata'>) {
   const descriptions = indexBankWording(data, '\n\n');
   return (entry: Entry): BankEntryPresentation => {
     const source = descriptions.get(entry.id);

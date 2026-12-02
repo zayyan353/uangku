@@ -5,7 +5,7 @@ type BankWording = Pick<SourceFact, 'description' | 'fingerprintVersion'>;
 
 /** Keep the statement format alongside its original wording, even for blank
  * memos and backups without a sourceKey alias on the financial entry. */
-export function indexBankWording(data: SourceDocument, separator = ' '): Map<string, BankWording> {
+export function indexBankWording(data: Pick<SourceDocument, 'metadata'>, separator = ' '): Map<string, BankWording> {
   const facts = new Map(data.metadata?.facts.map(fact => [fact.id, fact]));
   const wording = new Map<string, BankWording>();
   for (const link of data.metadata?.links ?? []) {

@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
+import react, { reactCompilerPreset } from '@vitejs/plugin-react';
+import babel from '@rolldown/plugin-babel';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { execSync } from 'node:child_process';
 
@@ -9,8 +10,15 @@ function buildCommit(): string {
   catch { return 'lokal'; }
 }
 
+/**
+ * React Compiler lewat Babel, mode `annotation`: hanya fungsi yang diawali `"use memo"` yang dikompilasi.
+ * Berkas tanpa tanda itu tidak dilewatkan ke Babel sama sekali. Membatalkan: hapus `babel(...)` di bawah;
+ * tanda `"use memo"` yang tertinggal tidak berpengaruh apa-apa.
+ */
+const reactCompiler = babel({ presets: [reactCompilerPreset({ compilationMode: 'annotation' })] });
+
 export default defineConfig({
-  plugins: [react(), viteSingleFile()],
+  plugins: [react(), reactCompiler, viteSingleFile()],
   base: './',
   define: { __UANGKU_BUILD__: JSON.stringify(buildCommit()) },
   server: { host: '127.0.0.1', port: 4180, strictPort: true },

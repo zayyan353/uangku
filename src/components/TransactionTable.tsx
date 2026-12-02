@@ -31,9 +31,12 @@ export default function TransactionTable({ entries, state, data, onEdit, onDetai
   /** Review queue: rows still without a category get a category picker of their own. */
   quickCategory?: { names: readonly string[]; apply: (entry: Entry, category: string) => void };
 }) {
+  'use memo';
   const { hidden } = usePrivacyAmounts();
   const readOnlyEntryIds = useMemo(() => archivedReadOnlyEntryIds(data), [data]);
-  const bankPresentation = useMemo(() => createBankEntryPresentationLookup(data), [data.metadata]);
+  // Taken out of `data` so the cache key is exactly what the lookup reads; React Compiler rejects a narrower key than the closure.
+  const { metadata } = data;
+  const bankPresentation = useMemo(() => createBankEntryPresentationLookup({ metadata }), [metadata]);
   if (!entries.length) return empty ?? <div className="empty-state"><History size={30} /><h3>Belum ada transaksi di sini</h3><p>Mulai dari satu catatan kecil, atau impor mutasi rekeningmu.</p></div>;
   const eligible = entries.filter(entry => canCategorize(entry) && !isCashLinkedEntry(state, entry) && !readOnlyEntryIds.has(entry.id));
   const selectedCount = eligible.filter(e => selection?.ids.has(e.id)).length;

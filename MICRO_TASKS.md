@@ -4420,11 +4420,47 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
   (`@rolldown/plugin-babel` dan `babel-plugin-react-compiler`); jalur Rust-nya
   masih eksperimental. Uangku masih memakai 6.1.2 (`react()` di
   `vite.config.ts`). Kerjakan sesudah MW-112c supaya hasilnya terukur.
-  - [ ] **a.** (S) Naikkan `@vitejs/plugin-react` ke 6.3.x dan nyalakan compiler
+  - [x] **a.** (S) Naikkan `@vitejs/plugin-react` ke 6.3.x dan nyalakan compiler
     jalur Babel dalam mode `annotation`, hanya untuk komponen berat yang
     ditandai `"use memo"` (mis. tabel transaksi dan Ringkasan). Catat ukuran
     `index.html` dan sampel ketikan MW-112c sebelum dan sesudah; tes browser di
     tiga mesin harus lulus.
+    *Selesai:* `@vitejs/plugin-react` 6.3.1 dengan `@rolldown/plugin-babel`
+    0.3.2, `babel-plugin-react-compiler` 1.0.0 dan `@babel/core` 7.29.16
+    (semuanya hanya dipakai saat build). `vite.config.ts` menyalakan
+    `reactCompilerPreset({ compilationMode: 'annotation' })`; berkas tanpa tanda
+    tidak dilewatkan ke Babel. Yang ditandai: `TransactionTable` dan
+    `CashflowOverview` (kartu arus kas di Ringkasan). Format data, penyimpanan
+    dan teks UI tidak berubah.
+    *Keputusan agen (mudah dibatalkan):* Babel 7, bukan 8. Dengan
+    `@babel/core` 8.1.4 compiler menolak nilai bawaan pada parameter
+    (`groupByDate = false`) dan melewati tabel tanpa pesan. Kunci cache
+    penjelasan bank di tabel kini `metadata` yang diambil dari `data`, bukan
+    `[data.metadata]` di atas closure yang memegang `data`: compiler menolak
+    kunci yang lebih sempit daripada closure-nya. Perilakunya sama (indeks
+    hanya dibangun ulang bila metadata berganti); tipe parameter
+    `createBankEntryPresentationLookup` dan `indexBankWording` disempitkan ke
+    `Pick<SourceDocument, 'metadata'>`. Membatalkan: hapus `reactCompiler` dari
+    `plugins`; tanda `"use memo"` yang tertinggal tidak berpengaruh.
+    *Ukuran:* `dist/index.html` 970.452 → 975.451 byte (+4.999; `gzip -9`
+    280.287 → 283.089). Tanpa compiler, 6.3.1 menghasilkan ukuran yang sama
+    dengan 6.1.2. Build bertambah kira-kira 1 detik.
+    *Sampel ketikan (Chromium, 10.000 baris, PC yang sedang dipakai sesi lain):*
+    sebelum, 5 sampel × 8 ketikan: median 20,95 ms, maksimum 52,6 ms. Tiga
+    putaran bergantian, masing-masing 3 sampel × 8 ketikan: tanpa compiler
+    median 26,75 / 38,25 / 20,6 ms, dengan compiler 28,65 / 35,45 / 37,9 ms.
+    Selisih antarputaran lebih besar daripada selisih antarbuild, jadi tidak ada
+    perbaikan yang terukur. Itu sesuai dugaan: tiap ketikan mengganti daftar
+    baris, sehingga tabel tetap dihitung ulang, dan `LedgerApp` yang me-render
+    dua kali tidak ikut dikompilasi. Bahan untuk MW-160b.
+    *Tes:* `scripts/react-compiler.test.mjs` (4 kasus) mengompilasi setiap
+    berkas bertanda dan gagal bila compiler melewatinya; pada induk 2 kasus
+    gagal, dan dengan kunci `[data.metadata]` yang lama kasus ketiga gagal
+    ("Existing memoization could not be preserved"). 2.179 tes unit di 98
+    berkas dan build produksi lulus. Chromium lokal pada build ini: `cashflow`
+    41/41, `browser_smoke` 39 skenario, `bank_description` 9/9, `ux` 27/27.
+    *Belum terbukti:* Firefox dan WebKit (hanya CI), suite browser lain, HP
+    fisik, dan angka ketikan pada mesin yang tenang atau CPU 4×.
   - [ ] **b.** (S) Bila hasilnya nyata dan tes lulus, pindah ke mode penuh. Bila
     tidak, catat angkanya di entri ini dan tutup PR tanpa merge.
 

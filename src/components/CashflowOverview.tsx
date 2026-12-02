@@ -74,6 +74,7 @@ export function CashflowBalance({ report, currency, month, period, scope, mobile
 }
 
 export default function CashflowOverview({ report, error, currency, month, period, walletId, wallets, archivedWalletIds, onPeriodChange, onWalletChange, balanceCard, startGuide, monthControl, afterCards, previous }: Props) {
+  'use memo';
   const { hidden } = usePrivacyAmounts();
   const displayMoney = (value: number) => hidden ? maskedMoney(currency) : formatMoney(value, currency);
   const warning = error || report?.balanceWarning || (report?.notStarted ? 'Periode belum dimulai. Transaksi bertanggal masa depan tidak masuk arus rekening aktual.' : '');
