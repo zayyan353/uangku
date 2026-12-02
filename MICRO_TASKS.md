@@ -473,6 +473,12 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
     itu ikut dijadikan token. `visual_browser.py` 16/16 tangkapan 0 piksel
     berbeda. Tema 23/23, UX 25/25, kerangka 6/6, dompet 24/24, kategori 42/42,
     arus 41/41, 2.117 tes unit di 93 berkas dan build produksi lulus.
+    *Tinjauan:* pembanding terpisah (halaman buatan berisi semua kombinasi kelas
+    dari kode, 3 keadaan tema, lebar 320/390/700/1440, diam/hover/tekan; 36
+    keadaan, 22.896 sampel) menemukan dua beda yang tidak tergambar di tema
+    gelap: warna sisi garis yang lebarnya 0 (dulu `--line`, kini ikut warna
+    teks), serta latar dan bayangan `.mobile-nav` di lebar desktop, tempat
+    navigasi itu `display: none`. Selain itu 0 berbeda.
     *Belum terbukti:* Firefox dan WebKit (hanya CI), perangkat fisik, serta
     kelas yang hanya diperiksa lewat elemen buatan: `.review-scope`,
     `.bulk-review-confirm`, `.transfer-suggestion`, `.statement-card`,
