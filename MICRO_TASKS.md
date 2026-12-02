@@ -1415,9 +1415,12 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     yang sama dengan penyimpanan pengaturan
     (`src/lib/categorySettingsRescue.ts`, `src/hooks/useCategorySettings.tsx`).
     **Keputusan agen** (pemilik 2 Des 2026 meminta butir yang menunggu dikerjakan
-    dengan pilihan paling aman). Kunci samping hanya ditulis pada saat
-    pengaturan rusak benar-benar diganti; profil yang sehat, kosong, atau dari
-    versi lebih baru tidak mendapat kunci baru. Bila salinan ditolak browser
+    dengan pilihan paling aman). Kunci samping hanya ditulis saat
+    simpan hendak mengganti pengaturan rusak; profil yang sehat, kosong, atau
+    dari versi lebih baru tidak mendapat kunci baru. Salinan ditulis sebelum
+    pengaturan baru, jadi bila penulisan pengaturan baru lalu gagal, salinan
+    tetap ada sementara teks lama juga masih di tempatnya (tidak ada yang
+    hilang). Bila salinan ditolak browser
     (misalnya ruang penuh), penyimpanan dibatalkan dan teks lama tetap di
     tempatnya. Hanya ada satu salinan: kerusakan berikutnya menggantikannya,
     sesudah unduhan yang baru. Aplikasi tidak pernah menghapus atau membaca
