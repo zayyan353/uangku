@@ -22,6 +22,6 @@ export default function FinancialIndependenceCard({ data, currency, today }: { d
     {result?.monthlyMedian != null
       ? <p className="stat-foot" data-testid="fi-target-basis" data-amount={hidden ? undefined : result.monthlyMedian}>Median pengeluaran bulanan <PrivateAmount value={result.monthlyMedian} currency={currency} /> dari {months.length} bulan penuh ({range}) × 12 ÷ 4%.</p>
       : result && <p className="stat-foot" data-testid="fi-target-basis">Butuh catatan minimal {FI_MIN_MONTHS} bulan penuh di rekening {currency}{months.length ? `; baru ${months.length} bulan` : ''}.</p>}
-    <p className="stat-foot">Kira-kira modal yang hasilnya, bila ditarik 4% setahun, menutup pengeluaran rutinmu. Hanya pengeluaran terkonfirmasi di rekening dan e-wallet {currency}; kategori Investasi tidak dihitung sebagai biaya hidup. Patokan kasar, bukan saran keuangan.</p>
+    <p className="stat-foot">Kira-kira modal yang cukup menutup pengeluaran rutinmu bila setiap tahun ditarik 4% darinya. Hanya pengeluaran terkonfirmasi di rekening dan e-wallet {currency}; kategori Investasi tidak dihitung sebagai biaya hidup. Patokan kasar, bukan saran keuangan.</p>
   </section>;
 }
