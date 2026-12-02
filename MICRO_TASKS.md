@@ -4128,6 +4128,11 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     tampil “Belum tercatat” sampai satu periode penuh terlewat (aturan
     MW-157a). `docs/PETA_KODE.md` sudah usang sebelum butir ini dan tidak
     dibuat ulang di sini supaya tidak bertabrakan dengan PR lain.
+    *Tinjauan 2 Des 2026:* pola mingguan tetap tampil sepekan setelah satu
+    harinya terlewat, dan panel waktu itu menulis “berikutnya” untuk tanggal
+    yang sudah lewat. Sekarang tertulis “yang berikutnya belum (biasanya …)”;
+    statusnya tetap “Sudah tercatat bulan ini”. Satu kasus panel ditambah
+    (gagal tanpa perbaikan ini), jadi `npm test` 100 berkas / 2.187 tes.
   - [ ] **c.** (M) `src/lib/balanceForecast.ts` + tes dan kartu "Perkiraan saldo
     akhir bulan" per mata uang: saldo aktual hari ini (`actualWalletBalance`)
     ditambah pola rutin yang belum lewat bulan ini, dengan daftar penyumbangnya

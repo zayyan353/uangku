@@ -35,7 +35,7 @@ const source = () => data(
   entry('2026-04-01', 70_000, 'Nanti Contoh'), entry('2026-05-01', 70_000, 'Nanti Contoh'), entry('2026-05-30', 70_000, 'Nanti Contoh'),
 );
 const list = (today: string, input = source()) =>
-  renderToStaticMarkup(<RecurringList rows={overviewModule.recurringOverview(input, 'IDR', today)} currency="IDR" />);
+  renderToStaticMarkup(<RecurringList rows={overviewModule.recurringOverview(input, 'IDR', today)} currency="IDR" today={today} />);
 const rows = (html: string) => [...html.matchAll(/<li[^>]*>.*?<\/li>/g)].map(match => match[0]);
 
 describe('MW-157b recurring panel', () => {
@@ -79,6 +79,13 @@ describe('MW-157b recurring panel', () => {
     const [music] = rows(list('2026-06-27'));
     expect(music).toContain('data-status="awaited" data-late="true"');
     expect(music).toContain('Belum tercatat bulan ini · biasanya sekitar 25 Jun 2026');
+  });
+
+  it('does not call a missed weekly day the next one', () => {
+    // Recorded on 4, 11 and 18 June; the 25th passed without one and the pattern stays listed until 2 July.
+    const pocket = (today: string) => rows(list(today)).find(row => row.includes('saku contoh'));
+    expect(pocket('2026-06-25')).toContain('Sudah tercatat bulan ini · 18 Jun 2026, berikutnya 25 Jun 2026</p>');
+    expect(pocket('2026-06-26')).toContain('Sudah tercatat bulan ini · 18 Jun 2026, yang berikutnya belum (biasanya 25 Jun 2026)</p>');
   });
 
   it('says so when nothing looks recurring, and always says that nothing is recorded', () => {
