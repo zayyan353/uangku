@@ -4601,7 +4601,7 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     perkiraan imbal hasil yang diketik pemilik.
   - [ ] **c.** (opsional, belakangan) Simulasi Monte Carlo; tidak sekarang.
 
-- [ ] **MW-160 — React Compiler untuk MW-112**
+- [x] **MW-160 — React Compiler untuk MW-112**
   Satu ketikan di kotak cari me-render ulang seluruh `App` dua kali (median
   160 ms pada CPU 4×, lihat MW-112). React Compiler 1.0 (stabil sejak Oktober
   2025) menambahkan memoization otomatis saat build; tanpa itu, state yang
@@ -4651,8 +4651,44 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     41/41, `browser_smoke` 39 skenario, `bank_description` 9/9, `ux` 27/27.
     *Belum terbukti:* Firefox dan WebKit (hanya CI), suite browser lain, HP
     fisik, dan angka ketikan pada mesin yang tenang atau CPU 4×.
-  - [ ] **b.** (S) Bila hasilnya nyata dan tes lulus, pindah ke mode penuh. Bila
+  - [x] **b.** (S) Bila hasilnya nyata dan tes lulus, pindah ke mode penuh. Bila
     tidak, catat angkanya di entri ini dan tutup PR tanpa merge.
+    *Selesai:* mode penuh dicoba dan diukur, hasilnya tidak nyata, jadi
+    `vite.config.ts` tetap di mode `annotation` (MW-160a). Tidak ada kode
+    aplikasi, konfigurasi build, format data, atau teks UI yang berubah; PR
+    butir ini hanya mencatat angka di entri ini.
+    *Keputusan agen (mudah dibatalkan):* tetap `annotation`. Percobaan mode
+    penuh (`reactCompilerPreset()` tanpa `compilationMode`) tidak pernah
+    dijadikan PR, jadi tidak ada PR yang perlu ditutup. Mencoba lagi: hapus
+    `{ compilationMode: 'annotation' }` di `vite.config.ts`.
+    *Kenapa tidak membantu:* pada mode penuh compiler mengompilasi 41 fungsi
+    dan melewati 19 fungsi di 18 berkas tanpa menggagalkan build. Yang
+    dilewati termasuk `LedgerApp` (`src/App.tsx`), komponen yang me-render
+    ulang per ketikan: compiler 1.0.0 antara lain menolak `try` dengan `finally`
+    atau tanpa `catch`, `throw` di dalam `try`, dan literal BigInt, dan
+    semuanya dipakai di sana (22 penolakan dalam satu fungsi). Sisanya
+    kebanyakan dialog dan form dengan pola `try/finally` yang sama, plus
+    `Modal` dan `useUnloadWarning` yang membaca ref saat render.
+    *Ukuran:* `dist/index.html` 975.451 → 1.004.412 byte (+28.961);
+    `gzip -9` 282.307 → 294.712 (+12.405).
+    *Sampel ketikan (Chromium, 10.000 baris, PC yang sedang dipakai sesi
+    lain):* tiga putaran bergantian, masing-masing 3 sampel × 8 ketikan.
+    Mode `annotation`: median 18,1 / 17,95 / 18,25 ms, maksimum 45,9 / 44,3 /
+    46,6 ms. Mode penuh: median 19,1 / 18,0 / 34,7 ms, maksimum 50,3 / 46,2 /
+    113,4 ms. Mode penuh tidak pernah lebih cepat. Batch 10 edit: median
+    4.515 / 4.500 / 4.454 ms lawan 4.469 / 4.406 / 4.563 ms.
+    *Tes:* tidak ada tes baru karena tidak ada kode yang berubah;
+    `scripts/react-compiler.test.mjs` dari MW-160a tetap menjaga mode
+    `annotation`. 2.179 tes unit di 98 berkas dan build produksi lulus pada
+    konfigurasi yang dipertahankan. Pada build mode penuh hanya
+    `performance_browser.py` yang dijalankan: semua sampel edit dan ketikan
+    selesai dan byte sumber stabil. Di putaran pertama kedua build melewati
+    batas jeda frame 250 ms (352,6 dan 343,8 ms); putaran kedua dan ketiga
+    lulus.
+    *Belum terbukti:* angka pada mesin yang tenang, CPU 4×, atau HP fisik;
+    suite browser lain, Firefox, dan WebKit pada build mode penuh. Bila
+    `LedgerApp` kelak dipecah sehingga bagian yang me-render ulang bebas dari
+    `try/finally` dan BigInt, pengukuran ini layak diulang.
 
 - [x] **MW-161 — Rekap 2026 ala "Wrapped"**
   Rekap setahun dalam kartu-kartu yang bisa digeser, siap sebelum 31 Desember
