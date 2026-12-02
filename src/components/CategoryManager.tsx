@@ -9,7 +9,7 @@ import type { CategoryRule } from '../lib/categorization';
 import { downloadText } from '../lib/downloadText';
 import { mergeCurrentCategoryKeywordPack } from '../lib/categoryConfirmedMappings';
 import { mergeCurrentAutomaticBankMappings } from '../lib/bankAutoMappings';
-import { applyBudgetInputs, budgetInputs, type BudgetMap } from '../lib/budgets';
+import { applyBudgetInputs, applyTotalBudgetInput, budgetInputs, totalBudgetInput, type BudgetMap, type TotalBudgets } from '../lib/budgets';
 import { currencyInfo, type Currency } from '../lib/finance';
 import { useDiscardGuard } from '../hooks/useDiscardGuard';
 import { renameCategoryInBudgets, renameCategoryInSettings, type CategoryRename } from '../lib/categoryRename';
@@ -23,17 +23,20 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Pengaturan belum dapat diproses.';
 }
 
-export default function CategoryManager({ newerVersion = false, unreadableRaw, settings, budgets = {}, budgetsError = '', currencies = [], currency, usage = {}, onSave, onClose, notice }: {
+export default function CategoryManager({ newerVersion = false, unreadableRaw, settings, budgets = {}, budgetsError = '', totals = {}, totalsError = '', currencies = [], currency, usage = {}, onSave, onClose, notice }: {
   settings: CategorySettings;
   /** Stored monthly limits; budgets are edited per currency and saved with the settings. */
   budgets?: BudgetMap;
   budgetsError?: string;
+  /** Stored overall monthly limits per currency (MW-130d); edited in the budget tab and saved with the settings. */
+  totals?: TotalBudgets;
+  totalsError?: string;
   currencies?: readonly Currency[];
   currency?: Currency;
   /** Editable records per category name, shown when a category is renamed. */
   usage?: Readonly<Record<string, number>>;
-  /** nextBudgets is passed only when a limit was edited or moved by a rename; renames list every rename made in this form, in order. */
-  onSave: (next: CategorySettings, nextBudgets?: BudgetMap, renames?: CategoryRename[]) => Promise<boolean>;
+  /** nextBudgets is passed only when a limit was edited or moved by a rename; renames list every rename made in this form, in order. nextTotals is passed only when an overall limit was edited. */
+  onSave: (next: CategorySettings, nextBudgets?: BudgetMap, renames?: CategoryRename[], nextTotals?: TotalBudgets) => Promise<boolean>;
   onClose: () => void;
   notice?: string;
   newerVersion?: boolean;
@@ -45,6 +48,8 @@ export default function CategoryManager({ newerVersion = false, unreadableRaw, s
   const [budgetCurrency, setBudgetCurrency] = useState<Currency | undefined>(budgetCurrencies[0]);
   // Edited text per currency; untouched currencies keep their stored limits.
   const [budgetDraft, setBudgetDraft] = useState<Partial<Record<Currency, Record<string, string>>>>({});
+  // Edited overall-limit text per currency; untouched currencies keep their stored limit.
+  const [totalDraft, setTotalDraft] = useState<Partial<Record<Currency, string>>>({});
   const [tab, setTab] = useState<ManagerTab>('names');
   /** Categories given a budget field in this form before any amount is typed, per currency. */
   const [budgetAdded, setBudgetAdded] = useState<Partial<Record<Currency, string[]>>>({});
@@ -66,6 +71,7 @@ export default function CategoryManager({ newerVersion = false, unreadableRaw, s
   const errorRef = useRef<HTMLDivElement>(null);
   const ruleNames = draft.names.filter(name => name !== UNCATEGORIZED);
   const budgetLocked = Boolean(budgetsError) || !budgetCurrency;
+  const totalText = budgetCurrency ? totalDraft[budgetCurrency] ?? totalBudgetInput(totals, budgetCurrency) : '';
   const budgetTexts = budgetCurrency ? { ...budgetInputs(budgets, budgetCurrency, ruleNames), ...budgetDraft[budgetCurrency] } : {};
   // Only categories that have, or are being given, a limit get a field; the rest wait in "Tambah anggaran".
   const budgetShown = budgetCurrency ? ruleNames.filter(name => Object.hasOwn(budgets[budgetCurrency] ?? {}, name) || Object.hasOwn(budgetDraft[budgetCurrency] ?? {}, name) || budgetAdded[budgetCurrency]?.includes(name)) : [];
@@ -80,7 +86,7 @@ export default function CategoryManager({ newerVersion = false, unreadableRaw, s
   }, [draft.names, ruleCategory]);
   useEffect(() => { if (error) errorRef.current?.focus(); }, [error]);
 
-  const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(settings), [draft, settings]) || Object.keys(budgetDraft).length > 0 || renames.length > 0;
+  const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(settings), [draft, settings]) || Object.keys(budgetDraft).length > 0 || Object.keys(totalDraft).length > 0 || renames.length > 0;
   const unappliedInput = !!newName.trim() || !!keyword.trim() || (renaming !== null && renaming.to !== renaming.from);
   const guard = useDiscardGuard(dirty, onClose, pending !== null, unappliedInput);
   const close = guard.request;
@@ -149,6 +155,19 @@ export default function CategoryManager({ newerVersion = false, unreadableRaw, s
     setBudgetDraft(current => ({ ...current, [budgetCurrency]: { ...current[budgetCurrency], [name]: text } }));
     setError(''); setMessage('');
   }
+  function changeTotal(text: string) {
+    if (busyRef.current || totalsError || !budgetCurrency) return;
+    setTotalDraft(current => ({ ...current, [budgetCurrency]: text }));
+    setError(''); setMessage('');
+  }
+  /** Undefined when nothing was edited or the edits leave the stored limits as they are. */
+  function nextTotals(): TotalBudgets | undefined {
+    if (totalsError) return undefined;
+    const edited = Object.entries(totalDraft) as [Currency, string][];
+    if (!edited.length) return undefined;
+    const next = edited.reduce((map, [code, text]) => applyTotalBudgetInput(map, code, text), totals);
+    return JSON.stringify(next) === JSON.stringify(totals) ? undefined : next;
+  }
   function nextBudgets(): BudgetMap | undefined {
     if (budgetLocked) return undefined;
     const edited = Object.entries(budgetDraft) as [Currency, Record<string, string>][];
@@ -159,8 +178,9 @@ export default function CategoryManager({ newerVersion = false, unreadableRaw, s
     if (busyRef.current || rawNeeded) return;
     let checked: CategorySettings;
     let limits: BudgetMap | undefined;
+    let overall: TotalBudgets | undefined;
     try {
-      checked = validateCategorySettings(draft); limits = nextBudgets();
+      checked = validateCategorySettings(draft); limits = nextBudgets(); overall = nextTotals();
       // A rename carries the stored monthly limit to the new name, also when no limit was edited here.
       if (renames.length && !budgetLocked) {
         const moved = renames.reduce((map, item) => renameCategoryInBudgets(map, item.from, item.to), limits ?? budgets);
@@ -171,7 +191,7 @@ export default function CategoryManager({ newerVersion = false, unreadableRaw, s
     busyRef.current = true; setPending('save'); setError(''); setMessage('');
     let saved = false;
     try {
-      saved = renames.length ? await onSave(checked, limits, renames) : limits ? await onSave(checked, limits) : await onSave(checked);
+      saved = overall ? await onSave(checked, limits, renames, overall) : renames.length ? await onSave(checked, limits, renames) : limits ? await onSave(checked, limits) : await onSave(checked);
       if (!saved) setError('Pengaturan belum tersimpan. Formulir ini tetap dipertahankan; periksa pesan penyimpanan lalu coba lagi.');
     } catch (reason) { setError(errorMessage(reason)); }
     finally { busyRef.current = false; setPending(null); }
@@ -241,8 +261,9 @@ export default function CategoryManager({ newerVersion = false, unreadableRaw, s
           <section className="category-manager-section" role="tabpanel" id="category-panel-budgets" hidden={tab !== 'budgets'} aria-label="Anggaran bulanan">
             <h3>Anggaran bulanan</h3>
             <p className="field-help">Batas pengeluaran per bulan untuk kategori yang kamu pilih, per mata uang. Kosongkan kolomnya untuk menghapus batas. Anggaran disimpan bersama pengaturan ini dan ikut Cadangkan semuanya; transaksi tidak diubah.</p>
+            {budgetCurrencies.length > 1 && <label className="field category-budget-currency"><span className="field-label">Mata uang anggaran</span><select className="select-input" aria-label="Mata uang anggaran" value={budgetCurrency} onChange={event => setBudgetCurrency(event.target.value as Currency)}>{budgetCurrencies.map(code => <option key={code} value={code}>{code} · {currencyInfo(code).label}</option>)}</select></label>}
+            {totalsError ? <p className="notice warning">{totalsError}</p> : budgetCurrency && <label className="field category-budget-total"><span className="field-label">Batas seluruh pengeluaran <span className="optional">opsional</span></span><input className="field-input" aria-label={`Batas seluruh pengeluaran (${budgetCurrency})`} aria-describedby="category-budget-total-help" inputMode="decimal" autoComplete="off" maxLength={24} placeholder="Tanpa batas" value={totalText} onChange={event => changeTotal(event.target.value)} /><MoneyEcho text={totalText} currency={budgetCurrency} /><span className="field-help" id="category-budget-total-help">Satu batas per bulan untuk semua pengeluaran terkonfirmasi {budgetCurrency}, termasuk kategori tanpa anggaran sendiri. Tersimpan di browser ini saja dan belum ikut file cadangan.</span></label>}
             {budgetsError ? <p className="notice warning">{budgetsError}</p> : !budgetCurrency ? <p className="field-help">Tambahkan mata uang lebih dulu untuk mengatur anggaran.</p> : <>
-              {budgetCurrencies.length > 1 && <label className="field category-budget-currency"><span className="field-label">Mata uang anggaran</span><select className="select-input" aria-label="Mata uang anggaran" value={budgetCurrency} onChange={event => setBudgetCurrency(event.target.value as Currency)}>{budgetCurrencies.map(code => <option key={code} value={code}>{code} · {currencyInfo(code).label}</option>)}</select></label>}
               {budgetShown.length === 0 && <p className="field-help" data-testid="budget-empty">Belum ada anggaran {budgetCurrency}. Pilih kategori di bawah untuk memberinya batas.</p>}
               <ul className="category-budget-list">{budgetShown.map(name => <li key={name}><label className="field"><span className="field-label">{name}</span><input className="field-input" data-budget={name} aria-label={`Anggaran ${name} (${budgetCurrency})`} inputMode="decimal" autoComplete="off" maxLength={24} placeholder="Tanpa batas" value={budgetTexts[name] ?? ''} onChange={event => changeBudget(name, event.target.value)} /><MoneyEcho text={budgetTexts[name] ?? ''} currency={budgetCurrency} /></label></li>)}</ul>
               {budgetAvailable.length > 0 && <label className="field category-budget-add"><span className="field-label">Tambah anggaran</span><select className="select-input" aria-label="Tambah anggaran untuk kategori" value="" onChange={event => addBudget(event.target.value)}><option value="">Pilih kategori…</option>{budgetAvailable.map(name => <option key={name}>{name}</option>)}</select></label>}

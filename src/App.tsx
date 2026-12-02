@@ -24,7 +24,7 @@ import { dialogHistory } from './lib/dialogHistory';
 import { monthOutsideView } from './lib/savedPeriod';
 import { carryDemo } from './lib/demoTransition';
 import type { CandidateOptions } from './lib/persistence';
-import { budgetProgress, categoryBudgetRows, type BudgetMap } from './lib/budgets';
+import { budgetAlert, categoryBudgetRows, type BudgetMap, type TotalBudgets } from './lib/budgets';
 import { useBuildUpdate } from './hooks/useBuildUpdate';
 import { useLedgerStorage } from './hooks/useLedgerStorage';
 import { useTransactionTemplates } from './hooks/useTransactionTemplates';
@@ -127,9 +127,10 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const { hidden } = usePrivacyAmounts();
   const displayMoney = (amount: number | bigint, code: Currency) => hidden ? maskedMoney(code) : formatMoney(amount, code);
   const categoryPreferences = useCategorySettings();
-  const [categoryManager, setCategoryManager] = useState<{ settings: CategorySettings; budgets: BudgetMap; budgetsError: string; unreadableRaw?: string } | null>(null);
+  const [categoryManager, setCategoryManager] = useState<{ settings: CategorySettings; budgets: BudgetMap; budgetsError: string; totals: TotalBudgets; totalsError: string; unreadableRaw?: string } | null>(null);
   const categorySettingsBase = useRef<string | null>(null);
   const categoryBudgetsBase = useRef<string | null>(null);
+  const categoryTotalsBase = useRef<string | null>(null);
   const [categoryAutomation, setCategoryAutomation] = useState<{ data: StoredData; token: string | null } | null>(null);
   const [preferences, setPreferences] = useState(readPreferences);
   const data = ledger.data;
@@ -528,15 +529,18 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     if (mutationInFlight.current || categoryPreferences.recovering) return;
     categorySettingsBase.current = categoryPreferences.raw;
     categoryBudgetsBase.current = categoryPreferences.budgetsRaw;
+    categoryTotalsBase.current = categoryPreferences.totalsRaw;
     setCategoryManager({ settings: categoryPreferences.settings, budgets: categoryPreferences.budgets, budgetsError: categoryPreferences.budgetsError,
+      totals: categoryPreferences.totals, totalsError: categoryPreferences.totalsError,
       ...(isUnreadableCategorySettings(categoryPreferences.raw) ? { unreadableRaw: categoryPreferences.raw } : {}) });
   }
-  async function saveCategorySettings(next: CategorySettings, budgets?: BudgetMap, renames: CategoryRename[] = []): Promise<boolean> {
+  async function saveCategorySettings(next: CategorySettings, budgets?: BudgetMap, renames: CategoryRename[] = [], totals?: TotalBudgets): Promise<boolean> {
     try {
-      await categoryPreferences.save(next, categorySettingsBase.current, budgets ? { budgets, expectedRaw: categoryBudgetsBase.current } : undefined);
+      await categoryPreferences.save(next, categorySettingsBase.current, budgets ? { budgets, expectedRaw: categoryBudgetsBase.current } : undefined,
+        totals ? { totals, expectedRaw: categoryTotalsBase.current } : undefined);
     } catch (error) { notifyError(error instanceof Error ? error.message : 'Pengaturan kategori belum tersimpan.'); return false; }
     setCategoryManager(null);
-    const saved = budgets ? 'Kategori, aturan, dan anggaran berhasil disimpan di browser ini.' : 'Kategori dan aturan berhasil disimpan di browser ini.';
+    const saved = budgets || totals ? 'Kategori, aturan, dan anggaran berhasil disimpan di browser ini.' : 'Kategori dan aturan berhasil disimpan di browser ini.';
     if (!renames.length) { notify(saved); return true; }
     // The settings are stored first. If the records cannot follow, they simply keep the old name, which is
     // the same outcome as choosing not to rename them; nothing financial depends on the order.
@@ -574,7 +578,9 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   // Budgets are monthly limits across all wallets, so progress is shown only for that view.
   const monthlyBudgets = categoryPreferences.budgets[currency];
   const budgetsShown = cashflowPeriod === 'month' && cashflowScope === 'all';
-  const budgetsHidden = !budgetsShown && !!monthlyBudgets && Object.keys(monthlyBudgets).length > 0;
+  // MW-130d: one optional limit for all confirmed spending of the month, kept under its own key.
+  const totalLimit = Object.hasOwn(categoryPreferences.totals, currency) ? categoryPreferences.totals[currency] : undefined;
+  const budgetsHidden = !budgetsShown && ((!!monthlyBudgets && Object.keys(monthlyBudgets).length > 0) || totalLimit !== undefined);
   const budgetMonth = cashflowPeriod === 'month' ? month : clockDay.slice(0, 7);
   const buildUpdate = useBuildUpdate();
   // Import can hold a file preview. Leave reloading to a deliberate action on another page.
@@ -582,23 +588,16 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     && !storageError && !storageWarning && !reminderReason && staleWallets.length === 0;
   const canShowBudgetWarning = canShowOverviewReminder && staleWallets.length === 0 && !showBuildUpdate;
   const budgetWarning = useMemo(() => {
-    if (!canShowBudgetWarning || !monthlyBudgets) return null;
+    if (!canShowBudgetWarning || (!monthlyBudgets && totalLimit === undefined)) return null;
     try {
       const report = budgetsShown ? cashflowResult.report : buildCashflowReport(data, { currency, month: budgetMonth, today: clockDay, period: 'month' });
       if (!report || report.notStarted) return null;
-      const warnings = report.categoryTotals.flatMap(([name, spent]) => {
-        if (!Object.hasOwn(monthlyBudgets, name)) return [];
-        const limit = monthlyBudgets[name];
-        const { status } = budgetProgress(spent, limit, budgetMonth, clockDay);
-        return status === 'safe' ? [] : [{ name, spent, limit, status }];
-      });
-      const first = warnings.find(warning => warning.status === 'over') ?? warnings[0];
-      return first ? { ...first, others: warnings.length - 1 } : null;
+      return budgetAlert(report.categoryTotals, monthlyBudgets, report.categoryExpenseTotal, totalLimit, budgetMonth, clockDay);
     } catch {
       // A monthly total outside the safe range cannot support a budget comparison.
       return null;
     }
-  }, [canShowBudgetWarning, monthlyBudgets, budgetsShown, cashflowResult.report, data, currency, budgetMonth, clockDay]);
+  }, [canShowBudgetWarning, monthlyBudgets, totalLimit, budgetsShown, cashflowResult.report, data, currency, budgetMonth, clockDay]);
   const [allCategoriesShown, setAllCategoriesShown] = useState(false);
   // The category panel folds like the two cashflow panels; open by default, and the choice lasts while the app stays open.
   const [categoryPanelOpen, setCategoryPanelOpen] = useState(true);
@@ -615,6 +614,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     if (!writeNickname(value) && !nicknameUnsaved.current) { nicknameUnsaved.current = true; notify('Nama panggilan berlaku untuk sesi ini. Browser belum bisa menyimpannya.'); }
   }
   const avatarInitial = nicknameInitial(sanitizeNickname(nickname));
+  const shownTotalLimit = budgetsShown ? totalLimit : undefined;
   const categoryRows = categoryBudgetRows(categoryTotals, budgetsShown ? monthlyBudgets : undefined, allCategoriesShown ? Infinity : undefined);
   function startOwn() {
     if (mutationInFlight.current || ledger.dirty || !data.demo) return;
@@ -1043,8 +1043,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       {budgetWarning && <div className="backup-reminder" role="status" data-testid="budget-warning">
         <span className="demo-banner-icon"><AlertTriangle size={20} /></span>
         <div className="demo-banner-copy">
-          <strong>Anggaran {budgetWarning.name} {budgetWarning.status === 'over' ? 'melewati batas' : budgetWarning.spent === budgetWarning.limit ? 'habis' : 'hampir habis'}.</strong>
-          <span>{monthLabel(budgetMonth)} · semua rekening {currency}. Pengeluaran terkonfirmasi {displayMoney(budgetWarning.spent, currency)} dari {displayMoney(budgetWarning.limit, currency)}.{budgetWarning.others > 0 && ` Ada ${budgetWarning.others} kategori lain yang juga mencapai 80% atau lebih.`}</span>
+          <strong>{budgetWarning.name === undefined ? 'Batas seluruh pengeluaran' : `Anggaran ${budgetWarning.name}`} {budgetWarning.status === 'over' ? 'melewati batas' : budgetWarning.spent === budgetWarning.limit ? 'habis' : 'hampir habis'}.</strong>
+          <span>{monthLabel(budgetMonth)} · semua rekening {currency}. Pengeluaran terkonfirmasi {displayMoney(budgetWarning.spent, currency)} dari {displayMoney(budgetWarning.limit, currency)}.{budgetWarning.others > 0 && (budgetWarning.name === undefined ? ` Ada ${budgetWarning.others} anggaran kategori yang juga mencapai 80% atau lebih.` : ` Ada ${budgetWarning.others} ${budgetWarning.withTotal ? 'batas' : 'kategori'} lain yang juga mencapai 80% atau lebih.`)}</span>
         </div>
         <button className="button ghost small" onClick={closeReminder}>Nanti saja</button>
       </div>}
@@ -1269,7 +1269,13 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
               <Plus size={16} /> Tambah dompet</button>}</section>
           <section className="panel category-panel"><div className="category-panel-head"><FoldHeader mark="category" title="Kategori pengeluaran terkonfirmasi" description={`${cashflowPeriod === 'all' ? 'Seluruh catatan hingga hari ini' : reportMonth} · cakupan rekening yang dipilih.`} summary={categoryFoldSummary(cashflowResult.report, currency, displayMoney)} open={categoryPanelOpen} controls="category-panel-body" onToggle={() => setCategoryPanelOpen(open => !open)} /><button type="button" className="category-heading-icon" aria-label="Kelola kategori" title="Kelola kategori dan anggaran" disabled={categoryPreferences.recovering} onClick={openCategoryManager}><Tags size={18} /></button></div><div className="fold-body" id="category-panel-body" hidden={!categoryPanelOpen}>{!cashflowResult.report
             ? <p className="field-help">Total pengeluaran belum dapat dihitung.</p>
-            : categoryRows.rows.length ? <div className="category-list"><p className="category-total" data-testid="category-total" data-amount={hidden ? undefined : categoryExpenseTotal}><span>Total pengeluaran · {categoryTotals.length} kategori</span><strong><PrivateAmount value={categoryExpenseTotal} currency={currency} /></strong></p>{categoryRows.rows.map(row => {
+            : categoryRows.rows.length || shownTotalLimit !== undefined ? <div className="category-list"><p className="category-total" data-testid="category-total" data-amount={hidden ? undefined : categoryExpenseTotal}><span>Total pengeluaran · {categoryTotals.length} kategori</span><strong><PrivateAmount value={categoryExpenseTotal} currency={currency} /></strong></p>{shownTotalLimit !== undefined && (() => {
+            // MW-130d: all confirmed spending of the month against the one overall limit.
+            const over = categoryExpenseTotal > shownTotalLimit, width = Math.min(100, categoryExpenseTotal / shownTotalLimit * 100);
+            const used = `${displayMoney(categoryExpenseTotal, currency)} / ${displayMoney(shownTotalLimit, currency)}`;
+            const status = over ? `Lewat ${displayMoney(categoryExpenseTotal - shownTotalLimit, currency)} dari batas` : `Sisa ${displayMoney(shownTotalLimit - categoryExpenseTotal, currency)}`;
+            return <div className={`total-budget${over ? ' over-budget' : ''}`} data-testid="total-budget"><div className="category-labels"><span className="category-name">Batas seluruh pengeluaran</span><strong className="category-value">{used}</strong></div>{!hidden && <div className="category-track" role="progressbar" aria-label="Batas seluruh pengeluaran" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(width)} aria-valuetext={`${used}. ${status}`}><span className="category-fill" style={{ width: `${width}%` }} /></div>}<span className="category-budget-note">{status}</span></div>;
+          })()}{categoryRows.rows.map(row => {
             const color = COLORS[categoryColorIndex(row.name, categoryPreferences.settings.names, COLORS.length)], limit = row.limit;
             const width = limit !== undefined ? Math.min(100, row.spent / limit * 100) : categoryExpenseTotal ? row.spent / categoryExpenseTotal * 100 : 0;
             const used = limit !== undefined ? `${displayMoney(row.spent, currency)} / ${displayMoney(limit, currency)}` : displayMoney(row.spent, currency);
@@ -1449,7 +1455,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     {amountDetail && <AmountDetailModal entry={amountDetail} state={state} data={data} onClose={() => setAmountDetail(null)} onEdit={isCashLinkedEntry(state, amountDetail) || readOnlyEntryIds.has(amountDetail.id) ? undefined : () => { const entry = amountDetail; setAmountDetail(null); editEntry(entry); }}
       onRepeat={canRepeatEntry(amountDetail, availableWallets) ? () => { const entry = amountDetail; setAmountDetail(null); openTx(entry.type as TxMode, entry.walletId, undefined, entry); } : undefined} />}
     {currencyManager && <CurrencyManager data={currencyManager.data} disabled={ledger.pending || ledger.dirty || blocked || !ledger.supported} onSave={saveCurrencyList} onView={code => { resumeWalletForm.current = false; setCurrency(code); setCurrencyManager(null); navigate('overview'); }} onClose={() => { if (!mutationInFlight.current) setCurrencyManager(null); }} />}
-    {categoryManager && <CategoryManager newerVersion={categoryPreferences.newerVersion} unreadableRaw={categoryManager.unreadableRaw} usage={categoryUsageNow} settings={categoryManager.settings} budgets={categoryManager.budgets} budgetsError={categoryManager.budgetsError} currencies={visibleCurrencies} currency={currency} notice={categoryPreferences.error || (categoryPreferences.packAdded || categoryPreferences.packUpdated ? `${categoryPreferences.packAdded} kata kunci tambahan aktif dan ${categoryPreferences.packUpdated} pemetaan bawaan disesuaikan. Kategori dan aturan pribadi dipertahankan.` : undefined)} onSave={saveCategorySettings} onClose={() => setCategoryManager(null)} />}
+    {categoryManager && <CategoryManager newerVersion={categoryPreferences.newerVersion} unreadableRaw={categoryManager.unreadableRaw} usage={categoryUsageNow} settings={categoryManager.settings} budgets={categoryManager.budgets} budgetsError={categoryManager.budgetsError} totals={categoryManager.totals} totalsError={categoryManager.totalsError} currencies={visibleCurrencies} currency={currency} notice={categoryPreferences.error || (categoryPreferences.packAdded || categoryPreferences.packUpdated ? `${categoryPreferences.packAdded} kata kunci tambahan aktif dan ${categoryPreferences.packUpdated} pemetaan bawaan disesuaikan. Kategori dan aturan pribadi dipertahankan.` : undefined)} onSave={saveCategorySettings} onClose={() => setCategoryManager(null)} />}
     {categoryAutomation && <CategoryAutomation data={categoryAutomation.data} settingsRaw={categoryPreferences.raw} settingsError={categoryPreferences.error} onSaveSettings={categoryPreferences.save} disabled={ledger.dirty || blocked || !ledger.supported} onApply={applyAutomaticCategories} onClose={() => { if (!mutationInFlight.current) setCategoryAutomation(null); }} />}
     </ModalConflictContext.Provider>
     {cashArchiveOpen && <CashArchive data={data} onClose={() => setCashArchiveOpen(false)} />}
