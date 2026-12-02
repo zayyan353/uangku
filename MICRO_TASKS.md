@@ -4073,6 +4073,14 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     saling memutus dan tidak terdeteksi. Setelah harga naik lebih dari 7,5%,
     pola lama masih dilaporkan terlambat sampai harga baru muncul tiga kali.
     Waktu hitung pada catatan yang sangat banyak belum diukur.
+    *Tinjauan 2 Des 2026:* satu tagihan bisa dilaporkan dua kali: pola kedua
+    memakai ulang catatan pola pertama bila ada catatan bernominal mirip dengan
+    bulan-bulan lama tetapi tidak dengan yang terbaru (93.000, 93.000, lalu
+    87.000 dan 100.000 di bulan yang sama). Sekarang satu catatan hanya masuk
+    satu pola; tes baru gagal sebelum perbaikan. Suite menjadi dua belas
+    kasus, `npm test` 98 berkas / 2.177 tes. Diukur sekilas di mesin
+    pengembang: 6.000 catatan satu merchant selesai kira-kira setengah detik;
+    waktunya naik kuadratik per merchant dan belum diukur di HP.
   - [ ] **b.** (S–M) Panel baca-saja "Kelihatannya rutin" di Ringkasan: pola yang
     ditemukan beserta status bulan ini (sudah masuk atau belum). Tidak membuat
     catatan apa pun, sesuai keputusan MW-13a; ini juga menutup celah MW-133

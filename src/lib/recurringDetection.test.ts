@@ -93,6 +93,12 @@ describe('recurring detection', () => {
     expect(result).toMatchObject([{ nextDate: '2026-07-05', lastDate: '2026-06-05', entryIds: bill.map(row => row.id) }]);
   });
 
+  it('never puts one entry in two patterns', () => {
+    // 87.000 is within 7.5% of 93.000 but not of 100.000, so it could start a second run over the same two months.
+    const rows = [entry('2026-04-05', 93_000), entry('2026-05-05', 93_000), entry('2026-06-03', 87_000), entry('2026-06-05', 100_000)];
+    expect(detect(rows)).toMatchObject([{ lastDate: '2026-06-05', occurrences: 3, entryIds: [rows[0].id, rows[1].id, rows[3].id] }]);
+  });
+
   it('counts only confirmed income and spending up to today, and leaves the fee out of the amount', () => {
     const others = (['transfer', 'adjustment', 'unreviewed', 'movement'] as const).flatMap(type =>
       ['2026-04-05', '2026-05-05', '2026-06-05'].map(date => entry(date, 50_000, { type, note: `Rutin ${type}`, ...(type === 'transfer' ? { toWalletId: 'b', toAmount: 50_000 } : {}) })));

@@ -17,7 +17,7 @@ export interface RecurringPattern {
   amountExact: boolean;
   /** Every occurrence is on its expected day: the same weekday, or the same day of the month. */
   dateExact: boolean;
-  /** Expected day after the last occurrence. Before `today` when it has not arrived yet. */
+  /** Expected day after the last occurrence. Earlier than `today` when that occurrence is late. */
   nextDate: string;
   lastDate: string;
   /** How many periods in a row, at least 3. */
@@ -129,6 +129,8 @@ export function detectRecurring(data: SourceDocument, options: RecurringDetectio
       const run = longestRun(similar, end);
       if (!run || run.length < MIN_OCCURRENCES) continue;
       const members = similar.slice(end - run.length + 1, end + 1);
+      // One entry belongs to one pattern: a run that borrows from a newer pattern is the same bill again.
+      if (members.some(member => used.has(member.id))) continue;
       for (const member of members) used.add(member.id);
       if (todayNumber >= run.slots(2)) continue;
       const amounts = members.map(member => member.amount).sort((a, b) => a - b);
