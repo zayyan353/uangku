@@ -36,7 +36,7 @@ export interface EntrySaveOptions { reason: string; sourceDate: string | null; d
 export default function TransactionModal({ data, state, receipt, undatedWallets, initialMode, initialWallet, existing, onSave, onSaveTemplate, onRemoveTemplate, onRenameTemplate, templates = [], templatesError = '', budgets, onClose, onBalanceMatched, balanceNeedsRecovery = false, onDelete, onUnpair, disabled = false }: {
   receipt?: ReactNode;
   data: StoredData; state: State; undatedWallets: ReadonlySet<string>; initialMode: TxMode; initialWallet?: string; existing?: Entry;
-  onSave: (entry: Entry, removeIds: string[], keepOpen?: boolean, options?: EntrySaveOptions) => Promise<boolean>; onClose: () => void; onBalanceMatched?: (walletName: string) => void; onDelete?: () => void; onUnpair?: () => void; disabled?: boolean;
+  onSave: (entry: Entry, removeIds: string[], keepOpen?: boolean, options?: EntrySaveOptions) => Promise<boolean>; onClose: () => void; onBalanceMatched?: (walletName: string, walletId: string, day: string) => void; onDelete?: () => void; onUnpair?: () => void; disabled?: boolean;
   /** The ledger on screen is a recovery draft or the stored ledger could not be read. */
   balanceNeedsRecovery?: boolean;
   /** Saves a template only; it never records a transaction. Rejects with a message on failure. */
@@ -328,7 +328,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
     // Midnight can pass after the last render, even while the button still shows the old comparison.
     if (type === 'adjustment' && (date !== today() || date !== balanceDay)) return setError('Cek saldo membandingkan saldo aktual hari ini. Gunakan tanggal hari ini; transaksi masa depan tetap bisa dicatat sebagai pemasukan, pengeluaran, atau transfer.');
     if (type === 'adjustment' && !existing && adjustment?.error) return setError(adjustment.error);
-    if (balanceMatches) return onBalanceMatched(source.name);
+    if (balanceMatches) return onBalanceMatched(source.name, source.id, balanceDay);
     if (minor === null || !source) return setError('Isi dompet dan nominal yang valid.');
     if (type === 'movement' && minor <= 0) return setError('Isi nominal perpindahan lebih besar dari nol; gunakan pilihan arah untuk masuk atau keluar rekening.');
     if (crossCurrency && (!Number.isFinite(effectiveRate) || effectiveRate <= 0 || toMinor === null || !Number.isSafeInteger(toMinor) || toMinor <= 0)) return setError('Kurs dan nominal diterima harus valid dan lebih besar dari nol. Periksa kolom kurs atau jumlah diterima.');
