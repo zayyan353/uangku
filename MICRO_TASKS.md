@@ -445,7 +445,39 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
 - [ ] **MW-63 — Tema gelap lewat token, bukan daftar override**
   Setelah MW-61 dan MW-62, pindahkan warna komponen ke token agar tema
   gelap cukup mengganti nilai variabel. Satu kelompok per PR.
-  - [ ] **a.** Permukaan dan garis. Ditunda sampai ada cacat tema gelap terkait.
+  - [x] **a.** Permukaan dan garis.
+    *Keputusan agen:* F7 menunda butir ini sampai ada cacat tema gelap. Pemilik
+    pada 2 Desember 2026 meminta semua MW dikerjakan tanpa menunggu, jadi butir
+    ini dikerjakan sekarang. Perubahannya hanya CSS, tidak menyentuh data, dan
+    batal dengan me-revert satu commit.
+    *Selesai:* garis pemisah, sorotan baris, baris terpilih, kotak pucat
+    (ringkasan impor, kurs, saran transfer, rapikan massal), kotak bergaris
+    putus, latar dan bayangan modal, menu akun, navigasi HP, track kategori
+    dan scrollbar tabel kini membaca 19 token yang diisi tema gelap
+    (`src/styles.css`, blok `html[data-theme="dark"]`). Warna terang tiap
+    komponen tetap sebagai nilai cadangan `var(--token, ...)`. Dihapus 17
+    aturan gelap; tiga lainnya (`.add-wallet-card`, kelompok kotak pucat,
+    `.import-dropzone`) tinggal mengatur warna teks, yang termasuk (b).
+    Dipertahankan: garis kanan sidebar, karena tema terang tidak punya garis
+    itu, serta tab, segmented control dan tombol navigasi HP, yang termasuk (c).
+    Garis kotak unggah saat file diseret di tema gelap tetap seperti semula
+    (`--drop-active-border`), walau tema terang memakai warna hijau.
+    *Tes:* `src/lib/themeSurfaces.test.ts` gagal pada basis (19 selektor gelap
+    masih mewarnai permukaan, token belum ada) lalu lulus. Di Chrome lokal,
+    nilai terhitung basis dan kandidat dibandingkan pada 114 keadaan (2 tema,
+    lebar 320/390/1440; empat halaman, menu akun, 10 modal dan pratinjau
+    impor): 112.304 sampel elemen, 1.457.552 nilai, 0 berbeda. Sampel mencakup
+    hover dan tekan yang dipaksa, kelas `.dragging`, dan 27 elemen buatan untuk
+    kelas yang tidak muncul di data uji. Percobaan pertama menemukan satu beda
+    (hover baris tabel impor di tema gelap kalah oleh aturan kartu HP); aturan
+    itu ikut dijadikan token. `visual_browser.py` 16/16 tangkapan 0 piksel
+    berbeda. Tema 23/23, UX 25/25, kerangka 6/6, dompet 24/24, kategori 42/42,
+    arus 41/41, 2.117 tes unit di 93 berkas dan build produksi lulus.
+    *Belum terbukti:* Firefox dan WebKit (hanya CI), perangkat fisik, serta
+    kelas yang hanya diperiksa lewat elemen buatan: `.review-scope`,
+    `.bulk-review-confirm`, `.transfer-suggestion`, `.statement-card`,
+    `.statement-review`, `.start-guide`, `.import-result`, dan footer modal
+    `.demo-transition-actions` serta `.recap-controls`.
   - [ ] **b.** Teks. Ditunda sampai ada cacat tema gelap terkait.
   - [ ] **c.** Kontrol formulir. Ditunda sampai ada cacat tema gelap terkait.
   - [x] **d.** Status, badge, banner, dan ikon. F7 menjadwalkannya setelah MW-62.
