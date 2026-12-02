@@ -2843,7 +2843,7 @@ run tersusul push yang lebih baru di branch yang sama.
     *Belum terbukti:* eksekusi action di GitHub diperiksa pada CI dan publikasi.
     Pin hanya mencakup rujukan action langsung dalam repo ini.
 
-- [ ] **MW-141 — Dependensi dan pemeriksaan kompiler** *(sebagian)*
+- [x] **MW-141 — Dependensi dan pemeriksaan kompiler**
   `npm audit` saat tinjauan: 8 temuan; 7 "high" semuanya alat build/tes lewat
   `picomatch` (tidak ikut dikirim, belum ada perbaikan tanpa perubahan besar), 1
   "low" di `fast-xml-parser` ≤5.11.2. Yang "low" itu tidak terbukti bisa dipicu
@@ -2866,9 +2866,29 @@ run tersusul push yang lebih baru di branch yang sama.
     *Tes:* build pertama melaporkan 16 galat TS6133. Setelah koreksi build
     produksi dan 2.051 tes unit di 88 berkas lulus.
     *Belum terbukti:* kompiler hanya memeriksa file yang dicakup tsconfig.
-  - [ ] **c.** (S) `.github/dependabot.yml` untuk `npm` dan `github-actions`
+  - [x] **c.** (S) `.github/dependabot.yml` untuk `npm` dan `github-actions`
     (supaya SHA yang dipin di MW-140b ikut diperbarui), mingguan dan
     dikelompokkan. Setiap PR Dependabot memicu gate penuh ±12 menit.
+    *Selesai:* `.github/dependabot.yml` memeriksa `npm` dan `github-actions`
+    tiap Senin. Pembaruan npm masuk dua kelompok (minor dan patch dalam satu
+    PR, versi mayor dalam PR lain); semua action masuk satu kelompok. Jadi
+    paling banyak tiga PR pembaruan versi per minggu. Dependabot hanya
+    membuka PR; tidak ada auto-merge, dan workflow tidak diubah.
+    *Keputusan agen:* versi mayor dipisah dari minor dan patch supaya PR
+    kecil tidak tertahan oleh perubahan besar. `cooldown` 7 hari dipasang di
+    kedua ekosistem (versi yang baru terbit ditunggu seminggu); tanpa itu
+    zizmor (MW-151) melaporkan `dependabot-cooldown`. Zona waktu dan jam
+    dibiarkan bawaan (UTC). Paket pip yang dipasang di `ci.yml` (Playwright,
+    zizmor) tidak dicakup karena repo tidak punya file manifest pip.
+    *Tes:* zizmor 1.33.1 `--offline .github/` membaca file ini tanpa galat
+    skema, dan jumlah temuannya tetap 7 (sama dengan sebelum file ada). Salinan
+    file tanpa `cooldown` menghasilkan 2 temuan `dependabot-cooldown`. Pengurai
+    YAML membaca dua entri dengan jadwal `weekly`. 2.093 tes unit di 90 berkas
+    dan build produksi lulus.
+    *Belum terbukti:* Dependabot sendiri baru membaca file ini sesudah merge ke
+    `main`; PR pertamanya, pengelompokannya, dan apakah gate lulus pada PR
+    Dependabot belum terlihat. Pembaruan keamanan Dependabot diatur di setelan
+    repo, bukan oleh file ini.
   - [x] **d.** (S) Skrip `typecheck` dan `check` di `package.json`. Pemeriksaan tipe
     sudah berjalan di CI lewat `npm run build`; ini kemudahan lokal saja.
     *Selesai:* `npm run typecheck` menjalankan `tsc -b` (perintah yang sama
