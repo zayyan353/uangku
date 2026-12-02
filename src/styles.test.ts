@@ -28,4 +28,16 @@ describe('styles.css', () => {
     const offenders = rest.split('\n').filter(line => line.includes('!important')).map(line => line.trim());
     expect(offenders).toEqual([]);
   });
+
+  it('uses only the 400, 500, 600 and 700 font weights', () => {
+    const weights = [...css.matchAll(/font-weight:\s*([^;}]+)/g)].map(match => match[1].trim());
+    expect(weights.length).toBeGreaterThan(0);
+    expect(weights.filter(weight => !['400', '500', '600', '700'].includes(weight))).toEqual([]);
+  });
+
+  it('does not name a font family that the app never loads', () => {
+    const families = [...css.matchAll(/font-family:\s*([^;}]+)/g)].map(match => match[1].trim());
+    expect(families.filter(family => /\bInter\b/.test(family))).toEqual([]);
+    expect(css).not.toContain('@font-face');
+  });
 });
