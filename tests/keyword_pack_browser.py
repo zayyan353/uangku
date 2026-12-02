@@ -25,6 +25,7 @@ from category_browser import compact, fixture, nav, settings_fixture, without_ca
 
 FINANCE = 'uangku:v1'
 SETTINGS = 'uangku:categories:v1'
+UNREADABLE = 'uangku:categories:v1:unreadable'
 UNCAT = 'Belum dikategorikan'
 MISSING = object()
 
@@ -308,6 +309,47 @@ def corrupt_settings(case):
     case.unchanged()
 
 
+def corrupt_replace(case):
+    """MW-102a: unreadable settings are downloaded raw and copied aside before a save replaces them."""
+    p = case.page
+    side = lambda: p.evaluate('(key)=>localStorage.getItem(key)', UNREADABLE)
+    dialog = case.manager()
+    save = dialog.get_by_role('button', name='Simpan pengaturan', exact=True)
+    raw_button = dialog.get_by_role('button', name='Unduh pengaturan lama (mentah)', exact=True)
+    expect(save).to_be_disabled()
+    case.screenshot('save-locked')
+    path = case.args.output / f'{case.name}-raw.txt'
+    with p.expect_download() as download:
+        raw_button.click()
+    assert re.fullmatch(r'uangku-pengaturan-kategori-lama-mentah-\d{4}-\d{2}-\d{2}\.txt', download.value.suggested_filename)
+    download.value.save_as(path)
+    assert path.read_bytes() == case.settings_raw.encode('utf-8'), 'Raw download differs from the stored text'
+    expect(save).to_be_enabled()
+    # The download alone writes nothing.
+    case.unchanged()
+    assert side() is None
+    # A refused side copy stops the save; the unreadable text stays in place.
+    p.evaluate('''(key)=>{const set=Storage.prototype.setItem;window.rejectSideCopy=true;
+        Storage.prototype.setItem=function(name,value){if(name===key&&window.rejectSideCopy)
+        throw new DOMException('Synthetic side-copy quota','QuotaExceededError');return set.call(this,name,value);};}''', UNREADABLE)
+    save.click()
+    expect(dialog.get_by_role('alert')).to_contain_text('Pengaturan belum tersimpan')
+    case.unchanged()
+    assert side() is None
+    p.evaluate('window.rejectSideCopy=false')
+    case.save(dialog)
+    assert side() == case.settings_raw, 'Old text was replaced without a side copy'
+    assert case.settings_value()['keywordPackVersion'] == 7
+    case.unchanged(settings=False)
+    p.reload(wait_until='networkidle'); nav(p, 'Transaksi')
+    expect(p.locator('.category-toolbar .notice.warning')).to_have_count(0)
+    assert side() == case.settings_raw
+    dialog = case.manager()
+    expect(dialog.get_by_role('button', name='Unduh pengaturan lama (mentah)', exact=True)).to_have_count(0)
+    expect(dialog.get_by_role('button', name='Simpan pengaturan', exact=True)).to_be_enabled()
+    case.unchanged(settings=False)
+
+
 def legacy_quota(case):
     p = case.page
     p.evaluate('''()=>{const set=Storage.prototype.setItem;window.rejectPackSave=true;
@@ -418,6 +460,8 @@ def main():
              ('manual-broad-hop-suggest-not-upgraded-to-auto', {'settings': broad}, broad_manual_suggestion),
              ('deleted-pack-rule-export-reload-import', {}, deleted_rule),
              ('corrupt-settings-stop-automatic-matching', {'settings': '{bad'}, corrupt_settings),
+             ('corrupt-settings-raw-download-before-replace', {'settings': ' {bad\n"nama": "Kopi ☕" '}, corrupt_replace),
+             ('corrupt-settings-raw-download-mobile', {'settings': '{bad', 'width': 390}, corrupt_replace),
              ('legacy-overlay-quota-retry', {'settings': legacy_settings()}, legacy_quota),
              ('legacy-overlay-stale-tab-CAS', {'settings': legacy_settings()}, legacy_cas),
              ('legacy-capacity-fallback-preserves-original', {'settings': full}, capacity_fallback),

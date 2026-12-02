@@ -1180,6 +1180,9 @@ html[data-theme="dark"] .mobile-nav button.active { color: var(--lime); backgrou
 .category-manager-files { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; margin-bottom: 13px; }
 .category-settings-file { display: none; }
 .category-manager .notice { font-size: 13px; line-height: 1.8; overflow-wrap: anywhere; }
+.category-unreadable { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; margin: 0 0 14px; }
+.category-unreadable .field-help { margin: 0; }
+.category-unreadable .button { white-space: normal; text-align: left; }
 .modal:has(.category-manager[aria-busy="true"]) .modal-close { cursor: wait; opacity: .55; }
 @media (max-width: 540px) {
   .category-manager .modal-body { padding: 18px; }
