@@ -195,8 +195,7 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .badge.transfer { background: var(--info-surface); color: var(--entry-transfer-text); }
 .badge.adjustment { background: var(--purple-surface); color: var(--entry-adjustment-text); }
 .badge.unreviewed { background: var(--unreviewed-icon-surface, #fcf1d9); color: var(--entry-unreviewed-text); }
-.amount-positive { color: var(--text-muted) !important; font-weight: 600; white-space: nowrap; }
-.amount-negative { color: #606f52 !important; font-weight: 600; white-space: nowrap; }
+.amount-positive, .amount-negative { font-weight: 600; white-space: nowrap; }
 .pending-banner { border: 1px solid #ece6c9; border-radius: 13px; display: flex; align-items: center; gap: 11px; color: var(--warning-text); background: var(--pending-surface, #fcf9ec); padding: 13px 15px; margin-bottom: 20px; font-size: 13px; line-height: 1.6; }
 .pending-banner > svg { width: 19px; height: 19px; flex-shrink: 0; }
 .pending-banner .text-link, .pending-banner .button { margin-left: auto; }
@@ -804,8 +803,12 @@ th input.selection-checkbox { vertical-align: middle; margin-right: 8px; }
 .sidebar, .balance-card { --focus: var(--lime); }
 .field-input, .select-input, .search-input input, .button.secondary, .icon-button { border-color: var(--control-border); }
 input::placeholder, textarea::placeholder, .search-input input::placeholder { color: #52634f; opacity: 1; }
-.amount-positive { color: var(--readable-positive) !important; }
-.amount-negative { color: var(--readable-negative) !important; }
+/* Warna nominal bertanda. Selektor tabel berbobot (0,3,3) supaya menang atas
+   `.amount-cell strong` dan `td`, termasuk versi tema gelapnya (0,3,2), tanpa !important. */
+.amount-positive,
+.transactions-table tbody :is(td.amount-positive, td.amount-cell strong.amount-positive) { color: var(--readable-positive); }
+.amount-negative,
+.transactions-table tbody :is(td.amount-negative, td.amount-cell strong.amount-negative) { color: var(--readable-negative); }
 .history-scope { margin-bottom: 12px; }
 .history-pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; border-top: 1px solid var(--line); padding-top: 16px; margin-top: 12px; color: var(--text-muted); font-size: 13px; }
 .history-pagination > div { display: flex; gap: 8px; }

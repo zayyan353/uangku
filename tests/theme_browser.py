@@ -372,6 +372,25 @@ def semantic_icon_colors(case, theme):
     nav(page, 'Transaksi')
     types = ('income', 'expense', 'transfer', 'adjustment', 'unreviewed')
     rows = {kind: colors('.transaction-icon.' + kind) for kind in types}
+    # Signed amounts keep their own colour over the table text rules in both themes.
+    amounts = page.evaluate('''() => {
+      const probe = document.createElement('span');
+      document.body.append(probe);
+      try {
+        const want = Object.fromEntries(['positive', 'negative'].map(sign => {
+          probe.style.color = `var(--readable-${sign})`;
+          return ['amount-' + sign, getComputedStyle(probe).color];
+        }));
+        const found = [...document.querySelectorAll('.transactions-table .amount-cell strong')]
+          .map(el => [el.className, getComputedStyle(el).color]);
+        return {want, found};
+      } finally { probe.remove(); }
+    }''')
+    signed = amounts['want']
+    assert signed['amount-positive'] != signed['amount-negative'], amounts
+    assert {name for name, _ in amounts['found']} == {'amount-positive', 'amount-negative', ''}, amounts
+    for name, color in amounts['found']:
+        assert (color == signed[name]) if name else (color not in signed.values()), amounts
     pairs = [neutral, *rows.values()]
     for component in ((0, 1) if theme == 'dark' else (0,)):
         assert len({pair[component] for pair in pairs}) == len(pairs), f'Semantic icon colors: {rows}, neutral: {neutral}'

@@ -563,10 +563,28 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
   `WalletsPage` sudah memakai class jenis dompet; `--wallet-color` sudah hilang.
   F7 mengusulkan butir ini dibuang.
 
-- [ ] **MW-70 — Hilangkan `!important` pada nominal** *(menunggu pemilik)*
+- [x] **MW-70 — Hilangkan `!important` pada nominal**
   `.amount-positive/.amount-negative` memakai `!important` (terang & gelap)
   untuk mengalahkan `.amount-cell strong`. Perbaiki lewat urutan/spesifisitas.
-  Sisakan hanya di `prefers-reduced-motion`. Pemilik menentukan kapan MW ini masuk antrean.
+  Sisakan hanya di `prefers-reduced-motion`.
+  *Keputusan agen (2 Desember 2026):* pemilik meminta butir yang menunggu
+  dirinya dikerjakan langsung, jadi MW ini dijadwalkan sekarang. Dipilih
+  menaikkan bobot selektor nominal, bukan mengubah aturan tema gelap yang
+  dipakai banyak elemen lain: hanya dua aturan yang berubah dan mudah dibatalkan.
+  *Selesai:* warna nominal bertanda memakai selektor tabel berbobot (0,3,3) di
+  `src/styles.css:807`, di atas `.amount-cell strong` dan `td` versi tema
+  gelap (0,3,2). Dua aturan warna lama di `src/styles.css:196` selalu tertimpa
+  dan dihapus; berat huruf dan `nowrap` tetap. `!important` kini hanya ada di
+  blok `prefers-reduced-motion`.
+  *Tes:* `src/styles.test.ts` gagal pada basis (empat baris `!important`) dan
+  lulus sesudahnya. Halaman uji sintetis di Chrome headless lokal, tema terang
+  dan gelap pada lebar 390 dan 1440: warna, berat huruf dan `white-space`
+  sepuluh elemen nominal (tabel riwayat dan tabel impor) sama persis sebelum
+  dan sesudah. `tests/theme_browser.py` kini memeriksa warna nominal positif,
+  negatif dan transfer di kedua tema. 2.092 tes unit di 90 berkas dan build lulus.
+  *Belum terbukti:* tes browser hanya berjalan di CI, belum di mesin lokal.
+  Halaman uji lokal meniru markup, bukan aplikasi utuh. Keadaan hover dan
+  perangkat fisik tidak diperiksa.
 
 - [ ] **MW-71 — Pecah `styles.css` per area**
   Setelah MW-64/65: `base.css`, `layout.css`, `components.css`, halaman
@@ -3431,8 +3449,8 @@ ada entri D6 yang diubah atau dicentang oleh bagian ini.
   konflik atau menggeser piksel yang dijaga tes. Daftar buang ini usul peninjau
   kode saja; tiga peninjau lain mengusulkan menunda atau membiarkannya
   opsional, bukan membuang.
-- **Menunggu pemilik:** penjadwalan MW-70 dan pilihan tampilan modal HP
-  di MW-81. **Keputusan agen:** pilihan font MW-72 saat dijadwalkan.
+- **Menunggu pemilik:** pilihan tampilan modal HP di MW-81. MW-70 sudah
+  selesai. **Keputusan agen:** pilihan font MW-72 saat dijadwalkan.
   MW-76 selesai.
 
 ### F8. Dipertimbangkan, tidak diusulkan
@@ -3475,7 +3493,7 @@ MW-107. Tindakan pemilik lain ada di F2.
 
 | MW | Siapa | Pertanyaan |
 |---|---|---|
-| MW-70 | pemilik | Kapan perbaikan spesifisitas warna nominal masuk antrean CSS? |
+| MW-70 | pemilik | Diputuskan: dikerjakan 2 Desember 2026 atas permintaan pemilik agar butir yang menunggu dirinya langsung dikerjakan. |
 | MW-72 | agen | Muat Inter lokal atau rapikan berat font sistem? |
 | MW-81 | pemilik | Pakai lembar bawah untuk modal HP atau pertahankan tata letak sekarang? |
 | MW-92 | agen | Diputuskan 2 Des 2026: berlaku untuk petunjuk form manual. Pembaca Ziraat belum diubah (MW tersendiri). |
