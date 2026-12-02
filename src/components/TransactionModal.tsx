@@ -16,6 +16,7 @@ import { latestTransferRate } from '../lib/transferRate';
 import type { StoredData } from '../lib/storage';
 import { isWalletArchived, archivedReadOnlyEntryIds } from '../lib/walletLifecycle';
 import { templateFill, type TransactionTemplate } from '../lib/transactionTemplates';
+import { repeatEntryFill } from '../lib/repeatEntry';
 import { dayBefore, deviceDay } from '../lib/today';
 import { budgetRemaining, countedInBudget, type BudgetMap } from '../lib/budgets';
 import { buildCashflowReport } from '../lib/cashflowReport';
@@ -34,7 +35,7 @@ const typeLabels = { expense: 'Pengeluaran', income: 'Pemasukan', transfer: 'Tra
 const DUE_DAYS = Array.from({ length: 31 }, (_, index) => index + 1);
 export interface EntrySaveOptions { reason: string; sourceDate: string | null; destinationDate: string | null; declareDates?: true }
 
-export default function TransactionModal({ data, state, receipt, undatedWallets, initialMode, initialWallet, existing, onSave, onSaveTemplate, onRemoveTemplate, onRenameTemplate, onSetTemplateDueDay, onTemplateRecorded, initialTemplate, templates = [], templatesError = '', budgets, onClose, onBalanceMatched, balanceNeedsRecovery = false, onDelete, onUnpair, disabled = false }: {
+export default function TransactionModal({ data, state, receipt, undatedWallets, initialMode, initialWallet, existing, onSave, onSaveTemplate, onRemoveTemplate, onRenameTemplate, onSetTemplateDueDay, onTemplateRecorded, initialTemplate, initialRepeat, templates = [], templatesError = '', budgets, onClose, onBalanceMatched, balanceNeedsRecovery = false, onDelete, onUnpair, disabled = false }: {
   receipt?: ReactNode;
   data: StoredData; state: State; undatedWallets: ReadonlySet<string>; initialMode: TxMode; initialWallet?: string; existing?: Entry;
   onSave: (entry: Entry, removeIds: string[], keepOpen?: boolean, options?: EntrySaveOptions) => Promise<boolean>; onClose: () => void; onBalanceMatched?: (walletName: string, walletId: string, day: string) => void; onDelete?: () => void; onUnpair?: () => void; disabled?: boolean;
@@ -51,6 +52,8 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   onTemplateRecorded?: (id: string, day: string) => void;
   /** Fills the new form from this template when it opens ("Catat" on a monthly routine). */
   initialTemplate?: TransactionTemplate;
+  /** Fills the new form from this earlier entry, dated today ("Catat lagi seperti ini"). The entry itself is not touched. */
+  initialRepeat?: Entry;
   /** Saved templates offered as quick fills above a new expense or income form. */
   templates?: readonly TransactionTemplate[];
   templatesError?: string;
@@ -131,6 +134,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   const [fillNotice, setFillNotice] = useState<{ name: string; warnings: string[] } | null>(null);
   // The template the form was last filled from; saving that transaction is what marks a routine as recorded.
   const filledTemplate = useRef<{ id: string; type: TransactionTemplate['type'] } | null>(null);
+  const [repeatNotice, setRepeatNotice] = useState<{ date: string; warnings: string[] } | null>(null);
   const [manageTemplates, setManageTemplates] = useState(false);
   const [templateEdit, setTemplateEdit] = useState<{ id: string; name: string } | null>(null);
   const [templateManageError, setTemplateManageError] = useState('');
@@ -302,15 +306,32 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
     setAmount(fill.amount !== null ? moneyInput(fill.amount, currency) : '');
     setCategory(fill.category); setNote(fill.note); setDate(fill.date);
     setTemplateName(null); setTemplateError(''); setSavedTemplateName('');
-    setFillNotice({ name: template.name, warnings: fill.warnings });
+    setFillNotice({ name: template.name, warnings: fill.warnings }); setRepeatNotice(null);
     filledTemplate.current = { id: template.id, type: template.type };
     requestAnimationFrame(() => amountRef.current?.focus());
   }
+  // MW-133d: the earlier entry only supplies starting values. The form stays a new transaction with a new id, so
+  // nothing links the two, no template is marked, and saving goes through the same path as any typed entry.
+  function useRepeat(entry: Entry) {
+    const fill = repeatEntryFill(entry, activeWallets, categorySettings.names, today());
+    if (!fill) return;
+    const currency = state.wallets.find(wallet => wallet.id === fill.walletId)?.currency ?? 'IDR';
+    setType(fill.type); setWallet(fill.walletId); setPairId(''); setConfirmed(false); setError('');
+    if (fill.toWalletId) setToWallet(fill.toWalletId);
+    setAmount(moneyInput(fill.amount, currency)); setFee(fill.fee ? moneyInput(fill.fee, currency) : '');
+    setReceived(''); setRateInput({ text: '', inverse: false });
+    setCategory(fill.category || 'Belum dikategorikan'); setNote(fill.note);
+    setDate(fill.date); setSourceDate(fill.date); setDestinationDate(fill.date);
+    setRepeatNotice({ date: entry.date, warnings: fill.warnings });
+    requestAnimationFrame(() => amountRef.current?.focus());
+  }
   const startTemplate = useRef(existing ? undefined : initialTemplate);
+  const startRepeat = useRef(existing ? undefined : initialRepeat);
   useEffect(() => {
-    const template = startTemplate.current;
-    startTemplate.current = undefined;
+    const template = startTemplate.current, repeat = startRepeat.current;
+    startTemplate.current = undefined; startRepeat.current = undefined;
     if (template) useTemplate(template);
+    else if (repeat) useRepeat(repeat);
   }, []);
   function openTemplate() {
     setTemplateError(''); setSavedTemplateName('');
@@ -404,6 +425,8 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
       if (saved && repeat) {
         cleanDraft.current = { ...draft, amount: '', note: '' };
         setAmount(''); setNote(''); setError('');
+        // MW-133d: the copy is saved now, so "Belum ada yang dicatat" would no longer be true for the emptied form.
+        setRepeatNotice(null);
         requestAnimationFrame(() => amountRef.current?.focus());
       }
     } finally {
@@ -446,6 +469,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
         {manageTemplates && canManageTemplates && <p className="field-help">Menghapus atau mengganti nama template tidak mengubah transaksi yang sudah dicatat.{onSetTemplateDueDay && ' Template bertanggal jatuh tempo tampil di “Rutin bulan ini” pada Ringkasan; tidak ada yang dicatat otomatis. Bulan yang lebih pendek memakai hari terakhirnya. Memilih “Bukan rutin” juga menghapus tanda “sudah dicatat” template itu.'}</p>}
         {fillNotice && <div className={`notice ${fillNotice.warnings.length ? 'warning' : 'success'}`} role="status">Formulir diisi dari template{!hidden && ` “${fillNotice.name}”`} dengan tanggal hari ini. Periksa lalu simpan.{fillNotice.warnings.map(warning => <span key={warning} className="template-fill-warning">{warning}</span>)}</div>}
       </div>}
+      {repeatNotice && <div className={`notice ${repeatNotice.warnings.length ? 'warning' : 'success'}`} role="status" data-testid="repeat-notice">Formulir diisi dari transaksi {formatDate(repeatNotice.date)} dengan tanggal hari ini. Belum ada yang dicatat; periksa lalu simpan.{repeatNotice.warnings.map(warning => <span key={warning} className="template-fill-warning">{warning}</span>)}</div>}
       <TypeChoices options={options} type={type} onChange={changeType} />
       <p className="field-help type-hint" data-testid="type-hint">{typeHints[type]}</p>
       {suggestedPairs.length > 0 && <div className="transfer-suggestion"><strong>Mungkin pasangan transfer</strong><p>Nominal sama, arah berlawanan, di dompet lain. Pilih pasangan yang benar, lalu simpan. Dua catatan itu digabung jadi satu transfer.</p>{suggestedPairs.map(candidate => {

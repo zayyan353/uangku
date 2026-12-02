@@ -30,6 +30,7 @@ import { useLedgerStorage } from './hooks/useLedgerStorage';
 import { useTransactionTemplates } from './hooks/useTransactionTemplates';
 import { monthlyRoutines, type TransactionTemplate } from './lib/transactionTemplates';
 import MonthlyRoutines from './components/MonthlyRoutines';
+import { canRepeatEntry } from './lib/repeatEntry';
 import { useBalanceChecks } from './hooks/useBalanceChecks';
 import { balanceCheckedOn } from './lib/balanceChecks';
 import RecoveryImportView from './components/RecoveryImportView';
@@ -192,7 +193,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const [demoReview, setDemoReview] = useState<{ data: StoredData; token: string | null } | null>(null);
   const [walletView, setWalletView] = useState<'active' | 'archive'>('active');
   const walletEditorBase = useRef<{ data: StoredData; token: string | null; editingId?: string } | null>(null);
-  const [txModal, setTxModal] = useState<{ type: TxMode; walletId?: string; existing?: Entry; template?: TransactionTemplate } | null>(null);
+  const [txModal, setTxModal] = useState<{ type: TxMode; walletId?: string; existing?: Entry; template?: TransactionTemplate; repeat?: Entry } | null>(null);
   const [confirm, setConfirm] = useState<{ title: string; text: string; detail?: ReactNode; label: string; danger?: boolean; requireReason?: boolean; allowBankAnnotations?: boolean; extra?: { label: string; primary?: boolean; run: () => void }; action: (reason?: string, useBankAnnotations?: boolean) => void | Promise<void> } | null>(null);
   const [confirmReason, setConfirmReason] = useState('');
   const [confirmBankAnnotations, setConfirmBankAnnotations] = useState(false);
@@ -642,7 +643,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     } catch (error) { notifyError(error instanceof Error ? error.message : 'Catatan belum dapat disimpan.'); }
     finally { setDemoReview(null); }
   }
-  function openTx(type: TxMode, walletId = activityWalletId, template?: TransactionTemplate) {
+  function openTx(type: TxMode, walletId = activityWalletId, template?: TransactionTemplate, repeat?: Entry) {
     if (mutationInFlight.current) return;
     if (walletId && isWalletArchived(data, walletId)) { notify('Dompet diarsipkan. Pulihkan sebelum mencatat transaksi baru.'); return; }
     if (!availableWallets.length) { openWallet('new', 'Tambahkan satu dompet terlebih dahulu.'); return; }
@@ -652,7 +653,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     catch (error) { notifyError(error instanceof Error ? error.message : 'Saldo aktual belum dapat dipastikan.'); return; }
     }
     editorBaseToken.current = ledger.revisionToken;
-    setTxModal({ type, walletId: walletId ?? preferredWallet(availableWallets, currency, preferences), ...(template ? { template } : {}) });
+    setTxModal({ type, walletId: walletId ?? preferredWallet(availableWallets, currency, preferences), ...(template ? { template } : {}), ...(repeat ? { repeat } : {}) });
   }
   // MW-133b: routines are the user's own reminders, so sample data shows none and marks none.
   const routines = useMemo(() => data.demo ? [] : monthlyRoutines(transactionTemplates.templates, clockDay), [data.demo, transactionTemplates.templates, clockDay]);
@@ -1421,6 +1422,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       onSetTemplateDueDay={transactionTemplates.setDueDay}
       onTemplateRecorded={routineRecorded}
       initialTemplate={txModal.template}
+      initialRepeat={txModal.repeat}
       templates={transactionTemplates.templates}
       templatesError={transactionTemplates.error}
       budgets={data.demo ? undefined : categoryPreferences.budgets}
@@ -1442,7 +1444,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       }}
       onDelete={txModal.existing ? () => { if (mutationInFlight.current) return; const entry = txModal.existing!; const token = editorBaseToken.current; setTxModal(null); deleteEntry(entry, token); } : undefined}
     />}
-    {amountDetail && <AmountDetailModal entry={amountDetail} state={state} data={data} onClose={() => setAmountDetail(null)} onEdit={isCashLinkedEntry(state, amountDetail) || readOnlyEntryIds.has(amountDetail.id) ? undefined : () => { const entry = amountDetail; setAmountDetail(null); editEntry(entry); }} />}
+    {amountDetail && <AmountDetailModal entry={amountDetail} state={state} data={data} onClose={() => setAmountDetail(null)} onEdit={isCashLinkedEntry(state, amountDetail) || readOnlyEntryIds.has(amountDetail.id) ? undefined : () => { const entry = amountDetail; setAmountDetail(null); editEntry(entry); }}
+      onRepeat={canRepeatEntry(amountDetail, availableWallets) ? () => { const entry = amountDetail; setAmountDetail(null); openTx(entry.type as TxMode, entry.walletId, undefined, entry); } : undefined} />}
     {currencyManager && <CurrencyManager data={currencyManager.data} disabled={ledger.pending || ledger.dirty || blocked || !ledger.supported} onSave={saveCurrencyList} onView={code => { resumeWalletForm.current = false; setCurrency(code); setCurrencyManager(null); navigate('overview'); }} onClose={() => { if (!mutationInFlight.current) setCurrencyManager(null); }} />}
     {categoryManager && <CategoryManager newerVersion={categoryPreferences.newerVersion} unreadableRaw={categoryManager.unreadableRaw} usage={categoryUsageNow} settings={categoryManager.settings} budgets={categoryManager.budgets} budgetsError={categoryManager.budgetsError} currencies={visibleCurrencies} currency={currency} notice={categoryPreferences.error || (categoryPreferences.packAdded || categoryPreferences.packUpdated ? `${categoryPreferences.packAdded} kata kunci tambahan aktif dan ${categoryPreferences.packUpdated} pemetaan bawaan disesuaikan. Kategori dan aturan pribadi dipertahankan.` : undefined)} onSave={saveCategorySettings} onClose={() => setCategoryManager(null)} />}
     {categoryAutomation && <CategoryAutomation data={categoryAutomation.data} settingsRaw={categoryPreferences.raw} settingsError={categoryPreferences.error} onSaveSettings={categoryPreferences.save} disabled={ledger.dirty || blocked || !ledger.supported} onApply={applyAutomaticCategories} onClose={() => { if (!mutationInFlight.current) setCategoryAutomation(null); }} />}

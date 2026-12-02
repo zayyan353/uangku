@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Pencil } from 'lucide-react';
+import { CopyPlus, Pencil } from 'lucide-react';
 import Modal from './Modal';
 import SourceDetails from './SourceDetails';
 import { PrivateAmount, PrivateValue, usePrivacyAmounts } from './PrivacyAmounts';
@@ -10,9 +10,11 @@ import { entryReviewStatus } from '../lib/reviewStatus';
 import { typeLabels } from '../lib/entryTypeLabels';
 
 /** Read-only view of one entry: kind, dates, wallets, amounts, category and bank source. */
-export default function AmountDetailModal({ entry, state, data, onClose, onEdit }: { entry: Entry; state: State; data: StoredData; onClose: () => void;
+export default function AmountDetailModal({ entry, state, data, onClose, onEdit, onRepeat }: { entry: Entry; state: State; data: StoredData; onClose: () => void;
   /** Opens the edit form for this entry. Omitted for read-only history (old cash, archived wallets). */
-  onEdit?: () => void }) {
+  onEdit?: () => void;
+  /** Opens a new form filled from this entry and dated today. Omitted when the entry cannot be recorded again. */
+  onRepeat?: () => void }) {
   const { hidden } = usePrivacyAmounts();
   const source = state.wallets.find(wallet => wallet.id === entry.walletId)!;
   const destination = state.wallets.find(wallet => wallet.id === entry.toWalletId);
@@ -27,6 +29,6 @@ export default function AmountDetailModal({ entry, state, data, onClose, onEdit 
       <dt>{outgoing ? 'Nominal keluar' : 'Nominal masuk'}</dt><dd><PrivateAmount value={Math.abs(entry.amount)} currency={source.currency} /></dd>
       {entry.type === 'transfer' && <><dt>Biaya tambahan</dt><dd><PrivateAmount value={entry.fee ?? 0} currency={source.currency} /></dd><dt>Total debit dompet asal</dt><dd><PrivateAmount value={entry.amount + (entry.fee ?? 0)} currency={source.currency} /></dd>{destination && <><dt>Dompet tujuan</dt><dd>{destination.name} · {destination.currency}</dd><dt>Nominal diterima</dt><dd><PrivateAmount value={entry.toAmount ?? 0} currency={destination.currency} /></dd></>}{entry.rate !== undefined && <><dt>Kurs transaksi tersimpan</dt><dd>1 {source.currency} = <PrivateValue text={`${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 20 }).format(entry.rate)} ${destination?.currency ?? ''}`.trim()} currency={destination?.currency ?? source.currency} /></dd></>}</>}
       <dt>Kategori</dt><dd>{entry.category || '—'}</dd>{presentation.noteIsCustom && <><dt>Catatanmu</dt><dd>{hidden ? 'Disamarkan' : entry.note || '—'}</dd></>}{!hasSource && <><dt>Keterangan lengkap</dt><dd>{hidden ? 'Disamarkan' : presentation.description || '—'}</dd></>}
-    </dl>{presentation.bank.kind !== 'none' && <p className="field-help">{presentation.bank.warning}</p>}<SourceDetails data={data} entry={entry} /></div><div className="modal-footer"><button className="button secondary" onClick={onClose}>Tutup rincian</button>{onEdit && <button className="button primary" onClick={onEdit}><Pencil size={16} /> Ubah</button>}</div>
+    </dl>{presentation.bank.kind !== 'none' && <p className="field-help">{presentation.bank.warning}</p>}<SourceDetails data={data} entry={entry} /></div><div className="modal-footer amount-detail-footer"><button className="button secondary" onClick={onClose}>Tutup rincian</button>{onRepeat && <button className="button secondary" title="Buka formulir baru berisi data transaksi ini dengan tanggal hari ini. Transaksi ini tidak berubah." onClick={onRepeat}><CopyPlus size={16} /> Catat lagi seperti ini</button>}{onEdit && <button className="button primary" onClick={onEdit}><Pencil size={16} /> Ubah</button>}</div>
   </Modal>;
 }

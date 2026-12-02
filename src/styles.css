@@ -825,6 +825,8 @@ input::placeholder, textarea::placeholder, .search-input input::placeholder { co
 .transactions-table:not(.import-table) .row-actions { gap: 0; }
 .amount-detail h3, .amount-detail dl { margin-top: 0; }
 .amount-detail h3 { overflow-wrap: anywhere; font-size: 15px; }
+/* MW-133d: tiga tombol di rincian transaksi boleh turun baris di layar sempit. */
+.amount-detail-footer { flex-wrap: wrap; }
 .amount-detail dl { display: grid; grid-template-columns: minmax(100px,.8fr) minmax(0,1.2fr); column-gap: 16px; row-gap: 12px; font-size: 14px; }
 .amount-detail dt { color: var(--text-muted); }
 .amount-detail dd { margin: 0; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; white-space: normal; }

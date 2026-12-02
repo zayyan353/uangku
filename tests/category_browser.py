@@ -1465,6 +1465,113 @@ def monthly_routines(case):
     expect(panel).to_have_count(0)
 
 
+def repeat_entry_fixture():
+    """MW-133d: two synthetic entries dated before the fixed test day, so "dated today" is observable."""
+    data = fixture()
+    data['state']['entries'] += [
+        {'id': 'ulang', 'date': '2026-10-12', 'type': 'expense', 'walletId': 'bank', 'amount': 7500,
+         'category': 'Pendidikan', 'note': 'Fotokopi diktat sintetis'},
+        {'id': 'pindah', 'date': '2026-10-14', 'type': 'transfer', 'walletId': 'bank', 'amount': 1200,
+         'category': '', 'note': 'Pindah tabungan sintetis', 'toWalletId': 'cash', 'toAmount': 1200, 'fee': 500},
+    ]
+    return data
+
+
+def repeat_entry(case):
+    """MW-133d: "Catat lagi seperti ini" opens a new form filled from an entry; only saving writes."""
+    p = case.page
+
+    def open_detail(entry_id):
+        p.locator(f'tr[data-entry-id="{entry_id}"] .transaction-open').click()
+        return p.get_by_role('dialog', name='Rincian transaksi', exact=True)
+
+    def entries(note):
+        return [entry for entry in stored_document(p)['state']['entries'] if entry['note'] == note]
+
+    def facts(entry):
+        # The stored codec may change on the first save; the money facts of an entry may not.
+        return {k: entry.get(k) for k in ['id', 'date', 'type', 'walletId', 'toWalletId', 'amount', 'toAmount', 'fee', 'category', 'note']}
+
+    original = entries('Fotokopi diktat sintetis')
+    assert len(original) == 1, original
+    detail = open_detail('ulang')
+    again = detail.get_by_role('button', name='Catat lagi seperti ini', exact=True)
+    expect(again).to_be_visible()
+    expect(detail.get_by_role('button', name='Ubah', exact=True)).to_be_visible()
+    assert not page_overflows(detail), 'Detail dialog overflows with three buttons'
+    p.screenshot(path=str(case.args.output / f'{case.name}-repeat-detail.png'))
+    # The button only opens a filled form dated today; nothing is written and leaving discards it.
+    again.click()
+    dialog = p.get_by_role('dialog', name='Catat transaksi', exact=True)
+    expect(dialog.get_by_role('button', name='Pengeluaran', exact=True)).to_have_class(re.compile('active'))
+    expect(dialog.get_by_label('Nominal', exact=True)).to_have_value('75')
+    expect(dialog.get_by_label(re.compile('^Kategori'))).to_have_value('Pendidikan')
+    expect(dialog.get_by_label(re.compile('^Keterangan'))).to_have_value('Fotokopi diktat sintetis')
+    expect(dialog.locator('input[type=date]')).to_have_value('2026-10-31')
+    expect(dialog.get_by_test_id('repeat-notice')).to_contain_text('Belum ada yang dicatat')
+    assert not page_overflows(dialog), 'Filled form overflows'
+    p.screenshot(path=str(case.args.output / f'{case.name}-repeat-form.png'))
+    case.unchanged()
+    dialog.get_by_role('button', name='Batal', exact=True).click()
+    p.get_by_role('dialog').get_by_role('button', name='Buang isian', exact=True).click()
+    expect(p.get_by_role('dialog')).to_have_count(0)
+    case.unchanged()
+    # Saving adds one new entry dated today; the entry it was copied from stays exactly as it was.
+    open_detail('ulang').get_by_role('button', name='Catat lagi seperti ini', exact=True).click()
+    dialog = p.get_by_role('dialog', name='Catat transaksi', exact=True)
+    expect(dialog.get_by_label('Nominal', exact=True)).to_have_value('75')
+    dialog.get_by_role('button', name='Simpan transaksi', exact=True).click()
+    expect(p.get_by_role('dialog')).to_have_count(0)
+    both = entries('Fotokopi diktat sintetis')
+    assert len(both) == 2, both
+    assert [facts(entry) for entry in both if entry['id'] == 'ulang'] == [facts(entry) for entry in original], both
+    added = [entry for entry in both if entry['id'] != 'ulang'][0]
+    assert {k: added[k] for k in ['type', 'walletId', 'amount', 'category', 'date']} == {
+        'type': 'expense', 'walletId': 'bank', 'amount': 7500, 'category': 'Pendidikan', 'date': '2026-10-31'}, added
+    assert not added.get('sourceKey') and not added.get('importBatch'), added
+    case.raw = p.evaluate('(key)=>localStorage.getItem(key)', FINANCE)
+    # "Simpan & catat lagi" saves the copy and empties the form; the notice that nothing is recorded yet must go.
+    open_detail('ulang').get_by_role('button', name='Catat lagi seperti ini', exact=True).click()
+    dialog = p.get_by_role('dialog', name='Catat transaksi', exact=True)
+    expect(dialog.get_by_test_id('repeat-notice')).to_have_count(1)
+    dialog.get_by_role('button', name='Simpan & catat lagi', exact=True).click()
+    expect(dialog.get_by_label('Nominal', exact=True)).to_have_value('')
+    expect(dialog.get_by_test_id('repeat-notice')).to_have_count(0)
+    assert len(entries('Fotokopi diktat sintetis')) == 3
+    dialog.get_by_role('button', name='Batal', exact=True).click()
+    expect(p.get_by_role('dialog')).to_have_count(0)
+    case.raw = p.evaluate('(key)=>localStorage.getItem(key)', FINANCE)
+    # A transfer keeps both wallets, the amount and the fee.
+    before_transfer = entries('Pindah tabungan sintetis')
+    open_detail('pindah').get_by_role('button', name='Catat lagi seperti ini', exact=True).click()
+    dialog = p.get_by_role('dialog', name='Pindah uang', exact=True)
+    expect(dialog.get_by_role('button', name='Transfer', exact=True)).to_have_class(re.compile('active'))
+    expect(dialog.get_by_label('Dari dompet', exact=True)).to_have_value('bank')
+    expect(dialog.get_by_label('Ke dompet', exact=True)).to_have_value('cash')
+    expect(dialog.get_by_label('Nominal yang keluar', exact=True)).to_have_value('12')
+    expect(dialog.get_by_label(re.compile('^Biaya tambahan'))).to_have_value('5')
+    expect(dialog.locator('input[type=date]')).to_have_value('2026-10-31')
+    case.unchanged()
+    dialog.get_by_role('button', name='Simpan transaksi', exact=True).click()
+    expect(p.get_by_role('dialog')).to_have_count(0)
+    transfers = entries('Pindah tabungan sintetis')
+    assert len(transfers) == 2, transfers
+    assert [facts(entry) for entry in transfers if entry['id'] == 'pindah'] == [facts(entry) for entry in before_transfer], transfers
+    added = [entry for entry in transfers if entry['id'] != 'pindah'][0]
+    assert {k: added[k] for k in ['type', 'walletId', 'toWalletId', 'amount', 'toAmount', 'fee', 'date']} == {
+        'type': 'transfer', 'walletId': 'bank', 'toWalletId': 'cash', 'amount': 1200, 'toAmount': 1200,
+        'fee': 500, 'date': '2026-10-31'}, added
+    case.raw = p.evaluate('(key)=>localStorage.getItem(key)', FINANCE)
+    # A balance check and a bank row still waiting for review are never offered for copying.
+    for entry_id in ['adjustment', 'pending']:
+        detail = open_detail(entry_id)
+        expect(detail.get_by_role('button', name='Tutup rincian', exact=True)).to_be_visible()
+        expect(detail.get_by_role('button', name='Catat lagi seperti ini', exact=True)).to_have_count(0)
+        detail.get_by_role('button', name='Tutup rincian', exact=True).click()
+        expect(p.get_by_role('dialog')).to_have_count(0)
+    case.unchanged()
+
+
 def page_overflows(locator):
     return locator.evaluate('(el)=>el.scrollWidth>el.clientWidth+1')
 
@@ -1534,7 +1641,9 @@ def main():
              ('template-quick-fill-desktop', {}, template_quick_fill),
              ('template-quick-fill-mobile-dark', {'width': 390, 'theme': 'dark'}, template_quick_fill),
              ('monthly-routines-desktop', {}, monthly_routines),
-             ('monthly-routines-mobile-dark', {'width': 390, 'theme': 'dark'}, monthly_routines)]
+             ('monthly-routines-mobile-dark', {'width': 390, 'theme': 'dark'}, monthly_routines),
+             ('repeat-entry-desktop', {'initial': repeat_entry_fixture()}, repeat_entry),
+             ('repeat-entry-mobile-dark', {'initial': repeat_entry_fixture(), 'width': 390, 'theme': 'dark'}, repeat_entry)]
     for width, theme in [(1440, 'light'), (1440, 'dark'), (390, 'light'), (390, 'dark'), (320, 'dark')]:
         cases.append((f'visual-{width}-{theme}', {'width': width, 'theme': theme}, visuals))
     with sync_playwright() as pw:
