@@ -1748,4 +1748,37 @@ describe('MW-120c: a new entry is applied again to the latest ledger after a con
     expect(env.storage.raw).toBe('{not json');
     expect(b.getSnapshot()).toMatchObject({ dirty: true, status: 'conflict' });
   });
+
+  it('does not apply the command to a ledger written by a newer version', async () => {
+    const raw = '{ "app": "uangku", "version": 4 }';
+    const env = environment(JSON.stringify(data()));
+    vi.stubGlobal('localStorage', env.storage);
+    try {
+      const b = new LedgerPersistenceController(readStored(), { ...env.ports, read: readStored });
+      env.storage.raw = raw;
+      const reapply = vi.fn(add('b'));
+      expect(await b.setCandidate(add('b')(b.getSnapshot().data), '', { reapply })).toBe(false);
+      expect(reapply).not.toHaveBeenCalled();
+      expect(env.storage.raw).toBe(raw);
+      expect(env.storage.writes).toBe(0);
+      expect(notes(b.recoveryText())).toEqual(['b']);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it('stops at a conflict after two attempts while other saves keep arriving', async () => {
+    const env = environment(JSON.stringify(data()));
+    const b = env.controller();
+    let peer = 0;
+    const arrive = () => { peer += 1; env.storage.raw = JSON.stringify(data([`peer${peer}`])); };
+    // Each time the command has read the latest ledger, another tab saves again before this write enters the lock.
+    const reapply = vi.fn((latest: StoredData) => { const next = add('b')(latest); arrive(); return next; });
+    const draft = add('b')(b.getSnapshot().data);
+    arrive();
+    expect(await b.setCandidate(draft, '', { reapply })).toBe(false);
+    expect(reapply).toHaveBeenCalledTimes(2);
+    expect(env.storage.writes).toBe(0);
+    expect(notes(env.storage.raw)).toEqual(['peer3']);
+    expect(b.getSnapshot()).toMatchObject({ dirty: true, pending: false, status: 'conflict' });
+    expect(notes(b.recoveryText())).toEqual(['peer2', 'b']);
+  });
 });

@@ -2839,6 +2839,9 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     lalu menyusul). Tiga lainnya menjaga perilaku lama: tanpa perintah tetap
     konflik, perintah yang tidak cocok tetap draft, catatan tak terbaca tidak
     disentuh. Sesudahnya 2.302 tes unit dalam 110 berkas dan build produksi lulus.
+    Tinjauan menambah dua kasus: catatan dari versi lebih baru tidak disentuh dan
+    perintahnya tidak dijalankan, dan batas dua kali terbukti (tab lain terus
+    menyimpan: tidak ada tulisan, draft tetap ada). Lokal: 2.304 tes unit lulus.
     `tests/recovery_browser.py` diperbarui: kasus baru `stale-new-entry-reapplied`.
     `stale-form-conflict` dan `newer-ledger-preserves-draft` kini memakai form
     ubah agar tetap menguji panel konflik. `queued-saves-one-winner` menerima
