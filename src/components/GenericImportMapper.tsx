@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { FileSpreadsheet, FolderOpen } from 'lucide-react';
 import { parseGenericStatement, readGenericTables, type GenericMapping, type GenericTable } from '../lib/genericImport';
+import { readImportFile } from '../lib/fileReadThread';
 import { guessCsvSeparator, guessDecimalSeparator, guessStatementOrder } from '../lib/genericImportHints';
 import type { Entry, Wallet } from '../lib/finance';
 import type { ImportPreview } from '../lib/importer';
@@ -44,11 +45,11 @@ export default function GenericImportMapper({ wallet, entries, disabled = false,
   const [dragging, setDragging] = useState(false), [reopened, setReopened] = useState(false);
   useEffect(() => { if (!hasPreview) setReopened(false); }, [hasPreview]);
   const input = useRef<HTMLInputElement>(null), generation = useRef(0), pending = useRef(false);
-  const bytesRef = useRef<ArrayBuffer | null>(null), alive = useRef(true);
+  const bytesRef = useRef<ArrayBuffer | null>(null), alive = useRef(true), readAbort = useRef<AbortController | null>(null);
   const walletRef = useRef(wallet), disabledRef = useRef(disabled); walletRef.current = wallet; disabledRef.current = disabled;
-  useEffect(() => { alive.current = true; return () => { alive.current = false; generation.current++; }; }, []);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; generation.current++; readAbort.current?.abort(); }; }, []);
   useEffect(() => {
-    onInvalidate?.(); generation.current++; bytesRef.current = null; setTables([]); setSheetId(''); setFilename('');
+    onInvalidate?.(); generation.current++; readAbort.current?.abort(); bytesRef.current = null; setTables([]); setSheetId(''); setFilename('');
     setMapping(blank(wallet)); setConfirmed(false); setError(''); setDecimalChoice(''); setOrderChoice(''); setCsvChosen(false); setSeparatorGuessed(false);
   }, [wallet.id, wallet.currency, wallet.name, wallet.kind, wallet.openingBalance]);
   const table = tables.find(item => item.id === sheetId);
@@ -66,6 +67,7 @@ export default function GenericImportMapper({ wallet, entries, disabled = false,
     if (file.size > 8 * 1024 * 1024) { setError('Ukuran file maksimal 8 MiB.'); return; }
     const attempt = ++generation.current, snapshot = { ...walletRef.current };
     pending.current = true; setBusy(true); setError(''); setTables([]); setConfirmed(false);
+    const abort = new AbortController(); readAbort.current = abort;
     try {
       const bytes = await file.arrayBuffer();
       if (!alive.current || attempt !== generation.current) return;
@@ -73,7 +75,10 @@ export default function GenericImportMapper({ wallet, entries, disabled = false,
       // The separator is suggested from the first lines; the sample table below shows the result and the choice stays editable.
       const guess = isCsvName(file.name) ? guessCsvSeparator(new TextDecoder().decode(bytes.slice(0, 16 * 1024))) : null;
       if (guess) { setSeparator(guess); setSeparatorGuessed(true); }
-      const parsed = readGenericTables(bytes, file.name, guess ?? separator);
+      // Read in a worker so a damaged file cannot freeze the page.
+      const parsed = await readImportFile({ kind: 'tables', bytes, filename: file.name, separator: guess ?? separator }, abort.signal);
+      if (!alive.current || attempt !== generation.current) return;
+      if (disabledRef.current || snapshot.id !== walletRef.current.id || snapshot.currency !== walletRef.current.currency) throw new Error('Dompet atau penyimpanan berubah. Baca ulang file.');
       bytesRef.current = bytes; setFilename(file.name); adoptTables(parsed);
     } catch (cause) { if (alive.current && attempt === generation.current) setError(cause instanceof Error ? cause.message : 'File belum dapat dibaca.'); }
     finally { pending.current = false; if (alive.current) setBusy(false); if (input.current) input.current.value = ''; }

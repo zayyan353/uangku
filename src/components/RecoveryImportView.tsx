@@ -3,8 +3,8 @@ import { FailureText } from './FailureText';
 import { maskedMoney, PrivateAmount, PrivateValue, usePrivacyAmounts } from './PrivacyAmounts';
 import { AlertTriangle, ArrowRight, CheckCheck, CheckCircle2, FileSpreadsheet, FolderOpen, Leaf, Search, ShieldCheck, Tags, X } from 'lucide-react';
 import { formatDate, formatMoney, makeId, postingDateForWallet, walletBalance, type Currency, type Entry, type State, type Wallet } from '../lib/finance';
-import { parseZiraatWorkbook, type ImportPreview, type ImportRow } from '../lib/importer';
-import { parseJagoStatement } from '../lib/jagoStatement';
+import type { ImportPreview, ImportRow } from '../lib/importer';
+import { readImportFile } from '../lib/fileReadThread';
 import { inspectSourcedImport, prepareSourcedImport, type SourcedImportDecisions, type SourceResolution } from '../lib/sourceCommands';
 import type { StoredData } from '../lib/storage';
 import { CategorySettingsContext } from '../hooks/useCategorySettings';
@@ -90,6 +90,8 @@ export default function RecoveryImportView({ data, state, demo, onStart, onImpor
   const inputRef = useRef<HTMLInputElement>(null);
   const readGeneration = useRef(0);
   const reading = useRef(false);
+  /** Stops the worker of a read whose answer is no longer wanted. */
+  const readAbort = useRef<AbortController | null>(null);
   const savingRef = useRef(false);
   const mounted = useRef(true);
   const dataRef = useRef(data);
@@ -99,7 +101,7 @@ export default function RecoveryImportView({ data, state, demo, onStart, onImpor
   disabledRef.current = disabled;
   useEffect(() => {
     mounted.current = true;
-    return () => { mounted.current = false; readGeneration.current += 1; reading.current = false; };
+    return () => { mounted.current = false; readGeneration.current += 1; reading.current = false; readAbort.current?.abort(); };
   }, []);
 
   // The preview opens below the upload area, often outside the screen; bring it into view once per file.
@@ -177,6 +179,7 @@ export default function RecoveryImportView({ data, state, demo, onStart, onImpor
   function resetPreview() {
     readGeneration.current += 1;
     reading.current = false;
+    readAbort.current?.abort();
     setResult(null); setRows([]); setAutomaticCategories({}); setWalletSnapshot(null); setDecisions({}); setFilename('');
     setError(''); batchRef.current = '';
     if (inputRef.current) inputRef.current.value = '';
@@ -268,14 +271,18 @@ export default function RecoveryImportView({ data, state, demo, onStart, onImpor
     const snapshot = { ...wallet };
     const format = importFormat;
     reading.current = true;
+    const abort = new AbortController();
+    readAbort.current = abort;
     setBusy(true); setError(''); setResult(null); setRows([]); setWalletSnapshot(null); setDecisions({});
     setPreviewQuery(''); setPreviewFilter('all'); setPreviewCategory('Belum dikategorikan');
     try {
       const bytes = await file.arrayBuffer();
       if (!mounted.current || generation !== readGeneration.current) return;
       if (disabledRef.current) throw new Error('Penyimpanan belum tersedia. Coba baca file lagi setelah masalah diselesaikan.');
-      const latest = dataRef.current;
-      const parsed = format === 'jago' ? parseJagoStatement(bytes, snapshot, latest.state.entries) : parseZiraatWorkbook(bytes, snapshot, latest.state.entries);
+      // Read in a worker so a damaged file cannot freeze the page; acceptPreview checks the result against the latest data.
+      const parsed = await readImportFile({ kind: format === 'jago' ? 'jago' : 'ziraat', bytes, wallet: snapshot, existing: dataRef.current.state.entries }, abort.signal);
+      if (!mounted.current || generation !== readGeneration.current) return;
+      if (disabledRef.current) throw new Error('Penyimpanan belum tersedia. Coba baca file lagi setelah masalah diselesaikan.');
       acceptPreview(parsed, file.name, snapshot);
     } catch (reason) {
       if (mounted.current && generation === readGeneration.current) setError(reason instanceof Error ? reason.message : `File belum bisa dibaca. Coba ekspor ulang file ${format === 'jago' ? 'PDF' : 'Excel'} dari bank.`);

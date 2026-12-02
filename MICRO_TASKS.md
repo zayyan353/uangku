@@ -1732,7 +1732,7 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     tetapi diubah tidak ditunjukkan satu per satu. Tes browser hanya
     dijalankan CI, tidak di laptop.
 
-- [ ] **MW-106 — Batas pembaca PDF dan XLSX agar file rusak tidak membekukan tab** (S)
+- [x] **MW-106 — Batas pembaca PDF dan XLSX agar file rusak tidak membekukan tab** (S)
   File impor tidak bisa menjalankan kode atau merusak data menurut peninjau
   pertama (bom zip ditolak sebelum dibuka, tidak ada jalur XSS; dua pemeriksaan
   itu tidak diulang pemeriksa), tetapi pembacaan berjalan di thread utama.
@@ -1757,7 +1757,58 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     namespace ikut dihitung. Teks mirip tag di dalam komentar atau CDATA
     dilewati. Jika terlampaui, aplikasi meminta periode mutasi lebih singkat.
     Tes menggunakan anggaran empat sel, termasuk batas bersama dua lembar.
-  - [ ] **c.** (M, opsional) Pembacaan file di Web Worker.
+  - [x] **c.** (M, opsional) Pembacaan file di Web Worker.
+    **Selesai.** PDF Bank Jago, Excel Ziraat, dan file impor umum (CSV, TSV,
+    XLSX) kini dibaca di Web Worker, bukan di thread halaman. Selama file
+    dibaca, halaman tetap bisa digulir dan tulisan "Membaca mutasi…" /
+    "Membaca…" benar-benar tampil. Pembacaan yang tidak selesai dalam 60 detik
+    dihentikan dengan pesan "File terlalu lama dibaca, jadi pembacaan
+    dihentikan. Catatanmu tidak berubah. Coba ekspor ulang dari bank dengan
+    periode yang lebih pendek." Worker juga dihentikan bila pengguna mengganti
+    format atau dompet, atau meninggalkan halaman impor. Worker hanya mengubah
+    isi file menjadi pratinjau: tidak membaca atau menulis penyimpanan, dan
+    penyimpanan tetap lewat controller seperti sebelumnya. Pesan penolakan
+    pembaca (misalnya "Peta karakter PDF tidak valid.") sampai ke layar tanpa
+    berubah. Logika ada di `src/lib/fileRead.ts`; worker di
+    `src/lib/fileRead.worker.ts`, dimulai dari `src/lib/fileReadThread.ts`.
+    **Keputusan agen.** (1) Dikerjakan walau bertanda opsional (keputusan
+    pemilik 2 Desember 2026). (2) Worker disisipkan ke dalam `index.html`
+    (`?worker&inline`), bukan file terpisah: aplikasi tetap satu file, dan mode
+    offline (yang hanya menyimpan halaman) tetap bisa mengimpor. Akibatnya kode
+    pembaca ada dua kali di halaman: `dist/index.html` naik dari 977,78 kB ke
+    1.106,27 kB (gzip 285,28 kB ke 323,35 kB). (3) Bila worker tidak bisa
+    dimulai atau tidak bisa bertukar pesan (browser lama, worker diblokir),
+    file dibaca di thread halaman seperti sebelum MW ini, tanpa batas waktu.
+    (4) Batas 60 detik dipilih jauh di atas waktu baca file yang masih dalam
+    batas ukuran 8 MB dan 500.000 sel; angkanya satu konstanta dan mudah
+    diubah. (5) Isi file disalin ke worker, tidak dipindahkan, supaya jalur
+    cadangan di butir (3) dan pembacaan ulang CSV saat pemisah diganti tetap
+    punya datanya. (6) Pratinjau tetap diperiksa terhadap catatan terbaru
+    sesudah worker menjawab (`acceptPreview`), jadi perubahan dari tab lain
+    selama file dibaca tidak terlewat. (7) Yang dipindahkan hanya pembacaan
+    file. Menyusun pratinjau impor umum dari tabel yang sudah terbaca,
+    membaca ulang CSV saat pemisah diganti, dan pembacaan cadangan JSON tetap
+    di thread halaman; semuanya sudah dibatasi 50.000 baris atau ukuran file.
+    **Tes.** `src/lib/fileRead.test.ts` (7 tes dengan worker tiruan yang
+    menyalin pesan seperti `postMessage`: hasil sama dengan pembacaan langsung
+    untuk CSV, XLSX, dan PDF Jago sintetis; isi file tetap ada pada pemanggil;
+    pesan penolakan pembaca; jalur cadangan bila worker tidak ada, gagal
+    dimuat, atau menolak pesan; batas waktu; pembatalan). Tes browser
+    `tests/jago_browser.py`: impor PDF di desktop dan HP kini memastikan
+    jawaban datang dari worker (dihitung lewat pembungkus `Worker`), dan kasus
+    baru `jago-pdf-reads-without-worker` memblokir `Worker` lalu memastikan
+    impor dan pesan penolakan tetap jalan. Di luar CI, build produksi dicoba
+    sekali di Chrome laptop dengan data sintetis (desktop dan 390 px): PDF
+    Jago, PDF bukan Jago, dan CSV umum dijawab worker; dengan `Worker`
+    diblokir ketiganya tetap terbaca; tanpa galat halaman.
+    **Belum terbukti.** Tidak ada file sintetis yang masih lambat sesudah
+    butir a dan b, jadi "halaman tetap bisa dipakai selama file dibaca lama"
+    dan batas 60 detik hanya diuji dengan worker tiruan, bukan diukur di
+    browser. Firefox dan WebKit hanya dijalankan CI. iPhone dan Android
+    sungguhan belum dicoba. HP yang sangat lambat dengan file besar yang sah
+    bisa terkena batas 60 detik; itu belum diukur. Bila MW-107 (CSP) dipakai,
+    kebijakannya harus mengizinkan worker dari `blob:`; tanpa itu impor jatuh
+    ke jalur cadangan di thread halaman.
 
 - [ ] **MW-107 — Content-Security-Policy** (S, opsional) *(sebagian)*
   Halaman tidak punya CSP. CSP meta berbasis hash terbukti jalan dengan build
