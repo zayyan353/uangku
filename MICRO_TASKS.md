@@ -1949,6 +1949,10 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     232.278 karakter (−48.099, −17,2%). `npm test` 114 file / 2.312 tes lulus;
     `npm run build` lulus. `tests/source_browser.py` kini memeriksa id
     kelompok 12 karakter pada impor lewat layar (hanya dijalankan CI).
+    *Tinjauan 3 Des 2026:* id kelompok kini dibuat sebelum pratinjau tampil;
+    sebelumnya, bila pembuatan id gagal, pratinjau sudah tampil dengan id lama
+    atau kosong. Kini gagal berarti tidak ada pratinjau, jadi tidak ada yang
+    bisa disimpan. `npm test` 114 / 2.312 lulus; `npm run build` lulus.
     *Belum terbukti:* penghematan pada catatan 10.000 baris asli (pengukuran
     di atas sintetis); tes browser belum dijalankan lokal.
   - [ ] **b.** (L) Pindah ke IndexedDB atau simpan terkompresi, dengan migrasi dan
