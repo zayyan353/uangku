@@ -1347,11 +1347,11 @@ def transaction_templates(case):
     dialog.get_by_role('button', name='Buang isian', exact=True).click()
     expect(p.get_by_role('dialog')).to_have_count(0)
     case.unchanged()
-    # Transfers and edits of existing entries offer no template button.
+    # MW-133c: a new transfer offers the template button too; edits of existing entries offer none.
     p.get_by_role('button', name='Catat transaksi', exact=True).click()
     dialog = p.get_by_role('dialog')
     dialog.get_by_role('button', name='Transfer', exact=True).click()
-    expect(dialog.get_by_role('button', name='Simpan sebagai template', exact=True)).to_have_count(0)
+    expect(dialog.get_by_role('button', name='Simpan sebagai template', exact=True)).to_have_count(1)
     dialog.get_by_role('button', name='Batal', exact=True).click()
     if p.get_by_role('button', name='Buang isian', exact=True).count():
         p.get_by_role('button', name='Buang isian', exact=True).click()
@@ -1575,6 +1575,117 @@ def monthly_routines(case):
     expect(panel).to_have_count(0)
 
 
+def transfer_template(case):
+    """MW-133c: a transfer saved as a template fills both wallets, amount and fee; only saving writes."""
+    p = case.page
+    stored = lambda: p.evaluate('(key)=>localStorage.getItem(key)', TEMPLATES)
+    assert stored() is None
+    p.get_by_role('button', name='Catat transaksi', exact=True).click()
+    dialog = p.get_by_role('dialog')
+    dialog.get_by_role('button', name='Transfer', exact=True).click()
+    dialog.get_by_label('Dari dompet', exact=True).select_option('bank')
+    dialog.get_by_label('Ke dompet', exact=True).select_option('cash')
+    dialog.get_by_label('Nominal yang keluar', exact=True).fill('120')
+    dialog.get_by_label(re.compile('^Biaya tambahan')).fill('5')
+    dialog.get_by_label(re.compile('^Keterangan')).fill('Tabungan sintetis')
+    dialog.get_by_role('button', name='Simpan sebagai template', exact=True).click()
+    expect(dialog.get_by_label('Nama template', exact=True)).to_have_value('Tabungan sintetis')
+    expect(dialog.locator('.template-save-panel')).to_contain_text('Kurs dan tanggal tidak disimpan')
+    dialog.get_by_role('button', name='Simpan template', exact=True).click()
+    expect(dialog.get_by_role('status').filter(has_text='Template “Tabungan sintetis” tersimpan')).to_be_visible()
+    saved = json.loads(stored())
+    assert len(saved) == 1 and {k: v for k, v in saved[0].items() if k != 'id'} == {
+        'name': 'Tabungan sintetis', 'type': 'transfer', 'walletId': 'bank', 'toWalletId': 'cash', 'currency': 'TRY',
+        'category': '', 'note': 'Tabungan sintetis', 'amount': 12000, 'fee': 500}, saved
+    case.unchanged()  # Saving a template records nothing.
+    dialog.get_by_role('button', name='Batal', exact=True).click()
+    dialog.get_by_role('button', name='Buang isian', exact=True).click()
+    expect(p.get_by_role('dialog')).to_have_count(0)
+    case.unchanged()
+    raw = stored()
+    # The quick fill switches an expense form to a transfer dated today, with both wallets, amount and fee.
+    p.get_by_role('button', name='Catat transaksi', exact=True).click()
+    dialog = p.get_by_role('dialog')
+    quick = dialog.get_by_role('group', name='Template transaksi', exact=True)
+    template_button = quick.get_by_role('button', name='Isi dari template Tabungan sintetis', exact=True)
+    expect(template_button).to_have_attribute('title', re.compile('^Transfer ke Synthetic second bank'))
+    template_button.click()
+    expect(dialog.get_by_role('button', name='Transfer', exact=True)).to_have_class(re.compile('active'))
+    expect(dialog.get_by_label('Dari dompet', exact=True)).to_have_value('bank')
+    expect(dialog.get_by_label('Ke dompet', exact=True)).to_have_value('cash')
+    expect(dialog.get_by_label('Nominal yang keluar', exact=True)).to_have_value('120')
+    expect(dialog.get_by_label(re.compile('^Biaya tambahan'))).to_have_value('5')
+    expect(dialog.get_by_label(re.compile('^Keterangan'))).to_have_value('Tabungan sintetis')
+    expect(dialog.locator('input[type=date]')).to_have_count(1)
+    expect(dialog.locator('input[type=date]')).to_have_value('2026-10-31')
+    expect(quick.get_by_role('status')).to_contain_text('Tabungan sintetis')
+    assert not page_overflows(dialog), 'Transfer template form overflows the dialog'
+    p.screenshot(path=str(case.args.output / f'{case.name}-filled.png'))
+    case.unchanged()  # Filling the form is not a write.
+    dialog.get_by_role('button', name='Simpan transaksi', exact=True).click()
+    expect(p.get_by_role('dialog')).to_have_count(0)
+    added = [entry for entry in stored_document(p)['state']['entries'] if entry['note'] == 'Tabungan sintetis']
+    assert len(added) == 1, added
+    assert {k: added[0].get(k) for k in ['type', 'walletId', 'toWalletId', 'amount', 'toAmount', 'fee', 'category', 'date']} == {
+        'type': 'transfer', 'walletId': 'bank', 'toWalletId': 'cash', 'amount': 12000, 'toAmount': 12000, 'fee': 500,
+        'category': '', 'date': '2026-10-31'}, added
+    assert stored() == raw, 'A template without a due day was written to'
+    case.raw = p.evaluate('(key)=>localStorage.getItem(key)', FINANCE)
+    # A transfer template can be a monthly routine; Catat opens the transfer form and saving marks it.
+    p.get_by_role('button', name='Catat transaksi', exact=True).click()
+    dialog = p.get_by_role('dialog')
+    quick = dialog.get_by_role('group', name='Template transaksi', exact=True)
+    quick.get_by_role('button', name='Kelola template', exact=True).click()
+    expect(quick).to_contain_text('Transfer ke Synthetic second bank')
+    quick.get_by_label('Jatuh tempo bulanan template Tabungan sintetis', exact=True).select_option('25')
+    p.wait_for_function('([key, before]) => localStorage.getItem(key) !== before', arg=[TEMPLATES, raw])
+    assert json.loads(stored()) == [{**saved[0], 'dueDay': 25}], stored()
+    quick.get_by_role('button', name='Selesai', exact=True).click()
+    dialog.get_by_role('button', name='Batal', exact=True).click()
+    expect(p.get_by_role('dialog')).to_have_count(0)
+    case.unchanged()
+    nav(p, 'Ringkasan')
+    panel = p.get_by_test_id('monthly-routines')
+    expect(panel).to_contain_text('Transfer')
+    expect(panel).to_contain_text('Terlambat')
+    assert not page_overflows(panel), 'Routine panel overflows'
+    panel.get_by_role('button', name='Catat rutin Tabungan sintetis', exact=True).click()
+    dialog = p.get_by_role('dialog')
+    expect(dialog.get_by_label('Ke dompet', exact=True)).to_have_value('cash')
+    expect(dialog.get_by_label('Nominal yang keluar', exact=True)).to_have_value('120')
+    case.unchanged()
+    dialog.get_by_role('button', name='Simpan transaksi', exact=True).click()
+    expect(p.get_by_role('dialog')).to_have_count(0)
+    p.wait_for_function('(key) => JSON.parse(localStorage.getItem(key)).some(row => row.lastRecordedOn)', arg=TEMPLATES)
+    assert json.loads(stored()) == [{**saved[0], 'dueDay': 25, 'lastRecordedOn': '2026-10-31'}], stored()
+    expect(panel).to_contain_text('Semua sudah dicatat')
+    assert len([entry for entry in stored_document(p)['state']['entries'] if entry['note'] == 'Tabungan sintetis']) == 2
+    case.raw = p.evaluate('(key)=>localStorage.getItem(key)', FINANCE)
+    # A destination that no longer exists is left for the user, with a warning, instead of being guessed.
+    gone = compact([{**saved[0], 'toWalletId': 'hilang'}])
+    p.evaluate('([key,value])=>localStorage.setItem(key,value)', [TEMPLATES, gone])
+    p.reload(wait_until='networkidle')
+    nav(p, 'Transaksi')
+    p.get_by_role('button', name='Catat transaksi', exact=True).click()
+    dialog = p.get_by_role('dialog')
+    quick = dialog.get_by_role('group', name='Template transaksi', exact=True)
+    quick.get_by_role('button', name='Isi dari template Tabungan sintetis', exact=True).click()
+    expect(quick.get_by_role('status')).to_contain_text('Dompet tujuan template sudah tidak aktif')
+    destination = dialog.get_by_label('Ke dompet', exact=True)
+    expect(destination).to_have_value('')
+    expect(destination.locator('option:checked')).to_have_text('Pilih dompet tujuan')
+    # The required destination blocks saving until the user picks one.
+    assert destination.evaluate('(el) => el.validity.valueMissing') is True
+    dialog.get_by_role('button', name='Simpan transaksi', exact=True).click()
+    expect(p.get_by_role('dialog')).to_be_visible()
+    case.unchanged()
+    assert stored() == gone
+    dialog.get_by_role('button', name='Batal', exact=True).click()
+    dialog.get_by_role('button', name='Buang isian', exact=True).click()
+    expect(p.get_by_role('dialog')).to_have_count(0)
+    case.unchanged()
+
+
 def repeat_entry_fixture():
     """MW-133d: two synthetic entries dated before the fixed test day, so "dated today" is observable."""
     data = fixture()
@@ -1754,6 +1865,8 @@ def main():
              ('template-quick-fill-mobile-dark', {'width': 390, 'theme': 'dark'}, template_quick_fill),
              ('monthly-routines-desktop', {}, monthly_routines),
              ('monthly-routines-mobile-dark', {'width': 390, 'theme': 'dark'}, monthly_routines),
+             ('transfer-template-desktop', {}, transfer_template),
+             ('transfer-template-mobile-dark', {'width': 390, 'theme': 'dark'}, transfer_template),
              ('repeat-entry-desktop', {'initial': repeat_entry_fixture()}, repeat_entry),
              ('repeat-entry-mobile-dark', {'initial': repeat_entry_fixture(), 'width': 390, 'theme': 'dark'}, repeat_entry)]
     for width, theme in [(1440, 'light'), (1440, 'dark'), (390, 'light'), (390, 'dark'), (320, 'dark')]:

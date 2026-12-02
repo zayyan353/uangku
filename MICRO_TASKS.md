@@ -3381,7 +3381,7 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     dilonggarkan dulu. Bagian opsional baru di cadangan lengkap ditolak versi
     aplikasi lama.
 
-- [ ] **MW-133 — Rutin bulanan** (L) — **butuh keputusan**
+- [x] **MW-133 — Rutin bulanan** (L) — **butuh keputusan**
   Template tidak punya tanggal jatuh tempo, hanya untuk pengeluaran/pemasukan,
   dan tidak ada daftar "belum dicatat bulan ini".
   - [x] **a.** `dueDay` opsional dan `lastRecordedOn` pada template
@@ -3465,7 +3465,61 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     rutin" lalu memasang tanggalnya lagi. Versi aplikasi lama menolak daftar
     template begitu satu template diberi tanggal jatuh tempo (terbaca "tidak
     dapat dibaca", tidak ditimpa).
-  - [ ] **c.** Template untuk transfer.
+  - [x] **c.** Template untuk transfer.
+    *Selesai:* form **Pindah uang** (dan transfer baru dari **Catat
+    transaksi**) kini punya **Simpan sebagai template**. Template transfer
+    menyimpan dompet asal, dompet tujuan, nominal yang keluar, biaya tambahan,
+    dan keterangan; tidak punya kategori. Daftar **Isi cepat dari template**
+    juga tampil di form Pindah uang; mengisi dari template transfer membuka
+    jenis Transfer dengan kedua dompet, nominal, biaya, dan tanggal hari ini.
+    Di Kelola template dan judul tombol tertulis "Transfer ke (dompet
+    tujuan)". Template transfer bisa diberi tanggal jatuh tempo dan tampil di
+    **Rutin bulan ini** sebagai "Transfer"; **Catat** lalu simpan menandainya
+    sudah dicatat seperti rutin lain (`toWalletId` dan `fee` opsional di
+    `src/lib/transactionTemplates.ts`, `src/components/TransactionModal.tsx`,
+    `src/components/MonthlyRoutines.tsx`).
+    *Keputusan agen (3 Desember 2026, atas keputusan pemilik mengerjakan semua
+    MW tanpa menunggu):* (1) disimpan di daftar template yang sama
+    (`uangku:templates:v1`) dengan `type: "transfer"`, bukan tempat simpan
+    baru, supaya cadangan lengkap, kunci Web Locks, dan klaim isi yang sudah
+    ada langsung berlaku. Opt-in: tidak ada yang ditulis sebelum pengguna
+    sendiri menyimpan template transfer, dan template pengeluaran/pemasukan
+    tetap sama byte demi byte (diuji). (2) `toWalletId` wajib dan hanya ada
+    pada transfer, harus beda dari dompet asal; `fee` hanya pada transfer dan
+    hanya ditulis bila di atas nol; `category` transfer selalu kosong. Nilai
+    tidak valid ditolak, tidak dibuang diam-diam. (3) Kurs dan nominal
+    diterima tidak pernah disimpan, sama seperti MW-133d: kurs milik satu
+    transaksi. Untuk dompet beda mata uang form meminta kurs dan
+    konfirmasinya seperti biasa, dengan peringatan. (4) Dompet tujuan yang
+    sudah tidak aktif, atau kini sama dengan dompet asal, tidak ditebak:
+    pilihan dompet tujuan dikosongkan ("Pilih dompet tujuan") dan form tidak
+    bisa disimpan sebelum pengguna memilih. Biaya ikut aturan nominal:
+    dikosongkan bila dompet asal tidak aktif atau mata uangnya berubah. (5)
+    Tidak ada tombol **Simpan & catat lagi** untuk transfer (tetap seperti
+    sebelumnya).
+    *Tes:* 6 tes baru di `src/lib/transactionTemplates.test.ts` (validasi
+    dan urutan byte, penolakan field yang salah, byte template lama tetap,
+    isi form, dompet tujuan hilang/beda mata uang/dompet asal hilang, rutin
+    transfer); 5 di antaranya gagal sebelum perubahan dan lulus sesudahnya
+    (tes penolakan sudah lulus karena kode lama menolak semua transfer). 1
+    pemeriksaan roundtrip cadangan lengkap untuk template transfer di
+    `src/lib/fullBackup.test.ts`. 2.294 tes unit di 110 berkas dan build
+    produksi lulus. Kasus browser baru `transfer_template` di
+    `tests/category_browser.py` (desktop terang dan HP 390 px gelap):
+    simpan template dari form transfer → byte data keuangan tetap → isi cepat
+    → simpan transfer → atur jatuh tempo → panel Rutin → Catat → tanda sudah
+    dicatat → dompet tujuan hilang tidak ditebak. Kasus
+    `transaction_templates` diperbarui: transfer baru kini menawarkan tombol
+    template. Dijalankan lokal terhadap `vite preview` build produksi
+    (Chromium, Playwright dari `.venv-browser` klon lain): seluruh
+    `category_browser.py` 56 lulus, 0 gagal; `ux_browser.py` 31 lulus.
+    Data sintetis saja.
+    *Belum terbukti:* Firefox dan WebKit belum dijalankan lokal (hanya CI).
+    Belum dilihat di HP fisik dan pembaca layar. Transfer beda mata uang dari
+    template hanya diuji di tingkat unit. Versi aplikasi lama menolak daftar
+    template begitu ada satu template transfer (terbaca "tidak dapat dibaca",
+    tidak ditimpa) dan menolak cadangan lengkap yang memuatnya; menghapus
+    template transfer mengembalikan daftar ke bentuk lama.
   - [x] **d.** "Catat lagi seperti ini" di rincian transaksi.
     *Selesai:* **Rincian transaksi** punya tombol **Catat lagi seperti ini**
     di antara **Tutup rincian** dan **Ubah**. Tombol itu menutup rincian dan
