@@ -4189,7 +4189,7 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     pratinjau sebelum disalin. Tanpa nomor rekening atau kartu dan tanpa nama
     orang: transfer dari atau ke orang lain ditulis "orang lain". Tidak ada
     permintaan jaringan.
-  - [ ] **b.** (M) `tools/uangku-mcp/`, paket Node terpisah dari build, `tsconfig`,
+  - [x] **b.** (M) `tools/uangku-mcp/`, paket Node terpisah dari build, `tsconfig`,
     dan Vitest aplikasi: server MCP stdio dengan SDK MCP TypeScript resmi yang
     membaca cadangan `uangku-lengkap-*.json` terbaru dari folder yang diatur
     (`UANGKU_BACKUP_DIR`) lewat `parseRestoreFile`. Alatnya hanya membaca:
@@ -4197,6 +4197,42 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     file cadangan tidak pernah ditulis. Tes memakai cadangan sintetis. README
     memuat contoh `claude_desktop_config.json` untuk Windows dan menjelaskan
     bahwa hasil alat terkirim ke Claude saat ditanya.
+    *Selesai:* `tools/uangku-mcp/` punya `package.json`, lockfile,
+    `tsconfig.json`, dan konfigurasi Vitest sendiri; tidak ada berkas di luar
+    folder itu yang berubah selain daftar ini. `src/cadangan.ts` memilih file
+    terbaru dari tanggal dan jam di nama file dan membacanya lewat
+    `parseRestoreFile`; `src/alat.ts` menghitung keempat jawaban dengan fungsi
+    aplikasi (`buildCashflowReport`, `categoryBudgetRows`, `queryHistory`,
+    `walletBalanceAt`, `currentCurrencyBalances`), jadi angkanya sama dengan
+    Ringkasan; `src/server.ts` mendaftarkan empat alat dengan anotasi
+    `readOnlyHint`. `npm ci` di folder itu sekaligus membuat `dist/server.js`
+    (esbuild, satu file), yang ditunjuk `claude_desktop_config.json`.
+    *Keputusan agen:* cadangan dibaca ulang pada setiap panggilan, supaya file
+    yang baru disimpan langsung terpakai tanpa menyalakan ulang server. Setiap
+    jawaban menyebut nama file dan waktu cadangannya. Masalah cadangan (folder
+    belum diatur, file rusak, versi lebih baru) dijawab sebagai galat alat
+    dalam Bahasa Indonesia, bukan server yang mati. Dompet tunai lama tidak
+    ditampilkan dan transaksi sesudah hari ini tidak masuk saldo, sama seperti
+    aplikasi. `cari_transaksi` paling banyak 100 baris dan `total_kategori`
+    paling panjang 24 bulan per panggilan. Catatan dan deskripsi bank dikirim
+    apa adanya tanpa penyamaran: entri ini hanya meminta README
+    menjelaskannya, dan penyamaran adalah lingkup MW-158a. Tes berakhiran
+    `.tes.ts` supaya tidak terambil `npm test` di akar repo, yang tidak
+    memasang SDK MCP.
+    *Tes:* di `tools/uangku-mcp`, `npm run check` lulus: `tsc`, 29 tes di 3
+    file, dan build. Tesnya memakai cadangan sintetis di folder sementara:
+    pemilihan file terbaru, format tersimpan versi 2 dan buku format lama,
+    angka tiap alat yang dihitung tangan, saringan pencarian, galat, isi dan
+    waktu ubah file yang tidak berubah sesudah semua alat dipanggil (termasuk
+    file bertanda hanya-baca), dan satu tes yang menjalankan bundelnya sebagai
+    proses tersendiri lewat stdio. Membalik urutan file atau menghapus
+    saringan dompet tunai membuat 4 tes gagal. Di akar repo: 2.157 tes unit di
+    96 file dan build lulus, jumlahnya sama dengan sebelum perubahan.
+    *Belum terbukti:* belum dicoba di Claude Desktop sungguhan maupun dengan
+    cadangan asli; yang diuji hanya klien SDK MCP di tes. CI tidak menjalankan
+    tes paket ini: menambahkannya berarti mengubah `ci.yml`, di luar entri
+    ini. Akibatnya perubahan di `src/lib` yang merusak paket ini baru ketahuan
+    saat `npm run check` dijalankan di folder itu.
 
 - [ ] **MW-159 — Angka target kebebasan finansial (titik crossover)**
   Laporan Crossover Point di Actual (eksperimental,
