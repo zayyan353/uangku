@@ -729,9 +729,12 @@ def plain_without_balance(case):
     case.unchanged()
     p.get_by_test_id('plain-preview').evaluate("el=>el.scrollIntoView({block:'start'})")
     case.screenshot('plain-preview')
-    for script in [TEXT_CONTRAST_JS,CONTROL_CONTRAST_JS]:
+    # The control check only samples visible selects and text inputs; the preview has none, so center one of the mapping selects for it.
+    for target,script in [(p.get_by_test_id('plain-preview'),TEXT_CONTRAST_JS),(p.get_by_label('Pemisah desimal',exact=True),CONTROL_CONTRAST_JS)]:
+        target.evaluate("el=>el.scrollIntoView({block:'center'})")
         result=p.evaluate(script);case.contrasts.append(result)
-        assert result['samples']>0 and not result['failures'],result['failures']
+        assert result['samples']>0,('No visible contrast samples',case.name)
+        assert not result['failures'],result['failures']
     p.get_by_role('button',name='Simpan 2 catatan biasa',exact=True).click()
     expect(p.get_by_test_id('import-result')).to_contain_text('2 transaksi tersimpan')
     saved=case.saved()

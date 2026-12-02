@@ -3634,7 +3634,10 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   terbaru saat simpan; bila berbeda, penyimpanan ditolak dan pengguna diminta
   membuat pratinjau lagi. Tes unit baru untuk catatan yang ditambah atau
   dihapus sesudah pratinjau (9 tes di berkas itu; 2.294 tes di 113 berkas dan
-  build lulus).
+  build lulus). Dua kasus browser baru gagal di CI pertama (ketiga browser):
+  cek kontras kontrol hanya mengambil select/isian yang terlihat, sedangkan
+  layar sudah digulir ke pratinjau yang tidak punya select. Cek kontrol kini
+  dijalankan setelah "Pemisah desimal" digulir ke tengah.
   **Belum terbukti.** Kasus browser baru hanya jalan di CI (Playwright tidak
   terpasang lokal). Belum ada ekspor asli pemilik tanpa kolom saldo (MW-19),
   jadi nama kolom dan format tanggalnya belum dicoba. Penolakan karena catatan
