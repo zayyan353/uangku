@@ -3,6 +3,7 @@ import { NewerVersionError, newerVersionMessage } from '../lib/newerVersion';
 import { STORAGE_KEY } from '../lib/storage';
 import { CATEGORY_SETTINGS_KEY, defaultCategorySettings, KEYWORD_PACK_VERSION, validateCategorySettings, type CategorySettings } from '../lib/categorySettings';
 import { effectiveCategorySettings } from '../lib/categorySettingsUpgrade';
+import { keepUnreadableCategorySettings } from '../lib/categorySettingsRescue';
 import { BUDGETS_KEY, isEmptyBudgets, parseStoredBudgets, serializeBudgets, type BudgetMap } from '../lib/budgets';
 import { browserLocks, CATEGORY_LOCK, finishInterruptedRestore, PROFILE_CHANGED, RESTORE_JOURNAL, restorePending } from '../lib/fullRestoreStorage';
 import { withMetadataClaims } from '../lib/metadataClaims';
@@ -28,7 +29,7 @@ function loadCategories() {
     }
     const effective = effectiveCategorySettings(raw);
     return { raw, settings: effective.settings, packAdded: effective.added, packUpdated: effective.updated ?? 0, error: effective.error };
-  } catch (reason) { return { raw, settings: { ...defaultCategorySettings(), rules: [] }, packAdded: 0, packUpdated: 0, error: reason instanceof NewerVersionError ? newerVersionMessage : 'Pengaturan kategori belum dapat dibaca. Pencocokan otomatis dihentikan sementara. Menyimpan formulir akan mengganti pengaturan yang tidak terbaca.' }; }
+  } catch (reason) { return { raw, settings: { ...defaultCategorySettings(), rules: [] }, packAdded: 0, packUpdated: 0, error: reason instanceof NewerVersionError ? newerVersionMessage : 'Pengaturan kategori belum dapat dibaca. Pencocokan otomatis dihentikan sementara. Buka Kelola kategori untuk mengunduh pengaturan lama; sesudah itu menyimpan formulir akan mengganti pengaturan yang tidak terbaca.' }; }
 }
 export function useCategorySettings() {
   const [snapshot, setSnapshot] = useState(load);
@@ -70,6 +71,8 @@ export function useCategorySettings() {
     try {
       await locks.runExclusive(CATEGORY_LOCK, () => withMetadataClaims(localStorage, locks, bases, storage => {
         if (storage.getItem(RESTORE_JOURNAL) !== null) throw Error(restorePending);
+        // Unreadable text is copied aside before anything is replaced; a refused copy stops the save.
+        keepUnreadableCategorySettings(storage, expectedRaw);
         const writeBudgets = budgetChange !== undefined && budgetsRaw !== budgetChange.expectedRaw;
         if (writeBudgets) {
           if (budgetsRaw === null) storage.removeItem(BUDGETS_KEY); else storage.setItem(BUDGETS_KEY, budgetsRaw);

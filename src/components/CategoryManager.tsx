@@ -13,6 +13,7 @@ import { applyBudgetInputs, budgetInputs, type BudgetMap } from '../lib/budgets'
 import { currencyInfo, type Currency } from '../lib/finance';
 import { useDiscardGuard } from '../hooks/useDiscardGuard';
 import { renameCategoryInBudgets, renameCategoryInSettings, type CategoryRename } from '../lib/categoryRename';
+import { unreadableCategorySettingsFileName } from '../lib/categorySettingsRescue';
 
 const UNCATEGORIZED = 'Belum dikategorikan';
 type ManagerTab = 'names' | 'budgets' | 'rules' | 'files';
@@ -22,7 +23,7 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Pengaturan belum dapat diproses.';
 }
 
-export default function CategoryManager({ newerVersion = false, settings, budgets = {}, budgetsError = '', currencies = [], currency, usage = {}, onSave, onClose, notice }: {
+export default function CategoryManager({ newerVersion = false, unreadableRaw, settings, budgets = {}, budgetsError = '', currencies = [], currency, usage = {}, onSave, onClose, notice }: {
   settings: CategorySettings;
   /** Stored monthly limits; budgets are edited per currency and saved with the settings. */
   budgets?: BudgetMap;
@@ -36,6 +37,8 @@ export default function CategoryManager({ newerVersion = false, settings, budget
   onClose: () => void;
   notice?: string;
   newerVersion?: boolean;
+  /** Stored settings text that could not be read. Saving stays off until it has been downloaded from this form. */
+  unreadableRaw?: string;
 }) {
   const [draft, setDraft] = useState(() => structuredClone(settings));
   const budgetCurrencies = [...new Set([...(currency ? [currency] : []), ...currencies])];
@@ -56,6 +59,8 @@ export default function CategoryManager({ newerVersion = false, settings, budget
   const [pending, setPending] = useState<'read' | 'save' | null>(null);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [rawDownloaded, setRawDownloaded] = useState(false);
+  const rawNeeded = unreadableRaw !== undefined && !rawDownloaded;
   const busyRef = useRef(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
@@ -151,7 +156,7 @@ export default function CategoryManager({ newerVersion = false, settings, budget
     return edited.reduce((map, [code, inputs]) => applyBudgetInputs(map, code, inputs), budgets);
   }
   async function save() {
-    if (busyRef.current) return;
+    if (busyRef.current || rawNeeded) return;
     let checked: CategorySettings;
     let limits: BudgetMap | undefined;
     try {
@@ -171,6 +176,14 @@ export default function CategoryManager({ newerVersion = false, settings, budget
     } catch (reason) { setError(errorMessage(reason)); }
     finally { busyRef.current = false; setPending(null); }
     if (saved) onClose();
+  }
+  function downloadUnreadable() {
+    if (busyRef.current || unreadableRaw === undefined) return;
+    try {
+      downloadText(unreadableRaw, unreadableCategorySettingsFileName(), 'text/plain;charset=utf-8');
+      setRawDownloaded(true); setError('');
+      setMessage('Pengaturan lama diunduh apa adanya. Simpan file itu; Simpan pengaturan sekarang bisa dipakai dan akan mengganti pengaturan lama.');
+    } catch (reason) { setError(errorMessage(reason)); }
   }
   function exportSettings() {
     if (busyRef.current) return;
@@ -204,6 +217,10 @@ export default function CategoryManager({ newerVersion = false, settings, budget
       <div className="modal-body">
         <p className="category-manager-intro">Pengaturan ini mengatur pilihan kategori dan pencocokan keterangan. Nominal, tanggal, jenis transaksi, dan data bank tidak diubah di sini.</p>
         {notice && <p className="notice warning">{notice}</p>}
+        {unreadableRaw !== undefined && <div className="category-unreadable" data-testid="category-unreadable">
+          <p className="field-help" id="category-unreadable-help">Formulir ini berisi kategori bawaan, bukan pengaturan lamamu. Unduh dulu pengaturan lama apa adanya supaya tidak hilang saat diganti; <strong>Simpan pengaturan</strong> aktif sesudah tombol ini dipakai.</p>
+          <button type="button" className="button secondary small" disabled={pending !== null} onClick={downloadUnreadable}><Download size={16} /> Unduh pengaturan lama (mentah)</button>
+        </div>}
         {message && <p className="notice success" role="status">{message}</p>}
         <div className="tab-group category-manager-tabs" role="tablist" aria-label="Bagian pengaturan kategori">{TABS.map(item => <button key={item.id} type="button" role="tab" id={`category-tab-${item.id}`} aria-selected={tab === item.id} aria-controls={`category-panel-${item.id}`} className={tab === item.id ? 'active' : ''} onClick={() => setTab(item.id)}>{item.label}{item.id === 'names' ? <span>{draft.names.length}</span> : item.id === 'rules' ? <span>{draft.rules.length}</span> : null}</button>)}</div>
         <fieldset disabled={pending !== null}>
@@ -268,7 +285,7 @@ export default function CategoryManager({ newerVersion = false, settings, budget
         {error && <div ref={errorRef} tabIndex={-1} className="notice error" role="alert">{error}</div>}
       </div>
       {guard.prompt}
-      <div className="modal-footer"><button type="button" className="button secondary" disabled={pending !== null} onClick={close}>Batal</button><button type="button" className="button primary" disabled={pending !== null} onClick={() => void save()}><Check size={16} /> Simpan pengaturan</button></div>
+      <div className="modal-footer"><button type="button" className="button secondary" disabled={pending !== null} onClick={close}>Batal</button><button type="button" className="button primary" disabled={pending !== null || rawNeeded} aria-describedby={rawNeeded ? 'category-unreadable-help' : undefined} onClick={() => void save()}><Check size={16} /> Simpan pengaturan</button></div>
     </div>
   </Modal>;
 }
