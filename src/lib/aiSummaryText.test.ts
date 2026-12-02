@@ -73,6 +73,7 @@ describe('ringkasan untuk AI', () => {
       entry('rent', 900_000, { category: 'Sewa' }), entry('bca', 250_000, { category: 'Keluarga' }),
       entry('atm', 500_000, { category: 'Tarik tunai' }),
       entry('note-only', 700_000, { note: 'Bayar utang ke Andi Sintetis 08123456789' }),
+      entry('pay-1', 800_000), entry('pay-2', 800_000), entry('pay-3', 800_000),
     ];
     const text = aiSummaryText(data(entries, {
       'pos-1': 'Transaksi POS · KEDAI CONTOH 24 · •••• •••• •••• 4321 · kartu digital •••• 4321',
@@ -81,6 +82,10 @@ describe('ringkasan untuk AI', () => {
       rent: 'Transfer Keluar · BUDI CONTOH SANT · BNI 0000000000',
       bca: 'TRSF E-BANKING DB 0310/FTSCY/WS95031 SITI SINTETIS',
       atm: 'ATM PARA ÇEKME KART NO: 1111 **** **** 1234',
+      // Unrecognised wording that names a person is not a merchant.
+      'pay-1': 'Pembayaran ke RINA SINTETIS',
+      'pay-2': 'SWITCHING DB DEWI SINTETIS',
+      'pay-3': 'ŞAHSA ÖDEME AYŞE SİNTETİK',
     }), query);
     expect(text).toContain([
       'Merchant teratas (dari keterangan bank):',
@@ -88,7 +93,7 @@ describe('ringkasan untuk AI', () => {
       '2. kedai contoh 24: Rp 100.000',
       '3. warung contoh malang: Rp 30.000',
     ].join('\n'));
-    expect(text).not.toMatch(/budi|siti|andi|0000000000|4321|1234|998877|0812|utang/i);
+    expect(text).not.toMatch(/budi|siti|andi|rina|dewi|ay[sş]e|0000000000|4321|1234|998877|0812|utang/i);
     expect(text).toContain('Transfer ke atau dari orang lain ditulis "orang lain"');
   });
 

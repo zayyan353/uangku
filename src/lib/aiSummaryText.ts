@@ -1,4 +1,5 @@
 import { interpretBankDescription, normalizeBankDescription } from './bankDescription';
+import { explicitMerchant } from './bankEntryHints';
 import { indexBankWording } from './bankWording';
 import { budgetProgress, categoryBudgetRows } from './budgets';
 import { buildCashflowReport } from './cashflowReport';
@@ -13,6 +14,8 @@ export const OTHER_PERSON = 'orang lain';
 const TOP_MERCHANTS = 5;
 // Bank and e-wallet wording for sending money to a person; the name that follows is never shared.
 const TRANSFER_WORDS = /\b(?:transfer|trsf|trf|tf|kirim|kiriman|bi fast|bifast|havale|eft|fast|virman|gelen|giden)\b/u;
+// Wording whose second part names a shop. Any other unrecognised wording may name a person, so it is left out.
+const MERCHANT_OPERATIONS = new Set(['Transaksi POS', 'Pembayaran dengan Jago Pay']);
 
 export interface AiSummaryQuery {
   currency: Currency;
@@ -43,6 +46,7 @@ function merchantOf(description: string, amount: number): string {
   const operation = interpretBankDescription(description, { signedAmount: -amount });
   if (operation.kind === 'bank-transfer' || TRANSFER_WORDS.test(normalizeBankDescription(description))) return OTHER_PERSON;
   if (operation.kind !== 'none' && operation.kind !== 'card-purchase' && operation.kind !== 'online-purchase') return '';
+  if (operation.kind === 'none' && !MERCHANT_OPERATIONS.has(description.split(' · ')[0]) && !explicitMerchant(description)) return '';
   return merchantKey(description);
 }
 

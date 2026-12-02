@@ -4763,6 +4763,11 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     (jenis `bank-transfer`, atau memuat kata seperti transfer, trsf, trf, tf,
     kirim, BI-FAST, havale, EFT, FAST, virman, gelen, giden) ditulis "orang
     lain"; tarik/setor tunai, biaya, dan cashback tidak dianggap merchant.
+    Keterangan yang jenisnya tidak dikenali hanya dipakai sebagai merchant bila
+    bentuknya memang keterangan toko (`Transaksi POS`, `Pembayaran dengan Jago
+    Pay`, atau `İŞYERİ:`); keterangan lain seperti "Pembayaran ke ..." atau
+    "ŞAHSA ÖDEME ..." bisa memuat nama orang, jadi tidak ditulis (tambahan
+    tinjauan PR #222).
     Label dibersihkan dari karakter kontrol dan pemisah baris, paling panjang
     60 karakter. Tombol hanya muncul pada periode bulanan yang sudah dimulai,
     sama dengan tombol SankeyMATIC.
@@ -4770,10 +4775,10 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     tes): angka dan status anggaran yang dihitung tangan, bulan berjalan dan
     bulan kosong, penolakan bulan yang belum mulai, peringkat merchant dari
     POS Jago, Ziraat İŞYERİ, dan GoFood, transfer Jago dan BCA sintetis yang
-    menjadi "orang lain", catatan manual berisi nama dan nomor HP yang tidak
-    ikut, label panjang dengan baris baru, dan data yang tidak berubah.
-    Menghapus saringan kata transfer atau membaca catatan manual membuat tes
-    merchant gagal. `npm test`: 2.301 tes di 113 file lulus (sebelumnya
+    menjadi "orang lain", keterangan tak dikenali berisi nama orang yang tidak
+    ikut, catatan manual berisi nama dan nomor HP yang tidak ikut, label panjang dengan baris baru, dan data yang tidak berubah.
+    Menghapus saringan kata transfer, saringan keterangan tak dikenali, atau
+    membaca catatan manual membuat tes merchant gagal. `npm test`: 2.301 tes di 113 file lulus (sebelumnya
     2.296 di 112); `npm run build` lulus. `tests/cashflow_browser.py` mendapat
     kasus `ai-summary-copy` (1440 terang, 390 gelap, 320 terang): isi
     pratinjau, clipboard kosong sebelum "Salin teks", teks yang disalin sama
