@@ -15,7 +15,9 @@
     "check": "npm test && npm run build",
     "knip": "knip",
     "arsitektur": "depcruise --config .dependency-cruiser.cjs src",
-    "peta-kode": "node scripts/peta-kode.mjs"
+    "peta-kode": "node scripts/peta-kode.mjs",
+    "tes-browser": "node scripts/tes-browser.mjs",
+    "tes-browser:siapkan": "node scripts/tes-browser.mjs siapkan"
   },
   "dependencies": {
     "fast-xml-parser": "5.12.1",

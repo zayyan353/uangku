@@ -16,6 +16,7 @@ test-results/
 playwright-report/
 screenshots/
 *.tsbuildinfo
+.venv-browser/
 __pycache__/
 *.pyc
 private-data/
