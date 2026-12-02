@@ -1692,6 +1692,9 @@ html[data-theme="dark"] .checkbox-row.invalid { color: #f0a394; }
 .generic-import-folded { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
 .generic-import-folded span { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
 .generic-sample-wrap { max-width: 100%; margin: 12px 0; overflow-x: auto; }
+.generic-plain-preview { display: grid; gap: 12px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.generic-plain-preview h3 { margin: 0; }
+.generic-plain-preview .notice span { min-width: 0; overflow-wrap: anywhere; }
 .generic-sample-table { border-collapse: collapse; font-size: 12px; min-width: 100%; }
 .generic-sample-table caption { caption-side: top; text-align: left; margin-bottom: 6px; }
 .generic-sample-table td { padding: 8px 10px; border: 1px solid var(--line); max-width: 180px; min-width: 72px; overflow-wrap: anywhere; white-space: pre-wrap; vertical-align: top; color: var(--text, #33402f); }

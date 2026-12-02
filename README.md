@@ -112,6 +112,13 @@ yang sudah ada sebagai duplikat.
    proyeksi saldo sebelum menekan **Simpan**. Mengubah pemetaan membatalkan
    pratinjau lama. Memilih file saja belum menyimpan transaksi.
 
+**File tanpa kolom saldo.** Setelah memilih file, centang **File ini tidak punya
+kolom saldo**. Barisnya disimpan sebagai catatan biasa, bukan data bank: saldo
+awal dompet tidak diubah, tidak ada saldo yang dihitung dari file, dan
+kelengkapan mutasi tidak bisa diperiksa. Baris dengan tanggal, nominal, dan
+keterangan yang sama dengan catatan dompet itu tidak ikut disimpan kecuali kamu
+mencentangnya. Bandingkan saldo dompet dengan aplikasi bank sesudah menyimpan.
+
 Pada impor umum, debit dan kredit langsung masuk ke saldo. Keterangan yang
 belum memastikan jenis transaksi ditandai **Perlu dicek**. Misalnya, kamu
 bisa menandai `FAST FOOD RESTAURANT` sebagai pengeluaran jika itu memang

@@ -702,6 +702,48 @@ def failed_replacement_does_not_revive_file(case):
     expect(mapper).not_to_contain_text(path.name);case.unchanged()
 
 
+def plain_without_balance(case):
+    """MW-135: a file without a balance column becomes ordinary records, never bank facts."""
+    p=case.page;path=case.args.output/f'{case.name}.csv'
+    write_csv(path,[['date','description','amount','currency'],
+        ['2026-10-29','Synthetic manual euro','-25.25','EUR'],
+        ['2026-10-30','SYNTHETIC plain credit','100.00','EUR'],
+        ['2026-10-31','SYNTHETIC plain debit','-5.00','EUR']])
+    before=stored_document(p)
+    nav(p,'Impor mutasi');p.get_by_role('button',name='CSV / Excel umum',exact=True).click()
+    p.get_by_label('Dompet impor',exact=True).select_option('eur')
+    p.get_by_label('File mutasi umum',exact=True).set_input_files(path)
+    expect(p.get_by_label('Baris judul kolom',exact=True)).to_be_visible()
+    # Opt-in: without the tick the balance column is still required.
+    expect(p.get_by_test_id('mapping-missing')).to_contain_text('kolom saldo')
+    p.get_by_label('File ini tidak punya kolom saldo',exact=True).check()
+    expect(p.get_by_label('Kolom saldo',exact=True)).to_have_count(0)
+    expect(p.get_by_label('Urutan mutasi',exact=True)).to_have_count(0)
+    p.get_by_label('Format tanggal',exact=True).select_option('iso')
+    p.get_by_label('Pemisah desimal',exact=True).select_option('.')
+    p.get_by_label('Konfirmasi mata uang file',exact=True).check()
+    p.get_by_role('button',name='Buat pratinjau catatan biasa',exact=True).click()
+    summary=p.get_by_test_id('plain-summary');expect(summary).to_be_visible()
+    expect(summary).to_have_attribute('data-rows','3');expect(summary).to_have_attribute('data-recorded','1')
+    expect(p.get_by_role('heading',name='Periksa sebelum disimpan',exact=True)).to_have_count(0)
+    case.unchanged()
+    p.get_by_test_id('plain-preview').evaluate("el=>el.scrollIntoView({block:'start'})")
+    case.screenshot('plain-preview')
+    for script in [TEXT_CONTRAST_JS,CONTROL_CONTRAST_JS]:
+        result=p.evaluate(script);case.contrasts.append(result)
+        assert result['samples']>0 and not result['failures'],result['failures']
+    p.get_by_role('button',name='Simpan 2 catatan biasa',exact=True).click()
+    expect(p.get_by_test_id('import-result')).to_contain_text('2 transaksi tersimpan')
+    saved=case.saved()
+    added=[row for row in saved['state']['entries'] if row['id'] not in {item['id'] for item in before['state']['entries']}]
+    assert len(added)==2 and sorted(row['note'] for row in added)==['SYNTHETIC plain credit','SYNTHETIC plain debit']
+    assert all(not any(key in row for key in ['sourceKey','toSourceKey','importBatch']) for row in added),added
+    assert saved['state']['wallets']==before['state']['wallets'],'Opening balance changed'
+    assert not (saved.get('metadata') or {}).get('facts'),'Bank facts were created'
+    assert balance(saved,'eur')==balance(before,'eur')+10000-500
+    case.semantic_checks+=6
+
+
 def visual(case):
     p=case.page;dialog=case.manager()
     # This catalog label is deliberately longer than a narrow-screen control.
@@ -774,6 +816,8 @@ def cases():
         ('generic-target-archive-invalidates-preview',{'data':extended},target_archive_reset),
         ('generic-mapping-invalidates-preview',{'data':extended},mapping_invalidates_preview),
         ('generic-failed-replacement-cannot-revive-old-file',{'data':extended},failed_replacement_does_not_revive_file),
+        ('generic-without-balance-saves-ordinary-records',{'data':manual},plain_without_balance),
+        ('generic-without-balance-320-dark',{'data':manual,'width':320,'theme':'dark'},plain_without_balance),
         ('visual-320-light-currency-mapping',{'data':extended,'width':320},visual),
         ('visual-320-dark-currency-mapping',{'data':extended,'width':320,'theme':'dark'},visual),
     ]

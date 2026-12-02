@@ -3592,12 +3592,43 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   kini menerima isi yang diharapkan. Kedua kasus itu lulus di Chromium lokal
   (Playwright Python di venv sementara); Firefox/WebKit hanya di CI.
 
-- [ ] **MW-135 — Impor file tanpa kolom saldo** (L) *(sebagian)* — **butuh keputusan**
+- [x] **MW-135 — Impor file tanpa kolom saldo** (L) *(sebagian)* — **butuh keputusan**
   Impor umum mewajibkan kolom saldo berjalan (`README.md:104-105`); ini batasan
   yang didokumentasikan, bukan kelalaian. Belum terbukti bahwa ekspor yang
   dipakai pemilik tidak punya kolom saldo. Mode tanpa saldo hanya aman bila
   barisnya disimpan sebagai catatan biasa, **bukan** fakta bank, dan tidak ada
   saldo awal yang diturunkan. Tunggu contoh file (MW-19) sebelum membangunnya.
+  **Keputusan agen (3 Desember 2026, mengikuti keputusan pemilik 2 Desember
+  untuk tidak menunggu).** Dibangun tanpa contoh file, dengan syarat aman entri
+  ini: mode tanpa saldo adalah centang opt-in per file di impor umum, dan
+  barisnya menjadi catatan biasa. Jalur bank tidak berubah: tanpa centang, kolom
+  saldo tetap wajib. Mudah dibatalkan: catatan biasa bisa dihapus seperti
+  catatan ketikan, dan tidak ada format simpanan baru.
+  **Selesai.** `parseGenericWithoutBalance` (`genericImport.ts`) memakai
+  pembacaan baris yang sama dengan jalur bank (`readGenericRows`, kini dipakai
+  bersama), tetapi tidak membaca saldo, tidak menurunkan saldo awal atau akhir,
+  dan tidak membuat `sourceKey`. `appendPlainEntries` menambah catatan
+  pemasukan/pengeluaran/Perlu dicek berkategori kosong tanpa `sourceKey`,
+  `toSourceKey`, atau `importBatch`; saldo awal dompet dan catatan lama tidak
+  disentuh. Simpan lewat `onImport` → `update` di `App.tsx` (controller + token
+  yang sama). Baris dengan tanggal, efek uang, dan keterangan yang sama dengan
+  catatan dompet itu ditandai "tampak sudah tercatat" (sekali per catatan) dan
+  tidak ikut disimpan kecuali dicentang. Referensi ikut ke keterangan
+  (`… · Ref X`). Pratinjau ringkas di dalam panel impor umum memberi peringatan
+  "bukan data bank", jumlah baris, periode, total masuk/keluar (disamarkan di
+  mode privasi), dan 50 baris pertama; kolom saldo dan urutan mutasi
+  disembunyikan. `README.md` menjelaskan mode ini.
+  **Tes.** `genericImportWithoutBalance.test.ts` (8 tes; 7 gagal sebelum
+  perubahan karena fungsinya belum ada): pembacaan tanpa saldo, jalur bank tetap
+  menolak tanpa saldo, debit/kredit + referensi, penolakan baris dengan nomor
+  baris, penanda sudah tercatat, simpan tanpa identitas bank dan saldo awal
+  tetap, roundtrip cadangan, penolakan dompet berubah/ID dipakai. 2.293 tes di
+  113 berkas dan build lulus. Kasus browser baru di
+  `currency_import_browser.py` (desktop terang dan 320 px gelap, dengan cek
+  kontras dan tanpa geser horizontal).
+  **Belum terbukti.** Kasus browser baru hanya jalan di CI (Playwright tidak
+  terpasang lokal). Belum ada ekspor asli pemilik tanpa kolom saldo (MW-19),
+  jadi nama kolom dan format tanggalnya belum dicoba.
 
 ### F6. CI, alat, dan dokumen
 
