@@ -74,6 +74,7 @@ import { reviewCounts, type ReviewReason } from './lib/reviewStatus';
 import { categoryColorIndex, categoryFoldSummary } from './lib/dashboardView';
 import { deviceDay } from './lib/today';
 import { downloadText } from './lib/downloadText';
+import { canShareBackupFiles, shareFile, textFile } from './lib/shareFile';
 import { currencyFlagEmoji, monthOptions, nextMonth, priorMonth } from './lib/monthOptions';
 import { categoryRenameTargets, categoryUsage, type CategoryRename } from './lib/categoryRename';
 import { greeting, nicknameInitial, NICKNAME_KEY, readNickname, sanitizeNickname, writeNickname } from './lib/nickname';
@@ -83,10 +84,14 @@ const currencyFlag = currencyFlagEmoji;
 const currencyLabel = (code: Currency) => currencyInfo(code).label;
 const COLORS = ['#e4a06a', '#7da69b', '#a2b96c', '#a0a5d4', '#d7b568', '#d58e9f', '#8db8c9', '#b1b8ae'];
 
-function downloadBackup(content: string, kind: string): string {
+function backupFilename(kind: string): string {
   const now = new Date();
   const hours = String(now.getHours()).padStart(2, '0'), minutes = String(now.getMinutes()).padStart(2, '0');
-  const filename = `uangku-${kind}-${deviceDay(now)}-${hours}${minutes}.json`;
+  return `uangku-${kind}-${deviceDay(now)}-${hours}${minutes}.json`;
+}
+
+function downloadBackup(content: string, kind: string): string {
+  const filename = backupFilename(kind);
   downloadText(content, filename);
   return filename;
 }
@@ -329,6 +334,33 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       const filename = downloadBackup(text, 'lengkap');
       if (exportedToken !== null && recordBackup(exportedToken)) setLastBackup(readLastBackup());
       notify(`Cadangan lengkap diunduh sebagai ${filename}. Dompet, transaksi, dan pengaturan kategori ada dalam satu file.`);
+    } catch (reason) {
+      notifyError(reason instanceof Error ? reason.message : 'Cadangan lengkap belum dapat dibuat.');
+    }
+  }
+  // MW-105c: offered only where the browser says it can share a JSON file; "Cadangkan semuanya" stays the download.
+  const canShareBackup = useMemo(() => canShareBackupFiles(), []);
+  async function sendBackupToShareSheet(file: File, exportedToken: string | null, freshTap = false) {
+    const outcome = await shareFile(file);
+    if (outcome === 'shared') {
+      // Same limit as a download: the browser reports the sheet as completed, not that the file was kept.
+      if (exportedToken !== null && recordBackup(exportedToken)) setLastBackup(readLastBackup());
+      notify(`Cadangan lengkap dibagikan sebagai ${file.name}. Pastikan filenya tersimpan di tempat pribadi.`);
+    } else if (outcome === 'cancelled') {
+      notify('Berbagi dibatalkan, jadi cadangan belum tersimpan. “Cadangkan semuanya” tetap bisa dipakai untuk mengunduh.');
+    } else if (outcome === 'needs-gesture' && !freshTap) {
+      // Preparing the file used up the tap; the toast button shares the same file straight from a new tap.
+      notify('Cadangan siap dibagikan.', { label: 'Bagikan sekarang', run: () => void sendBackupToShareSheet(file, exportedToken, true) });
+    } else {
+      notifyError('Cadangan belum dapat dibagikan dari browser ini. Pakai “Cadangkan semuanya” untuk mengunduhnya.');
+    }
+  }
+  async function shareBackupAll() {
+    const exportedToken = ledger.revisionToken;
+    try {
+      const file = textFile(await ledger.exportFullBackup(categoryPreferences.raw), backupFilename('lengkap'));
+      if (!file) { notifyError('Cadangan belum dapat dibagikan dari browser ini. Pakai “Cadangkan semuanya” untuk mengunduhnya.'); return; }
+      await sendBackupToShareSheet(file, exportedToken);
     } catch (reason) {
       notifyError(reason instanceof Error ? reason.message : 'Cadangan lengkap belum dapat dibuat.');
     }
@@ -1070,6 +1102,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             onNicknameChange={changeNickname}
             lastBackupText={lastBackupText}
             onBackupAll={() => void backupAll()}
+            onShareBackup={canShareBackup ? () => void shareBackupAll() : undefined}
             onBackupCurrent={() => backupCurrent()}
             onRestore={() => restoreRef.current?.click()}
             onPrivacy={() => setPrivacyOpen(true)}

@@ -1,4 +1,4 @@
-import { ArrowLeftRight, ChevronRight, Download, History, Info, LayoutDashboard, Leaf, Plus, ShieldCheck, Upload, Wallet as WalletIcon } from 'lucide-react';
+import { ArrowLeftRight, ChevronRight, Download, History, Info, LayoutDashboard, Leaf, Plus, Share2, ShieldCheck, Upload, Wallet as WalletIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { NICKNAME_MAX } from '../lib/nickname';
 import { buildLabel, servedFromCache } from '../lib/offlineMode';
@@ -36,7 +36,7 @@ export function MobileFooter({ onBackupAll }: { onBackupAll?: () => void }) {
 }
 
 /** Avatar button in the topbar that opens backup, restore and privacy actions. */
-export function AccountMenu({ lastBackupText, nickname, initial, onNicknameChange, onBackupAll, onBackupCurrent, onRestore, onPrivacy, persistenceNote = null }: BackupActions & { onPrivacy: () => void; nickname: string; initial: string; onNicknameChange: (value: string) => void; persistenceNote?: { full: string; hint: string } | null }) {
+export function AccountMenu({ lastBackupText, nickname, initial, onNicknameChange, onBackupAll, onShareBackup, onBackupCurrent, onRestore, onPrivacy, persistenceNote = null }: BackupActions & { /** Present only where the browser can share a backup file (MW-105c). */ onShareBackup?: () => void; onPrivacy: () => void; nickname: string; initial: string; onNicknameChange: (value: string) => void; persistenceNote?: { full: string; hint: string } | null }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -56,6 +56,7 @@ export function AccountMenu({ lastBackupText, nickname, initial, onNicknameChang
       <p className="account-heading"><strong>Ruang pribadi</strong><span>Data di browser ini</span></p>
       <label className="account-nickname"><span>Nama panggilan</span><input className="field-input" aria-label="Nama panggilan" placeholder="Belum diisi" maxLength={NICKNAME_MAX} autoComplete="off" value={nickname} onChange={event => onNicknameChange(event.target.value)} /><small>Untuk sapaan di Ringkasan. Hanya tersimpan di browser ini.</small></label>
       <button type="button" onClick={run(onBackupAll)}><Download size={16} /> Cadangkan semuanya</button>
+      {onShareBackup && <button type="button" title="Cadangan lengkap yang sama, lewat menu Bagikan perangkat. Pilih “Simpan ke File” atau aplikasi pribadi." onClick={run(onShareBackup)}><Share2 size={16} /> Bagikan / simpan ke Files</button>}
       <button type="button" onClick={run(onRestore)}><History size={16} /> Pulihkan cadangan</button>
       <button type="button" onClick={run(onPrivacy)}><ShieldCheck size={16} /> Privasi</button>
       {persistenceNote && <button type="button" title={persistenceNote.hint} data-testid="persistence-menu" onClick={run(onPrivacy)}><Info size={16} /> {persistenceNote.full}</button>}
