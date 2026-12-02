@@ -2823,9 +2823,38 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
 - [ ] **MW-131 — Tren 6 bulan**
   Tidak ada grafik atau tampilan multi-bulan; satu-satunya pembanding adalah
   bulan sebelumnya di bawah dua kartu.
-  - [ ] **a.** (M) `src/lib/monthlyTrend.ts` + tes: per bulan dan mata uang,
+  - [x] **a.** (M) `src/lib/monthlyTrend.ts` + tes: per bulan dan mata uang,
     pemasukan dan pengeluaran terkonfirmasi (termasuk biaya) serta pengeluaran
     per kategori.
+    *Selesai 2 Des 2026:* `buildMonthlyTrend` menghitung enam bulan kalender
+    yang berakhir di bulan berjalan, urut dari yang terlama, untuk satu mata
+    uang. Tiap bulan memuat pemasukan, pengeluaran, dan pengeluaran per
+    kategori dari terbesar. Hasilnya juga memuat daftar kategori sepanjang
+    enam bulan itu (bahan MW-131c). Modul ini hanya membaca catatan dan belum
+    dipakai tampilan mana pun, jadi tidak ada yang berubah di layar atau di
+    data tersimpan.
+    *Keputusan agen (mudah dibatalkan):* aturan hitungnya sama dengan baris
+    “Pemasukan · Pengeluaran” dan daftar kategori di Ringkasan (MW-128b):
+    hanya rekening dan e-wallet, menurut tanggal posting, tanpa baris Perlu
+    dicek, perpindahan dana, transfer, dan penyesuaian. Biaya masuk kategori
+    “Biaya transfer”. Bulan berjalan dihitung sampai hari ini dan ditandai
+    belum penuh. Bulan yang totalnya melampaui batas nominal aman
+    dikosongkan (`null`), bulan lain tetap terhitung. Posting tanpa tanggal
+    tidak masuk bulan mana pun dan jumlahnya dilaporkan. Cakupan satu dompet
+    dan jumlah bulan (1–24) tersedia sebagai pilihan.
+    *Tes:* suite baru gagal sebelum modul ada. Lima kasus dengan data
+    sintetis memeriksa batas bulan lintas tahun dan tahun kabisat, tanggal
+    posting transfer, dua mata uang, dompet tunai, urutan seri, batas nominal
+    aman, dan cakupan tidak sah. Setiap bulan dibandingkan dengan
+    `buildCashflowReport` bulan yang sama, per mata uang dan per dompet. Enam
+    mutan gagal (tanggal mendatang ikut, semua kredit jadi pemasukan, tunai
+    ikut, biaya masuk kategori transaksi, batas aman dilepas, bulan berjalan
+    tidak ditandai). `npm test` 94 berkas / 2.126 tes dan build produksi
+    lulus.
+    *Belum terbukti:* belum ada tampilan (MW-131b), jadi tidak ada tes
+    browser. Waktu hitung pada catatan yang sangat banyak belum diukur. Bila
+    catatan tidak sah (misalnya nominal negatif), `buildCashflowReport`
+    menolak seluruh laporan sedangkan modul ini melewatkan baris itu.
   - [ ] **b.** (M) Panel lipat "Tren 6 bulan" di Ringkasan dengan tabel kecil dan
     batang CSS (tanpa pustaka grafik), dihitung hanya saat dibuka supaya
     anggaran performa tidak terganggu.
