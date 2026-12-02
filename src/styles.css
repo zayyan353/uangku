@@ -7,6 +7,9 @@
   -webkit-font-smoothing: antialiased;
   --forest: #173b31;
   --lime: #d5ee96;
+  --focus-width: 2px;
+  --focus-offset: 2px;
+  --focus-offset-inset: calc(0px - var(--focus-width));
   --canvas: #f7f8f3;
   --muted: #52634f;
   --line: #e9ece5;
@@ -23,9 +26,10 @@ button { transition: background-color .16s, border-color .16s, color .16s, trans
 a { color: inherit; }
 svg { flex-shrink: 0; vertical-align: middle; }
 button svg { width: 18px; height: 18px; }
-button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
-  outline: 3px solid #9bc773;
-  outline-offset: 3px;
+/* MW-76: satu cincin fokus. Warna dari --focus (per tema dan per permukaan gelap), ukuran dari --focus-width/--focus-offset. */
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible, summary:focus-visible, .history-scope:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-offset);
 }
 button:hover:not(:disabled) { filter: brightness(.985); }
 button:active:not(:disabled) { transform: translateY(1px); }
@@ -73,7 +77,6 @@ button:active:not(:disabled) { transform: translateY(1px); }
   text-decoration: underline dotted;
   text-underline-offset: .18em;
 }
-.privacy-amount:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .date-pill { display: flex; align-items: center; gap: 8px; border: 1px solid #e2e7dd; background: var(--surface); padding: 9px 12px; border-radius: 10px; font-size: 13px; color: #667264; }
 .date-pill svg { width: 15px; height: 15px; }
 .date-pill input { background: transparent; border: 0; color: #596954; max-width: 132px; font-size: 13px; }
@@ -137,7 +140,6 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .wallet-panel-add { align-self: stretch; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; margin-top: auto; border: 1px dashed var(--line); border-radius: 12px; background: transparent; color: var(--text-muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .wallet-panel-more { align-self: flex-start; margin: -6px 0 14px; }
 .wallet-panel-add:hover { color: var(--text); border-color: var(--text-muted); }
-.wallet-panel-add:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 23px; min-width: 0; }
 .panel-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 18px; }
 .panel-header h2, .panel-header h3 { margin: 0; font-size: 15px; font-weight: 630; letter-spacing: -.2px; }
@@ -382,7 +384,6 @@ input[type=checkbox] { accent-color: #5f823f; width: 15px; height: 15px; cursor:
 button.category-open { border: 0; background: none; padding: 0; font-family: inherit; cursor: pointer; border-radius: 6px; position: relative; text-align: left; min-width: 0; }
 button.category-open::after { content: ""; position: absolute; inset: -12px -6px; }
 button.category-open > svg { flex: none; opacity: .55; }
-button.category-open:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 @media (hover: hover) { button.category-open:hover { text-decoration: underline; text-underline-offset: 3px; } }
 /* Start guide on an empty ledger. */
 .start-guide { margin-bottom: 28px; }
@@ -400,7 +401,6 @@ button.category-open:focus-visible { outline: 2px solid var(--focus); outline-of
 }
 button.category-heading-icon { border: 1px solid var(--line); padding: 0; cursor: pointer; flex: none; position: relative; }
 button.category-heading-icon::after { content: ""; position: absolute; inset: -8px; }
-button.category-heading-icon:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (hover: hover) { button.category-heading-icon:hover:not(:disabled) { border-color: var(--text-muted); color: var(--text); } }
 .category-heading-icon svg { width: 16px; height: 16px; stroke-width: 1.5; }
 .category-row { display: block; }
@@ -799,8 +799,7 @@ th input.selection-checkbox { vertical-align: middle; margin-right: 8px; }
 
 /* Local F: visible controls, read-only amounts, and small-screen history. */
 :root { --readable-positive: #355921; --readable-negative: #8b3f2b; }
-button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible { outline-color: #46712f; }
-.sidebar button:focus-visible, .sidebar a:focus-visible, .balance-card button:focus-visible { outline-color: var(--lime); }
+.sidebar, .balance-card { --focus: var(--lime); }
 .field-input, .select-input, .search-input input, .button.secondary, .icon-button { border-color: var(--control-border); }
 input::placeholder, textarea::placeholder, .search-input input::placeholder { color: #52634f; opacity: 1; }
 .amount-positive { color: var(--readable-positive) !important; }
@@ -812,7 +811,6 @@ input::placeholder, textarea::placeholder, .search-input input::placeholder { co
 .amount-detail-button { cursor: pointer; border-radius: 8px; }
 .amount-detail-button strong { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px; transition: text-decoration-color .15s; }
 .amount-detail-button:hover strong, .amount-detail-button:focus-visible strong { text-decoration-color: currentColor; }
-.amount-detail-button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .amount-detail-hint { display: block; color: var(--text-muted); font-size: 12px; margin-top: 5px; }
 /* MW-26: petunjuk "Rincian nominal" hanya saat baris disorot/difokus; ruangnya tetap supaya baris tidak bergeser. */
 .transactions-table:not(.import-table) .amount-detail-hint { visibility: hidden; }
@@ -980,8 +978,9 @@ body { background: var(--canvas); }
   cursor: pointer;
 }
 .theme-picker option { background: var(--surface); color: var(--text); }
-.theme-picker:focus-within { outline: 3px solid var(--focus); outline-offset: 3px; }
-.theme-picker select:focus-visible { outline: none; }
+.theme-picker:has(select:focus-visible) { outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }
+/* Tanpa :has() cincin bawaan pada select tetap tampil. */
+@supports selector(:has(*)) { .theme-picker select:focus-visible { outline: none; } }
 
 /* Disabled state remains readable; duplicates retain their readable source facts. */
 button:disabled, .button:disabled, .icon-button:disabled, input:disabled, select:disabled, textarea:disabled {
@@ -997,7 +996,7 @@ button:disabled, .button:disabled, .icon-button:disabled, input:disabled, select
 .review-scope strong { color: #526b3b; }
 .bulk-review-summary strong { color: #4f6b3d; }
 summary { cursor: pointer; }
-summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 3px; }
+summary:focus-visible { border-radius: 3px; }
 
 html[data-theme="dark"] :is(.panel, .stat-card, .wallet-card, .modal) {
   background: var(--surface);
@@ -1050,8 +1049,6 @@ html[data-theme="dark"] .button.primary:hover:not(:disabled) { background: #e1f4
 html[data-theme="dark"] .button.ghost { color: var(--text-muted); background: transparent; }
 html[data-theme="dark"] .button.danger { color: var(--error-text); background: var(--error-surface); border-color: var(--error-border); }
 html[data-theme="dark"] :is(.button.secondary, .icon-button):hover:not(:disabled) { background: var(--surface-hover); }
-html[data-theme="dark"] :is(button, input, select, textarea, a, summary):focus-visible { outline-color: var(--focus); }
-html[data-theme="dark"] .theme-picker select:focus-visible { outline: none; }
 html[data-theme="dark"] :is(button:disabled, .button:disabled, .icon-button:disabled, input:disabled, select:disabled, textarea:disabled) {
   color: var(--text-muted);
   background-color: #263329;
@@ -1259,7 +1256,6 @@ html[data-theme="dark"] .mobile-nav button.active { color: var(--lime); backgrou
 .cashflow-explanation { margin: 10px 0 18px; font-size: 14px; color: var(--text-muted); line-height: 1.8; }
 .cashflow-notes { margin: 0 0 4px; font-size: 14px; color: var(--text-muted); line-height: 1.8; }
 .cashflow-notes summary { cursor: pointer; width: fit-content; border-radius: 4px; color: var(--text); font-weight: 550; }
-.cashflow-notes summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .cashflow-notes ul { margin: 8px 0 0; padding-left: 20px; }
 .cashflow-notes li + li { margin-top: 4px; }
 .cashflow-table-wrap { padding: 0; }
@@ -1268,7 +1264,6 @@ html[data-theme="dark"] .mobile-nav button.active { color: var(--lime); backgrou
 .fold-title { font-size: 15px; font-weight: 630; letter-spacing: -.2px; color: var(--text); }
 .fold-desc { color: var(--text-muted); font-size: 13px; font-weight: 400; margin-top: 5px; line-height: 1.5; }
 .fold-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; padding: 0 0 18px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 8px; }
-.fold-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .fold-toggle[aria-expanded="false"] { padding-bottom: 0; }
 .fold-chevron { flex: none; color: var(--text-muted); transition: transform .18s ease; }
 .fold-toggle[aria-expanded="true"] .fold-chevron { transform: rotate(180deg); }
@@ -1303,7 +1298,6 @@ html[data-theme="dark"] .mobile-nav button.active { color: var(--lime); backgrou
 
 .bank-wording { margin-top: 5px; max-width: 440px; color: var(--text-muted); font-size: 13px; white-space: normal; }
 .bank-wording summary { cursor: pointer; line-height: 1.7; width: fit-content; border-radius: 4px; }
-.bank-wording summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .bank-wording p { margin: 7px 0 0; line-height: 1.8; overflow-wrap: anywhere; white-space: pre-wrap; }
 .review-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .review-reason { display: block; white-space: normal; line-height: 1.7; }
@@ -1404,7 +1398,6 @@ html[data-theme="dark"] .tab-group > button.active { color: var(--lime); backgro
 /* MW-49: menu akun di avatar topbar. */
 .account-menu { position: relative; }
 .account-trigger { cursor: pointer; padding: 0; font: inherit; font-size: 14px; font-weight: 600; }
-.account-trigger:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .account-trigger[aria-expanded="true"] { border-color: var(--text-muted); }
 .account-panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; width: 260px; max-width: calc(100vw - 32px); padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 12px 32px #1f361a24; display: flex; flex-direction: column; }
 .account-heading { display: flex; flex-direction: column; margin: 0; padding: 8px 10px 10px; border-bottom: 1px solid var(--line); margin-bottom: 4px; font-size: 13px; color: var(--text); }
@@ -1416,7 +1409,7 @@ html[data-theme="dark"] .tab-group > button.active { color: var(--lime); backgro
 .account-heading span { color: var(--text-muted); font-size: 12px; }
 .account-panel > button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
 .account-panel > button:hover { background: var(--surface-raised); }
-.account-panel > button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.account-panel > button:focus-visible { outline-offset: var(--focus-offset-inset); }
 .account-panel > button svg { color: var(--text-muted); flex-shrink: 0; }
 .account-panel .backup-last { margin: 4px 0 0; padding: 8px 10px 4px; border-top: 1px solid var(--line); color: var(--text-muted); font-size: 12px; }
 html[data-theme="dark"] .account-panel { box-shadow: 0 12px 32px #0008; }
@@ -1573,7 +1566,6 @@ html[data-theme="dark"] .import-table .select-input.select-input { background-si
 
 /* 3.4: tabel transaksi. */
 button.transaction-open { border: 0; background: none; padding: 0; font-family: inherit; text-align: left; cursor: pointer; border-radius: 4px; }
-button.transaction-open:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (hover: hover) { button.transaction-open:hover { text-decoration: underline; text-underline-offset: 3px; } }
 .date-group-label { display: none; }
 .empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
@@ -1793,7 +1785,7 @@ html[data-theme="dark"] .date-pill select option { background: var(--surface); c
 .discard-guard > div { display: flex; gap: 8px; flex-wrap: wrap; }
 /* 5.9.3 pemberitahuan galat; saat jendela terbuka pemberitahuan pindah ke atas agar tombol di dasar jendela tidak tertutup */
 .toast.error { border-color: var(--toast-error-border, currentColor); background: var(--toast-error-surface, #7a2e1d); color: var(--toast-error-text, #fff3ee); }
-.toast.error :is(summary, button):focus-visible { outline-color: #ffd0c2; }
+.toast.error { --focus: #ffd0c2; }
 :is(.toast-detail, .failure-detail) { margin-top: 4px; font-size: 12px; }
 :is(.toast-detail, .failure-detail) summary { cursor: pointer; width: fit-content; }
 :is(.toast-detail, .failure-detail) > span { display: block; margin-top: 2px; max-height: 30vh; overflow: auto; overflow-wrap: anywhere; opacity: .9; }
@@ -1888,7 +1880,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: 120; }
 /* MW-115: a toast can offer one action, such as opening the month a saved transaction went to. */
 .toast .toast-action { font: inherit; font-weight: 700; color: var(--lime); border: 1px solid currentColor; border-radius: 9px; padding: 5px 12px; margin-left: 10px; white-space: nowrap; cursor: pointer; }
 .toast.error .toast-action { color: #ffd0c2; }
-.history-scope:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+.history-scope:focus-visible { border-radius: 4px; }
 
 .recap-entry { margin: 16px 0; }
 .recap-card { touch-action: pan-y; min-height: 190px; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius); color: var(--text); overflow-wrap: anywhere; }
@@ -1931,7 +1923,8 @@ html[data-theme="dark"] .spending-calendar {
 .spending-day[data-level="2"] { background: var(--spend-2); }
 .spending-day[data-level="3"] { background: var(--spend-3); }
 .spending-day[data-level="4"] { background: var(--spend-4); }
-.spending-day[aria-pressed="true"], .spending-day:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+.spending-day[aria-pressed="true"] { outline: var(--focus-width) solid var(--text); outline-offset: var(--focus-offset-inset); }
+.spending-day:focus-visible { outline-color: var(--text); outline-offset: var(--focus-offset-inset); }
 .spending-caption { margin: 8px 0 0; }
 .spending-details { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; overflow-wrap: anywhere; }
 .spending-details h3 { font-size: 15px; margin: 0; }
