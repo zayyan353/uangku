@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyBudgetInputs, budgetProgress, budgetRemaining, BUDGETS_LIMIT, budgetInputs, categoryBudgetRows, isEmptyBudgets, parseStoredBudgets, serializeBudgets, validateBudgets } from './budgets';
+import { applyBudgetInputs, budgetProgress, budgetRemaining, BUDGETS_LIMIT, countedInBudget, budgetInputs, categoryBudgetRows, isEmptyBudgets, parseStoredBudgets, serializeBudgets, validateBudgets } from './budgets';
 
 describe('validateBudgets', () => {
   it('accepts per-currency monthly limits in minor units', () => {
@@ -199,5 +199,32 @@ describe('budgetRemaining', () => {
     expect(budgetRemaining(limits, [['Makan & minum', -1]], 'Makan & minum')).toBeNull();
     expect(budgetRemaining(limits, [['Makan & minum', Number.MAX_SAFE_INTEGER + 1]], 'Makan & minum')).toBeNull();
     expect(budgetRemaining({ A: 0 }, [], 'A')).toBeNull();
+  });
+});
+
+describe('countedInBudget', () => {
+  const entry = { type: 'expense', category: 'Makan & minum', date: '2026-10-12' };
+  const bank = { kind: 'bank', currency: 'IDR' };
+  const counted = (e = entry, wallet = bank, category = 'Makan & minum', month = '2026-10', currency = 'IDR', today = '2026-10-20') =>
+    countedInBudget(e, wallet, category, month, currency, today);
+
+  it('recognises a saved expense that the confirmed month total already holds', () => {
+    expect(counted()).toBe(true);
+    expect(counted({ ...entry, date: '2026-10-20' })).toBe(true);
+    expect(counted(entry, { kind: 'ewallet', currency: 'IDR' })).toBe(true);
+  });
+
+  it('does not claim entries the account-flow total leaves out', () => {
+    expect(countedInBudget(undefined, bank, 'Makan & minum', '2026-10', 'IDR', '2026-10-20')).toBe(false);
+    expect(countedInBudget(entry, undefined, 'Makan & minum', '2026-10', 'IDR', '2026-10-20')).toBe(false);
+    expect(counted({ ...entry, type: 'unreviewed' })).toBe(false);
+    expect(counted({ ...entry, type: 'income' })).toBe(false);
+    expect(counted(entry, bank, 'Transportasi')).toBe(false);
+    expect(counted(entry, bank, 'Makan & minum', '2026-09')).toBe(false);
+    expect(counted(entry, bank, 'Makan & minum', '2026-10', 'TRY')).toBe(false);
+    // Cash wallets are outside "semua rekening".
+    expect(counted(entry, { kind: 'cash', currency: 'IDR' })).toBe(false);
+    // A date after today is not in the total yet.
+    expect(counted({ ...entry, date: '2026-10-21' })).toBe(false);
   });
 });

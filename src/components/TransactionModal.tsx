@@ -17,7 +17,7 @@ import type { StoredData } from '../lib/storage';
 import { isWalletArchived, archivedReadOnlyEntryIds } from '../lib/walletLifecycle';
 import { templateFill, type TransactionTemplate } from '../lib/transactionTemplates';
 import { dayBefore, deviceDay } from '../lib/today';
-import { budgetRemaining, type BudgetMap } from '../lib/budgets';
+import { budgetRemaining, countedInBudget, type BudgetMap } from '../lib/budgets';
 import { buildCashflowReport } from '../lib/cashflowReport';
 import { monthLabel } from '../lib/historyView';
 import Modal from './Modal';
@@ -154,7 +154,8 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
     : [...new Set(suggestCategory(note, type).suggestions.map(item => item.category))].filter(name => categorySettings.names.includes(name)).slice(0, 3),
   [existing, note, category, type, suggestCategory, categorySettings.names]);
   // Confirmed spending of the entry's month for all accounts in the wallet's currency, as in the Ringkasan warning.
-  const budgetLimits = type === 'expense' && source && !balanceNeedsRecovery ? budgets?.[source.currency] : undefined;
+  // Cash wallets are outside that report, so an expense from one would never reach the total shown.
+  const budgetLimits = type === 'expense' && source && source.kind !== 'cash' && !balanceNeedsRecovery ? budgets?.[source.currency] : undefined;
   const budgetCurrency = source?.currency;
   const budgetMonth = isValidDate(date) ? date.slice(0, 7) : '';
   const budgetTotals = useMemo(() => {
@@ -188,8 +189,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   const crossCurrency = type === 'transfer' && source && destination && source.currency !== destination.currency;
   const minor = parseMoney(amount, source?.currency ?? 'IDR');
   // A saved expense in this category and month is already part of the confirmed total.
-  const budgetCounted = existing?.type === 'expense' && existing.category === category && existing.date.slice(0, 7) === budgetMonth
-    && state.wallets.find(wallet => wallet.id === existing.walletId)?.currency === budgetCurrency;
+  const budgetCounted = !!budgetCurrency && countedInBudget(existing, existing && state.wallets.find(wallet => wallet.id === existing.walletId), category, budgetMonth, budgetCurrency, balanceDay);
   const budgetLeft = budgetTotals && budgetCurrency ? budgetRemaining(budgetLimits, budgetTotals, category, budgetCounted ? null : minor) : null;
   const budgetPeriod = budgetMonth === balanceDay.slice(0, 7) ? 'bulan ini' : monthLabel(budgetMonth);
   // Changing the displayed direction must not round-trip a stored rate through its reciprocal.

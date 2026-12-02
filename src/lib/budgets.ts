@@ -210,3 +210,14 @@ export function budgetRemaining(limits: Readonly<Record<string, number>> | undef
   }
   return result;
 }
+
+/**
+ * Whether a saved entry is already inside the confirmed total that
+ * `budgetRemaining` reads for this category, month and currency. Cash wallets
+ * and dates after today are outside the account-flow report, so they are not.
+ */
+export function countedInBudget(entry: { type: string; category: string; date: string } | undefined,
+  wallet: { kind: string; currency: string } | undefined, category: string, month: string, currency: string, today: string): boolean {
+  return !!entry && !!wallet && entry.type === 'expense' && entry.category === category
+    && entry.date.slice(0, 7) === month && entry.date <= today && wallet.kind !== 'cash' && wallet.currency === currency;
+}
