@@ -2849,7 +2849,8 @@ run tersusul push yang lebih baru di branch yang sama.
     sudah berjalan di CI lewat `npm run build`; ini kemudahan lokal saja.
     *Selesai:* `npm run typecheck` menjalankan `tsc -b` (perintah yang sama
     dengan langkah pertama `build`; `noEmit` di `tsconfig.json` membuatnya
-    tidak menulis hasil). `npm run check` menjalankan `npm test && npm run build`,
+    tidak menulis JavaScript, hanya memperbarui `tsconfig.tsbuildinfo` yang
+    diabaikan git). `npm run check` menjalankan `npm test && npm run build`,
     yaitu syarat sebelum push di `AGENTS.md`. `LOCAL_WORKFLOW.md` menyebut
     keduanya. CI dan `pages.yml` tidak diubah.
     *Keputusan agen:* `check` tidak memanggil `typecheck` karena `build` sudah
