@@ -2866,9 +2866,28 @@ run tersusul push yang lebih baru di branch yang sama.
     asap Node Playwright (muat, tambah, ubah, cadangkan).
 
 - [ ] **MW-143 — Dokumen status selaras dengan kode**
-  - [ ] **a.** (S) `STATUS.md` bertanggal 9 Nov, menyebut 48 file / 1.533 tes, dan
+  - [x] **a.** (S) `STATUS.md` bertanggal 9 Nov, menyebut 48 file / 1.533 tes, dan
     berkata `full_backup_browser.py` belum masuk CI (bertentangan dengan catatan
     MW-03b). Tulis ulang tanpa angka yang cepat usang; tautkan ke Actions.
+    *Selesai:* `STATUS.md` ditulis ulang tanpa tanggal, hash commit, nomor run,
+    dan jumlah tes. Versi live dan hasil tes kini menunjuk ke halaman workflow
+    **Publikasikan Uangku** dan **Periksa Uangku** di Actions. Kalimat
+    `full_backup_browser.py` diselaraskan dengan hasil MW-03b: modul itu
+    dijalankan lewat `category_browser.py`, yang ada di CI. Tes browser disebut
+    berjalan di Chromium, Firefox, dan WebKit; daftar suite dirujuk ke `ci.yml`,
+    tidak disalin.
+    *Keputusan agen:* bagian batasan dipertahankan (angka batas 8 MiB, 128 KiB,
+    dan kuota 5.242.880 karakter adalah tetapan aplikasi dan browser, sama
+    dengan `README.md`). Baris perangkat fisik ditambah keterangan bahwa CI
+    menguji mesin browser di runner, bukan perangkat. Hasil 41 baris, melewati
+    batas ≤ 30 baris dari MW-02, karena tautan Actions dan penjelasan
+    `full_backup_browser.py` menggantikan angka. Tidak ada tes dokumen baru:
+    repo belum punya tes yang membaca file `.md`.
+    *Tes:* pencarian tanggal, hash commit, dan jumlah tes di `STATUS.md` tidak
+    menemukan apa pun. Kedua tautan workflow menjawab HTTP 200. 2.091 tes unit
+    di 89 berkas dan build produksi lulus (hanya dokumen yang berubah).
+    *Belum terbukti:* tes browser hanya berjalan di CI. Isi halaman Actions
+    tidak diperiksa selain bahwa alamatnya terbuka.
   - [ ] **b.** (S) Pindahkan `KERANGKA_HALAMAN.md` (104 KB, ditandai selesai) dan 13
     laporan JSON lama di `docs/` ke `docs/archive/`. Arsipkan, jangan hapus;
     perbarui rujukan di PR yang sama: `MICRO_TASKS.md` (MW-118, MW-122, MW-128,
