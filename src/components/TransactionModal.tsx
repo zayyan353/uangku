@@ -1,6 +1,7 @@
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowLeftRight, BookmarkPlus, Check, ChevronLeft, ChevronRight, Lightbulb, Pencil, Trash2, Zap } from 'lucide-react';
-import { entrySignedAmount, formatDate, formatMoney, makeId, parseMoney, validateEntry, walletBalanceAt, type Currency, type Entry, type State } from '../lib/finance';
+import { typeHints } from '../lib/entryTypeLabels';
+import { entrySignedAmount, formatDate, formatMoney, isValidDate, makeId, parseMoney, validateEntry, walletBalanceAt, type Currency, type Entry, type State } from '../lib/finance';
 import { CategorySettingsContext } from '../hooks/useCategorySettings';
 import { categoryChoices, isUncategorized } from '../lib/categorySettings';
 import { orderCategories } from '../lib/categoryOrder';
@@ -16,6 +17,9 @@ import type { StoredData } from '../lib/storage';
 import { isWalletArchived, archivedReadOnlyEntryIds } from '../lib/walletLifecycle';
 import { templateFill, type TransactionTemplate } from '../lib/transactionTemplates';
 import { dayBefore, deviceDay } from '../lib/today';
+import { budgetRemaining, countedInBudget, type BudgetMap } from '../lib/budgets';
+import { buildCashflowReport } from '../lib/cashflowReport';
+import { monthLabel } from '../lib/historyView';
 import Modal from './Modal';
 import { useUnloadWarning } from '../hooks/useUnloadWarning';
 import MoneyEcho from './MoneyEcho';
@@ -27,20 +31,12 @@ const yesterday = () => dayBefore(today());
 const moneyInput = formatMoneyInput;
 const editableRate = new Intl.NumberFormat('id-ID', { useGrouping: false, maximumSignificantDigits: 17 });
 const typeLabels = { expense: 'Pengeluaran', income: 'Pemasukan', transfer: 'Transfer', movement: 'Perpindahan dana', adjustment: 'Penyesuaian', unreviewed: 'Perlu dicek' };
-/** One line under the type tabs; "Perpindahan dana" and "Transfer" are otherwise easy to mix up. */
-const TYPE_HINTS: Record<TxMode, string> = {
-  expense: 'Uang keluar untuk belanja atau tagihan.',
-  income: 'Uang masuk sebagai penghasilan, mis. gaji atau kiriman.',
-  movement: 'Uang masuk atau keluar rekening yang bukan belanja maupun penghasilan, mis. kiriman ke rekening orang lain.',
-  transfer: 'Pindah uang antara dua dompetmu sendiri. Jumlah seluruh uangmu tidak berubah.',
-  adjustment: 'Cocokkan catatan dengan saldo yang sebenarnya ada hari ini.',
-};
 export interface EntrySaveOptions { reason: string; sourceDate: string | null; destinationDate: string | null; declareDates?: true }
 
-export default function TransactionModal({ data, state, receipt, undatedWallets, initialMode, initialWallet, existing, onSave, onSaveTemplate, onRemoveTemplate, onRenameTemplate, templates = [], templatesError = '', onClose, onBalanceMatched, balanceNeedsRecovery = false, onDelete, onUnpair, disabled = false }: {
+export default function TransactionModal({ data, state, receipt, undatedWallets, initialMode, initialWallet, existing, onSave, onSaveTemplate, onRemoveTemplate, onRenameTemplate, templates = [], templatesError = '', budgets, onClose, onBalanceMatched, balanceNeedsRecovery = false, onDelete, onUnpair, disabled = false }: {
   receipt?: ReactNode;
   data: StoredData; state: State; undatedWallets: ReadonlySet<string>; initialMode: TxMode; initialWallet?: string; existing?: Entry;
-  onSave: (entry: Entry, removeIds: string[], keepOpen?: boolean, options?: EntrySaveOptions) => Promise<boolean>; onClose: () => void; onBalanceMatched?: (walletName: string) => void; onDelete?: () => void; onUnpair?: () => void; disabled?: boolean;
+  onSave: (entry: Entry, removeIds: string[], keepOpen?: boolean, options?: EntrySaveOptions) => Promise<boolean>; onClose: () => void; onBalanceMatched?: (walletName: string, walletId: string, day: string) => void; onDelete?: () => void; onUnpair?: () => void; disabled?: boolean;
   /** The ledger on screen is a recovery draft or the stored ledger could not be read. */
   balanceNeedsRecovery?: boolean;
   /** Saves a template only; it never records a transaction. Rejects with a message on failure. */
@@ -51,6 +47,8 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   /** Saved templates offered as quick fills above a new expense or income form. */
   templates?: readonly TransactionTemplate[];
   templatesError?: string;
+  /** Monthly limits, read only. Left out for sample data, so the form then shows no budget line. */
+  budgets?: BudgetMap;
 }) {
   const { hidden } = usePrivacyAmounts();
   // Options, labels and buttons use plain text so they keep a single interactive control.
@@ -155,6 +153,21 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   const noteSuggestions = useMemo(() => existing?.sourceKey || !note.trim() || !isUncategorized(category) || type !== 'expense' && type !== 'income' ? []
     : [...new Set(suggestCategory(note, type).suggestions.map(item => item.category))].filter(name => categorySettings.names.includes(name)).slice(0, 3),
   [existing, note, category, type, suggestCategory, categorySettings.names]);
+  // Confirmed spending of the entry's month for all accounts in the wallet's currency, as in the Ringkasan warning.
+  // Cash wallets are outside that report, so an expense from one would never reach the total shown.
+  const budgetLimits = type === 'expense' && source && source.kind !== 'cash' && !balanceNeedsRecovery ? budgets?.[source.currency] : undefined;
+  const budgetCurrency = source?.currency;
+  const budgetMonth = isValidDate(date) ? date.slice(0, 7) : '';
+  const budgetTotals = useMemo(() => {
+    if (!budgetLimits || !budgetCurrency || !budgetMonth || !Object.hasOwn(budgetLimits, category)) return null;
+    try {
+      const report = buildCashflowReport(data, { currency: budgetCurrency, month: budgetMonth, today: balanceDay, period: 'month' });
+      return report.notStarted ? null : report.categoryTotals;
+    } catch {
+      // A monthly total outside the safe range cannot support a budget comparison.
+      return null;
+    }
+  }, [budgetLimits, budgetCurrency, budgetMonth, category, data, balanceDay]);
   const continueButton = useRef<HTMLButtonElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
 
@@ -175,6 +188,10 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   const destination = state.wallets.find(w => w.id === toWalletId);
   const crossCurrency = type === 'transfer' && source && destination && source.currency !== destination.currency;
   const minor = parseMoney(amount, source?.currency ?? 'IDR');
+  // A saved expense in this category and month is already part of the confirmed total.
+  const budgetCounted = !!budgetCurrency && countedInBudget(existing, existing && state.wallets.find(wallet => wallet.id === existing.walletId), category, budgetMonth, budgetCurrency, balanceDay);
+  const budgetLeft = budgetTotals && budgetCurrency ? budgetRemaining(budgetLimits, budgetTotals, category, budgetCounted ? null : minor) : null;
+  const budgetPeriod = budgetMonth === balanceDay.slice(0, 7) ? 'bulan ini' : monthLabel(budgetMonth);
   // Changing the displayed direction must not round-trip a stored rate through its reciprocal.
   // Only a keystroke replaces the original quote and the direction in which it was entered.
   const rawRate = /^\d+(?:[.,]\d+)?$/.test(rateInput.text.trim()) ? Number(rateInput.text.replace(',', '.')) : NaN;
@@ -311,7 +328,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
     // Midnight can pass after the last render, even while the button still shows the old comparison.
     if (type === 'adjustment' && (date !== today() || date !== balanceDay)) return setError('Cek saldo membandingkan saldo aktual hari ini. Gunakan tanggal hari ini; transaksi masa depan tetap bisa dicatat sebagai pemasukan, pengeluaran, atau transfer.');
     if (type === 'adjustment' && !existing && adjustment?.error) return setError(adjustment.error);
-    if (balanceMatches) return onBalanceMatched(source.name);
+    if (balanceMatches) return onBalanceMatched(source.name, source.id, balanceDay);
     if (minor === null || !source) return setError('Isi dompet dan nominal yang valid.');
     if (type === 'movement' && minor <= 0) return setError('Isi nominal perpindahan lebih besar dari nol; gunakan pilihan arah untuk masuk atau keluar rekening.');
     if (crossCurrency && (!Number.isFinite(effectiveRate) || effectiveRate <= 0 || toMinor === null || !Number.isSafeInteger(toMinor) || toMinor <= 0)) return setError('Kurs dan nominal diterima harus valid dan lebih besar dari nol. Periksa kolom kurs atau jumlah diterima.');
@@ -411,7 +428,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
         {fillNotice && <div className={`notice ${fillNotice.warnings.length ? 'warning' : 'success'}`} role="status">Formulir diisi dari template{!hidden && ` “${fillNotice.name}”`} dengan tanggal hari ini. Periksa lalu simpan.{fillNotice.warnings.map(warning => <span key={warning} className="template-fill-warning">{warning}</span>)}</div>}
       </div>}
       <TypeChoices options={options} type={type} onChange={changeType} />
-      <p className="field-help type-hint" data-testid="type-hint">{TYPE_HINTS[type]}</p>
+      <p className="field-help type-hint" data-testid="type-hint">{typeHints[type]}</p>
       {suggestedPairs.length > 0 && <div className="transfer-suggestion"><strong>Mungkin pasangan transfer</strong><p>Nominal sama, arah berlawanan, di dompet lain. Pilih pasangan yang benar, lalu simpan. Dua catatan itu digabung jadi satu transfer.</p>{suggestedPairs.map(candidate => {
         const pair = state.entries.find(e => e.id === candidate.id)!;
         const pairWallet = state.wallets.find(w => w.id === pair.walletId)!;
@@ -452,7 +469,9 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
           <label className="field full"><span className="field-label">Biaya tambahan ({source?.currency})</span><input inputMode="decimal" className="field-input" placeholder="0" value={fee} disabled={importedPending && !incomingPending} onChange={e => setFee(e.target.value)} /><MoneyEcho text={fee} currency={source?.currency} /><span className="field-help">{importedPending && !incomingPending ? 'Biaya bank yang ada di mutasi dicatat dari barisnya sendiri.' : 'Biaya dibebankan di luar nominal transfer.'}</span></label>
           {existing && <label className="field full"><span className="field-label">Catatan pasangan di dompet {incomingPending ? 'asal' : 'tujuan'}</span><select className="select-input" value={pairId} onChange={e => selectPair(e.target.value)}><option value="">Belum tercatat — buat sisi pasangannya</option>{pairCandidates.map(e => <option key={e.id} value={e.id}>{formatDate(e.date)} · {moneyText(Math.abs(e.amount), state.wallets.find(w => w.id === e.walletId)!.currency)}{!hidden && ` · ${e.note.slice(0, 45)}`}</option>)}</select><span className="field-help">Pilih jika sisi transfer ini sudah diimpor. Dua catatan akan digabung supaya saldo tidak dihitung dua kali.</span></label>}
         </>}
-        {(type === 'expense' || type === 'income' || type === 'movement') && <label className="field full"><span className="field-label">Kategori <span className="optional">boleh nanti</span></span><select className="select-input" aria-label="Kategori" value={category} onChange={e => setCategory(e.target.value)}>{categoryOrder.frequent.length === 0 ? categoryOrder.rest.map(c => <option key={c}>{c}</option>) : <>{categoryOrder.rest.filter(isUncategorized).map(c => <option key={c}>{c}</option>)}<optgroup label={`Sering dipakai untuk ${type === 'income' ? 'pemasukan' : type === 'movement' ? 'perpindahan dana' : 'pengeluaran'}`}>{categoryOrder.frequent.map(c => <option key={c}>{c}</option>)}</optgroup><optgroup label="Kategori lain">{categoryOrder.rest.filter(c => !isUncategorized(c)).map(c => <option key={c}>{c}</option>)}</optgroup></>}</select></label>}
+        {(type === 'expense' || type === 'income' || type === 'movement') && <label className="field full"><span className="field-label">Kategori <span className="optional">boleh nanti</span></span><select className="select-input" aria-label="Kategori" aria-describedby={budgetLeft ? 'transaction-budget-remaining' : undefined} value={category} onChange={e => setCategory(e.target.value)}>{categoryOrder.frequent.length === 0 ? categoryOrder.rest.map(c => <option key={c}>{c}</option>) : <>{categoryOrder.rest.filter(isUncategorized).map(c => <option key={c}>{c}</option>)}<optgroup label={`Sering dipakai untuk ${type === 'income' ? 'pemasukan' : type === 'movement' ? 'perpindahan dana' : 'pengeluaran'}`}>{categoryOrder.frequent.map(c => <option key={c}>{c}</option>)}</optgroup><optgroup label="Kategori lain">{categoryOrder.rest.filter(c => !isUncategorized(c)).map(c => <option key={c}>{c}</option>)}</optgroup></>}</select>{budgetLeft && budgetCurrency && <span className="field-help budget-remaining" id="transaction-budget-remaining" data-testid="budget-remaining">{hidden
+          ? `Sisa anggaran ${category} ${budgetPeriod}: ${maskedMoney(budgetCurrency)}.`
+          : <>{budgetLeft.remaining >= 0 ? `Sisa anggaran ${category} ${budgetPeriod}: ${formatMoney(budgetLeft.remaining, budgetCurrency)}.` : `Anggaran ${category} ${budgetPeriod} sudah lewat ${formatMoney(-budgetLeft.remaining, budgetCurrency)}.`}{budgetCounted ? ' Sudah termasuk transaksi ini.' : budgetLeft.after !== undefined && (budgetLeft.after >= 0 ? ` Setelah transaksi ini: sisa ${formatMoney(budgetLeft.after, budgetCurrency)}.` : ` Setelah transaksi ini: lewat ${formatMoney(-budgetLeft.after, budgetCurrency)}.`)}</>} Dari pengeluaran terkonfirmasi di semua rekening {budgetCurrency}.</span>}</label>}
         <label className="field full"><span className="field-label">Keterangan <span className="optional">opsional</span></span><input className="field-input" maxLength={2000} value={note} placeholder="Contoh: makan siang, pembayaran tagihan…" onChange={e => setNote(e.target.value)} />{noteSuggestions.length > 0 && <span className="category-suggest" role="group" aria-label="Saran kategori dari keterangan"><Lightbulb size={14} aria-hidden="true" /> Saran kategori:{noteSuggestions.map(name => <button key={name} type="button" className="text-link" onClick={e => { e.preventDefault(); setCategory(name); }}>{name}</button>)}</span>}</label>
         {canTemplate && <div className="field full template-save">
           {templateName === null ? <button type="button" className="button secondary small" onClick={openTemplate}><BookmarkPlus size={15} /> Simpan sebagai template</button> : <div className="template-save-panel" aria-busy={templateSaving}>

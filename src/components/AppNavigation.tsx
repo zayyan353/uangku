@@ -1,6 +1,7 @@
-import { ArrowLeftRight, ChevronRight, Download, History, LayoutDashboard, Leaf, Plus, ShieldCheck, Upload, Wallet as WalletIcon } from 'lucide-react';
+import { ArrowLeftRight, ChevronRight, Download, History, Info, LayoutDashboard, Leaf, Plus, ShieldCheck, Upload, Wallet as WalletIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { NICKNAME_MAX } from '../lib/nickname';
+import { buildLabel, servedFromCache } from '../lib/offlineMode';
 
 export type Page = 'overview' | 'wallets' | 'transactions' | 'import';
 
@@ -30,11 +31,12 @@ export function AppSidebar({ page, pendingCount, lastBackupText, initial, onNavi
 /** Mobile footer note. Backup and privacy live in the account menu. */
 export function MobileFooter({ onBackupAll }: { onBackupAll?: () => void }) {
   const build = typeof __UANGKU_BUILD__ === 'string' ? __UANGKU_BUILD__ : 'lokal';
-  return <footer className="bottom-note"><span><Leaf size={14} /> Nggak harus rapi sekaligus. Yang penting mulai.</span><span className="bottom-note-end">{onBackupAll ? <button type="button" className="text-link" title="Unduh cadangan lengkap sekarang" onClick={onBackupAll}>Cadangkan secara berkala</button> : 'Cadangkan secara berkala'}<span className="build-version" data-testid="build-version" title="Versi build ini">build {build}</span></span></footer>;
+  const offline = servedFromCache(typeof document === 'undefined' ? undefined : document);
+  return <footer className="bottom-note"><span><Leaf size={14} /> Nggak harus rapi sekaligus. Yang penting mulai.</span><span className="bottom-note-end">{onBackupAll ? <button type="button" className="text-link" title="Unduh cadangan lengkap sekarang" onClick={onBackupAll}>Cadangkan secara berkala</button> : 'Cadangkan secara berkala'}<span className="build-version" data-testid="build-version" data-offline={offline || undefined} title={offline ? 'Dibuka dari salinan terakhir di perangkat ini karena jaringan tidak tersedia' : 'Versi build ini'}>{buildLabel(build, offline)}</span></span></footer>;
 }
 
 /** Avatar button in the topbar that opens backup, restore and privacy actions. */
-export function AccountMenu({ lastBackupText, nickname, initial, onNicknameChange, onBackupAll, onBackupCurrent, onRestore, onPrivacy }: BackupActions & { onPrivacy: () => void; nickname: string; initial: string; onNicknameChange: (value: string) => void }) {
+export function AccountMenu({ lastBackupText, nickname, initial, onNicknameChange, onBackupAll, onBackupCurrent, onRestore, onPrivacy, persistenceNote = null }: BackupActions & { onPrivacy: () => void; nickname: string; initial: string; onNicknameChange: (value: string) => void; persistenceNote?: { full: string; hint: string } | null }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -56,6 +58,7 @@ export function AccountMenu({ lastBackupText, nickname, initial, onNicknameChang
       <button type="button" onClick={run(onBackupAll)}><Download size={16} /> Cadangkan semuanya</button>
       <button type="button" onClick={run(onRestore)}><History size={16} /> Pulihkan cadangan</button>
       <button type="button" onClick={run(onPrivacy)}><ShieldCheck size={16} /> Privasi</button>
+      {persistenceNote && <button type="button" title={persistenceNote.hint} data-testid="persistence-menu" onClick={run(onPrivacy)}><Info size={16} /> {persistenceNote.full}</button>}
       <p className="backup-last" data-testid="last-backup-menu">{lastBackupText}</p>
       <button type="button" className="account-secondary" onClick={run(onBackupCurrent)}>Cadangkan transaksi saja</button>
       <p className="account-hint">Tanpa pengaturan kategori, dan tidak dihitung sebagai cadangan terakhir. Untuk cadangan rutin pakai “Cadangkan semuanya”.</p>

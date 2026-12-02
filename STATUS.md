@@ -1,20 +1,29 @@
 # Status Uangku
 
-Diperbarui: 9 November 2026 (MW-02). Status terkini yang pasti ada di GitHub Actions.
+File ini sengaja tidak memuat tanggal, commit, atau jumlah tes: angka seperti itu
+cepat usang. Kondisi sekarang selalu dibaca dari GitHub Actions.
 
 ## Versi live
 
 - Situs: <https://zayyan353.github.io/uangku/>, diterbitkan otomatis dari `main`
-  lewat workflow **Publikasikan Uangku** setelah gate **Periksa Uangku** hijau.
-- Saat ditulis: publikasi terakhir yang selesai sukses adalah `6b59091` (run #16);
-  run untuk `eb87114` (MW-01) masih berjalan. Cek Actions untuk versi sekarang.
+  oleh workflow [Publikasikan Uangku](https://github.com/zayyan353/uangku/actions/workflows/pages.yml).
+  Workflow itu menjalankan gate **Periksa Uangku** lebih dulu; bila gate merah,
+  tidak ada yang terbit.
+- Versi yang sedang live adalah commit pada run **Publikasikan Uangku** terakhir
+  yang sukses.
 
-## Tes (dijalankan pada `eb87114`)
+## Tes
 
-- `npm test`: 48 file, 1.533 tes unit lulus, 0 gagal.
-- `npm run build`: lulus (cek TypeScript + build satu `index.html`).
-- Tes browser Playwright (`tests/*_browser.py`) hanya jalan di CI, tidak di `npm test`.
-  `full_backup_browser.py` belum masuk CI (MW-03b).
+- Hasil terkini: [Periksa Uangku](https://github.com/zayyan353/uangku/actions/workflows/ci.yml),
+  berjalan pada setiap PR dan sebelum setiap publikasi.
+- Gate itu menjalankan `npm test` (tes unit), `npm run build` (cek TypeScript +
+  build satu `index.html`), dan tes browser Playwright (skrip Python di `tests/`)
+  di Chromium, Firefox, dan WebKit. Daftar suite yang berlaku ada di
+  `.github/workflows/ci.yml`: tidak semua `tests/*_browser.py` dijalankan di
+  sana, dan tes performa hanya di Chromium.
+- Tes browser tidak ikut `npm test`. `tests/full_backup_browser.py` adalah modul
+  yang dijalankan lewat `tests/category_browser.py` (kasus `full-backup-desktop`
+  dan `full-backup-mobile`), jadi sudah tercakup di CI.
 
 ## Batasan utama
 
@@ -26,7 +35,8 @@ Diperbarui: 9 November 2026 (MW-02). Status terkini yang pasti ada di GitHub Act
 - Batas: file impor 8 MiB, data keuangan 8 MiB, pengaturan kategori 128 KiB.
   Kuota browser lebih dulu tercapai: 5.242.880 karakter per situs di Chrome/Edge.
 - Fakta sumber, tanggal, dan asosiasi legacy yang hilang tidak ditebak.
-- Belum diuji di Safari/iOS/Android fisik maupun screen reader manual.
+- CI menguji mesin browser (termasuk WebKit) di runner, bukan perangkat. Belum
+  diuji di Safari/iOS/Android fisik maupun screen reader manual.
 
 Catatan pemulihan lama: [docs/archive/RECOVERY_STATUS.json](docs/archive/RECOVERY_STATUS.json)
 (historis, mencatat branch `local-rebuild`; bukan bukti kondisi sekarang).

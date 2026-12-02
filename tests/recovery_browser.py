@@ -33,6 +33,7 @@ from playwright.sync_api import sync_playwright, expect
 URL = os.environ.get('UANGKU_TEST_URL', 'http://127.0.0.1:4180')
 KEY = 'uangku:v1'
 LEDGER_LOCK = KEY + ':coordinated-write'  # src/lib/fullRestoreStorage.ts
+BALANCE_CHECKS_KEY = 'uangku:balance-checks:v1'  # src/lib/balanceChecks.ts
 FIXED_TIME = datetime(2026, 10, 30, 12, tzinfo=timezone.utc)
 LIMIT = 8 * 1024 * 1024
 
@@ -1135,7 +1136,11 @@ def test_adjust_today(browser, output):
         }""")
 
         # MW-116a: a balance that matches the record ends as a success. The main button says so, closes without the
-        # discard question, and nothing is written.
+        # discard question, and the ledger is not written.
+        # MW-116b: no date is stored or shown before the first matching check.
+        checked = card.get_by_test_id('wallet-balance-checked')
+        expect(checked).to_have_count(0)
+        assert page.evaluate('(key) => localStorage.getItem(key)', BALANCE_CHECKS_KEY) is None
         expect(matched).to_have_count(0)
         target.fill('100000')
         expect(difference).to_have_text('Sama dengan catatan, jadi tidak ada selisih untuk dicatat.')
@@ -1146,6 +1151,11 @@ def test_adjust_today(browser, output):
         expect(toast).to_have_text('Saldo Synthetic A cocok dengan catatan. Tidak ada yang perlu dicatat.')
         expect(toast).not_to_have_class(re.compile(r'\berror\b'))
         assert stored(page) == initial
+        # MW-116b: the day of the matching check is kept under its own key and shown on the wallet's card only.
+        expect(checked).to_have_text('Saldo dicek cocok 30 Okt')
+        expect(checked).to_have_attribute('data-checked-on', '2026-10-30')
+        assert page.evaluate('(key) => localStorage.getItem(key)', BALANCE_CHECKS_KEY) == '{"bca-idr":"2026-10-30"}'
+        expect(page.locator('[data-wallet-id="cash-idr"]').get_by_test_id('wallet-balance-checked')).to_have_count(0)
         toast.get_by_role('button', name='Tutup pemberitahuan', exact=True).click()
         # Enter in the field is the same main action.
         open_check()
@@ -1171,8 +1181,10 @@ def test_adjust_today(browser, output):
         expect(page.get_by_role('dialog', name='Buang isian transaksi?', exact=True)).to_be_visible()
         dlg.get_by_role('button', name='Lanjut mengisi', exact=True).click()
         expect(dlg.get_by_label('Keterangan')).to_have_value('Synthetic note beside a matched balance')
+        # The first matching check stored its date once. The second, on the same day, and the three ways of leaving
+        # wrote nothing, and no call touched the ledger.
         calls = page.evaluate('window.__balanceStorageCalls')
-        assert calls == [], f'A matched balance changed localStorage: {calls}'
+        assert calls == [['setItem', BALANCE_CHECKS_KEY]], f'A matched balance changed localStorage: {calls}'
         # A different figure alone is an unsaved adjustment, even after the note has been cleared.
         dlg.get_by_label('Keterangan').fill('')
         target.fill('110000')
@@ -1209,6 +1221,10 @@ def test_adjust_today(browser, output):
         page.reload(wait_until='networkidle')
         rows = stored(page)['state']['entries']
         assert len(rows) == 2 and tomorrow in rows and {**adjustment, 'amount': 500_000} in rows
+        # The date survives a reload and saving a later adjustment did not change it.
+        nav(page, 'Dompet')
+        expect(checked).to_have_text('Saldo dicek cocok 30 Okt')
+        assert page.evaluate('(key) => localStorage.getItem(key)', BALANCE_CHECKS_KEY) == '{"bca-idr":"2026-10-30"}'
 
 
 def write_statement(path):

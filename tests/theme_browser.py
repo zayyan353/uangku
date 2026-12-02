@@ -264,6 +264,12 @@ def system_and_keyboard(case):
         if case.picker.evaluate('(el)=>el===document.activeElement'):
             break
     assert case.picker.evaluate('(el)=>el===document.activeElement'), 'Theme picker not keyboard reachable'
+    # MW-76: keyboard focus draws the shared ring on the pill around the select, not a second one on the select.
+    ring = case.picker.evaluate("""(el) => {
+      const pill = getComputedStyle(el.closest('.theme-picker'));
+      return [pill.outlineStyle, pill.outlineWidth, pill.outlineOffset, getComputedStyle(el).outlineStyle];
+    }""")
+    assert ring == ['solid', '2px', '2px', 'none'], f'Theme picker focus ring: {ring}'
     case.page.keyboard.press('Home')
     case.page.keyboard.press('ArrowDown')
     case.resolved('light', 'light')
