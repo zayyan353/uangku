@@ -1029,6 +1029,16 @@ def forecast_card(case):
     expect(panel.get_by_test_id('forecast-overdue')).to_contain_text('1 pola rutin sudah lewat tanggal biasanya')
     expect(panel.locator('.forecast-caption')).to_contain_text('Ini perkiraan, bukan saldo bank')
     expect(panel.locator('.forecast-caption')).to_contain_text('tidak ada catatan yang dibuat atau diubah')
+    # MW-157d: the ordinary daily spending is a separate guess under the estimate. The history reaches back 90
+    # days (from 28 July); the one-off purchase is a single day out of 90, so the median day is without
+    # spending, and on the month's last day no day is left anyway.
+    daily = panel.get_by_test_id('forecast-daily')
+    expect(daily.locator('.forecast-heading')).to_have_text('Tebakan Pengeluaran harian biasa')
+    expect(daily).to_contain_text('per hari × 0 hari lagi')
+    expect(daily.locator('.forecast-daily-caption')).to_contain_text('Tebakan statistik, terpisah dari perkiraan di atas')
+    expect(daily.locator('.forecast-daily-caption')).to_contain_text('90 hari terakhir (2 Agu 2026–30 Okt 2026)')
+    assert amount('daily-total') == 0 and amount('daily-balance') == amount('total'), 'Daily guess changed the month-end figure'
+    assert panel.evaluate("el => el.querySelector('.forecast-caption').compareDocumentPosition(el.querySelector('.forecast-daily')) & Node.DOCUMENT_POSITION_FOLLOWING"), 'Daily guess is not below the estimate'
     # Read-only: the fold toggle is the card's only control.
     expect(panel.locator('button, input, select, a')).to_have_count(1)
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
@@ -1055,6 +1065,9 @@ def forecast_card_empty(case):
     expect(panel.get_by_test_id('forecast-balance')).to_have_attribute('data-amount', '0')
     expect(panel.get_by_test_id('forecast-overdue')).to_have_count(0)
     expect(panel.locator('.forecast-caption')).to_contain_text('rekening dan e-wallet USD')
+    # MW-157d: no USD history at all, so there is no daily guess yet.
+    expect(panel.get_by_test_id('forecast-daily-none')).to_contain_text('Riwayat rekening dan e-wallet USD belum sampai 90 hari')
+    expect(panel.get_by_test_id('forecast-daily-total')).to_have_count(0)
     case.assert_unchanged()
 
 

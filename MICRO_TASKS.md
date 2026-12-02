@@ -4501,7 +4501,7 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     menjadi 122); peta dibuat ulang di branch yang sama. Sesudah penggabungan:
     2.128 tes unit di 94 file dan build lulus.
 
-- [ ] **MW-157 — Perkiraan saldo akhir bulan (Balance Forecast)**
+- [x] **MW-157 — Perkiraan saldo akhir bulan (Balance Forecast)**
   Laporan Balance Forecast di Actual
   (`packages/desktop-client/src/components/reports/reports/BalanceForecast.tsx`)
   memproyeksikan saldo dari transaksi tercatat ditambah transaksi terjadwal.
@@ -4677,9 +4677,59 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     sama-sama terbuka, riwayat dicari dua kali; waktunya belum diukur di HP.
     `docs/PETA_KODE.md` tidak dibuat ulang di sini supaya tidak bertabrakan
     dengan PR lain.
-  - [ ] **d.** (S, opsional) Baris terpisah "pengeluaran harian biasa": median
+  - [x] **d.** (S, opsional) Baris terpisah "pengeluaran harian biasa": median
     pengeluaran tidak rutin per hari (90 hari terakhir) × sisa hari, ditampilkan
     terpisah supaya jelas itu tebakan statistik.
+    *Selesai 3 Des 2026:* bagian “Pengeluaran harian biasa” berlabel “Tebakan”
+    di kartu “Perkiraan saldo akhir bulan”, di bawah keterangan perkiraannya.
+    Isinya: “Sekitar … per hari × N hari lagi” dengan jumlahnya, saldo akhir
+    bulan bila tebakan ini ikut dihitung, dan keterangan cara menebaknya
+    beserta rentang 90 harinya. Angka “Perkiraan” di atasnya tidak berubah.
+    Hitungannya ada di `balanceForecast` (`daily`, `src/lib/balanceForecast.ts`);
+    tampilannya di `src/components/BalanceForecastCard.tsx`. Tetap baca-saja:
+    tidak ada kontrol baru, catatan, atau penulisan ke penyimpanan.
+    *Keputusan agen (mudah dibatalkan):* 90 hari terakhir berarti 90 hari
+    sebelum hari ini; hari ini tidak ikut karena belanjanya sudah masuk saldo
+    dan hari itu belum selesai. Sisa hari dihitung dari besok sampai akhir
+    bulan, jadi pada hari terakhir bulan nilainya nol. Yang dihitung hanya
+    pengeluaran terkonfirmasi di rekening dan e-wallet mata uang itu (dompet
+    tunai tidak, sama dengan saldo kartu ini) yang bukan anggota pola rutin
+    dari `detectRecurring`; pemasukan, transfer, penyesuaian, “Perlu dicek”,
+    dan biaya admin tidak. Belanja satu hari dijumlah dulu, hari tanpa belanja
+    dihitung nol, lalu diambil median dari 90 angka harian (yang lebih kecil
+    dari dua angka tengah, seperti nominal khas MW-157a), sehingga pembelian
+    besar sesekali tidak menaikkan tebakan; akibatnya orang yang belanja
+    kurang dari separuh hari mendapat nol. Bila riwayat rekening dan e-wallet
+    mata uang itu belum sampai 90 hari (tidak ada catatan pada atau sebelum
+    hari pertama rentangnya), tebakan tidak dibuat dan kartu menulis
+    alasannya, supaya hari sebelum riwayat dimulai tidak dianggap hari tanpa
+    belanja. Tebakan tidak digabung ke angka “Perkiraan”; saldo bila ikut
+    dihitung ditulis di baris tersendiri.
+    *Tes:* tujuh kasus baru, gagal sebelum perubahan (9 tes gagal). Empat
+    kasus `balanceForecast` (median dengan hari kosong dan dua belanja dalam
+    sehari, batas separuh hari, pola rutin dan jenis catatan atau dompet yang
+    tidak dihitung, hari ini dan sesudahnya, riwayat kurang dari 90 hari
+    termasuk catatan mata uang lain dan tunai, hari terakhir bulan, saldo
+    tidak diketahui) dan tiga kasus kartu (isi dan letak di bawah perkiraan,
+    riwayat pendek, mode sembunyikan nominal), semuanya data sintetis.
+    Sembilan mutan gagal (hari kosong tidak dihitung, pola rutin ikut, riwayat
+    pendek diterima, hari ini ikut sisa hari, median atas, jenis lain ikut,
+    belanja hari ini ikut, batas riwayat, tebakan tidak dikurangkan).
+    `npm test` 112 berkas / 2.296 tes (sebelumnya 2.289) dan build produksi
+    lulus. `tests/cashflow_browser.py`: kasus kartu perkiraan (1440 terang dan
+    gelap, 390 terang, 320 gelap) kini memeriksa judul, “× 0 hari lagi”,
+    rentang tanggal, jumlah nol, saldo yang sama dengan perkiraan, dan letak
+    di bawah keterangan; kasus mata uang tanpa riwayat memeriksa pesan
+    “belum sampai 90 hari”.
+    *Belum terbukti:* tes browser tidak dijalankan di mesin pengembang
+    (Playwright tidak terpasang); hanya CI yang menjalankannya. Fixture
+    browser jatuh pada hari terakhir bulan, jadi di browser jumlahnya selalu
+    nol; hitungan bukan nol hanya diuji di tes unit. Kontras warna bagian
+    baru tidak diukur terpisah; warnanya warna kartu yang sudah ada. Belum
+    dicoba pada riwayat bank sungguhan, jadi belum diketahui seberapa dekat
+    tebakan ini dengan belanja sebenarnya; pola rutin yang sudah dibuang
+    MW-157a (terlewat satu periode penuh) dihitung sebagai belanja biasa.
+    Pada data yang sangat banyak waktunya belum diukur di HP.
 
 - [ ] **MW-158 — Tanya Claude soal data Uangku**
   Untuk Actual ada beberapa server MCP buatan komunitas (mis.
