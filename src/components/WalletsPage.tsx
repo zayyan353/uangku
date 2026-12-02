@@ -35,10 +35,16 @@ export function freshnessText(freshness: WalletFreshness | undefined, today: str
   return freshness?.lastRecordOn ? record : `${record}.`;
 }
 
+/** "Saldo dicek cocok 30 Nov": the day a balance check last found the wallet equal to its records. Same year rule as above. */
+export function balanceCheckText(checkedOn: string, today: string): string {
+  const day = checkedOn.slice(0, 4) === today.slice(0, 4) ? shortDay.format(new Date(`${checkedOn}T12:00:00Z`)) : formatDate(checkedOn);
+  return `Saldo dicek cocok ${day}`;
+}
+
 /** Wallets page: active/archive tabs, total, and the grid of wallet cards. */
 export default function WalletsPage({
   hasCashArchive, onOpenCashArchive, walletView, onWalletViewChange, activeCount, archivedCount,
-  currency, currencyName, clockDay, total, wallets, actualBalance, freshness,
+  currency, currencyName, clockDay, total, wallets, actualBalance, freshness, checkedOn,
   onOpenWallet, onRecord, onCheckBalance, onShowHistory, onRestore,
 }: {
   hasCashArchive: boolean;
@@ -56,6 +62,8 @@ export default function WalletsPage({
   actualBalance: (walletId: string) => number | string;
   /** Per wallet: its latest record and how far its stored bank statements reach. */
   freshness: ReadonlyMap<string, WalletFreshness> | null;
+  /** Day of the wallet's last matching balance check, or null when none is stored. */
+  checkedOn: (walletId: string) => string | null;
   onOpenWallet: (wallet: Wallet | 'new') => void;
   onRecord: (walletId: string) => void;
   onCheckBalance: (walletId: string) => void;
@@ -70,10 +78,12 @@ export default function WalletsPage({
         {walletView === 'archive' && wallets.length > 0 && <div className="notice">Dompet arsip tetap masuk saldo dan laporan. Histori dapat dibaca; pulihkan dompet untuk mencatat, mengimpor, atau mengubah transaksi.</div>}
         <div className="wallet-grid">{wallets.map(w => {
           const row = freshness?.get(w.id);
+          const checked = freshness ? checkedOn(w.id) : null;
           return <section key={w.id} className="wallet-card" data-wallet-id={w.id}><div className="wallet-card-top"><WalletSymbol wallet={w} /><span className="wallet-info"><strong>{w.name}</strong><span>{kindLabel(w.kind)}{walletView === 'archive' ? ' · Arsip' : ''}</span></span>{walletView === 'active' && <button className="text-link wallet-edit" aria-label={`Atur dompet ${w.name}`} onClick={() => onOpenWallet(w)}><Settings2 size={14} /> Atur</button>}</div><span className="wallet-card-label">Saldo aktual {formatDate(clockDay)}</span><WalletBalance balance={actualBalance(w.id)} currency={w.currency} />
             <p className="wallet-card-fresh" data-testid="wallet-freshness" data-last-record={row?.lastRecordOn ?? ''} data-statement-through={row?.statementThrough ?? ''}>
               {freshness ? freshnessText(row, clockDay) : 'Tanggal catatan dan mutasi belum dapat dipastikan.'}
             </p>
+            {checked && <p className="wallet-card-fresh wallet-card-checked" data-testid="wallet-balance-checked" data-checked-on={checked}>{balanceCheckText(checked, clockDay)}</p>}
             <div className="wallet-card-footer"><div className="wallet-card-actions">{walletView === 'active' ? <><button className="text-link" onClick={() => onRecord(w.id)}><Plus size={14} /> Catat</button><button className="text-link" aria-label={`Riwayat ${w.name}`} onClick={() => onShowHistory(w)}><History size={14} /> Riwayat</button><button className="text-link" onClick={() => onCheckBalance(w.id)}>Cek saldo <ArrowRight size={14} /></button></> : <><button className="text-link" aria-label={`Lihat histori ${w.name}`} onClick={() => onShowHistory(w)}>Lihat histori</button><button className="text-link" aria-label={`Pulihkan dompet ${w.name}`} onClick={() => onRestore(w)}>Pulihkan dompet</button></>}</div></div></section>;
         })}
           {walletView === 'active' && <button className="wallet-card add-wallet-card" onClick={() => onOpenWallet('new')}><span className="add-wallet-icon"><Plus size={24} /></span><strong>Tambah dompet</strong><span>Rekening bank atau e-wallet baru.</span></button>}

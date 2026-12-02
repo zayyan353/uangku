@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { freshnessText } from './WalletsPage';
+import { balanceCheckText, freshnessText } from './WalletsPage';
 
 describe('MW-129b wallet freshness line', () => {
   const today = '2026-11-19';
@@ -19,5 +19,12 @@ describe('MW-129b wallet freshness line', () => {
     expect(freshnessText({ hasRecords: true, lastRecordOn: null, statementThrough: null }, today))
       .toBe('Tanggal catatan terakhir belum tersedia.');
     expect(freshnessText({ hasRecords: false, lastRecordOn: null, statementThrough: '2026-10-19' }, today)).toBe('Belum ada catatan · mutasi bank sampai 19 Okt');
+  });
+});
+
+describe('MW-116b balance check line', () => {
+  it('names the day of the last matching check and keeps the year when it is not this year', () => {
+    expect(balanceCheckText('2026-11-30', '2026-12-02')).toBe('Saldo dicek cocok 30 Nov');
+    expect(balanceCheckText('2025-12-31', '2026-01-02')).toBe('Saldo dicek cocok 31 Des 2025');
   });
 });

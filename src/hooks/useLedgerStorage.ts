@@ -2,7 +2,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { makeDemoData, readStored, STORAGE_KEY } from '../lib/storage';
 import { LedgerPersistenceController, type CandidateOptions, type PersistencePorts, type PersistenceStatus } from '../lib/persistence';
-import { browserLocks, finishInterruptedRestore, PROFILE_CHANGED, RESTORE_JOURNAL, restorePending } from '../lib/fullRestoreStorage';
+import { acknowledgeSetAsideJournals, browserLocks, finishInterruptedRestore, PROFILE_CHANGED, RESTORE_JOURNAL, restorePending, SET_ASIDE_JOURNAL, unseenSetAsideJournals } from '../lib/fullRestoreStorage';
 import type { StoredData } from '../lib/storage';
 
 function readLedger() {
@@ -15,10 +15,11 @@ function readLedger() {
   } catch { /* readStored supplies the protected state for inaccessible storage. */ }
   return stored;
 }
+function browserStorage() { try { return globalThis.localStorage; } catch { return undefined; } }
 function browserPorts(): PersistencePorts {
   return {
     read: readLedger,
-    storage: () => { try { return globalThis.localStorage; } catch { return undefined; } },
+    storage: browserStorage,
     locks: browserLocks,
     profileChanged: () => window.dispatchEvent(new Event(PROFILE_CHANGED)),
   };
@@ -33,15 +34,20 @@ export const PERSISTENCE_LABELS: Record<PersistenceStatus, string> = {
 export function useLedgerStorage() {
   const [controller] = useState(() => new LedgerPersistenceController(readLedger(), browserPorts()));
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
+  // MW-104: unreadable restore journals that were set aside and not yet acknowledged.
+  const [setAsideJournals, setSetAsideJournals] = useState(() => unseenSetAsideJournals(browserStorage()));
   useEffect(() => {
     let active = true;
     async function refresh() {
       try { await finishInterruptedRestore(localStorage, browserLocks()); }
       catch { /* Keep interrupted records protected; retry on focus or the next change. */ }
-      if (active) controller.checkRemote();
+      if (!active) return;
+      controller.checkRemote();
+      setSetAsideJournals(unseenSetAsideJournals(browserStorage()));
     }
     function storageChanged(event: StorageEvent) {
-      if (event.key === null || event.key === STORAGE_KEY || event.key === RESTORE_JOURNAL) void refresh();
+      if (event.key === null || event.key === STORAGE_KEY || event.key === RESTORE_JOURNAL ||
+          event.key.startsWith(SET_ASIDE_JOURNAL)) void refresh();
     }
     function beforeUnload(event: BeforeUnloadEvent) {
       const current = controller.getSnapshot();
@@ -70,5 +76,14 @@ export function useLedgerStorage() {
     exportFullBackup: controller.exportFullBackup,
     retry: controller.retry,
     reloadLatest: controller.reloadLatest,
+    setAsideJournals,
+    /** Hides the notice now. Once the mark is stored the count is read again, so a refresh in between cannot bring it back. */
+    acknowledgeSetAsideJournals: () => {
+      setSetAsideJournals(0);
+      const storage = browserStorage();
+      if (storage) void acknowledgeSetAsideJournals(storage, browserLocks()).then(stored => {
+        if (stored) setSetAsideJournals(unseenSetAsideJournals(browserStorage()));
+      });
+    },
   };
 }
