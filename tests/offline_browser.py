@@ -27,7 +27,7 @@ from threading import Thread
 import time
 import traceback
 
-from browser_support import (PROJECT, assert_production_url, browser_name, install_playwright_path,
+from browser_support import (FIXED_TIME, PROJECT, assert_production_url, browser_name, install_playwright_path,
                              launch_browser, new_page, stored_document)
 install_playwright_path()
 from playwright.sync_api import sync_playwright, expect
@@ -159,8 +159,10 @@ def run_case(browser, args, output, mobile, mode):
         context.add_init_script('if(localStorage.getItem(' + json.dumps(KEY) + ')===null)localStorage.setItem('
                                 + json.dumps(KEY) + ',' + json.dumps(raw) + ');')
 
-        def open_page():
-            page = new_page(context)
+        def open_page(first=True):
+            # The fixed clock belongs to the context. Installing it again for a second tab fails in WebKit
+            # ("__pwClock" is not there yet on the blank page); the tab gets the clock when it navigates.
+            page = new_page(context) if first else context.new_page()
             page.set_default_timeout(15_000)
             page.on('pageerror', lambda err: errors.append(str(err)))
             return page
@@ -250,9 +252,10 @@ def run_case(browser, args, output, mobile, mode):
 
             # Close the app and open it again, still offline, at its plain address.
             page.close()
-            page = open_page()
+            page = open_page(first=False)
             reopened = page.goto(url + '#/transaksi', wait_until='domcontentloaded')
             assert reopened and reopened.status == 200
+            assert page.evaluate('() => new Date().toISOString().slice(0, 10)') == FIXED_TIME.date().isoformat()
             assert footer(page, offline=True) == build
             saved_note_shown(page)
             assert page.evaluate('(key) => localStorage.getItem(key)', KEY) == saved_raw
