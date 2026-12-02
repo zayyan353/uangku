@@ -2,7 +2,7 @@ import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { FailureText } from './FailureText';
 import { maskedMoney, PrivateAmount, PrivateValue, usePrivacyAmounts } from './PrivacyAmounts';
 import { AlertTriangle, ArrowRight, CheckCheck, CheckCircle2, FileSpreadsheet, FolderOpen, Leaf, Search, ShieldCheck, Tags, X } from 'lucide-react';
-import { formatDate, formatMoney, makeId, postingDateForWallet, walletBalance, type Currency, type Entry, type State, type Wallet } from '../lib/finance';
+import { formatDate, formatMoney, postingDateForWallet, walletBalance, type Currency, type Entry, type State, type Wallet } from '../lib/finance';
 import type { ImportPreview, ImportRow } from '../lib/importer';
 import { readImportFile } from '../lib/fileReadThread';
 import { inspectSourcedImport, prepareSourcedImport, type SourcedImportDecisions, type SourceResolution } from '../lib/sourceCommands';
@@ -13,6 +13,7 @@ import { createCategorySuggester } from '../lib/categorySuggestions';
 import { presentBankDescription } from '../lib/bankEntryHints';
 import { entryReviewStatus, reviewCounts } from '../lib/reviewStatus';
 import { isWalletArchived } from '../lib/walletLifecycle';
+import { makeImportBatchId } from '../lib/importBatchId';
 import GenericImportMapper from './GenericImportMapper';
 import { deviceDay } from '../lib/today';
 
@@ -251,7 +252,7 @@ export default function RecoveryImportView({ data, state, demo, onStart, onImpor
     setAutomaticCategories(automatic);
     setWalletSnapshot(snapshot); setResult(parsed); setRows(categorized); setFilename(fileName); setLastImport(null);
     setUseOpening(!latest.state.entries.some(entry => entry.walletId === snapshot.id || entry.toWalletId === snapshot.id));
-    batchRef.current = makeId();
+    batchRef.current = makeImportBatchId(latest);
   }
   function changeImportFormat(next: ImportFormat) {
     if (controlsDisabled) return;

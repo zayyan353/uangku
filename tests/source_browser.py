@@ -58,6 +58,10 @@ def partial_completion_override(browser,out):
         partial=wait_doc(page,lambda d:len(d['state']['entries'])==1)
         assert saldo(partial,'bank')==9450 and len(partial['metadata']['facts'])==3
         facts=partial['metadata']['facts']
+        # MW-109a: a new import carries a 12-character batch id, not a UUID.
+        batch=partial['state']['entries'][0]['importBatch']
+        assert re.fullmatch(r'[0-9a-z]{12}',batch),batch
+        assert [s['id'] for s in partial['metadata']['statements']]==[f'stmt:{batch}'] and all(f['id'].startswith(f'sf:{batch}:') for f in facts),facts
         card=page.get_by_label('Rekonsiliasi file tersimpan').locator('details').first
         card.locator('summary').click();card.get_by_label(re.compile('^Alasan pelengkapan ')).fill('Melengkapi semua mutasi file sintetis')
         card.get_by_role('button',name='Pratinjau pelengkapan',exact=True).click()

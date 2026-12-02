@@ -1925,7 +1925,32 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   membuang nilai bawaan kolom begitu satu baris berbeda
   (`src/lib/sourceCodec.ts:60,147`): satu transaksi manual pada catatan 10.000
   baris satu dompet menambah 150.057 karakter.
-  - [ ] **a.** (M) Id lebih pendek untuk impor **baru**; id lama tidak disentuh.
+  - [x] **a.** (M) Id lebih pendek untuk impor **baru**; id lama tidak disentuh.
+    *Selesai 3 Des 2026:* impor bank baru memakai id kelompok 12 karakter
+    `0-9a-z` (±62 bit acak dari `crypto.getRandomValues`) menggantikan UUID 36
+    karakter (`src/lib/importBatchId.ts`, dipakai `RecoveryImportView`). Id ini
+    ikut di id fakta `sf:<id>:<n>`, id entri `entry:<sourceKey>:<id>`,
+    `importBatch`, `stmt:<id>` dan `base:<id>`. Sebelum dipakai, id dicek
+    terhadap semua id kelompok yang sudah tersimpan (pernyataan, fakta,
+    baseline, entri, anotasi); 16 kali bentrok berturut-turut menolak impor
+    dengan pesan, bukan menulis. Id lama tidak ditulis ulang. Bentuk data,
+    codec, kunci `localStorage`, dan validasi tidak berubah (validasi sudah
+    menerima teks id apa pun ≤200 karakter), jadi versi lama aplikasi tetap
+    membaca catatan baru.
+    *Keputusan agen (mudah dibatalkan, keputusan pemilik 2 Des 2026):* panjang
+    12 karakter base-36; struktur id fakta/entri tetap supaya tidak ada pembaca
+    yang berubah. Kembali ke UUID cukup dengan mengganti satu baris di
+    `RecoveryImportView`. Revisi codec (nilai terbanyak sebagai bawaan) tidak
+    disentuh.
+    *Tes:* `src/lib/importBatchId.test.ts` (6 kasus: bentuk id, rejection
+    sampling, menghindari id tersimpan, mengenali UUID lama, impor pendek di
+    samping impor UUID lama dengan id lama utuh dan roundtrip cadangan + codec,
+    ukuran). Ukuran 1.000 baris sintetis lewat `serializeSourceWire`: 280.377 →
+    232.278 karakter (−48.099, −17,2%). `npm test` 114 file / 2.312 tes lulus;
+    `npm run build` lulus. `tests/source_browser.py` kini memeriksa id
+    kelompok 12 karakter pada impor lewat layar (hanya dijalankan CI).
+    *Belum terbukti:* penghematan pada catatan 10.000 baris asli (pengukuran
+    di atas sintetis); tes browser belum dijalankan lokal.
   - [ ] **b.** (L) Pindah ke IndexedDB atau simpan terkompresi, dengan migrasi dan
     aturan Web Locks serta token yang sama.
 
