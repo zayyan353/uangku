@@ -2154,7 +2154,8 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     service worker. Tab kedua sekarang memakai jam milik konteks, dan tes
     memeriksa tanggalnya.
     *Belum terbukti:* Firefox dan WebKit tidak dijalankan lokal; buktinya
-    hanya job CI PR ini (hasil WebKit sesudah perbaikan: lihat run terakhir PR). WebKit Playwright bukan Safari, dan mode offline
+    hanya job CI PR ini (run kedua, Periksa 46819431304: Chromium, Firefox,
+    dan WebKit lulus sesudah perbaikan jam). WebKit Playwright bukan Safari, dan mode offline
     browser tidak diuji di Firefox/WebKit. Situs terbit (GitHub Pages, https,
     subpath `/uangku/`) tidak dibuka: pendaftaran jalur publik hanya dibuktikan
     tes unit. HP fisik dan aplikasi Layar Utama tidak diuji. "Buka lagi
