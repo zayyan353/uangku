@@ -11,6 +11,8 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4180 --strictPort",
     "test": "vitest run",
+    "typecheck": "tsc -b",
+    "check": "npm test && npm run build",
     "knip": "knip",
     "arsitektur": "depcruise --config .dependency-cruiser.cjs src"
   },

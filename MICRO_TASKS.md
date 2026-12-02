@@ -2869,8 +2869,23 @@ run tersusul push yang lebih baru di branch yang sama.
   - [ ] **c.** (S) `.github/dependabot.yml` untuk `npm` dan `github-actions`
     (supaya SHA yang dipin di MW-140b ikut diperbarui), mingguan dan
     dikelompokkan. Setiap PR Dependabot memicu gate penuh ±12 menit.
-  - [ ] **d.** (S) Skrip `typecheck` dan `check` di `package.json`. Pemeriksaan tipe
+  - [x] **d.** (S) Skrip `typecheck` dan `check` di `package.json`. Pemeriksaan tipe
     sudah berjalan di CI lewat `npm run build`; ini kemudahan lokal saja.
+    *Selesai:* `npm run typecheck` menjalankan `tsc -b` (perintah yang sama
+    dengan langkah pertama `build`; `noEmit` di `tsconfig.json` membuatnya
+    tidak menulis JavaScript, hanya memperbarui `tsconfig.tsbuildinfo` yang
+    diabaikan git). `npm run check` menjalankan `npm test && npm run build`,
+    yaitu syarat sebelum push di `AGENTS.md`. `LOCAL_WORKFLOW.md` menyebut
+    keduanya. CI dan `pages.yml` tidak diubah.
+    *Keputusan agen:* `check` tidak memanggil `typecheck` karena `build` sudah
+    menjalankan `tsc -b`; memanggilnya lagi hanya mengulang pekerjaan yang sama.
+    `knip` dan `arsitektur` tidak dimasukkan ke `check` karena bukan syarat push.
+    *Tes:* sebelum perubahan kedua skrip gagal dengan "Missing script". Sesudahnya
+    `npm run typecheck` keluar 0, dan keluar 1 dengan TS2322 saat satu file
+    percobaan bertipe salah ditaruh di `src/` (file itu dihapus lagi).
+    `npm run check` keluar 0: 2.091 tes unit di 89 berkas dan build produksi lulus.
+    *Belum terbukti:* tidak ada tes otomatis yang menjaga kedua skrip tetap ada.
+    Hanya dicoba di Windows dengan Node 24.
 
 - [ ] **MW-142 — Tes: varian HP `source_browser.py` dan satu daftar suite**
   - [x] **a.** (S) Jalankan `python tests/source_browser.py --mobile` di CI.
