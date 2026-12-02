@@ -260,9 +260,9 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     } catch (reason) { notifyError(reason instanceof Error ? reason.message : 'Perubahan belum bisa disimpan.'); return false; }
   };
   /** `saved` receives the text of `next` exactly as this save stored it, so a caller needs no serializeBackup(next) of its own. */
-  async function saveDocument(next: StoredData, expectedToken = ledger.revisionToken, saved?: { token?: string }): Promise<boolean> {
+  async function saveDocument(next: StoredData, expectedToken = ledger.revisionToken, saved?: { token?: string }, reapply?: CandidateOptions['reapply']): Promise<boolean> {
     try {
-      const ok = await persistCandidate(next, { expectedData: data, expectedToken, ...(saved ? { onSaved: (token: string) => { saved.token = token; } } : {}) });
+      const ok = await persistCandidate(next, { expectedData: data, expectedToken, ...(saved ? { onSaved: (token: string) => { saved.token = token; } } : {}), ...(reapply ? { reapply } : {}) });
       if (!ok) notifyError('Perubahan belum tersimpan. Periksa pemberitahuan penyimpanan untuk melindungi pekerjaan lokal.');
       return ok;
     } catch (error) { notifyError(error instanceof Error ? error.message : 'Perubahan belum dapat disimpan.'); return false; }
@@ -707,14 +707,25 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   async function saveEntry(entry: Entry, removeIds: string[], keepOpen = false, options?: EntrySaveOptions): Promise<boolean> {
     if (isCashLinkedEntry(state, entry) || readOnlyEntryIds.has(entry.id) || isWalletArchived(data, entry.walletId) || !!entry.toWalletId && isWalletArchived(data, entry.toWalletId) || state.entries.some(item => removeIds.includes(item.id) && (isCashLinkedEntry(state, item) || readOnlyEntryIds.has(item.id)))) { notifyError('Histori cash lama atau dompet arsip bersifat baca saja. Pulihkan dompet bank/e-wallet untuk mengubahnya.'); return false; }
     const at = new Date().toISOString();
+    const command = (base: StoredData) => entry.type === 'transfer'
+      ? saveTransferEntry(base, entry, removeIds, { sourceDate: options?.sourceDate ?? entry.date, destinationDate: options?.destinationDate ?? entry.date, ...options, reason: options?.reason || 'Pengguna mencatat atau mencocokkan transfer.', at })
+      : applySourcedEntryEdit(base, entry, removeIds, { reason: options?.reason ?? '', at });
     let next: StoredData;
-    try {
-      next = entry.type === 'transfer'
-        ? saveTransferEntry(data, entry, removeIds, { sourceDate: options?.sourceDate ?? entry.date, destinationDate: options?.destinationDate ?? entry.date, ...options, reason: options?.reason || 'Pengguna mencatat atau mencocokkan transfer.', at })
-        : applySourcedEntryEdit(data, entry, removeIds, { reason: options?.reason ?? '', at });
-    } catch (error) { notifyError(error instanceof Error ? error.message : 'Transaksi belum bisa disimpan.'); return false; }
+    try { next = command(data); }
+    catch (error) { notifyError(error instanceof Error ? error.message : 'Transaksi belum bisa disimpan.'); return false; }
+    // MW-120c: a plain new expense, income or transfer does not depend on what else is stored, so after another tab's
+    // save it is added again to the latest ledger instead of stopping at a conflict. An edit, a match that replaces
+    // rows, a bank-sourced row or a balance adjustment (computed from the balance it saw) still stops there.
+    const isNewEntry = !txModal?.existing && removeIds.length === 0 && !entry.sourceKey && ['expense', 'income', 'transfer'].includes(entry.type);
+    const reapply = isNewEntry ? (latest: StoredData) => {
+      if (latest.state.entries.some(item => item.id === entry.id)) throw new Error('Transaksi ini sudah tersimpan.');
+      if (isWalletArchived(latest, entry.walletId) || !!entry.toWalletId && isWalletArchived(latest, entry.toWalletId)) throw new Error('Dompet transaksi ini diarsipkan di tab lain.');
+      const result = command(latest);
+      assertArchivedWalletsUnchanged(latest, result);
+      return result;
+    } : undefined;
     const stored: { token?: string } = {};
-    if (!await saveDocument(next, editorBaseToken.current, stored)) return false;
+    if (!await saveDocument(next, editorBaseToken.current, stored, reapply)) return false;
     editorBaseToken.current = stored.token ?? serializeBackup(next);
     let shownCurrency = currency;
     if (!txModal?.existing && !entry.sourceKey) {

@@ -2794,7 +2794,7 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   1440 px di kedua mesin. Dua kasus UX Chromium, 2.051 tes unit dan build lulus.
   *Belum terbukti:* isi catatan pemilik dan tampilan pada tablet fisik.
 
-- [ ] **MW-120 — Konflik dua tab saat form terbuka**
+- [x] **MW-120 — Konflik dua tab saat form terbuka**
   Form yang dibuka di tab B sebelum tab A menyimpan selalu gagal disimpan; kotak
   pemulihan dulu berada di bawah latar dialog (diperbaiki pada a); setelah dialog
   ditutup, tombol **Coba simpan lagi** dulu tidak menindaklanjuti konflik
@@ -2815,9 +2815,37 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     hilang. Kedua kasus Chromium (konflik dua tab dan coba ulang kuota) lulus
     sesudah perubahan. Lokal: 2.008 tes unit dan build produksi lulus.
     *Belum terbukti:* pembaca layar dan HP fisik.
-  - [ ] **c.** (M) — **butuh keputusan** Untuk entri baru, terapkan ulang perintah
+  - [x] **c.** (M) — **butuh keputusan** Untuk entri baru, terapkan ulang perintah
     tambah ke data terbaru lewat Web Lock dan validasi yang sama. Perilaku sekarang
     (berhenti dan simpan draft) mengikuti aturan token di `AGENTS.md`.
+    *Keputusan agen (3 Des 2026, atas keputusan pemilik 2 Des 2026):* ya, hanya
+    untuk pengeluaran, pemasukan dan transfer baru tanpa baris bank dan tanpa
+    pencocokan. Ubah transaksi, pencocokan yang mengganti baris, baris bersumber
+    bank dan penyesuaian saldo (dihitung dari saldo yang terlihat) tetap berhenti
+    di konflik dengan draft seperti sebelumnya. Menambah entri tidak menimpa
+    perubahan tab lain, format data tidak berubah, dan cukup di-revert bila ingin
+    kembali ke perilaku lama.
+    *Selesai:* `CandidateOptions.reapply` di `src/lib/persistence.ts:51–58`.
+    Bila form dibuat dari catatan lama, perintahnya dijalankan ulang pada catatan
+    yang tampil (`:304–315`). Bila tab lain menang di dalam kunci, catatan terbaru
+    dibaca lalu perintahnya dijalankan ulang, paling banyak dua kali
+    (`:501–513`). Setiap tulisan ulang tetap lewat Web Lock, klaim dasar dan
+    perbandingan token yang sama. Pembacaan yang masih tertinggal (token sama),
+    tidak terbaca, atau dari versi lebih baru berhenti di konflik dan draft tetap
+    tersimpan. `src/App.tsx:709–728` memberi perintah itu hanya untuk entri baru dan
+    menolak bila ID sudah ada atau dompetnya diarsipkan di tab lain.
+    *Tes:* enam kasus baru di `src/lib/persistence.test.ts:1661`. Sebelum
+    perubahan tiga gagal (form usang, dua simpanan antre, tampilan tertinggal
+    lalu menyusul). Tiga lainnya menjaga perilaku lama: tanpa perintah tetap
+    konflik, perintah yang tidak cocok tetap draft, catatan tak terbaca tidak
+    disentuh. Sesudahnya 2.302 tes unit dalam 110 berkas dan build produksi lulus.
+    `tests/recovery_browser.py` diperbarui: kasus baru `stale-new-entry-reapplied`.
+    `stale-form-conflict` dan `newer-ledger-preserves-draft` kini memakai form
+    ubah agar tetap menguji panel konflik. `queued-saves-one-winner` menerima
+    satu atau dua simpanan sukses asalkan semuanya tersimpan.
+    *Belum terbukti:* tes browser hanya jalan di CI (Playwright tidak terpasang
+    lokal). Varian HP dan tema gelap tidak ditambah karena tidak ada tampilan
+    baru. HP fisik dan pembaca layar juga belum dicoba.
 
 - [x] **MW-121 — Pilihan jenis dan nama kolom terbaca oleh pembaca layar** (S)
   *Selesai:* lima jenis transaksi dan dua cara mengisi kurs menggunakan grup
