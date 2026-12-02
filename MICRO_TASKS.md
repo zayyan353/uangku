@@ -2073,7 +2073,7 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   sebabnya belum diketahui, jadi baseline dan target MW-111 harus diukur dengan
   sampel ini.
 
-- [ ] **MW-111 — Percepat jalur simpan** (M–L) *(sebagian)*
+- [x] **MW-111 — Percepat jalur simpan** (M–L) *(sebagian)*
   Setiap simpan memvalidasi dan mengemas ulang seluruh catatan
   (`src/lib/persistence.ts:82–88`). MW-162 menghitung sidik untuk Web Locks
   (`src/lib/persistence.ts:107–110`). Audit awal di Node pada 10.000 baris
@@ -2140,7 +2140,51 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     (`src/lib/sourceCommands.ts:37–41`, `src/lib/transferCommands.ts:22–25`),
     dan validasi ulang itu ±55 ms pada profil yang sama; menghapusnya menuntut
     bukti bahwa validator idempoten, jadi belum disentuh.
-  - [ ] **c.** (S–M) Jalan pintas yang sama saat memuat.
+  - [x] **c.** (S–M) Jalan pintas yang sama saat memuat.
+    *Selesai 3 Des 2026 (tingkat dokumen utuh):* pembacaan data tersimpan kini
+    juga melaporkan apakah teks tersimpan persis teks yang akan ditulis simpan
+    untuk dokumen itu (`exact`, `src/lib/storage.ts:30,114–121,165`). Untuk v2
+    jawabannya gratis: dekoder memang sudah mengemas dokumen untuk membuktikan
+    input kanonis, kini teks itu dibandingkan dengan teks tersimpan dan codec-nya
+    dengan codec pilihan simpan (`src/lib/sourceCodec.ts:113–116,225–247`). Untuk
+    v1/v3 polos cukup satu `JSON.stringify`. Dokumen yang dimuat dengan tanda itu
+    diingat bersama teksnya, sama seperti hasil `prepareCandidate` di 111b
+    (`src/lib/persistence.ts:103–108,249,545`), jadi unduhan pemulihan,
+    **Urungkan** tepat sesudah membuka aplikasi, dan pembanding pemulihan lengkap
+    tidak mengemas ulang catatan yang baru dimuat. Selain itu `checkRemote`
+    memakai bacaan yang baru dibuatnya (`persistence.ts:538,580`); sebelumnya
+    perubahan dari tab lain diurai dan divalidasi dua kali karena
+    `reloadLatest` membaca ulang. Format tersimpan, kunci Web Locks, token,
+    dan tempat simpan tidak berubah; tidak ada penulisan baru.
+    *Keputusan agen:* teks yang tidak persis (format lama, spasi, urutan kunci,
+    codec lebih baru dari pilihan simpan) tidak diingat, supaya byte lama tidak
+    pernah dipakai sebagai teks kemasan dan pemulihan pengaturan saja tetap
+    mempertahankan format lama. Bacaan yang diblokir tidak pernah dipasangkan
+    dengan tokennya, karena datanya hanya pengganti (hook menimpa data saat
+    jurnal pemulihan tertunda tetapi menyalin tanda lain). Unduhan cadangan
+    lengkap (`serializeFullBackup`) dan pemeriksa file cadangan masih
+    mengemas sendiri; tidak diubah agar lingkup tetap sempit. Mudah dibatalkan:
+    kembalikan tiga berkas itu, tanpa migrasi data.
+    *Tes:* tiga tes baru di `src/lib/persistence.test.ts` gagal pada induk
+    (#213) dan lulus sesudahnya: unduhan pemulihan sesudah muat tanpa satu pun
+    `JSON.stringify`; Urungkan sesudah muat menulis kembali byte yang dimuat
+    tanpa validasi ulang; perubahan tab lain dibaca sekali (2 bacaan menjadi 1).
+    Tes penjaga lulus pada keduanya: teks format lama tetap dikemas penuh, data
+    pengganti bacaan yang diblokir tidak memakai token. Tes `readLedgerText`
+    (v1, v3, v2; spasi, urutan kunci, codec lebih baru → tidak persis) dan satu
+    tes properti fast-check di `src/lib/sourceCodec.property.test.ts`: teks hasil
+    simpan selalu terbaca persis dan dikemas ulang ke byte yang sama. Tes
+    `readStored` di `src/lib/storage.test.ts` diperbarui untuk tanda baru.
+    2.296 tes unit di 110 berkas dan build lulus. Di Node 24 (laptop Windows),
+    5.000 transaksi + asal pembuatan sintetis, median sembilan pengukuran
+    induk → kandidat: unduhan pemulihan sesudah muat 47,2 → 0,0 ms; Urungkan
+    sesudah muat 53,4 → 2,3 ms; menerima perubahan tab lain 264,9 → 141,9 ms.
+    Biaya baca saat membuka aplikasi tidak naik (v2 146,2 / 129,1 ms, v1
+    20,6 / 20,6 ms; selisih v2 dalam derau).
+    *Belum terbukti:* tes browser hanya berjalan di CI dan tidak ada sampel
+    browser untuk muat; HP fisik belum diukur. Kesamaan byte bergantung pada
+    validator yang idempoten seperti di 111b; hanya dibuktikan lewat tes
+    contoh dan tes properti, bukan secara umum.
 
   *Keputusan agen:* sasaran 111a ialah menurunkan median biaya encode pada
   profil sintetis 5.000 baris di kontainer 4 CPU dan mempertahankan byte

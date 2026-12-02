@@ -94,9 +94,18 @@ function freezeData(data: StoredData): StoredData {
 /**
  * MW-111b: documents this module validated, packed and then froze, with the text they were packed to.
  * freezeData freezes every nested value, so such a document cannot differ from the one that was validated;
- * validating and packing the same object again can only produce the same text. Only prepareCandidate adds to it.
+ * validating and packing the same object again can only produce the same text. prepareCandidate adds to it, and
+ * MW-111c: so does loadedData, for a document read from storage whose stored text is exactly that packed text.
  */
 const preparedText = new WeakMap<object, string>();
+
+/** Freezes a document read through the ports. A read marked exact is remembered with its token, as if prepared here. */
+function loadedData(read: StoredRead): StoredData {
+  const data = freezeData(read.data);
+  // A blocked read carries placeholder data next to the stored text: never pair the two.
+  if (read.exact && !read.blocked && read.token !== null) preparedText.set(data, read.token);
+  return data;
+}
 
 function assertPersistenceBytes(raw: string): void {
   if (new TextEncoder().encode(raw).byteLength > PERSISTENCE_BYTES) {
@@ -237,7 +246,7 @@ export class LedgerPersistenceController {
 
   constructor(initial: StoredRead, private readonly ports: PersistencePorts) {
     const supported = Boolean(ports.locks());
-    const data = freezeData(initial.data);
+    const data = loadedData(initial);
     this.baseToken = initial.token;
     this.blockedRaw = initial.blocked ? initial.token : null;
     this.knownTokens.set(data, initial.token);
@@ -523,14 +532,17 @@ export class LedgerPersistenceController {
   /** The caller must confirm discarding a dirty draft before invoking this. */
   reloadLatest = (): boolean => {
     if (this.snapshot.pending) return false;
-    const latest = this.ports.read();
+    return this.showLatest(this.ports.read());
+  };
+
+  private showLatest(latest: StoredRead): boolean {
     if (latest.blocked) {
       this.blockedRaw = latest.token;
       if (!this.snapshot.dirty) this.baseToken = latest.token;
       this.update({ blocked: true, newerLedger: latest.newerVersion ? latest.token : null, status: 'blocked', error: latest.error ?? 'Data terbaru tidak dapat dibaca.', remoteChanged: true });
       return false;
     }
-    const data = freezeData(latest.data);
+    const data = loadedData(latest);
     this.baseToken = latest.token;
     this.blockedRaw = null;
     this.draft = null;
@@ -540,7 +552,7 @@ export class LedgerPersistenceController {
     this.update({ data, blocked: false, newerLedger: null, supported, dirty: false, pending: false, remoteChanged: false,
       status: !supported ? 'unsupported' : latest.persisted ? 'saved' : 'unsaved', error: supported ? '' : unsupportedMessage });
     return true;
-  };
+  }
 
   checkRemote = (): void => {
     if (this.snapshot.pending) return;
@@ -564,7 +576,8 @@ export class LedgerPersistenceController {
         this.update({ blocked: true, newerLedger: latest.newerVersion ? latest.token : null, status: 'blocked', error: latest.error ?? 'Data terbaru tidak dapat dibaca.', remoteChanged: true });
         return;
       }
-      this.reloadLatest();
+      // MW-111c: show the read just made. Reading again parsed and validated the whole ledger a second time.
+      this.showLatest(latest);
       return;
     }
     try {
