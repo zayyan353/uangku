@@ -2748,8 +2748,40 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     Chromium lulus, termasuk batas 80/100%, satu dompet, seluruh catatan,
     prioritas cadangan, serta desktop terang dan HP gelap.
     *Belum terbukti:* perangkat fisik dan mesin browser selain Chromium.
-  - [ ] **c.** (M) Di form pengeluaran: "Sisa anggaran Makan & minum bulan ini: Rp
+  - [x] **c.** (M) Di form pengeluaran: "Sisa anggaran Makan & minum bulan ini: Rp
     40.000".
+    *Selesai 2 Des 2026:* di bawah pilihan Kategori pada form pengeluaran
+    tampil sisa batas bulanan kategori itu. Setelah nominal diisi, baris yang
+    sama menyebut sisa atau kelebihan sesudah transaksi ini. `budgetRemaining`
+    di `src/lib/budgets.ts` menghitungnya; barisnya dipasang di
+    `src/components/TransactionModal.tsx`. Baris ini hanya membaca: tidak ada
+    kunci simpan baru dan anggaran maupun catatan tidak ditulis.
+    *Keputusan agen (mudah dibatalkan):* angka memakai sumber yang sama dengan
+    peringatan 130b, yaitu pengeluaran terkonfirmasi semua rekening pada mata
+    uang dompet yang dipilih, dan kalimatnya menyebut hal itu. Bulan mengikuti
+    tanggal transaksi: “bulan ini” atau nama bulannya. Bulan yang belum mulai,
+    kategori tanpa batas, pemasukan, perpindahan dana, data contoh, dan
+    keadaan pemulihan tidak menampilkan apa pun. Saat mengubah pengeluaran
+    tersimpan pada kategori dan bulan yang sama, baris menyebut “Sudah
+    termasuk transaksi ini” tanpa perkiraan. Dalam mode privasi nominal
+    ditutup dan perkiraan disembunyikan.
+    *Tes:* empat kasus unit baru gagal sebelum fungsi ada; sesudahnya 2.097
+    tes unit di 90 berkas dan build produksi lulus. Kasus Chromium
+    `budget-form` (desktop terang dan HP gelap 390 px) ditambahkan di
+    `tests/category_browser.py` dan hanya dijalankan CI.
+    *Tinjauan 2 Des 2026:* total yang dibaca hanya mencakup rekening (bukan
+    dompet tunai) dan berhenti di hari ini. Karena itu baris tidak tampil
+    bila dompet yang dipilih dompet tunai, dan “Sudah termasuk transaksi ini”
+    hanya ditulis bila catatan tersimpan memang ada di total itu: bukan dari
+    dompet tunai dan tanggalnya tidak sesudah hari ini (`countedInBudget`,
+    dua kasus unit; 2.121 tes unit di 93 berkas lulus sesudah `main` digabung).
+    *Belum terbukti:* perangkat fisik dan pembaca layar. Kasus `budget-form`
+    hanya ada di Chromium, Firefox, dan WebKit milik CI. Tampilan mode privasi,
+    nama kategori sangat panjang, dompet tunai, dan catatan bertanggal sesudah
+    hari ini belum punya kasus browser. Baris “Perlu dicek” tetap belum
+    dihitung, jadi sisa bisa terlalu besar tepat setelah impor. Pengeluaran
+    baru bertanggal sesudah hari ini (masih di bulan yang sama) tetap diberi
+    perkiraan, walau baru masuk total ketika tanggalnya tiba.
   - [ ] **d.** (M, opsional) — **butuh keputusan** Batas bulanan keseluruhan atau
     sisa yang dibawa ke bulan berikutnya; butuh entri baru di format anggaran
     yang ditolak versi aplikasi lama.

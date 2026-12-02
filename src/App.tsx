@@ -1315,6 +1315,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       onRenameTemplate={transactionTemplates.rename}
       templates={transactionTemplates.templates}
       templatesError={transactionTemplates.error}
+      budgets={data.demo ? undefined : categoryPreferences.budgets}
       undatedWallets={undatedWallets}
       initialMode={txModal.type}
       initialWallet={txModal.walletId}
