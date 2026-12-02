@@ -2228,7 +2228,7 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   putaran dan lebih cepat di 3, rata-rata selisih +190 ms. Beberapa putaran
   melewati batas lokal pada kedua kode.
 
-- [ ] **MW-116 — "Cek saldo" yang cocok berakhir sebagai keberhasilan** (S)
+- [x] **MW-116 — "Cek saldo" yang cocok berakhir sebagai keberhasilan** (S)
   Bila saldo sama dengan catatan, petunjuk sudah berkata "Sama dengan catatan,
   jadi tidak ada selisih untuk dicatat.", tetapi **Simpan transaksi** memunculkan
   galat merah "Saldo sudah cocok; tidak perlu penyesuaian."
@@ -2264,8 +2264,42 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     pemicu peringatan tab diubah. Tombol dapat diklik di 320, 390 dan 1440.
     *Belum terbukti:* HP fisik dan pembaca layar belum diuji. Tanggal
     terakhir diperiksa tidak disimpan.
-  - [ ] **b.** — **menunggu pemilik** Simpan tanggal "terakhir dicek" per dompet?
+  - [x] **b.** Simpan tanggal "terakhir dicek" per dompet.
     Usul ini memerlukan kunci penyimpanan tambahan.
+    *Keputusan agen 2 Des 2026 (atas keputusan pemilik hari itu agar MW yang
+    menunggu dikerjakan):* ya, dengan kunci tersendiri
+    `uangku:balance-checks:v1` berisi `{ idDompet: "YYYY-MM-DD" }`. Kunci ini
+    di luar format buku `uangku:v1` dan di luar file cadangan, jadi format
+    lama dan cadangan lama tidak berubah. Kunci baru dibuat saat pengguna
+    menekan **Saldo cocok · tutup** untuk pertama kali; sebelum itu tidak ada
+    yang disimpan dan tidak ada yang tampil. Membatalkannya cukup dengan
+    menghapus kunci itu: yang hilang hanya tanggalnya. Data contoh tidak
+    dicatat dan tidak menampilkan tanggal.
+    *Selesai 2 Des 2026:* kartu dompet menampilkan "Saldo dicek cocok 30 Nov"
+    di bawah baris catatan terakhir (`WalletsPage.tsx`). Tanggal ditulis
+    lewat `recordBalanceCheck` (`src/lib/balanceChecks.ts`): memegang kunci
+    Web Locks yang sama dengan pemulihan lengkap, mengklaim teks persis yang
+    digantinya, dan menolak selama pemulihan lengkap masih diperiksa. Tanggal
+    yang sama tidak ditulis dua kali. Bila penulisan ditolak atau gagal,
+    toast cocok tetap muncul dan tanggal lama tidak berubah. Isi kunci yang
+    tak terbaca tidak ditimpa dan tidak ditampilkan. Tanggal sesudah hari ini
+    (jam perangkat dimundurkan) tidak ditampilkan. Buku `uangku:v1` tidak
+    disentuh. Toast tidak diubah.
+    *Tes:* `npm test` 94 file / 2.133 tes (sebelumnya 93 / 2.121) dan build
+    produksi lulus di Windows. 12 tes baru memeriksa validasi, baca-ulang
+    teks yang ditulis, id dompet bernama `__proto__`, penolakan tanpa Web
+    Locks, saat pemulihan, saat diklaim tab lain, dan saat kuota penuh.
+    `tests/recovery_browser.py` (`test_adjust_today`) kini menuntut tepat
+    satu `setItem` pada kunci baru, tanpa penulisan buku, dan tanggal yang
+    bertahan sesudah muat ulang.
+    *Belum terbukti:* tes browser belum dijalankan di mesin ini (Playwright
+    tidak terpasang); buktinya dari CI pada PR. Tampilan baris baru belum
+    dilihat di browser atau HP fisik. Tanggal tidak ikut **Cadangkan
+    semuanya** dan tidak pindah perangkat. Tanggal menyatakan kapan cek
+    dilakukan, bukan bahwa catatan tidak berubah sesudahnya: sesudah
+    memulihkan cadangan lama, tanggal dompet ber-id sama tetap tampil.
+    Tanggal dompet yang sudah dihapus tetap tersimpan (batas 500 dompet).
+    Cek yang berakhir dengan penyesuaian tersimpan tidak memperbarui tanggal.
 
 - [x] **MW-117 — Kurs: contoh mengikuti arah pasangan mata uang**
   Isian dan pratinjau transfer lintas mata uang ada di
@@ -3215,7 +3249,7 @@ MW-107. Tindakan pemilik lain ada di F2.
 | MW-109 | pemilik | Tetap `localStorage` dengan meter, atau pindah/kompres sekarang? |
 | MW-111 | agen | 111a mengukur biaya encode 5.000 baris di kontainer 4 CPU. Target simpan di HP menunggu pengukuran perangkat. |
 | MW-114 | agen | Diputuskan 2 Des 2026: ya. 114a menambah service worker dengan saklar publik mati; 114b menyalakannya bersama tes browsernya. |
-| MW-116b | pemilik | Boleh menambah kunci untuk tanggal "terakhir dicek" per dompet? |
+| MW-116b | agen | Diputuskan 2 Des 2026: ya. Kunci tersendiri `uangku:balance-checks:v1`, dibuat saat cek saldo pertama yang cocok, di luar buku dan cadangan. |
 | MW-117b | agen | Diputuskan: arah isian dapat dibalik dan selisih lebih dari 100 kali diberi peringatan. |
 | MW-120c | pemilik | Boleh menerapkan ulang entri baru otomatis saat konflik dua tab? |
 | MW-124c | agen | Diputuskan: pemilih bulan berpanah dipertahankan dengan label “Periode transaksi”. Pilihan bulan tertentu dan seluruh catatan ada di satu tempat. |
@@ -3966,8 +4000,8 @@ atau kebijakan pembukuan.
    sinkron saat render pertama dan catat cakupan penyamaran dialog di MW-153b.
 
 **Menunggu pemilik atau bahan:** MW-19, 20, 70, 81, 92, 105b, 108, 109,
-120c, 130d, 132b, 133, 134, 135, 139, 152b, 159b, 159c. MW-100d, 102a,
-104 dan 116b menambah tempat penyimpanan dan juga menunggu pemilik.
+120c, 130d, 132b, 133, 134, 135, 139, 152b, 159b, 159c. MW-100d, 102a
+dan 104 menambah tempat penyimpanan dan juga menunggu pemilik.
 
 **Ditunda:** MW-126b, 130c, 131, 114, 157, 158, 159a, 160, 105c, 105d,
 106c, 107, 100b, 138, 141c, 141d, 142b, 142c, 143, 144a, 144b, 151b,
