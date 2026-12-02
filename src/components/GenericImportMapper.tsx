@@ -14,7 +14,7 @@ interface Props {
   onInvalidate?: () => void;
   onPreview: (preview: ImportPreview, filename: string, walletSnapshot: Wallet) => void | Promise<void>;
   /** MW-135: saves rows of a file without a balance column as ordinary records. Without it the mode is not offered. */
-  onSavePlain?: (rows: PlainImportRow[], walletSnapshot: Wallet) => Promise<boolean>;
+  onSavePlain?: (rows: PlainImportRow[], walletSnapshot: Wallet, previewRows: readonly PlainImportRow[]) => Promise<boolean>;
 }
 const blank = (wallet: Wallet): GenericMapping => ({ headerRow: 0, dateColumn: -1, descriptionColumn: -1, balanceColumn: -1,
   amountMode: 'signed', amountColumn: -1, dateFormat: 'iso', decimalSeparator: '.', order: 'oldest', confirmedCurrency: wallet.currency });
@@ -119,7 +119,7 @@ export default function GenericImportMapper({ wallet, entries, disabled = false,
     if (!plain || !onSavePlain || !plainRows.length || pending.current || disabledRef.current) return;
     pending.current = true; setBusy(true); setError('');
     try {
-      const saved = await onSavePlain(plainRows, plain.wallet);
+      const saved = await onSavePlain(plainRows, plain.wallet, plain.preview.rows);
       if (saved && alive.current) {
         // The file is cleared so the same rows cannot be saved twice by a second press.
         setPlain(null); setIncludeRecorded(false); bytesRef.current = null; setTables([]); setSheetId(''); setFilename('');

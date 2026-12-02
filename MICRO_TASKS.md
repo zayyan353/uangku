@@ -3626,9 +3626,19 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   113 berkas dan build lulus. Kasus browser baru di
   `currency_import_browser.py` (desktop terang dan 320 px gelap, dengan cek
   kontras dan tanpa geser horizontal).
+  **Tinjauan (3 Desember 2026).** Penanda "tampak sudah tercatat" dihitung saat
+  pratinjau, tetapi penyimpanan tidak memeriksanya lagi: catatan yang disimpan
+  dari tab lain atau lewat catat cepat sesudah pratinjau bisa membuat baris
+  ganda tersimpan tanpa peringatan (jalur bank memeriksa ulang saat simpan).
+  Kini `plainPreviewStillCurrent` menghitung ulang penanda terhadap catatan
+  terbaru saat simpan; bila berbeda, penyimpanan ditolak dan pengguna diminta
+  membuat pratinjau lagi. Tes unit baru untuk catatan yang ditambah atau
+  dihapus sesudah pratinjau (9 tes di berkas itu; 2.294 tes di 113 berkas dan
+  build lulus).
   **Belum terbukti.** Kasus browser baru hanya jalan di CI (Playwright tidak
   terpasang lokal). Belum ada ekspor asli pemilik tanpa kolom saldo (MW-19),
-  jadi nama kolom dan format tanggalnya belum dicoba.
+  jadi nama kolom dan format tanggalnya belum dicoba. Penolakan karena catatan
+  berubah sesudah pratinjau hanya diuji di tingkat fungsi, belum di browser.
 
 ### F6. CI, alat, dan dokumen
 

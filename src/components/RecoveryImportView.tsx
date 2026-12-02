@@ -14,7 +14,7 @@ import { presentBankDescription } from '../lib/bankEntryHints';
 import { entryReviewStatus, reviewCounts } from '../lib/reviewStatus';
 import { isWalletArchived } from '../lib/walletLifecycle';
 import GenericImportMapper from './GenericImportMapper';
-import { appendPlainEntries, type PlainImportRow } from '../lib/genericImport';
+import { appendPlainEntries, plainPreviewStillCurrent, type PlainImportRow } from '../lib/genericImport';
 import { deviceDay } from '../lib/today';
 
 export interface RecoveryImportViewProps {
@@ -324,11 +324,13 @@ export default function RecoveryImportView({ data, state, demo, onStart, onImpor
   }
 
   /** MW-135: rows of a file without a balance column, saved as ordinary records through the same guarded writer. */
-  async function savePlain(plainRows: PlainImportRow[], snapshot: Wallet): Promise<boolean> {
+  async function savePlain(plainRows: PlainImportRow[], snapshot: Wallet, previewRows: readonly PlainImportRow[]): Promise<boolean> {
     if (disabledRef.current || savingRef.current || demo) throw new Error('Penyimpanan belum tersedia. Selesaikan status penyimpanan dahulu.');
     if (snapshot.id !== selectedWalletRef.current) throw new Error('Dompet tujuan berubah. Baca ulang file untuk pilihan terbaru.');
     const latest = dataRef.current;
     if (isWalletArchived(latest, snapshot.id)) throw new Error('Dompet tujuan berubah. Pilih dompet terbaru dan baca ulang file.');
+    // Records saved after the preview (another tab, a quick entry) could turn a new row into a repeat. Ask for a fresh preview instead of guessing.
+    if (!plainPreviewStillCurrent(previewRows, latest.state.entries, snapshot.id)) throw new Error('Catatan dompet ini berubah sejak pratinjau dibuat. Tekan “Buat pratinjau catatan biasa” lagi agar baris yang sudah tercatat dikenali.');
     const prepared = appendPlainEntries(latest.state, snapshot, plainRows, makeId);
     savingRef.current = true; setSaving(true); setError('');
     try {

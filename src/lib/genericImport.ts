@@ -212,29 +212,43 @@ function plainEffect(entry: Entry, walletId: string): number | null {
 }
 const plainKey = (date: string, amount: number, note: string) => JSON.stringify([date, amount, note.normalize('NFC').trim()]);
 
-/** Reads a mapped file without a balance column. Nothing is derived from balances: no opening balance, no closing check, no bank identity. */
-export function parseGenericWithoutBalance(table: GenericTable, mapping: GenericMapping, wallet: Wallet, existing: readonly Entry[]): PlainImportPreview {
-  const raw = readGenericRows(table, mapping, wallet, false);
+/** For each row in order: does an unclaimed one-wallet record of this wallet have the same date, money effect and note? Each record is claimed once. */
+function recordedFlags(rows: readonly { date: string; amount: number; note: string }[], existing: readonly Entry[], walletId: string): boolean[] {
   const recorded = new Map<string, number>();
   for (const entry of existing) {
-    const effect = plainEffect(entry, wallet.id);
+    const effect = plainEffect(entry, walletId);
     if (effect === null) continue;
     const key = plainKey(entry.date, effect, entry.note);
     recorded.set(key, (recorded.get(key) ?? 0) + 1);
   }
+  return rows.map(({ date, amount, note }) => {
+    const key = plainKey(date, amount, note), left = recorded.get(key) ?? 0;
+    if (left) recorded.set(key, left - 1);
+    return left > 0;
+  });
+}
+
+/** Reads a mapped file without a balance column. Nothing is derived from balances: no opening balance, no closing check, no bank identity. */
+export function parseGenericWithoutBalance(table: GenericTable, mapping: GenericMapping, wallet: Wallet, existing: readonly Entry[]): PlainImportPreview {
+  const raw = readGenericRows(table, mapping, wallet, false);
   let moneyIn = 0n, moneyOut = 0n, start = raw[0].date, end = raw[0].date;
   const rows = raw.map(({ index, date, amount, description, reference }): PlainImportRow => {
     const note = reference ? `${description} · Ref ${reference}` : description;
     if (note.length > 4000) fail(`Baris ${index + 1}: Keterangan dan referensi bersama maksimal 4.000 karakter.`);
-    const key = plainKey(date, amount, note), left = recorded.get(key) ?? 0;
-    if (left) recorded.set(key, left - 1);
     const confirmed = confirmedBankEntryType(description, amount, 'generic-v1');
     if (amount > 0) moneyIn += BigInt(amount); else moneyOut += BigInt(-amount);
     if (date < start) start = date;
     if (date > end) end = date;
-    return { id: `plain:${index}`, date, amount, note, type: confirmed === 'income' || confirmed === 'expense' ? confirmed : 'unreviewed', likelyRecorded: left > 0 };
+    return { id: `plain:${index}`, date, amount, note, type: confirmed === 'income' || confirmed === 'expense' ? confirmed : 'unreviewed', likelyRecorded: false };
   });
+  recordedFlags(rows, existing, wallet.id).forEach((flag, index) => { rows[index].likelyRecorded = flag; });
   return { rows, currency: wallet.currency, period: { start, end }, moneyIn: safe(moneyIn), moneyOut: safe(moneyOut) };
+}
+
+/** The records may have changed after the preview was made (another tab, a quick entry). The "already recorded" marks must still hold when saving. */
+export function plainPreviewStillCurrent(previewRows: readonly PlainImportRow[], existing: readonly Entry[], walletId: string): boolean {
+  const flags = recordedFlags(previewRows, existing, walletId);
+  return previewRows.every((row, index) => row.likelyRecorded === flags[index]);
 }
 
 /** Adds the rows as ordinary records. The wallet's opening balance and every existing record stay as they are. */

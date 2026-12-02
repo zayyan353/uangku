@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appendPlainEntries, parseGenericStatement, parseGenericWithoutBalance, type GenericMapping, type GenericTable } from './genericImport';
+import { appendPlainEntries, parseGenericStatement, parseGenericWithoutBalance, plainPreviewStillCurrent, type GenericMapping, type GenericTable } from './genericImport';
 import { walletBalance, type Entry, type State, type Wallet } from './finance';
 import { parseBackupText, serializeBackup } from './storage';
 import { entryReviewStatus } from './reviewStatus';
@@ -68,6 +68,19 @@ describe('generic import without a balance column (MW-135)', () => {
       ['2026-10-02', 'Synthetic grocery', '-10.25'],
     ]), mapping(), wallet, existing).rows;
     expect(rows.map(row => row.likelyRecorded)).toEqual([true, false, false]);
+  });
+
+  it('notices records saved after the preview was made', () => {
+    const grocery: Entry = { id: 'e1', date: '2026-10-01', type: 'expense', walletId: 'bank', amount: 1025, category: 'Belanja', note: 'Synthetic grocery' };
+    const rows = parseGenericWithoutBalance(table(), mapping(), wallet, []).rows;
+    expect(plainPreviewStillCurrent(rows, [], 'bank')).toBe(true);
+    // Another wallet's record does not matter; the same record in this wallet does.
+    expect(plainPreviewStillCurrent(rows, [{ ...grocery, walletId: 'other' }], 'bank')).toBe(true);
+    expect(plainPreviewStillCurrent(rows, [grocery], 'bank')).toBe(false);
+    const marked = parseGenericWithoutBalance(table(), mapping(), wallet, [grocery]).rows;
+    expect(plainPreviewStillCurrent(marked, [grocery], 'bank')).toBe(true);
+    // A deleted record also makes the marks stale.
+    expect(plainPreviewStillCurrent(marked, [], 'bank')).toBe(false);
   });
 
   it('saves ordinary records only: no bank identity, no import batch, opening balance unchanged', () => {
