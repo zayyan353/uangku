@@ -1493,6 +1493,13 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     `auto-backup-mobile` dan mesin tanpa jendela simpan memastikan bagian itu
     tidak muncul dan tidak ada basis data baru. Kasus browser hanya dijalankan
     CI, tidak di mesin lokal.
+    *Tinjauan (3 Desember 2026):* tulis yang sedang menunggu bisa mengaktifkan
+    lagi status sesudah **Hentikan** atau **Ganti file**, dan tab lain yang
+    sudah memegang pegangan file tetap menulis sesudah dihentikan. Sekarang
+    tulis yang tertinggal dibuang, dan pilihan dibaca ulang di dalam kunci
+    sebelum file disentuh. Peringatan "pakai nama file baru" juga tampil untuk
+    **Ganti file**. 2 tes unit baru gagal sebelum perbaikan; lokal 2.297 tes
+    unit (112 berkas) dan build produksi lulus.
     *Belum terbukti:* jendela simpan dan permintaan izin asli Chrome/Edge
     (termasuk "perlu izin" sesudah browser dibuka ulang), file di desktop
     pemilik, dan perilaku di Windows dengan antivirus atau folder sinkron.

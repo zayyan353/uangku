@@ -18,7 +18,7 @@ function AutoBackupSection({ panel }: { panel: AutoBackupPanel }) {
     <h3>Cadangan otomatis ke file</h3>
     <p><strong>Cadangan otomatis: {text.answer}.</strong> <span data-testid="auto-backup-detail">{text.detail}</span></p>
     <p>Hanya di Chrome atau Edge di komputer. File itu selalu berisi keadaan terakhir saja dan bisa dibaca siapa pun yang memegangnya. Kegagalan menulis file tidak membatalkan simpanan di browser. Pengingat cadangan tetap muncul: sesekali tetap pilih <strong>Cadangkan semuanya</strong> untuk salinan di tempat lain.</p>
-    {off && <p>Di jendela simpan, pakai nama file baru. File lama dengan nama yang sama akan ditimpa.{!panel.eligible && <> Tersedia setelah catatanmu sendiri tersimpan di browser ini.</>}</p>}
+    <p>Di jendela simpan, pakai nama file baru. File lama dengan nama yang sama akan ditimpa.{off && !panel.eligible && <> Tersedia setelah catatanmu sendiri tersimpan di browser ini.</>}</p>
     <p className="auto-backup-actions">
       {state.status === 'needs-permission' && <button type="button" className="button primary small" onClick={panel.onAllow}>Izinkan menulis ke file</button>}
       {state.status === 'failed' && <button type="button" className="button primary small" onClick={panel.onRetry}>Coba tulis lagi</button>}

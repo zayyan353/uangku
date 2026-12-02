@@ -30,6 +30,8 @@ describe('MW-100d privacy window', () => {
     const ready = render(panel({ state: { ...autoBackupOff(), status: 'ready', fileName: 'a.json' } }));
     expect(ready).toContain('Cadangan otomatis: aktif.');
     expect(ready).toContain('Ganti file</button>');
+    // Switching files opens the same save dialog, so the same warning about overwriting stays in view.
+    expect(ready).toContain('pakai nama file baru');
     expect(ready).toContain('Hentikan cadangan otomatis</button>');
     const waiting = render(panel({ state: { ...autoBackupOff(), status: 'needs-permission', fileName: 'a.json' } }));
     expect(waiting).toContain('Izinkan menulis ke file</button>');

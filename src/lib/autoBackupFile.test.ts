@@ -207,6 +207,41 @@ describe('MW-100d automatic backup file', () => {
     expect(file.content).toBe('sebelum berhenti');
   });
 
+  it('does not write or turn itself back on when stopped while a write waits', async () => {
+    const file = fakeFile();
+    const { controller, store } = setup({ stored: file.handle });
+    await controller.refresh();
+    let release: (() => void) | null = null;
+    const pending = controller.request(() => new Promise<string>(resolve => { release = () => resolve('sesudah berhenti'); }));
+    await vi.waitFor(() => expect(release).not.toBeNull());
+    await controller.stop();
+    release!();
+    expect(await pending).toBe('skipped');
+    expect(store.handle).toBeNull();
+    expect(file.writers).toBe(0);
+    expect(file.content).toBe('isi lama');
+    expect(controller.getSnapshot().status).toBe('off');
+  });
+
+  it('leaves the file alone when another tab stopped it before this write got the lock', async () => {
+    const file = fakeFile();
+    const { store, port } = memoryStore(file.handle);
+    let wait: Promise<void> = Promise.resolve();
+    const controller = new AutoBackupFile({ store: port, pick: async () => null, runExclusive: async (_name, task) => { await wait; return task(); } });
+    await controller.refresh();
+    let open: () => void = () => undefined;
+    wait = new Promise<void>(resolve => { open = resolve; });
+    const produce = vi.fn(text('sesudah berhenti'));
+    const pending = controller.request(produce);
+    await port.clear();
+    open();
+    expect(await pending).toBe('off');
+    expect(produce).not.toHaveBeenCalled();
+    expect(file.writers).toBe(0);
+    expect(store.handle).toBeNull();
+    expect(controller.getSnapshot().status).toBe('off');
+  });
+
   it('picks up a file chosen in another tab on refresh, without writing', async () => {
     const file = fakeFile('lain.json');
     const { controller, store } = setup();

@@ -91,6 +91,8 @@ export class AutoBackupFile {
   private next: { produce: () => Promise<string>; report?: (problem: AutoBackupProblem) => void; strict: boolean } | null = null;
   private running: Promise<AutoBackupOutcome> | null = null;
   private lastText: string | null = null;
+  /** Bumped when the choice changes here (pick, allow, stop), so a write already under way cannot undo it. */
+  private generation = 0;
 
   constructor(private readonly ports: AutoBackupPorts) {}
 
@@ -126,6 +128,7 @@ export class AutoBackupFile {
     if (!handle) return false;
     try { await this.ports.store.save(handle); }
     catch (reason) { throw new Error(autoBackupMessages.remember, { cause: reason }); }
+    this.generation += 1;
     this.lastText = null;
     this.set({ status: 'ready', fileName: handle.name, writtenAt: null, error: '', detail: '' });
     return true;
@@ -138,7 +141,7 @@ export class AutoBackupFile {
       const handle = await this.ports.store.load();
       if (!handle) { this.set(OFF); return false; }
       granted = await permission(handle, true);
-      if (granted) { this.lastText = null; this.set({ status: 'ready', fileName: handle.name, writtenAt: null, error: '', detail: '' }); }
+      if (granted) { this.generation += 1; this.lastText = null; this.set({ status: 'ready', fileName: handle.name, writtenAt: null, error: '', detail: '' }); }
     } catch { granted = false; }
     return granted;
   };
@@ -146,6 +149,7 @@ export class AutoBackupFile {
   /** Forgets the file. The file itself is left as it is. */
   stop = async (): Promise<void> => {
     await this.ports.store.clear();
+    this.generation += 1;
     this.next = null;
     this.lastText = null;
     this.set(OFF);
@@ -176,7 +180,9 @@ export class AutoBackupFile {
     return outcome;
   }
 
-  private problem(kind: AutoBackupProblem['kind'], fileName: string, message: string, detail: string, report?: (problem: AutoBackupProblem) => void): AutoBackupOutcome {
+  private problem(kind: AutoBackupProblem['kind'], fileName: string, message: string, detail: string, report?: (problem: AutoBackupProblem) => void, generation = this.generation): AutoBackupOutcome {
+    // The choice changed while this write was running (stopped or another file picked): its result no longer applies.
+    if (generation !== this.generation) return 'skipped';
     const turned = this.state.status !== kind;
     this.set({ status: kind, fileName, writtenAt: this.state.fileName === fileName ? this.state.writtenAt : null, error: message, detail });
     if (turned) report?.({ kind, message, detail, fileName });
@@ -184,21 +190,25 @@ export class AutoBackupFile {
   }
 
   private async writeOnce(produce: () => Promise<string>, report: ((problem: AutoBackupProblem) => void) | undefined, strict: boolean): Promise<AutoBackupOutcome> {
+    const generation = this.generation;
     let handle: AutoBackupHandle | null;
     try { handle = await this.ports.store.load(); }
-    catch (reason) { return this.problem('failed', this.state.fileName, autoBackupMessages.handle, describe(reason), report); }
-    if (!handle) { this.lastText = null; this.set(OFF); return 'off'; }
+    catch (reason) { return this.problem('failed', this.state.fileName, autoBackupMessages.handle, describe(reason), report, generation); }
+    if (!handle) { if (generation === this.generation) { this.lastText = null; this.set(OFF); } return 'off'; }
     const fileName = handle.name;
     try {
-      if (!await permission(handle, false)) return this.problem('needs-permission', fileName, autoBackupMessages.permission, '', report);
-    } catch (reason) { return this.problem('failed', fileName, autoBackupMessages.write, describe(reason), report); }
+      if (!await permission(handle, false)) return this.problem('needs-permission', fileName, autoBackupMessages.permission, '', report, generation);
+    } catch (reason) { return this.problem('failed', fileName, autoBackupMessages.write, describe(reason), report, generation); }
     const target = handle;
     try {
-      const result = await this.ports.runExclusive(AUTO_BACKUP_LOCK, async (): Promise<'written' | 'unchanged' | 'skipped'> => {
+      const result = await this.ports.runExclusive(AUTO_BACKUP_LOCK, async (): Promise<'written' | 'unchanged' | 'skipped' | 'off'> => {
+        // Stopped here, or in another tab, while waiting for the lock: the file is left alone.
+        if (generation !== this.generation || !await this.ports.store.load()) return 'off';
         let text: string;
         // What is stored may have moved on: the request that follows the next save, or the caller's second try, writes it.
         try { text = await produce(); }
         catch (reason) { if (strict) throw new ExportRefused(reason); return 'skipped'; }
+        if (generation !== this.generation) return 'off';
         if (text === this.lastText && this.state.status === 'ready' && this.state.fileName === fileName) return 'unchanged';
         // The browser writes to a temporary copy and replaces the file only at close(), so a failed write keeps the old content.
         const writable = await target.createWritable();
@@ -209,12 +219,15 @@ export class AutoBackupFile {
         this.lastText = text;
         return 'written';
       });
+      if (generation !== this.generation) return result === 'written' ? 'written' : 'skipped';
+      if (result === 'off') { this.lastText = null; this.set(OFF); return 'off'; }
       if (result === 'written') this.set({ status: 'ready', fileName, writtenAt: (this.ports.now?.() ?? new Date()).toISOString(), error: '', detail: '' });
       return result;
     } catch (reason) {
+      if (generation !== this.generation) return 'skipped';
       this.lastText = null;
-      if (reason instanceof ExportRefused) return this.problem('failed', fileName, autoBackupMessages.produce, describe(reason.cause), report);
-      return this.problem('failed', fileName, autoBackupMessages.write, describe(reason), report);
+      if (reason instanceof ExportRefused) return this.problem('failed', fileName, autoBackupMessages.produce, describe(reason.cause), report, generation);
+      return this.problem('failed', fileName, autoBackupMessages.write, describe(reason), report, generation);
     }
   }
 }
