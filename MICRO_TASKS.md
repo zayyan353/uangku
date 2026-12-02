@@ -4562,10 +4562,58 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     kasus, `npm test` 98 berkas / 2.177 tes. Diukur sekilas di mesin
     pengembang: 6.000 catatan satu merchant selesai kira-kira setengah detik;
     waktunya naik kuadratik per merchant dan belum diukur di HP.
-  - [ ] **b.** (S–M) Panel baca-saja "Kelihatannya rutin" di Ringkasan: pola yang
+  - [x] **b.** (S–M) Panel baca-saja "Kelihatannya rutin" di Ringkasan: pola yang
     ditemukan beserta status bulan ini (sudah masuk atau belum). Tidak membuat
     catatan apa pun, sesuai keputusan MW-13a; ini juga menutup celah MW-133
     untuk tagihan yang datang lewat impor.
+    *Selesai 2 Des 2026:* panel lipat “Kelihatannya rutin” di Ringkasan, di
+    bawah “Tren 6 bulan”. Tiap pola dari `detectRecurring` (MW-157a) tampil
+    dengan kunci merchant, nominal khas (“sekitar” bila nominalnya tidak selalu
+    sama), pemasukan atau pengeluaran, tiap minggu atau tiap bulan, nama
+    dompet, jumlah kemunculan berturut-turut, dan status bulan ini: “Sudah
+    tercatat bulan ini” dengan tanggalnya, “Belum tercatat bulan ini” dengan
+    perkiraan tanggal (“biasanya …” bila tanggalnya sudah lewat), atau “Tidak
+    jatuh bulan ini” bila kemunculan untuk bulan ini datang sehari-dua lebih
+    awal di akhir bulan lalu. Yang belum tercatat tampil paling atas. Hitungan
+    status ada di `src/lib/recurringOverview.ts`; tampilannya
+    `src/components/RecurringPanel.tsx`. Panel hanya membaca: tidak ada
+    tombol selain pelipatnya, tidak ada catatan yang dibuat, dan tidak ada
+    yang ditulis ke penyimpanan.
+    *Keputusan agen (mudah dibatalkan):* panel mulai terlipat dan riwayat baru
+    dicari saat dibuka, seperti “Tren 6 bulan”, karena waktu hitung deteksi
+    belum diukur di HP. Cakupannya rekening dan e-wallet mata uang yang
+    dipilih; dompet tunai tidak ikut, sama dengan panel Ringkasan lain.
+    “Sudah tercatat” berarti kemunculan terbaru bertanggal di bulan berjalan,
+    juga untuk pola mingguan (ditambah tanggal berikutnya); status per minggu
+    tidak dibuat karena butir ini menyebut status bulan ini. Nama yang
+    tampil adalah kunci merchant apa adanya (huruf kecil), seperti “Merchant
+    teratas” di Rekap; nama tampilan yang lebih rapi belum ada. Kata
+    “tercatat” dipakai menggantikan “masuk” supaya cocok untuk pengeluaran.
+    *Tes:* dua suite baru gagal sebelum modul ada. Empat kasus
+    `recurringOverview` (status sudah/belum/terlambat/tidak jatuh bulan ini,
+    urutan, cakupan dompet dan mata uang, data tidak berubah) dan lima kasus
+    panel (terlipat tanpa menghitung, isi baris, terlambat, keadaan kosong dan
+    tanpa kontrol, mode sembunyikan nominal), semuanya data sintetis. Delapan
+    mutan gagal (dompet tunai ikut, mata uang lain ikut, batas bulan, batas
+    terlambat, urutan dibuang, status tertukar, nominal bocor saat
+    disembunyikan, panel mulai terbuka). `npm test` 100 berkas / 2.186 tes
+    dan build produksi lulus. `tests/cashflow_browser.py` mendapat lima
+    kasus baru (1440 terang dan gelap, 390 terang, 320 gelap, dan mata uang
+    tanpa pola): isi dan urutan baris, lebar halaman, byte data tidak
+    berubah.
+    *Belum terbukti:* tes browser tidak dijalankan di mesin pengembang
+    (Playwright tidak terpasang); hanya CI yang menjalankannya. Kontras warna
+    panel tidak diukur terpisah; panel memakai warna teks yang sudah ada.
+    Belum dicoba pada riwayat bank sungguhan, jadi belum diketahui apakah
+    kunci merchant cukup terbaca sebagai nama. Pola yang berhenti tetap
+    tampil “Belum tercatat” sampai satu periode penuh terlewat (aturan
+    MW-157a). `docs/PETA_KODE.md` sudah usang sebelum butir ini dan tidak
+    dibuat ulang di sini supaya tidak bertabrakan dengan PR lain.
+    *Tinjauan 2 Des 2026:* pola mingguan tetap tampil sepekan setelah satu
+    harinya terlewat, dan panel waktu itu menulis “berikutnya” untuk tanggal
+    yang sudah lewat. Sekarang tertulis “yang berikutnya belum (biasanya …)”;
+    statusnya tetap “Sudah tercatat bulan ini”. Satu kasus panel ditambah
+    (gagal tanpa perbaikan ini), jadi `npm test` 100 berkas / 2.187 tes.
   - [ ] **c.** (M) `src/lib/balanceForecast.ts` + tes dan kartu "Perkiraan saldo
     akhir bulan" per mata uang: saldo aktual hari ini (`actualWalletBalance`)
     ditambah pola rutin yang belum lewat bulan ini, dengan daftar penyumbangnya

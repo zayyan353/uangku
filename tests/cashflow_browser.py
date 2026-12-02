@@ -941,6 +941,65 @@ def monthly_trend_empty(case):
     case.assert_unchanged()
 
 
+def recurring_panel(case):
+    """MW-157b: read-only list of what looks recurring, with this month's status."""
+    page = case.page
+    mobile = case.width < 600
+    toggle = page.get_by_role('button', name=re.compile('^Kelihatannya rutin'))
+    items = page.locator('.recurring-row')
+    expect(toggle).to_have_attribute('aria-expanded', 'false')
+    expect(toggle).to_contain_text('semua rekening TRY')
+    expect(items).to_have_count(0)
+    # The status is about today's month whatever month the report above shows.
+    case.month('2026-09')
+
+    def press():
+        if mobile:
+            toggle.tap()
+        else:
+            toggle.click()
+    press()
+    expect(toggle).to_have_attribute('aria-expanded', 'true')
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    # Cash, other-currency, pending and one-off rows are in the fixture but not in this list.
+    expect(items).to_have_count(3)
+    expect(items.locator('.recurring-name')).to_have_text(['langganan musik sintetis', 'uang saku sintetis', 'sewa kamar sintetis'])
+    assert items.evaluate_all('rows => rows.map(row => [row.dataset.status, row.dataset.late || "", row.dataset.cadence, row.dataset.type])') == [
+        ['awaited', 'true', 'monthly', 'expense'], ['arrived', '', 'weekly', 'income'], ['arrived', '', 'monthly', 'expense']]
+    assert items.locator('.recurring-amount').evaluate_all('cells => cells.map(cell => cell.dataset.amount)') == ['5000', '10000', '250000']
+    expect(items.nth(0).locator('.recurring-amount')).to_contain_text('sekitar')
+    expect(items.nth(2).locator('.recurring-amount')).not_to_contain_text('sekitar')
+    expect(items.nth(0).locator('.recurring-status')).to_have_text('Belum tercatat bulan ini · biasanya sekitar 28 Okt 2026')
+    expect(items.nth(2).locator('.recurring-status')).to_have_text('Sudah tercatat bulan ini · 5 Okt 2026')
+    expect(items.nth(1).locator('.recurring-status')).to_have_text('Sudah tercatat bulan ini · 24 Okt 2026, berikutnya 31 Okt 2026')
+    expect(items.nth(2).locator('.recurring-meta')).to_have_text('Pengeluaran tiap bulan · Synthetic bank alpha · 3 kali berturut-turut')
+    expect(items.nth(1).locator('.recurring-meta')).to_have_text('Pemasukan tiap minggu · Synthetic ewallet · 3 kali berturut-turut')
+    panel = page.locator('.recurring-panel')
+    expect(panel.locator('.recurring-caption')).to_contain_text('tidak ada catatan yang dibuat atau diubah')
+    # Read-only: the fold toggle is the panel's only control.
+    expect(panel.locator('button, input, select, a')).to_have_count(1)
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
+    assert panel.evaluate('el => el.scrollWidth <= el.clientWidth + 1'), 'Recurring list does not fit its panel'
+    panel.evaluate("el => el.scrollIntoView({ block: 'center' })")
+    panel.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    case.assert_unchanged()
+    press()
+    expect(toggle).to_have_attribute('aria-expanded', 'false')
+    expect(items).to_have_count(0)
+    case.assert_unchanged()
+
+
+def recurring_panel_empty(case):
+    page = case.page
+    toggle = page.get_by_role('button', name=re.compile('^Kelihatannya rutin'))
+    expect(toggle).to_contain_text('semua rekening USD')
+    toggle.click()
+    expect(page.get_by_test_id('recurring-empty')).to_contain_text('Belum ada pola rutin yang terlihat.')
+    expect(page.locator('.recurring-row')).to_have_count(0)
+    expect(page.locator('.recurring-caption')).to_contain_text('rekening dan e-wallet USD')
+    case.assert_unchanged()
+
+
 def sankey_copy(case):
     page = case.page
     button = page.get_by_role('button', name='Salin untuk SankeyMATIC', exact=True)
@@ -1269,6 +1328,22 @@ def cases():
         result.append((f'monthly-trend-{width}-{theme}', {'width': width, 'theme': theme, 'data': trend_data}, monthly_trend))
     result.append(('monthly-trend-empty-currency', {'data': document([entry('try-only', 300, 'expense', category='Makan')],
         [wallet(), wallet('usd', 'Synthetic dollar bank', currency='USD', opening=0)]), 'currency': 'USD'}, monthly_trend_empty))
+    recurring_data = document([
+        *[entry(f'rent-{month}', 250_000, 'expense', date=f'2026-{month}-05', category='Tagihan', note='Sewa kamar sintetis') for month in ['08', '09', '10']],
+        *[entry(f'music-{date}', amount, 'expense', date=f'2026-{date}', category='Tagihan', note='Langganan musik sintetis')
+          for date, amount in [('07-28', 5_000), ('08-29', 5_100), ('09-27', 5_000)]],
+        *[entry(f'pocket-{day}', 10_000, 'income', date=f'2026-10-{day}', category='Pemasukan', wallet_id='digital', note='Uang saku sintetis') for day in [10, 17, 24]],
+        *[entry(f'cash-{month}', 30_000, 'expense', date=f'2026-{month}-07', category='Makan', wallet_id='cash', note='Iuran tunai sintetis') for month in ['08', '09', '10']],
+        *[entry(f'usd-{month}', 40_000, 'expense', date=f'2026-{month}-09', category='Tagihan', wallet_id='usd', note='Tagihan dolar sintetis') for month in ['08', '09', '10']],
+        *[entry(f'pending-{month}', 60_000, date=f'2026-{month}-11', note='Belum dicek sintetis') for month in ['08', '09', '10']],
+        entry('once', 70_000, 'expense', date='2026-10-12', category='Makan', note='Sekali sintetis')],
+        [wallet(opening=5_000_000), wallet('digital', 'Synthetic ewallet', opening=100_000, kind='ewallet'),
+         wallet('cash', 'Synthetic cash', opening=900_000, kind='cash'),
+         wallet('usd', 'Synthetic dollar bank', currency='USD', opening=900_000)])
+    for width, theme in [(1440, 'light'), (1440, 'dark'), (390, 'light'), (320, 'dark')]:
+        result.append((f'recurring-panel-{width}-{theme}', {'width': width, 'theme': theme, 'data': recurring_data}, recurring_panel))
+    result.append(('recurring-panel-empty-currency', {'data': document([entry('try-only', 300, 'expense', category='Makan')],
+        [wallet(), wallet('usd', 'Synthetic dollar bank', currency='USD', opening=0)]), 'currency': 'USD'}, recurring_panel_empty))
     export = ordinary_fixture()
     export['state']['wallets'] += [wallet('usd', currency='USD'), wallet('second-usd', currency='USD')]
     export['state']['entries'] += [

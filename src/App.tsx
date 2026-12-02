@@ -45,6 +45,7 @@ import StatementReview from './components/StatementReview';
 import YearRecap from './components/YearRecap';
 import AgeOfMoneyCard from './components/AgeOfMoneyCard';
 import MonthlyTrendPanel from './components/MonthlyTrendPanel';
+import RecurringPanel from './components/RecurringPanel';
 import SpendingCalendar from './components/SpendingCalendar';
 import { isYearRecapVisible } from './lib/yearRecap';
 import { buildCashflowReport, type CashflowReport } from './lib/cashflowReport';
@@ -1277,6 +1278,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           })}{(categoryRows.hidden > 0 || allCategoriesShown) && <button type="button" className="text-link category-more" data-testid="category-more" aria-expanded={allCategoriesShown} onClick={() => setAllCategoriesShown(shown => !shown)}>{allCategoriesShown ? 'Tampilkan lebih sedikit' : `+${categoryRows.hidden} kategori lainnya`}</button>}</div> : <div className="empty-state compact"><Leaf size={27} /><p>Belum ada pengeluaran terkonfirmasi dalam cakupan ini.</p></div>}{budgetsHidden && <p className="field-help category-budget-hint">Anggaran bulanan tampil saat periode bulanan dan semua rekening dipilih.</p>}{cashflowResult.report && <p className="category-legend">Hanya kategori pengeluaran terkonfirmasi. Semua debit rekening tetap dihitung pada arus di atas.</p>}</div></section></div>
         {!mobileOverview && overviewRecent}
         <MonthlyTrendPanel data={data} currency={currency} today={clockDay} />
+        <RecurringPanel data={data} currency={currency} today={clockDay} />
         <SpendingCalendar data={data} currency={currency} today={clockDay} onOpenMonth={targetMonth => {
           if (mutationInFlight.current) return;
           openHistory('all', 'month');
