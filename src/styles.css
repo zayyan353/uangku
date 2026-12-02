@@ -1983,6 +1983,17 @@ html[data-theme="dark"] .spending-calendar {
 .currency-balances p { margin: 4px 0 12px; }
 .currency-balances dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: 8px 16px; margin: 0; }
 .currency-balances dd { margin: 2px 0 0; color: var(--text); font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+/* MW-132b: estimated total with typed reference rates. Labelled as an estimate, below the real balances. */
+.reference-total { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.currency-balances .reference-estimate { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 8px; }
+.reference-estimate strong { color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.reference-estimate small { flex-basis: 100%; }
+.reference-rates summary { cursor: pointer; color: var(--text); font-size: 13px; font-weight: 600; }
+.reference-rates form { display: grid; gap: 10px; margin-top: 10px; max-width: 420px; }
+.currency-balances .reference-rates .field-help { margin: 0; }
+.reference-rate-input { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.reference-rate-input .field-input { flex: 1 1 auto; min-width: 0; }
+.reference-rate-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* MW-100b: "Persisten: tidak" di samping label simpan. Di bawah 1320px topbar terlalu sempit; menu akun yang menampilkannya. */
 @media (max-width: 1320px) {

@@ -25,6 +25,8 @@ Gunakan cadangan JSON untuk memindahkan catatan secara sengaja.
 - **Ringkasan:** saldo aktual memakai batas tanggal hari ini. Transaksi masa
   depan diizinkan dengan peringatan dan ditampilkan terpisah. Setiap mata uang
   mempunyai laporan sendiri; nominal berbeda mata uang tidak dijumlahkan langsung.
+  Bila ada lebih dari satu mata uang, perkiraan total opsional memakai kurs acuan
+  yang diketik sendiri, berlabel perkiraan, dan disimpan di browser ini saja.
 - **Transaksi dan transfer:** catat pemasukan, pengeluaran, perpindahan antar
   dompet, biaya transfer, dan kurs manual. Tanggal debit dan kredit transfer
   dipertahankan. Pencarian seluruh periode, filter, kategori massal, dan rincian
