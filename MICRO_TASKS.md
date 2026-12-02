@@ -1073,7 +1073,7 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   warna depan dan latar lima jenis ikon transaksi dengan ikon netral, serta
   memeriksa pasangannya pada kartu arus kas, rekening bank, dan e-wallet.
 
-- [ ] **MW-92 — Contoh "Perpindahan dana" di form mengikuti keputusan 13 November** (S) — **butuh keputusan**
+- [x] **MW-92 — Contoh "Perpindahan dana" di form mengikuti keputusan 13 November** (S)
   Petunjuk di `src/components/TransactionModal.tsx:30` memberi contoh "kiriman
   ke rekening orang lain". Keputusan 13 Nov 2026 (MW-19a) untuk pembaca Bank
   Jago: uang dari dan ke orang lain adalah pemasukan/pengeluaran, dan
@@ -1084,6 +1084,30 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   *Keputusan:* apakah aturan 13 Nov berlaku umum. Bila ya, ganti contohnya
   dengan kasus rekening sendiri dan perbarui tes yang memeriksa teks petunjuk;
   penyesuaian pembaca Ziraat menjadi MW tersendiri.
+  *Selesai 2 Des 2026:* petunjuk di bawah tab **Perpindahan dana** kini berbunyi
+  "Uang masuk atau keluar rekening yang bukan belanja maupun penghasilan, mis.
+  isi saldo e-wallet atau pindah ke rekeningmu sendiri yang tidak dicatat di
+  sini." Kelima kalimat petunjuk pindah ke `src/lib/entryTypeLabels.ts`
+  (`typeHints`) supaya bisa diuji; empat kalimat lain tidak berubah. Hanya
+  teks: tidak ada data tersimpan, jenis transaksi, atau pembaca bank yang
+  berubah.
+  *Keputusan agen (atas arahan pemilik 2 Des 2026 agar tidak menunggu):* aturan
+  13 Nov dianggap berlaku umum untuk petunjuk form, sesuai arah "bila ya" di
+  entri ini. Alasannya: hanya satu kalimat, mudah dibatalkan, dan tidak
+  menyentuh catatan. Contoh "rekening sendiri yang tidak dicatat di sini"
+  dipilih agar tidak tertukar dengan **Transfer** (dua dompet yang dicatat).
+  Petunjuk **Pengeluaran** tidak ditambah contoh "kiriman ke orang lain"; itu
+  di luar butir ini. Pembaca Ziraat tidak diubah: pokok Havale ke orang lain
+  masih menjadi perpindahan dana, dan penyesuaiannya tetap MW tersendiri yang
+  belum diberi nomor. Daftar "Antrean per 26 November" dibiarkan sebagai
+  catatan bertanggal.
+  *Tes:* `npm test` 90 file / 2.093 tes (2 baru di
+  `src/lib/entryTypeLabels.test.ts`; tes contoh gagal bila kalimat lama
+  dikembalikan), `npm run build` lulus. `tests/ux_browser.py` memeriksa teks
+  petunjuk saat tab Perpindahan dana dipilih, di desktop dan HP.
+  *Belum terbukti:* tes browser tidak dijalankan lokal (Playwright tidak
+  terpasang); hanya CI yang membuktikannya. Apakah pemilik memang mencatat
+  kiriman ke orang lain sebagai pengeluaran di form manual belum ditanyakan.
 
 ### F2. Keamanan data
 
@@ -2864,8 +2888,23 @@ run tersusul push yang lebih baru di branch yang sama.
   - [ ] **c.** (S) `.github/dependabot.yml` untuk `npm` dan `github-actions`
     (supaya SHA yang dipin di MW-140b ikut diperbarui), mingguan dan
     dikelompokkan. Setiap PR Dependabot memicu gate penuh ±12 menit.
-  - [ ] **d.** (S) Skrip `typecheck` dan `check` di `package.json`. Pemeriksaan tipe
+  - [x] **d.** (S) Skrip `typecheck` dan `check` di `package.json`. Pemeriksaan tipe
     sudah berjalan di CI lewat `npm run build`; ini kemudahan lokal saja.
+    *Selesai:* `npm run typecheck` menjalankan `tsc -b` (perintah yang sama
+    dengan langkah pertama `build`; `noEmit` di `tsconfig.json` membuatnya
+    tidak menulis JavaScript, hanya memperbarui `tsconfig.tsbuildinfo` yang
+    diabaikan git). `npm run check` menjalankan `npm test && npm run build`,
+    yaitu syarat sebelum push di `AGENTS.md`. `LOCAL_WORKFLOW.md` menyebut
+    keduanya. CI dan `pages.yml` tidak diubah.
+    *Keputusan agen:* `check` tidak memanggil `typecheck` karena `build` sudah
+    menjalankan `tsc -b`; memanggilnya lagi hanya mengulang pekerjaan yang sama.
+    `knip` dan `arsitektur` tidak dimasukkan ke `check` karena bukan syarat push.
+    *Tes:* sebelum perubahan kedua skrip gagal dengan "Missing script". Sesudahnya
+    `npm run typecheck` keluar 0, dan keluar 1 dengan TS2322 saat satu file
+    percobaan bertipe salah ditaruh di `src/` (file itu dihapus lagi).
+    `npm run check` keluar 0: 2.091 tes unit di 89 berkas dan build produksi lulus.
+    *Belum terbukti:* tidak ada tes otomatis yang menjaga kedua skrip tetap ada.
+    Hanya dicoba di Windows dengan Node 24.
 
 - [ ] **MW-142 — Tes: varian HP `source_browser.py` dan satu daftar suite**
   - [x] **a.** (S) Jalankan `python tests/source_browser.py --mobile` di CI.
@@ -2885,9 +2924,33 @@ run tersusul push yang lebih baru di branch yang sama.
     asap Node Playwright (muat, tambah, ubah, cadangkan).
 
 - [ ] **MW-143 — Dokumen status selaras dengan kode**
-  - [ ] **a.** (S) `STATUS.md` bertanggal 9 Nov, menyebut 48 file / 1.533 tes, dan
+  - [x] **a.** (S) `STATUS.md` bertanggal 9 Nov, menyebut 48 file / 1.533 tes, dan
     berkata `full_backup_browser.py` belum masuk CI (bertentangan dengan catatan
     MW-03b). Tulis ulang tanpa angka yang cepat usang; tautkan ke Actions.
+    *Selesai:* `STATUS.md` ditulis ulang tanpa tanggal, hash commit, nomor run,
+    dan jumlah tes. Versi live dan hasil tes kini menunjuk ke halaman workflow
+    **Publikasikan Uangku** dan **Periksa Uangku** di Actions. Kalimat
+    `full_backup_browser.py` diselaraskan dengan hasil MW-03b: modul itu
+    dijalankan lewat `category_browser.py`, yang ada di CI. Tes browser disebut
+    berjalan di Chromium, Firefox, dan WebKit; daftar suite dirujuk ke `ci.yml`,
+    tidak disalin.
+    *Tinjauan:* draf awal menulis bahwa gate menjalankan `tests/*_browser.py` di
+    ketiga mesin. Itu tidak tepat: `visual_browser.py` tidak ada di `ci.yml`,
+    `performance_browser.py` hanya di job Chromium, dan `browser_smoke.py` tidak
+    cocok dengan pola nama itu. Kalimatnya diganti agar tidak mengklaim lebih
+    dari isi `ci.yml`.
+    *Keputusan agen:* bagian batasan dipertahankan (angka batas 8 MiB, 128 KiB,
+    dan kuota 5.242.880 karakter adalah tetapan aplikasi dan browser, sama
+    dengan `README.md`). Baris perangkat fisik ditambah keterangan bahwa CI
+    menguji mesin browser di runner, bukan perangkat. Hasil 42 baris, melewati
+    batas ≤ 30 baris dari MW-02, karena tautan Actions dan penjelasan
+    `full_backup_browser.py` menggantikan angka. Tidak ada tes dokumen baru:
+    repo belum punya tes yang membaca file `.md`.
+    *Tes:* pencarian tanggal, hash commit, dan jumlah tes di `STATUS.md` tidak
+    menemukan apa pun. Kedua tautan workflow menjawab HTTP 200. 2.091 tes unit
+    di 89 berkas dan build produksi lulus (hanya dokumen yang berubah).
+    *Belum terbukti:* tes browser hanya berjalan di CI. Isi halaman Actions
+    tidak diperiksa selain bahwa alamatnya terbuka.
   - [ ] **b.** (S) Pindahkan `KERANGKA_HALAMAN.md` (104 KB, ditandai selesai) dan 13
     laporan JSON lama di `docs/` ke `docs/archive/`. Arsipkan, jangan hapus;
     perbarui rujukan di PR yang sama: `MICRO_TASKS.md` (MW-118, MW-122, MW-128,
@@ -2987,7 +3050,7 @@ MW-107. Tindakan pemilik lain ada di F2.
 | MW-70 | pemilik | Kapan perbaikan spesifisitas warna nominal masuk antrean CSS? |
 | MW-72 | agen | Muat Inter lokal atau rapikan berat font sistem? |
 | MW-81 | pemilik | Pakai lembar bawah untuk modal HP atau pertahankan tata letak sekarang? |
-| MW-92 | pemilik | Apakah aturan 13 Nov (uang dari/ke orang lain = pemasukan/pengeluaran) berlaku umum, termasuk form manual dan Ziraat, atau hanya impor Jago? |
+| MW-92 | agen | Diputuskan 2 Des 2026: berlaku untuk petunjuk form manual. Pembaca Ziraat belum diubah (MW tersendiri). |
 | MW-99 | agen | Diputuskan: tawarkan cadangan di ringkasan setiap impor yang berhasil. |
 | MW-100d | pemilik | Mau cadangan otomatis ke satu file di desktop (hanya Chromium)? |
 | MW-105b | pemilik | Perangkat dan browser mana yang dipakai, dan apakah **Cadangkan semuanya** menghasilkan file di sana? (uji oleh pemilik) |
