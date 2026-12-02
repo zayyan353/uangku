@@ -4030,11 +4030,49 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
   (`packages/loot-core/src/server/schedules/find-schedules.ts`): pola mingguan,
   dua mingguan, dan bulanan, tanggal boleh meleset ±2 hari, nominal ±7,5%,
   dari 3 kemunculan. Butuh kunci merchant dari MW-147a.
-  - [ ] **a.** (M) `src/lib/recurringDetection.ts` + tes: per dompet dan kunci
+  - [x] **a.** (M) `src/lib/recurringDetection.ts` + tes: per dompet dan kunci
     merchant, pola bulanan (tanggal ±2 hari) dan mingguan dengan nominal ±7,5%
     dari ≥3 kemunculan berturut-turut, hanya dari pemasukan atau pengeluaran
     terkonfirmasi. Hasilnya: merchant, nominal khas, pola, tanggal berikutnya,
     dan apakah tanggal serta nominalnya persis atau kira-kira.
+    *Selesai 2 Des 2026:* `detectRecurring` mencari pola mingguan dan bulanan
+    per dompet, arah (pemasukan atau pengeluaran), dan kunci merchant
+    (`merchantKey`, MW-147a; dari keterangan bank bila catatan tertaut ke
+    mutasi, selain itu dari catatan). Tiap pola memuat kunci merchant, nominal
+    khas (median), jenis pola, tanggal berikutnya, tanggal terakhir, jumlah
+    kemunculan, ID catatannya, serta tanda apakah tanggal dan nominalnya
+    persis. Modul ini hanya membaca catatan dan belum dipakai tampilan mana
+    pun, jadi tidak ada yang berubah di layar atau di data tersimpan.
+    *Keputusan agen (mudah dibatalkan):* nominal dibandingkan dengan kemunculan
+    terbaru (±7,5%, hitungan bilangan bulat). Tanggal dibandingkan dengan satu
+    hari acuan per pola (hari dalam minggu atau tanggal dalam bulan yang paling
+    cocok), bukan dengan kemunculan sebelumnya, supaya pola tidak bergeser
+    pelan-pelan; akibatnya dua kemunculan boleh berjarak sampai empat hari.
+    Tanggal 29–31 di bulan pendek berarti hari terakhir bulan itu dan tetap
+    dihitung persis. “Berturut-turut” juga berarti tidak ada kemunculan
+    bernominal mirip di antaranya, sehingga belanja harian tidak dianggap
+    mingguan; belanja lepas bernominal lain di merchant yang sama diabaikan.
+    Dua tagihan bernominal berbeda di satu merchant menjadi dua pola. Pola
+    yang terlambat tetap dilaporkan (tanggal berikutnya sudah lewat) selama
+    satu periode, lalu dibuang. Biaya tidak ikut nominal. Dompet tunai ikut
+    dideteksi; pemakai hasilnya yang menyaring. Pola dua mingguan tidak
+    dikerjakan karena butir ini hanya menyebut bulanan dan mingguan.
+    *Tes:* suite baru gagal sebelum modul ada. Sebelas kasus dengan data
+    sintetis memeriksa batas ±2 hari dan ±7,5%, akhir bulan dan lintas tahun,
+    pola mingguan, belanja harian dan dua mingguan, pemisahan dompet, arah,
+    merchant, dan nominal, jenis catatan yang tidak dihitung, tanggal
+    mendatang, pola terlambat, keterangan bank, urutan catatan, dan data yang
+    tidak berubah. Delapan mutan gagal (toleransi 3 hari, nominal 10%, tanggal
+    mendatang ikut, pola mati tetap dilaporkan, cukup 2 kemunculan, baris
+    Perlu dicek ikut, dompet digabung, biaya masuk nominal). `npm test`
+    98 berkas / 2.176 tes dan build produksi lulus.
+    *Belum terbukti:* belum ada tampilan (MW-157b), jadi tidak ada tes
+    browser. Belum diuji pada riwayat bank sungguhan: seberapa sering kunci
+    merchant menyatukan atau memecah tagihan yang sama belum diketahui. Dua
+    tagihan bernominal mirip di merchant yang sama pada tanggal berbeda
+    saling memutus dan tidak terdeteksi. Setelah harga naik lebih dari 7,5%,
+    pola lama masih dilaporkan terlambat sampai harga baru muncul tiga kali.
+    Waktu hitung pada catatan yang sangat banyak belum diukur.
   - [ ] **b.** (S–M) Panel baca-saja "Kelihatannya rutin" di Ringkasan: pola yang
     ditemukan beserta status bulan ini (sudah masuk atau belum). Tidak membuat
     catatan apa pun, sesuai keputusan MW-13a; ini juga menutup celah MW-133
