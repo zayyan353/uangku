@@ -1935,6 +1935,7 @@ html[data-theme="dark"] .spending-calendar {
 
 /* MW-131b: tren 6 bulan; batang CSS diukur terhadap angka terbesar di tabel. */
 .monthly-trend { margin-top: var(--block-gap); }
+.trend-category { max-width: 320px; margin-bottom: 12px; }
 .trend-wrap { max-width: 100%; overflow-x: auto; }
 .trend-table th:first-child { width: 28%; }
 .trend-table td { vertical-align: top; }
