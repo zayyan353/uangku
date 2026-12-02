@@ -3007,10 +3007,17 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     dicatat. (6) Data contoh tidak menampilkan panel dan tidak menandai apa
     pun. (7) Panel selalu tentang bulan kalender hari ini, tidak ikut bulan
     laporan atau mata uang yang dipilih. (8) Tanggal jatuh tempo diatur di
-    Kelola template saja, belum di "Simpan sebagai template".
+    Kelola template saja, belum di "Simpan sebagai template". (9) Hasil
+    tinjauan: memilih "Bukan rutin" menghapus `dueDay` **dan**
+    `lastRecordedOn` template itu (`setTemplateDueDay`). Tanpa itu daftar
+    tidak pernah kembali ke bentuk lama sesudah satu rutin dicatat, dan tanda
+    "Sudah dicatat" yang berasal dari catatan salah tanggal (misalnya tahun
+    depan) tidak bisa dibatalkan selain dengan menghapus templatenya.
+    Mengganti tanggal jatuh tempo ke tanggal lain tetap menyimpan tandanya.
     *Tes:* 5 tes baru di `src/lib/transactionTemplates.test.ts` (urutan, akhir
     bulan pendek dan kabisat, batas bulan, template tanpa tanggal tidak
-    ditulis); kelimanya gagal sebelum perubahan dan lulus sesudahnya. 2.168
+    ditulis); kelimanya gagal sebelum perubahan dan lulus sesudahnya, ditambah
+    1 tes untuk keputusan (9) yang juga gagal sebelum perbaikannya. 2.169
     tes unit di 96 berkas dan build produksi lulus. Kasus browser baru
     `monthly_routines` di `tests/category_browser.py` (desktop terang dan HP
     390 px gelap) memeriksa alur atur tanggal → panel → Catat → batal →
@@ -3022,7 +3029,8 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     browser mana pun, termasuk HP fisik dan pembaca layar. Kontras panel tidak
     diukur. Catatan bertanggal bulan depan membuat rutin terhitung sudah
     dicatat untuk bulan ini juga. Membatalkan atau menghapus transaksi tidak
-    menurunkan tanda "Sudah dicatat". Versi aplikasi lama menolak daftar
+    menurunkan tanda "Sudah dicatat"; jalan keluarnya hanya memilih "Bukan
+    rutin" lalu memasang tanggalnya lagi. Versi aplikasi lama menolak daftar
     template begitu satu template diberi tanggal jatuh tempo (terbaca "tidak
     dapat dibaca", tidak ditimpa).
   - [ ] **c.** Template untuk transfer.

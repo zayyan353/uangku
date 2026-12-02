@@ -161,7 +161,9 @@ export function renameTemplate(raw: string | null, id: string, name: string): { 
 
 /**
  * Sets or clears (null) the monthly due day of one template. Clearing removes
- * the field, so the template is stored exactly as before it had one.
+ * the field and the routine's `lastRecordedOn` with it, so the template is
+ * stored exactly as before it was a routine: earlier versions of the app can
+ * read the list again, and a mark that came from a wrongly dated entry is undone.
  */
 export function setTemplateDueDay(raw: string | null, id: string, dueDay: number | null): { raw: string; templates: TransactionTemplate[] } {
   const current = parseStoredTemplates(raw);
@@ -169,7 +171,9 @@ export function setTemplateDueDay(raw: string | null, id: string, dueDay: number
   const templates = validateTemplates(current.map(template => {
     if (template.id !== id) return template;
     const { dueDay: _removed, ...rest } = template;
-    return dueDay === null ? rest : { ...rest, dueDay };
+    if (dueDay !== null) return { ...rest, dueDay };
+    const { lastRecordedOn: _forgotten, ...plain } = rest;
+    return plain;
   }));
   return { raw: JSON.stringify(templates), templates };
 }

@@ -203,4 +203,15 @@ describe('monthlyRoutines (MW-133b)', () => {
     expect(monthlyRoutines(parseStoredTemplates(marked.raw), '2026-12-10')[0]).toMatchObject({ recorded: true, overdue: false });
     expect(() => markRoutineRecorded('{bad', rent.id, '2026-12-02')).toThrow(/tidak dapat dibaca/);
   });
+
+  it('clearing the due day forgets the record too, restoring the bytes from before the routine', () => {
+    const before = serializeTemplates([coffee, salary]);
+    const marked = markRoutineRecorded(setTemplateDueDay(before, coffee.id, 5).raw, coffee.id, '2027-12-02')!;
+    expect(monthlyRoutines(marked.templates, '2026-12-10')[0].recorded).toBe(true);
+    // Changing the day keeps the record; only "Bukan rutin" drops it.
+    expect(setTemplateDueDay(marked.raw, coffee.id, 9).templates[0]).toEqual({ ...coffee, dueDay: 9, lastRecordedOn: '2027-12-02' });
+    const cleared = setTemplateDueDay(marked.raw, coffee.id, null);
+    expect(cleared.raw).toBe(before);
+    expect(monthlyRoutines(setTemplateDueDay(cleared.raw, coffee.id, 5).templates, '2026-12-10')[0]).toMatchObject({ recorded: false, overdue: true });
+  });
 });

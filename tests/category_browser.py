@@ -1303,7 +1303,7 @@ def monthly_routines(case):
     document = stored_document(p)
     assert len([entry for entry in document['state']['entries'] if entry['note'] == 'Kopi tanpa jadwal']) == 1
     assert stored() == marked_raw, 'A template without a due day was written to'
-    # Clearing the due day removes the panel and the field, keeping the date of the last record.
+    # Clearing the due day removes the panel and both routine fields: the list holds only old-format fields again.
     case.raw = p.evaluate('(key)=>localStorage.getItem(key)', FINANCE)
     p.get_by_role('button', name='Catat transaksi', exact=True).click()
     dialog = p.get_by_role('dialog')
@@ -1313,7 +1313,7 @@ def monthly_routines(case):
     expect(due).to_have_value('5')
     due.select_option('')
     p.wait_for_function('([key, before]) => localStorage.getItem(key) !== before', arg=[TEMPLATES, marked_raw])
-    assert json.loads(stored()) == [{**templates[0], 'lastRecordedOn': '2026-10-31'}, templates[1]], stored()
+    assert json.loads(stored()) == templates, stored()
     quick.get_by_role('button', name='Selesai', exact=True).click()
     dialog.get_by_role('button', name='Batal', exact=True).click()
     expect(p.get_by_role('dialog')).to_have_count(0)
