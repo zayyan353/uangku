@@ -1946,6 +1946,16 @@ html[data-theme="dark"] .spending-calendar {
 .trend-bar.expense { background: var(--entry-expense-text); }
 .trend-caption { margin: 12px 0 0; }
 @media (max-width: 760px) { .trend-table th:first-child { width: auto; } }
+.recurring-panel { margin-top: var(--block-gap); }
+.recurring-list { list-style: none; margin: 0; padding: 0; }
+.recurring-row { padding: 12px 0; border-top: 1px solid var(--line); }
+.recurring-row:first-child { border-top: 0; padding-top: 0; }
+.recurring-main { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; }
+.recurring-name { min-width: 0; font-size: 14px; font-weight: 630; color: var(--text); overflow-wrap: anywhere; }
+.recurring-amount { margin-left: auto; font-size: 14px; font-weight: 630; color: var(--text); font-variant-numeric: tabular-nums; }
+.recurring-meta, .recurring-status { margin: 3px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-muted); overflow-wrap: anywhere; }
+.recurring-row[data-status="awaited"] .recurring-status { color: var(--text); font-weight: 600; }
+.recurring-caption { margin: 12px 0 0; }
 
 .currency-balances { margin: 0 0 18px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
 .currency-balances h2 { margin: 0; font-size: 15px; color: var(--text); }
