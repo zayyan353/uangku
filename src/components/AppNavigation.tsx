@@ -1,4 +1,4 @@
-import { ArrowLeftRight, ChevronRight, Download, History, LayoutDashboard, Leaf, Plus, ShieldCheck, Upload, Wallet as WalletIcon } from 'lucide-react';
+import { ArrowLeftRight, ChevronRight, Download, History, Info, LayoutDashboard, Leaf, Plus, ShieldCheck, Upload, Wallet as WalletIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { NICKNAME_MAX } from '../lib/nickname';
 import { buildLabel, servedFromCache } from '../lib/offlineMode';
@@ -36,7 +36,7 @@ export function MobileFooter({ onBackupAll }: { onBackupAll?: () => void }) {
 }
 
 /** Avatar button in the topbar that opens backup, restore and privacy actions. */
-export function AccountMenu({ lastBackupText, nickname, initial, onNicknameChange, onBackupAll, onBackupCurrent, onRestore, onPrivacy }: BackupActions & { onPrivacy: () => void; nickname: string; initial: string; onNicknameChange: (value: string) => void }) {
+export function AccountMenu({ lastBackupText, nickname, initial, onNicknameChange, onBackupAll, onBackupCurrent, onRestore, onPrivacy, persistenceNote = null }: BackupActions & { onPrivacy: () => void; nickname: string; initial: string; onNicknameChange: (value: string) => void; persistenceNote?: { full: string; hint: string } | null }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -58,6 +58,7 @@ export function AccountMenu({ lastBackupText, nickname, initial, onNicknameChang
       <button type="button" onClick={run(onBackupAll)}><Download size={16} /> Cadangkan semuanya</button>
       <button type="button" onClick={run(onRestore)}><History size={16} /> Pulihkan cadangan</button>
       <button type="button" onClick={run(onPrivacy)}><ShieldCheck size={16} /> Privasi</button>
+      {persistenceNote && <button type="button" title={persistenceNote.hint} data-testid="persistence-menu" onClick={run(onPrivacy)}><Info size={16} /> {persistenceNote.full}</button>}
       <p className="backup-last" data-testid="last-backup-menu">{lastBackupText}</p>
       <button type="button" className="account-secondary" onClick={run(onBackupCurrent)}>Cadangkan transaksi saja</button>
       <p className="account-hint">Tanpa pengaturan kategori, dan tidak dihitung sebagai cadangan terakhir. Untuk cadangan rutin pakai “Cadangkan semuanya”.</p>

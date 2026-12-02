@@ -1368,9 +1368,30 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     mempertahankan isi awal pada profil kosong maupun profil yang gagal dibaca.
     Mengonfirmasi pemulihan pada profil kosong mengembalikan catatan dari
     cadangan dan menutup banner contoh. Kedua tes gagal pada build awal.
-  - [ ] **b.** Status "penyimpanan persisten: tidak" terlihat di dekat label simpan,
+  - [x] **b.** Status "penyimpanan persisten: tidak" terlihat di dekat label simpan,
     dengan tautan ke penjelasannya. Jawaban `persist()` di perangkat pemilik
     belum diuji; di browser uji hasilnya "tidak".
+    *Keputusan agen (2 Desember 2026, sebelumnya ditunda):* dikerjakan atas
+    permintaan pemilik. Yang ditampilkan hanya jawaban "tidak"; "ya", "tidak
+    tersedia", dan data contoh tetap hanya di jendela Privasi supaya topbar
+    tidak bertambah ramai. Di layar selebar lebih dari 1320px tombol
+    **Persisten: tidak** berada tepat di samping label simpan. Pada lebar
+    1320px ke bawah tombol itu disembunyikan supaya topbar tidak sesak (label
+    simpan sendiri baru menjadi titik pada 1190px ke bawah, jadi di antara
+    1191px dan 1320px catatannya tidak bersebelahan dengan label simpan);
+    baris **Penyimpanan persisten: tidak** di menu akun tampil di semua lebar. Keduanya
+    membuka Privasi dan cadangan. Saat ada masalah simpan, catatan ini
+    disembunyikan. Tidak ada tempat simpan baru dan tidak ada penulisan data;
+    membatalkannya cukup dengan menghapus dua tombol itu.
+    *Selesai:* `persistenceNotice` di `src/lib/storagePersistence.ts`, tombol
+    di `src/App.tsx` dan `AccountMenu` (`src/components/AppNavigation.tsx`).
+    *Tes:* tiga tes unit baru gagal sebelum `persistenceNotice` ada. Lokal:
+    2.094 tes unit (89 berkas) dan build produksi lulus. Kasus
+    `persistence-desktop` dan `persistence-mobile` di `tests/ux_browser.py`
+    mengganti jawaban `persist()` dengan "tidak" lalu "ya"; kasus itu hanya
+    dijalankan CI, tidak di mesin lokal.
+    *Belum terbukti:* jawaban `persist()` di perangkat pemilik, dan tampilan
+    di iPhone atau Android fisik.
   - [x] **c.** Peringatan di Privasi tentang Safari dan data lokal.
     *Selesai:* `src/components/PrivacyNotice.tsx:14` menjelaskan bahwa Safari
     dapat menghapus catatan setelah tujuh hari penggunaan Safari tanpa interaksi
@@ -4120,7 +4141,7 @@ atau kebijakan pembukuan.
 dan 104 menambah tempat penyimpanan dan juga menunggu pemilik.
 
 **Ditunda:** MW-126b, 130c, 131, 114, 157, 158, 159a, 160, 105c, 105d,
-106c, 107, 100b, 138, 141c, 141d, 142b, 142c, 143, 144a, 144b, 151b,
+106c, 107, 138, 141c, 141d, 142b, 142c, 143, 144a, 144b, 151b,
 152c, 155c, 156b, 156c dan bagian CSS yang ditunda atau diusulkan dibuang di F7.
 
 ## Tambahan audit 28 November 2026
