@@ -1,4 +1,5 @@
 import { isCurrencyCode, type Currency } from './currencyCatalog';
+import { isValidDate } from './finance';
 
 /**
  * A reusable starting point for a new expense or income entry. A template
@@ -15,13 +16,24 @@ export interface TransactionTemplate {
   /** Omitted when the amount varies each time. */
   amount?: number;
   note: string;
+  /**
+   * Day of the month (1–31) this routine is due. Omitted for a template that
+   * is not a monthly routine. A day the month lacks means its last day.
+   */
+  dueDay?: number;
+  /**
+   * Date (YYYY-MM-DD) of the latest transaction filled from this template and
+   * saved. Omitted until that happens; it is never derived from the ledger.
+   */
+  lastRecordedOn?: string;
 }
 
 export const TEMPLATES_KEY = 'uangku:templates:v1';
 export const TEMPLATES_LIMIT = 64 * 1024;
 export const MAX_TEMPLATES = 50;
 const FIELDS = ['id', 'name', 'type', 'walletId', 'currency', 'category', 'note'];
-const OPTIONAL = ['amount'];
+// Written only when set, so a list without them stays byte-identical to what earlier versions wrote and read.
+const OPTIONAL = ['amount', 'dueDay', 'lastRecordedOn'];
 
 function plainRecord(value: unknown, label: string): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value) || ![Object.prototype, null].includes(Object.getPrototypeOf(value))) {
@@ -68,6 +80,18 @@ export function validateTemplate(value: unknown, label = 'Template'): Transactio
       throw new Error(`${name}: nominal template harus bilangan bulat positif dalam satuan terkecil.`);
     }
     template.amount = source.amount;
+  }
+  if (Object.hasOwn(source, 'dueDay')) {
+    if (typeof source.dueDay !== 'number' || !Number.isInteger(source.dueDay) || source.dueDay < 1 || source.dueDay > 31) {
+      throw new Error(`${name}: tanggal jatuh tempo harus angka 1–31.`);
+    }
+    template.dueDay = source.dueDay;
+  }
+  if (Object.hasOwn(source, 'lastRecordedOn')) {
+    if (typeof source.lastRecordedOn !== 'string' || !isValidDate(source.lastRecordedOn)) {
+      throw new Error(`${name}: tanggal terakhir dicatat tidak valid.`);
+    }
+    template.lastRecordedOn = source.lastRecordedOn;
   }
   return template;
 }
@@ -132,6 +156,34 @@ export function renameTemplate(raw: string | null, id: string, name: string): { 
   const current = parseStoredTemplates(raw);
   if (!current.some(template => template.id === id)) throw new Error('Template sudah tidak ada. Daftar terbaru dimuat.');
   const templates = validateTemplates(current.map(template => template.id === id ? { ...template, name } : template));
+  return { raw: JSON.stringify(templates), templates };
+}
+
+/**
+ * Sets or clears (null) the monthly due day of one template. Clearing removes
+ * the field, so the template is stored exactly as before it had one.
+ */
+export function setTemplateDueDay(raw: string | null, id: string, dueDay: number | null): { raw: string; templates: TransactionTemplate[] } {
+  const current = parseStoredTemplates(raw);
+  if (!current.some(template => template.id === id)) throw new Error('Template sudah tidak ada. Daftar terbaru dimuat.');
+  const templates = validateTemplates(current.map(template => {
+    if (template.id !== id) return template;
+    const { dueDay: _removed, ...rest } = template;
+    return dueDay === null ? rest : { ...rest, dueDay };
+  }));
+  return { raw: JSON.stringify(templates), templates };
+}
+
+/**
+ * Notes that a transaction dated `day` was saved from this template. The
+ * stored date only moves forward: a backdated entry does not hide a later one.
+ */
+export function markTemplateRecorded(raw: string | null, id: string, day: string): { raw: string; templates: TransactionTemplate[] } {
+  const current = parseStoredTemplates(raw);
+  if (!current.some(template => template.id === id)) throw new Error('Template sudah tidak ada. Daftar terbaru dimuat.');
+  if (!isValidDate(day)) throw new Error('Tanggal terakhir dicatat tidak valid.');
+  const templates = validateTemplates(current.map(template => template.id === id && !(template.lastRecordedOn && template.lastRecordedOn >= day)
+    ? { ...template, lastRecordedOn: day } : template));
   return { raw: JSON.stringify(templates), templates };
 }
 

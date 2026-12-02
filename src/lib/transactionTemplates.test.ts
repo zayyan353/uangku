@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appendTemplate, removeTemplate, renameTemplate, templateFill, MAX_TEMPLATES, parseStoredTemplates, serializeTemplates, TEMPLATES_LIMIT, validateTemplates, type TransactionTemplate } from './transactionTemplates';
+import { appendTemplate, markTemplateRecorded, removeTemplate, setTemplateDueDay, renameTemplate, templateFill, MAX_TEMPLATES, parseStoredTemplates, serializeTemplates, TEMPLATES_LIMIT, validateTemplates, type TransactionTemplate } from './transactionTemplates';
 
 const coffee: TransactionTemplate = { id: 't1', name: 'Kopi pagi', type: 'expense', walletId: 'bank', currency: 'TRY', category: 'Makan & minum', amount: 4500, note: 'Kopi dekat kampus' };
 const salary: TransactionTemplate = { id: 't2', name: 'Gaji', type: 'income', walletId: 'bank', currency: 'IDR', category: 'Gaji', note: '' };
@@ -64,6 +64,68 @@ describe('stored templates', () => {
     expect(() => removeTemplate(both.raw, 'tidak-ada')).toThrow(/sudah tidak ada/);
     expect(() => removeTemplate('{bad', coffee.id)).toThrow(/tidak dapat dibaca/);
     expect(parseStoredTemplates(removeTemplate(removeTemplate(both.raw, coffee.id).raw, salary.id).raw)).toEqual([]);
+  });
+});
+
+describe('monthly routine fields (MW-133a)', () => {
+  const rent: TransactionTemplate = { ...coffee, id: 't3', name: 'Sewa kamar', dueDay: 5, lastRecordedOn: '2026-11-05' };
+
+  it('keeps templates without the new fields byte-identical', () => {
+    const before = '[{"id":"t1","name":"Kopi pagi","type":"expense","walletId":"bank","currency":"TRY","category":"Makan & minum","note":"Kopi dekat kampus","amount":4500}]';
+    expect(serializeTemplates(parseStoredTemplates(before))).toBe(before);
+    expect(Object.keys(parseStoredTemplates(before)[0])).not.toContain('dueDay');
+    expect(Object.keys(parseStoredTemplates(before)[0])).not.toContain('lastRecordedOn');
+  });
+
+  it('round-trips dueDay and lastRecordedOn, each on its own', () => {
+    expect(parseStoredTemplates(serializeTemplates([rent, salary]))).toEqual([rent, salary]);
+    expect(validateTemplates([{ ...salary, dueDay: 31 }])[0]).toEqual({ ...salary, dueDay: 31 });
+    expect(validateTemplates([{ ...salary, lastRecordedOn: '2024-02-29' }])[0]).toEqual({ ...salary, lastRecordedOn: '2024-02-29' });
+  });
+
+  it('rejects invalid values instead of dropping them', () => {
+    const bad: unknown[] = [
+      { ...coffee, dueDay: 0 }, { ...coffee, dueDay: 32 }, { ...coffee, dueDay: 1.5 }, { ...coffee, dueDay: '5' },
+      { ...coffee, dueDay: null }, { ...coffee, dueDay: -3 },
+      { ...coffee, lastRecordedOn: '2026-02-30' }, { ...coffee, lastRecordedOn: '2026-2-3' }, { ...coffee, lastRecordedOn: '' },
+      { ...coffee, lastRecordedOn: 20261105 }, { ...coffee, lastRecordedOn: null }, { ...coffee, lastRecordedOn: '2026-11-05T00:00:00Z' },
+    ];
+    for (const item of bad) expect(() => validateTemplates([item]), JSON.stringify(item)).toThrow();
+    expect(() => validateTemplates([{ ...coffee, dueDay: 40 }])).toThrow(/jatuh tempo/);
+    expect(() => validateTemplates([{ ...coffee, lastRecordedOn: 'kemarin' }])).toThrow(/terakhir dicatat/);
+  });
+
+  it('sets and clears the due day without touching other templates', () => {
+    const stored = appendTemplate(appendTemplate(null, coffee).raw, salary);
+    const set = setTemplateDueDay(stored.raw, salary.id, 28);
+    expect(set.templates).toEqual([coffee, { ...salary, dueDay: 28 }]);
+    expect(setTemplateDueDay(set.raw, salary.id, 1).templates[1].dueDay).toBe(1);
+    expect(setTemplateDueDay(set.raw, salary.id, null).raw).toBe(stored.raw);
+    expect(setTemplateDueDay(stored.raw, salary.id, null).raw).toBe(stored.raw);
+    expect(() => setTemplateDueDay(stored.raw, salary.id, 0)).toThrow(/jatuh tempo/);
+    expect(() => setTemplateDueDay(stored.raw, 'tidak-ada', 5)).toThrow(/sudah tidak ada/);
+    expect(() => setTemplateDueDay('{bad', salary.id, 5)).toThrow(/tidak dapat dibaca/);
+  });
+
+  it('marks a template recorded and only moves the date forward', () => {
+    const stored = appendTemplate(appendTemplate(null, coffee).raw, { ...salary, dueDay: 28 });
+    const first = markTemplateRecorded(stored.raw, salary.id, '2026-11-28');
+    expect(first.templates).toEqual([coffee, { ...salary, dueDay: 28, lastRecordedOn: '2026-11-28' }]);
+    expect(markTemplateRecorded(first.raw, salary.id, '2026-10-28').raw).toBe(first.raw);
+    expect(markTemplateRecorded(first.raw, salary.id, '2026-11-28').raw).toBe(first.raw);
+    expect(markTemplateRecorded(first.raw, salary.id, '2026-12-01').templates[1].lastRecordedOn).toBe('2026-12-01');
+    expect(markTemplateRecorded(stored.raw, coffee.id, '2026-12-02').templates[0]).toEqual({ ...coffee, lastRecordedOn: '2026-12-02' });
+    expect(() => markTemplateRecorded(stored.raw, salary.id, '2026-02-30')).toThrow(/tidak valid/);
+    expect(() => markTemplateRecorded(stored.raw, 'tidak-ada', '2026-12-01')).toThrow(/sudah tidak ada/);
+    expect(() => markTemplateRecorded('{bad', salary.id, '2026-12-01')).toThrow(/tidak dapat dibaca/);
+  });
+
+  it('survives a rename and still fills the form as before', () => {
+    const stored = appendTemplate(null, rent);
+    expect(renameTemplate(stored.raw, rent.id, 'Sewa').templates).toEqual([{ ...rent, name: 'Sewa' }]);
+    const fill = templateFill(rent, [{ id: 'bank', currency: 'TRY' }], ['Makan & minum'], '2026-12-02');
+    expect(fill).toEqual(templateFill(coffee, [{ id: 'bank', currency: 'TRY' }], ['Makan & minum'], '2026-12-02'));
+    expect(fill.date).toBe('2026-12-02');
   });
 });
 
