@@ -83,7 +83,7 @@ function ReferenceTotal({ balances }: { balances: ReadonlyMap<Currency, number |
         <p className="field-help" id="reference-rates-help">Kurs diketik sendiri dan tidak diperbarui otomatis. Saldo dan catatan tidak diubah; angka ini hanya perkiraan. Kurs tersimpan di browser ini saja dan tidak ikut file cadangan.</p>
         <label className="field">
           <span className="field-label">Mata uang dasar</span>
-          <select className="select-input" value={base} disabled={unreadable || busy} onChange={event => changeBase(event.target.value as Currency)}>
+          <select className="select-input" aria-label="Mata uang dasar" value={base} disabled={unreadable || busy} onChange={event => changeBase(event.target.value as Currency)}>
             {(codes.includes(base) ? codes : [base, ...codes]).map(code => <option key={code} value={code}>{code}</option>)}
           </select>
         </label>

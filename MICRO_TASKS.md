@@ -3431,6 +3431,9 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     menampilkan dan mempertahankan kurs tersimpan; hitungan form dipindah ke
     `ratesFromForm` dengan tes unit ke-8 (mutan perilaku lama gagal).
     `npm test` 111 berkas / 2.302 tes dan build lulus.
+    CI pertama gagal di ketiga browser: pilihan “Mata uang dasar” tidak
+    ditemukan lewat labelnya karena nama aksesibelnya ikut memuat opsi
+    terpilih; pilihan itu kini punya `aria-label` sendiri.
 
 - [x] **MW-133 — Rutin bulanan** (L) — **butuh keputusan**
   Template tidak punya tanggal jatuh tempo, hanya untuk pengeluaran/pemasukan,
