@@ -159,6 +159,11 @@ Catatan tersimpan di `localStorage` browser dan perangkat yang sedang dipakai.
 Aplikasi tidak memiliki akun pengguna, penyimpanan server, atau sinkronisasi
 antarperangkat. File mutasi dibaca di browser, tanpa dikirim ke server aplikasi.
 
+Di situs terbitnya (alamat https), setelah pernah dibuka dengan internet, Uangku
+bisa dibuka lagi tanpa internet: browser menyimpan salinan halaman aplikasi,
+manifest, dan ikon (bukan catatan), memakai salinan halaman itu hanya saat
+jaringan tidak terjangkau, dan footer lalu menulis "Offline · versi `<commit>`".
+
 - Browser, perangkat, mode privat, protokol, domain, dan port yang berbeda
   mempunyai penyimpanan terpisah.
 - **Cadangkan semuanya** mengunduh satu file JSON berisi dompet, transaksi,
