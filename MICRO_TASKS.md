@@ -600,7 +600,10 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
   skrip itu hanya jalan di CI. 2.097 tes unit di 91 berkas dan build produksi
   lulus.
   *Belum terbukti:* tampilan cincin belum dilihat di browser mana pun pada
-  mesin ini. Warna cincin tidak diubah, tetapi cincin tombol dan isian umum
+  mesin ini. Warna cincin tidak diubah kecuali satu: di tema gelap kotak hari
+  kalender pengeluaran dulu ikut aturan warna tema (`--focus`, hijau muda) dan
+  kini memakai `--text` seperti di tema terang (temuan tinjauan; terbacanya di
+  atas kotak hijau tema gelap belum dilihat). Cincin tombol dan isian umum
   menyusut dari 3px/3px ke 2px/2px; keterlihatannya belum dicek pada
   perangkat fisik atau dengan pembesaran layar. Di browser tanpa `:has()`
   cincin pemilih tema jatuh ke `select`-nya (lewat `@supports`); jalur itu
