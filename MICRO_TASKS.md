@@ -3840,8 +3840,30 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     lokal tetap merah selama ada siklus.
   - [ ] **b.** (S) Jalankan di CI sebagai pemblokir; pengecualian lama (bila ada)
     dicatat di konfigurasi beserta alasannya.
-  - [ ] **c.** (S) `docs/PETA_KODE.md`: peta per folder (bukan per file) dalam
+  - [x] **c.** (S) `docs/PETA_KODE.md`: peta per folder (bukan per file) dalam
     Mermaid yang langsung tampil di GitHub, dibuat ulang dengan satu perintah.
+    *Selesai:* `npm run peta-kode` (skrip `scripts/peta-kode.mjs`) menulis ulang
+    `docs/PETA_KODE.md` dari keluaran JSON dependency-cruiser dengan konfigurasi
+    yang sama dengan `npm run arsitektur`: satu kotak per folder, panah
+    berangka jumlah pasangan berkas, tabel isi folder, dan paket luar per
+    folder. `npm run peta-kode -- --periksa` hanya membandingkan dan keluar 1
+    bila peta usang.
+    *Keputusan agen:* berkas tes dan folder `testing` tidak digambar, hanya
+    dihitung di tabel, supaya peta menunjukkan bentuk kode yang terbit. Peta
+    tidak memuat tanggal atau commit agar hasilnya sama untuk kode yang sama.
+    Diagram dirakit skrip sendiri, bukan reporter `mermaid` bawaan, karena
+    perlu angka dan tabel. `--periksa` belum dipasang di CI: angka di peta
+    berubah setiap ada berkas baru, dan gerbang CI adalah lingkup MW-156b.
+    *Tes:* `scripts/peta-kode.test.mjs` (7 tes) semula gagal karena skripnya
+    belum ada. Pada kode saat ini petanya 4 folder dan 6 panah, tanpa panah
+    dari `src/lib` ke `src/components` atau `src/hooks`; `--periksa` lulus
+    setelah peta dibuat. 2.122 tes unit di 94 file dan build lulus.
+    *Belum terbukti:* tampilan Mermaid di GitHub belum dilihat. Peta bisa usang
+    bila tidak dibuat ulang setelah kode berubah.
+    *Tinjauan:* setelah `main` (MW-130c) digabung ke branch ini, `--periksa`
+    langsung melaporkan peta usang (panah `src/components` → `src/lib` 119
+    menjadi 122); peta dibuat ulang di branch yang sama. Sesudah penggabungan:
+    2.128 tes unit di 94 file dan build lulus.
 
 - [ ] **MW-157 — Perkiraan saldo akhir bulan (Balance Forecast)**
   Laporan Balance Forecast di Actual

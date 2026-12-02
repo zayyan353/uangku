@@ -14,7 +14,8 @@
     "typecheck": "tsc -b",
     "check": "npm test && npm run build",
     "knip": "knip",
-    "arsitektur": "depcruise --config .dependency-cruiser.cjs src"
+    "arsitektur": "depcruise --config .dependency-cruiser.cjs src",
+    "peta-kode": "node scripts/peta-kode.mjs"
   },
   "dependencies": {
     "fast-xml-parser": "5.12.1",
