@@ -1,8 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { applySourcedEntryEdit, deleteSourcedEntry, saveTransferEntry } from './sourceCommands';
 import { validateSourceDocument, type SourceDocument } from './sourceModel';
+import { executeTransferCommand } from './transferCommands';
 import { serializeBackup, parseBackupText } from './storage';
 import type { Entry, Wallet } from './finance';
+import { LedgerPersistenceController, type PersistenceLocks, type PersistenceStorage } from './persistence';
+import { STORAGE_KEY, validateBackup, type StoredRead } from './storage';
 
 const at = '2026-11-18T10:00:00.000Z';
 const decision = { reason: '', at };
@@ -45,5 +48,37 @@ describe('MW-87 manual entries stay deletable once the document has source metad
     expect(removed.metadata!.creationOrigins!.map(row => row.entryId)).not.toContain(expense.id);
     expect(removed.metadata!.creationOrigins).toContainEqual({ entryId: adjustment.id, origin: 'manual' });
     expect(removed.metadata!.transfers).toEqual(both.metadata!.transfers);
+  });
+});
+
+describe('MW-126b: undoing a manual deletion restores the stored document exactly', () => {
+  function tab(raw: string) {
+    const kept = new Map([[STORAGE_KEY, raw]]);
+    const storage: PersistenceStorage = { getItem: key => kept.get(key) ?? null, setItem: (key, value) => { kept.set(key, value); }, removeItem: key => { kept.delete(key); } };
+    const locks: PersistenceLocks = { runExclusive: async (_name, task) => task() };
+    const read = (): StoredRead => ({ data: validateBackup(JSON.parse(kept.get(STORAGE_KEY)!)), token: kept.get(STORAGE_KEY)!, persisted: true, blocked: false, error: null });
+    return { stored: () => kept.get(STORAGE_KEY)!, controller: new LedgerPersistenceController(read(), { read, storage: () => storage, locks: () => locks }) };
+  }
+
+  it.each([['expense', expense], ['balance-check adjustment', adjustment], ['transfer', { ...transfer, id: 'transfer-2', note: 'Synthetic second transfer' }]] as const)('a deleted manual %s comes back with its metadata rows', async (_label, entry) => {
+    const withEntry = entry.type === 'transfer'
+      ? saveTransferEntry(withMetadata(), entry, [], { sourceDate: entry.date, destinationDate: entry.date, reason: 'Pengguna mencatat atau mencocokkan transfer.', at })
+      : applySourcedEntryEdit(withMetadata(), entry, [], decision);
+    const before = serializeBackup(withEntry);
+    const { stored, controller } = tab(before);
+    const shown = controller.getSnapshot().data as SourceDocument;
+    const removed = entry.type === 'transfer'
+      ? executeTransferCommand(shown, { kind: 'delete', entryId: entry.id, reason: 'Pengguna menghapus transfer.', at })
+      : deleteSourcedEntry(shown, entry.id, decision);
+    expect(await controller.setCandidate(removed)).toBe(true);
+    const afterDelete = stored();
+    expect(afterDelete).toBe(serializeBackup(removed));
+    expect(parseBackupText(afterDelete).state.entries.map(item => item.id)).not.toContain(entry.id);
+
+    expect(await controller.restorePrevious(shown, afterDelete)).toEqual({ status: 'saved' });
+
+    expect(stored()).toBe(before);
+    expect(parseBackupText(stored())).toEqual(withEntry);
+    expect(() => validateSourceDocument(parseBackupText(stored()), { allowMovement: true })).not.toThrow();
   });
 });

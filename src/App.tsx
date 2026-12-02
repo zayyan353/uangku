@@ -766,8 +766,23 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     const sourced = !!data.metadata?.links.some(link => link.entryId === entry.id);
     setConfirm({ title: 'Hapus transaksi ini?', text: sourced ? 'Interpretasi transaksi akan dihapus dari saldo. Data bank tetap disimpan, dan impor ulang memerlukan keputusan eksplisit agar tidak menggandakan transaksi.' : 'Saldo dompet akan dihitung ulang. Unduh cadangan bila catatan ini masih diperlukan.', label: 'Hapus transaksi', danger: true, requireReason: sourced, action: async (reason = '') => {
       const next = entry.type === 'transfer' ? executeTransferCommand(data, { kind: 'delete', entryId: entry.id, reason: reason || 'Pengguna menghapus transfer.', at: new Date().toISOString() }) : deleteSourcedEntry(data, entry.id, { reason: reason || 'Pengguna menghapus transaksi.', at: new Date().toISOString() });
-      if (await saveDocument(next, expectedToken)) notify(sourced ? 'Transaksi dihapus; data mutasi bank yang tersedia tetap dipertahankan.' : 'Transaksi dihapus.');
+      if (!await saveDocument(next, expectedToken)) return;
+      // Only an entry without bank data is offered back: its deletion left nothing behind, so the document from before is the whole undo.
+      if (sourced) notify('Transaksi dihapus; data mutasi bank yang tersedia tetap dipertahankan.');
+      else { const before = data, deleted = serializeBackup(next); notify('Transaksi dihapus.', { label: 'Urungkan', run: () => void undoDelete(before, deleted) }); }
     } });
+  }
+  /** MW-126b: writes back the document from before a deletion, only while the stored record is still the one that deletion left. */
+  async function undoDelete(before: StoredData, deleted: string) {
+    // The button is gone once pressed, so a press that cannot be carried out still gets an answer.
+    if (mutationInFlight.current) { notifyError('Transaksi belum dikembalikan karena penyimpanan lain masih berjalan. Catat ulang transaksinya bila masih diperlukan.', ''); return; }
+    mutationInFlight.current = true;
+    try {
+      const result = await ledger.restorePrevious(before, deleted);
+      if (result.status === 'saved') notify('Transaksi dikembalikan.');
+      else if (result.status === 'changed') notifyError('Catatan sudah berubah sejak transaksi itu dihapus, jadi penghapusannya tidak diurungkan. Catat ulang transaksinya bila masih diperlukan.', '');
+      else if (result.status === 'failed') notifyError(`Transaksi belum dikembalikan. ${describeFailure(result.message).message}`, '');
+    } finally { mutationInFlight.current = false; }
   }
   function unpairTransfer(entry: Entry) {
     if (mutationInFlight.current || isCashLinkedEntry(state, entry) || readOnlyEntryIds.has(entry.id)) return;

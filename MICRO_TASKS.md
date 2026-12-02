@@ -2724,7 +2724,7 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   Dua kasus UX Chromium, 2.051 tes unit dan build produksi lulus.
   *Belum terbukti:* perilaku zoom ketika fokus di Safari pada iPhone asli.
 
-- [ ] **MW-126 — Hapus transaksi: pesan yang benar dan "Urungkan"**
+- [x] **MW-126 — Hapus transaksi: pesan yang benar dan "Urungkan"**
   Menghapus transaksi manual bersifat permanen, dan toastnya menyebut data bank
   yang tidak ada (diperbaiki pada `src/App.tsx:658–665`). Penghapusan butuh tiga langkah sengaja
   (ubah, Hapus, konfirmasi).
@@ -2736,9 +2736,42 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     hapus manual di dokumen bermetadata dan hapus transfer bertaut mutasi.
     Lokal: 2.008 tes unit dan build produksi lulus.
     *Belum terbukti:* interaksi pada HP fisik.
-  - [ ] **b.** (M) Aksi **Urungkan** di toast untuk entri tanpa tautan bank: tulis
+  - [x] **b.** (M) Aksi **Urungkan** di toast untuk entri tanpa tautan bank: tulis
     kembali lewat controller hanya bila token tersimpan masih token
     setelah-hapus; selain itu katakan catatan sudah berubah.
+    *Selesai 2 Des 2026:* toast "Transaksi dihapus." kini punya tombol
+    **Urungkan** selama 10 detik, untuk transaksi dan transfer manual yang
+    tidak bertaut mutasi bank. Menekannya menulis kembali dokumen sebelum
+    hapus dan memunculkan "Transaksi dikembalikan." Penulisan lewat perintah
+    baru `restorePrevious` di controller (`src/lib/persistence.ts`): token
+    setelah-hapus dibandingkan di tab ini, lalu sekali lagi di dalam Web Lock
+    bersama klaim teks dasar (MW-162). Bila token sudah lain, tidak ada yang
+    ditulis dan toast galat berkata catatan sudah berubah.
+    *Keputusan agen (mudah dibatalkan):* dikerjakan walau berstatus ditunda,
+    sesuai keputusan pemilik 2 Desember 2026. Yang ditulis kembali adalah
+    dokumen utuh sebelum hapus, bukan entri yang disisipkan ulang, sehingga
+    baris metadata (asal entri, tanggal transfer) ikut kembali tanpa ditebak;
+    ini aman justru karena token menjamin isi tersimpan masih hasil hapus itu.
+    Urungkan yang ditolak tidak meninggalkan draf "belum tersimpan": draf itu
+    kelak bisa menimpa perubahan yang lebih baru. Hapus yang menyisakan data
+    bank tidak ditawari Urungkan, dan teks konfirmasi hapus tidak diubah.
+    Format dan tempat penyimpanan tidak berubah.
+    *Tes:* `npm test` 96 berkas / 2.167 tes (sebelumnya 2.157) dan build
+    produksi lulus. Tujuh tes controller (`src/lib/persistence.test.ts`):
+    kembali byte demi byte, ditolak sesudah simpan lain di tab ini, ditolak
+    atas simpan tab lain yang belum terlihat maupun yang sudah sampai, kuota
+    penuh tidak mengubah apa pun, draf sesudah hapus tidak disentuh, tanpa Web
+    Locks tidak menulis. Mutan yang mengabaikan token setelah-hapus gagal di
+    dua tes. Tiga tes roundtrip (`src/lib/manualDelete.test.ts`) memakai
+    perintah hapus asli untuk pengeluaran, cek saldo dan transfer manual pada
+    dokumen bermetadata. Kasus `manual-delete-after-metadata` di
+    `tests/source_browser.py` (desktop dan HP) kini menekan Urungkan,
+    membandingkan teks tersimpan, dan menguji penolakan sesudah teks diganti.
+    *Belum terbukti:* tes browser hanya berjalan di CI, belum dijalankan
+    lokal. Penolakan di browser disimulasikan dengan mengganti teks tersimpan
+    dari halaman yang sama, bukan dari tab kedua sungguhan (jalur dua tab
+    diuji di tes controller). HP fisik dan pembaca layar belum diuji; sesudah
+    Urungkan ditekan fokus tidak dipindahkan secara khusus.
 
 - [x] **MW-127 — Pencarian memberi tahu hasil di mata uang lain** (S)
   **Selesai.** Saat pencarian di mata uang aktif kosong, tombol menunjukkan jumlah
