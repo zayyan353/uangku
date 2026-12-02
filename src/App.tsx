@@ -837,7 +837,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       // The full backup of what is stored now, read through the controller; without it only presence is compared.
       let fullBackup: string | null = null;
       if (!blocked && !data.demo) { try { fullBackup = await ledger.exportFullBackup(categoryPreferences.raw); } catch { fullBackup = null; } }
-      setBackupCheck({ name: file.name, check: checkBackupFile(text, { browser: blocked ? null : data, fullBackup }) });
+      setBackupCheck({ name: file.name, check: checkBackupFile(text, { browser: blocked ? null : data, fullBackup, settingsNewer: categoryPreferences.newerVersion }) });
     } catch { notifyError('File itu belum dapat dibaca dari perangkat ini. Coba pilih lagi.'); }
     finally { if (checkBackupRef.current) checkBackupRef.current.value = ''; }
   }

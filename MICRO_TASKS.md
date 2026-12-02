@@ -1598,7 +1598,10 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     atau jumlah dan tanggal terbaru di kedua sisi, berapa catatan yang hanya
     ada di browser, dan berapa transaksi yang hanya ada di file. File yang
     ditolak pemulihan dilaporkan "tidak lolos uji" dengan kalimat penolakan
-    yang sama. Logika ada di `src/lib/backupFileCheck.ts`.
+    yang sama. Bila pengaturan kategori di browser ditulis versi aplikasi
+    lebih baru (pemulihan cadangan lengkap ditolak di sana), hasil uji berkata
+    file terbaca tetapi belum bisa dipulihkan di browser ini. Logika ada di
+    `src/lib/backupFileCheck.ts`.
     **Keputusan agen.** (1) Dikerjakan (keputusan pemilik 2 Desember 2026:
     butir "butuh keputusan" langsung dikerjakan dengan pilihan paling aman).
     (2) Uji ini tidak menulis apa pun: tidak ada kunci penyimpanan baru, dan
@@ -1617,11 +1620,16 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     selama ada penyimpanan berjalan atau pekerjaan belum tersimpan, karena
     pembandingnya catatan tersimpan. Dengan data contoh atau data tersimpan
     yang tidak terbaca, file tetap divalidasi tetapi tidak dibandingkan isinya.
+    Begitu juga bila cadangan pembanding tidak bisa dibuat (misalnya tab lain
+    baru saja menyimpan): "sama persis" tidak pernah diklaim tanpa bukti dari
+    controller, termasuk untuk file transaksi saja; yang dilaporkan hanya
+    keberadaan catatan.
     (6) Tombol hanya di menu akun, tidak di bilah sisi desktop, seperti butir c.
-    **Tes.** `src/lib/backupFileCheck.test.ts` (10 tes: sama persis, beda
+    **Tes.** `src/lib/backupFileCheck.test.ts` (12 tes: sama persis, beda
     spasi, catatan hanya di browser, hanya di file, catatan diubah, pengaturan
     berbeda, file transaksi saja, file ditolak, data contoh dan data tidak
-    terbaca, browser kosong). Tes browser `check-backup-file-mobile` (390 px)
+    terbaca, browser kosong, pembanding tidak tersedia, pengaturan versi lebih
+    baru). Tes browser `check-backup-file-mobile` (390 px)
     dan `check-backup-file-desktop-dark` di `tests/category_browser.py`: file
     dari **Cadangkan semuanya** dan **Cadangkan transaksi saja** dilaporkan
     sama persis; file dengan pengaturan kategori berbeda dan file terpotong

@@ -104,6 +104,29 @@ describe('checkBackupFile', () => {
     });
   });
 
+  it('does not call a file identical when no backup of the stored records could be made', () => {
+    const browser = ledger(three);
+    for (const file of [serializeBackup(browser), serializeFullBackup(browser, settings)]) {
+      const check = checkBackupFile(file, { browser, fullBackup: null });
+      expect(check).toMatchObject({ readable: true, match: 'unknown', onlyInFile: 0, comparison: { onlyInBrowser: 0, browserCount: 3 } });
+      expect(backupFileCheckCopy(check).lines.at(-1)).toBe('Tidak ada catatan yang hanya ada di browser ini. Perubahan pada catatan yang sama tidak dibandingkan.');
+    }
+  });
+
+  it('does not promise a restore the browser would refuse: full backup over settings from a newer version', () => {
+    const browser = ledger(three);
+    const full = checkBackupFile(serializeFullBackup(browser, settings), { browser, fullBackup: null, settingsNewer: true });
+    expect(full).toMatchObject({ readable: true, refusedHere: true });
+    const copy = backupFileCheckCopy(full);
+    expect(copy.heading).toBe('File ini terbaca, tetapi belum bisa dipulihkan di browser ini.');
+    expect(copy.warning).toBe(true);
+    expect(copy.lines.at(-1)).toMatch(/^Pengaturan kategori di browser ini dibuat oleh Uangku versi lebih baru/);
+    // A ledger-only file leaves the settings alone, so the restore takes it.
+    const ledgerOnly = checkBackupFile(serializeBackup(browser), { browser, fullBackup: null, settingsNewer: true });
+    expect(ledgerOnly).toMatchObject({ readable: true, refusedHere: false });
+    expect(backupFileCheckCopy(ledgerOnly).heading).toBe('File ini terbaca dan bisa dipakai untuk memulihkan.');
+  });
+
   it('states the plain fact when the browser has no transactions yet', () => {
     const copy = backupFileCheckCopy(checkBackupFile(serializeFullBackup(ledger(three), settings), base(ledger([]))));
     expect(copy.warning).toBe(false);

@@ -27,6 +27,8 @@ export type BackupFileCheck =
     comparison: RestoreComparison;
     /** File entries with no counterpart in the browser; counted only against the user's own records. */
     onlyInFile: number;
+    /** The restore would refuse this readable file here: it is a full backup and the stored settings are from a newer version. */
+    refusedHere: boolean;
   };
 
 export interface BackupCheckBase {
@@ -34,13 +36,15 @@ export interface BackupCheckBase {
   browser: StoredData | null;
   /** Text of a full backup made now through the controller; null when none can be made. */
   fullBackup: string | null;
+  /** The category settings stored here were written by a newer version; the restore refuses a full backup then. */
+  settingsNewer?: boolean;
 }
 
 function sameContent(file: ReturnType<typeof parseRestoreFile>, base: BackupCheckBase): 'identical' | 'different' | 'unknown' {
-  if (!base.browser || base.browser.demo) return 'unknown';
+  // Only a full backup the controller just made proves that the records held here are the stored ones.
+  if (!base.browser || base.browser.demo || base.fullBackup === null) return 'unknown';
   try {
     if (file.kind === 'ledger') return serializeBackup(file.ledger) === serializeBackup(base.browser) ? 'identical' : 'different';
-    if (base.fullBackup === null) return 'unknown';
     return serializeFullBackup(file.ledger, file.categorySettings, file.budgets ?? {}, file.templates ?? []) === base.fullBackup ? 'identical' : 'different';
   } catch {
     return 'unknown';
@@ -59,7 +63,7 @@ export function checkBackupFile(text: string, base: BackupCheckBase): BackupFile
   return {
     readable: true, kind: file.kind, wallets: file.ledger.state.wallets.length, entries: file.ledger.state.entries.length,
     categories: file.kind === 'full' ? file.categorySettings.names.length : 0, rules: file.kind === 'full' ? file.categorySettings.rules.length : 0,
-    match, comparison, onlyInFile,
+    match, comparison, onlyInFile, refusedHere: file.kind === 'full' && base.settingsNewer === true,
   };
 }
 
@@ -93,6 +97,10 @@ export function backupFileCheckCopy(check: BackupFileCheck): { heading: string; 
     } else if (!comparison.browserCount && match === 'different') {
       lines.push('Isi file tidak sama persis dengan yang tersimpan di browser ini sekarang.');
     }
+  }
+  if (check.refusedHere) {
+    lines.push('Pengaturan kategori di browser ini dibuat oleh Uangku versi lebih baru, jadi cadangan lengkap belum bisa dipulihkan di sini. Muat ulang halaman dulu.');
+    return { heading: 'File ini terbaca, tetapi belum bisa dipulihkan di browser ini.', warning: true, lines };
   }
   return { heading: 'File ini terbaca dan bisa dipakai untuk memulihkan.', warning, lines };
 }
