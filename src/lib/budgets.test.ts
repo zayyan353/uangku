@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyBudgetInputs, budgetProgress, BUDGETS_LIMIT, budgetInputs, categoryBudgetRows, isEmptyBudgets, parseStoredBudgets, serializeBudgets, validateBudgets } from './budgets';
+import { applyBudgetInputs, budgetProgress, budgetRemaining, BUDGETS_LIMIT, budgetInputs, categoryBudgetRows, isEmptyBudgets, parseStoredBudgets, serializeBudgets, validateBudgets } from './budgets';
 
 describe('validateBudgets', () => {
   it('accepts per-currency monthly limits in minor units', () => {
@@ -160,5 +160,44 @@ describe('budgetProgress', () => {
     }
     expect(() => budgetProgress(0, 1, '2026-13', '2026-01-01')).toThrow(RangeError);
     expect(() => budgetProgress(0, 1, '2026-01', '2026-02-29')).toThrow(RangeError);
+  });
+});
+
+describe('budgetRemaining', () => {
+  const limits = { 'Makan & minum': 150_000_000, Transportasi: 50_000_000 };
+  const totals: Array<[string, number]> = [['Makan & minum', 146_000_000], ['Belanja', 9_000_000]];
+
+  it('reports what is left of a category limit from confirmed totals', () => {
+    expect(budgetRemaining(limits, totals, 'Makan & minum')).toEqual({ limit: 150_000_000, spent: 146_000_000, remaining: 4_000_000 });
+    // A budgeted category without spending still has its whole limit left.
+    expect(budgetRemaining(limits, totals, 'Transportasi')).toEqual({ limit: 50_000_000, spent: 0, remaining: 50_000_000 });
+  });
+
+  it('projects the amount being typed without changing the stored remainder', () => {
+    expect(budgetRemaining(limits, totals, 'Makan & minum', 1_500_000)).toEqual({
+      limit: 150_000_000, spent: 146_000_000, remaining: 4_000_000, after: 2_500_000,
+    });
+    expect(budgetRemaining(limits, totals, 'Makan & minum', 4_000_000)?.after).toBe(0);
+    expect(budgetRemaining(limits, totals, 'Makan & minum', 4_000_001)?.after).toBe(-1);
+    expect(budgetRemaining(limits, [['Makan & minum', 150_000_001]], 'Makan & minum', 10)).toEqual({
+      limit: 150_000_000, spent: 150_000_001, remaining: -1, after: -11,
+    });
+  });
+
+  it('leaves out the projection for amounts that are not positive safe integers', () => {
+    for (const pending of [undefined, null, 0, -5, 1.5, Number.NaN, Number.MAX_SAFE_INTEGER + 1]) {
+      expect(budgetRemaining(limits, totals, 'Makan & minum', pending)).toEqual({ limit: 150_000_000, spent: 146_000_000, remaining: 4_000_000 });
+    }
+  });
+
+  it('says nothing for categories without a limit or totals that cannot be compared', () => {
+    expect(budgetRemaining(limits, totals, 'Belanja')).toBeNull();
+    expect(budgetRemaining(undefined, totals, 'Makan & minum')).toBeNull();
+    expect(budgetRemaining({}, totals, 'Makan & minum')).toBeNull();
+    // Inherited object keys are not budgets.
+    expect(budgetRemaining(limits, totals, 'toString')).toBeNull();
+    expect(budgetRemaining(limits, [['Makan & minum', -1]], 'Makan & minum')).toBeNull();
+    expect(budgetRemaining(limits, [['Makan & minum', Number.MAX_SAFE_INTEGER + 1]], 'Makan & minum')).toBeNull();
+    expect(budgetRemaining({ A: 0 }, [], 'A')).toBeNull();
   });
 });

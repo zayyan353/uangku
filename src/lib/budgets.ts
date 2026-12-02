@@ -181,3 +181,32 @@ export function budgetProgress(spent: number, limit: number, month: string, toda
   const status = spent > limit ? 'over' : BigInt(spent) * 5n >= BigInt(limit) * 4n ? 'near' : 'safe';
   return { used: spent / limit, elapsed, status } as const;
 }
+
+export interface BudgetRemaining {
+  limit: number;
+  /** Confirmed spending already recorded for the month, in minor units. */
+  spent: number;
+  /** limit - spent; negative when the budget is already exceeded. */
+  remaining: number;
+  /** remaining minus the amount being entered; absent when that amount is not usable. */
+  after?: number;
+}
+
+/**
+ * What is left of one category's monthly limit, for the expense form. `totals`
+ * are the month's confirmed category totals. Returns null when the category
+ * has no limit or the numbers cannot be compared safely.
+ */
+export function budgetRemaining(limits: Readonly<Record<string, number>> | undefined, totals: ReadonlyArray<readonly [string, number]>,
+  category: string, pending?: number | null): BudgetRemaining | null {
+  if (!limits || !Object.hasOwn(limits, category)) return null;
+  const limit = limits[category];
+  const spent = totals.find(([name]) => name === category)?.[1] ?? 0;
+  if (!Number.isSafeInteger(limit) || limit <= 0 || !Number.isSafeInteger(spent) || spent < 0) return null;
+  const remaining = limit - spent;
+  const result: BudgetRemaining = { limit, spent, remaining };
+  if (typeof pending === 'number' && Number.isSafeInteger(pending) && pending > 0 && Number.isSafeInteger(remaining - pending)) {
+    result.after = remaining - pending;
+  }
+  return result;
+}
