@@ -2099,9 +2099,47 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     maksimum 310,8 ms.
     *Belum terbukti:* perbaikan pada HP fisik dan besar peningkatan yang
     konsisten pada mesin lain.
-  - [ ] **b.** (M) Lewati validasi dan pengemasan ulang bagian yang identik dengan
+  - [x] **b.** (M) Lewati validasi dan pengemasan ulang bagian yang identik dengan
     snapshot yang sudah tervalidasi. Hitungan ukuran dan penolakan overflow
     wajib tetap; tes kapasitas harus hijau.
+    *Selesai 2 Des 2026 (tingkat dokumen utuh):* dokumen yang sudah divalidasi,
+    dikemas, lalu dibekukan oleh `prepareCandidate` diingat bersama teksnya
+    (`src/lib/persistence.ts:99,113–125`). Bila objek yang sama datang lagi,
+    validasi dan pengemasan dilewati; batas 8 MiB tetap dihitung. Tiga pemakai:
+    (1) sesudah simpan atau hapus transaksi, `src/App.tsx:718,780` memakai teks
+    yang baru saja ditulis (opsi baru `onSaved`, `persistence.ts:50,297`) dan
+    tidak lagi mengemas ulang seluruh catatan lewat `serializeBackup`;
+    (2) **Urungkan** menulis kembali snapshot sebelumnya tanpa validasi ulang;
+    (3) unduhan pemulihan dan pembanding pemulihan lengkap memakai teks yang
+    diingat (`ledgerText`, `persistence.ts:108`). Format tersimpan, kunci Web
+    Locks, pemeriksaan token, dan tempat simpan tidak berubah.
+    *Keputusan agen:* hanya objek yang dibekukan modul ini sendiri yang diingat
+    (objek milik pemanggil masih bisa berubah, jadi selalu divalidasi penuh),
+    dan hanya `prepareCandidate` yang mengisi ingatan itu. Jalan pintas per
+    tabel di dalam dokumen yang berubah tidak dibuat: setiap perintah
+    menyalin seluruh catatan (`structuredClone`) dan validator mengembalikan
+    salinan baru, jadi tidak ada bagian yang identitasnya sama dengan snapshot,
+    dan membandingkan isi sama mahalnya dengan memvalidasi. Mudah dibatalkan:
+    kembalikan dua berkas itu, tanpa migrasi data.
+    *Tes:* tujuh tes baru di `src/lib/persistence.test.ts` gagal pada induk dan
+    lulus sesudahnya (v1, v3 perpindahan, v2 metadata: byte sama dengan jalur
+    penuh pada salinan dokumen, tanpa satu pun `JSON.stringify`; `onSaved` hanya
+    saat simpan berhasil dan tetap benar bila tab lain menulis tepat sesudahnya;
+    Urungkan; unduhan pemulihan). Dua tes penjaga lulus pada keduanya: objek
+    pemanggil yang diubah dan objek beku buatan luar tetap divalidasi, dan
+    kandidat di atas 8 MiB tetap ditolak tanpa menyentuh data tersimpan.
+    2.285 tes unit di 110 berkas dan build lulus. Di Node 24 (laptop Windows,
+    bukan kontainer 4 CPU), 5.000 fakta + 5.001 transaksi sintetis (816 KB
+    tersimpan), median sembilan pengukuran: siapkan kandidat + kemas ulang
+    sesudah simpan 240,0 ms menjadi 114,1 ms; menyiapkan Urungkan 138,3 ms
+    menjadi 0,9 ms.
+    *Belum terbukti:* tes browser hanya berjalan di CI; `save_ms` di
+    `tests/performance_browser.py` belum dibandingkan antar-revisi di host yang
+    sama, dan HP fisik belum diukur. Yang masih berulang pada satu simpan:
+    perintah memvalidasi dokumen dua kali sebelum kandidat disiapkan
+    (`src/lib/sourceCommands.ts:37–41`, `src/lib/transferCommands.ts:22–25`),
+    dan validasi ulang itu ±55 ms pada profil yang sama; menghapusnya menuntut
+    bukti bahwa validator idempoten, jadi belum disentuh.
   - [ ] **c.** (S–M) Jalan pintas yang sama saat memuat.
 
   *Keputusan agen:* sasaran 111a ialah menurunkan median biaya encode pada
