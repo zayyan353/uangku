@@ -161,7 +161,9 @@ export function renameTemplate(raw: string | null, id: string, name: string): { 
 
 /**
  * Sets or clears (null) the monthly due day of one template. Clearing removes
- * the field, so the template is stored exactly as before it had one.
+ * the field and the routine's `lastRecordedOn` with it, so the template is
+ * stored exactly as before it was a routine: earlier versions of the app can
+ * read the list again, and a mark that came from a wrongly dated entry is undone.
  */
 export function setTemplateDueDay(raw: string | null, id: string, dueDay: number | null): { raw: string; templates: TransactionTemplate[] } {
   const current = parseStoredTemplates(raw);
@@ -169,7 +171,9 @@ export function setTemplateDueDay(raw: string | null, id: string, dueDay: number
   const templates = validateTemplates(current.map(template => {
     if (template.id !== id) return template;
     const { dueDay: _removed, ...rest } = template;
-    return dueDay === null ? rest : { ...rest, dueDay };
+    if (dueDay !== null) return { ...rest, dueDay };
+    const { lastRecordedOn: _forgotten, ...plain } = rest;
+    return plain;
   }));
   return { raw: JSON.stringify(templates), templates };
 }
@@ -218,4 +222,45 @@ export function templateFill(template: TransactionTemplate, wallets: ReadonlyArr
   const category = categories.includes(template.category) ? template.category : uncategorized;
   if (category !== template.category) warnings.push(`Kategori “${template.category}” sudah tidak aktif, jadi kategori dikosongkan.`);
   return { type: template.type, walletId: wallet?.id ?? '', amount, category, note: template.note, date: day, warnings };
+}
+
+export interface MonthlyRoutine {
+  template: TransactionTemplate;
+  /** This month's due date (YYYY-MM-DD); a due day the month lacks falls on its last day. */
+  dueOn: string;
+  /** A transaction filled from the template was saved with a date in this month or later. */
+  recorded: boolean;
+  /** Not recorded and the due date has passed. */
+  overdue: boolean;
+}
+
+/**
+ * The templates that are monthly routines (they carry `dueDay`), for the month
+ * of `day`. Unrecorded ones come first, by due date; the list order breaks ties.
+ * Nothing here reads the ledger: "recorded" is only what `lastRecordedOn` says.
+ */
+export function monthlyRoutines(templates: readonly TransactionTemplate[], day: string): MonthlyRoutine[] {
+  if (!isValidDate(day)) throw new Error('Tanggal hari ini tidak valid.');
+  const month = day.slice(0, 7);
+  const [year, monthNumber] = month.split('-').map(Number);
+  const lastDay = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+  const rows = templates.flatMap((template, index) => {
+    if (template.dueDay === undefined) return [];
+    const dueOn = `${month}-${String(Math.min(template.dueDay, lastDay)).padStart(2, '0')}`;
+    const recorded = template.lastRecordedOn !== undefined && template.lastRecordedOn >= `${month}-01`;
+    return [{ index, row: { template, dueOn, recorded, overdue: !recorded && dueOn < day } }];
+  });
+  rows.sort((a, b) => Number(a.row.recorded) - Number(b.row.recorded) || a.row.dueOn.localeCompare(b.row.dueOn) || a.index - b.index);
+  return rows.map(item => item.row);
+}
+
+/**
+ * Marks a routine as recorded on `day`. A template without a due day, or one
+ * that is gone, is left alone (null): a list with no routine keeps the bytes
+ * earlier versions of the app wrote and can read.
+ */
+export function markRoutineRecorded(raw: string | null, id: string, day: string): { raw: string; templates: TransactionTemplate[] } | null {
+  const target = parseStoredTemplates(raw).find(template => template.id === id);
+  if (!target || target.dueDay === undefined) return null;
+  return markTemplateRecorded(raw, id, day);
 }

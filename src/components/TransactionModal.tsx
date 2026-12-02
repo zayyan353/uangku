@@ -31,9 +31,10 @@ const yesterday = () => dayBefore(today());
 const moneyInput = formatMoneyInput;
 const editableRate = new Intl.NumberFormat('id-ID', { useGrouping: false, maximumSignificantDigits: 17 });
 const typeLabels = { expense: 'Pengeluaran', income: 'Pemasukan', transfer: 'Transfer', movement: 'Perpindahan dana', adjustment: 'Penyesuaian', unreviewed: 'Perlu dicek' };
+const DUE_DAYS = Array.from({ length: 31 }, (_, index) => index + 1);
 export interface EntrySaveOptions { reason: string; sourceDate: string | null; destinationDate: string | null; declareDates?: true }
 
-export default function TransactionModal({ data, state, receipt, undatedWallets, initialMode, initialWallet, existing, onSave, onSaveTemplate, onRemoveTemplate, onRenameTemplate, templates = [], templatesError = '', budgets, onClose, onBalanceMatched, balanceNeedsRecovery = false, onDelete, onUnpair, disabled = false }: {
+export default function TransactionModal({ data, state, receipt, undatedWallets, initialMode, initialWallet, existing, onSave, onSaveTemplate, onRemoveTemplate, onRenameTemplate, onSetTemplateDueDay, onTemplateRecorded, initialTemplate, templates = [], templatesError = '', budgets, onClose, onBalanceMatched, balanceNeedsRecovery = false, onDelete, onUnpair, disabled = false }: {
   receipt?: ReactNode;
   data: StoredData; state: State; undatedWallets: ReadonlySet<string>; initialMode: TxMode; initialWallet?: string; existing?: Entry;
   onSave: (entry: Entry, removeIds: string[], keepOpen?: boolean, options?: EntrySaveOptions) => Promise<boolean>; onClose: () => void; onBalanceMatched?: (walletName: string, walletId: string, day: string) => void; onDelete?: () => void; onUnpair?: () => void; disabled?: boolean;
@@ -44,6 +45,12 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   /** Template upkeep. Both reject with a message and leave the stored list as it was. */
   onRemoveTemplate?: (id: string) => Promise<void>;
   onRenameTemplate?: (id: string, name: string) => Promise<void>;
+  /** Sets or clears (null) the monthly due day; a template with one is listed under "Rutin bulan ini". */
+  onSetTemplateDueDay?: (id: string, dueDay: number | null) => Promise<void>;
+  /** Called after a transaction filled from a template was saved with the template's type. */
+  onTemplateRecorded?: (id: string, day: string) => void;
+  /** Fills the new form from this template when it opens ("Catat" on a monthly routine). */
+  initialTemplate?: TransactionTemplate;
   /** Saved templates offered as quick fills above a new expense or income form. */
   templates?: readonly TransactionTemplate[];
   templatesError?: string;
@@ -122,6 +129,8 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   const [savedTemplateName, setSavedTemplateName] = useState('');
   const [templateSaving, setTemplateSaving] = useState(false);
   const [fillNotice, setFillNotice] = useState<{ name: string; warnings: string[] } | null>(null);
+  // The template the form was last filled from; saving that transaction is what marks a routine as recorded.
+  const filledTemplate = useRef<{ id: string; type: TransactionTemplate['type'] } | null>(null);
   const [manageTemplates, setManageTemplates] = useState(false);
   const [templateEdit, setTemplateEdit] = useState<{ id: string; name: string } | null>(null);
   const [templateManageError, setTemplateManageError] = useState('');
@@ -294,8 +303,15 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
     setCategory(fill.category); setNote(fill.note); setDate(fill.date);
     setTemplateName(null); setTemplateError(''); setSavedTemplateName('');
     setFillNotice({ name: template.name, warnings: fill.warnings });
+    filledTemplate.current = { id: template.id, type: template.type };
     requestAnimationFrame(() => amountRef.current?.focus());
   }
+  const startTemplate = useRef(existing ? undefined : initialTemplate);
+  useEffect(() => {
+    const template = startTemplate.current;
+    startTemplate.current = undefined;
+    if (template) useTemplate(template);
+  }, []);
   function openTemplate() {
     setTemplateError(''); setSavedTemplateName('');
     initialTemplateName.current = (note.trim() || (category !== 'Belum dikategorikan' ? category : typeLabels[type])).slice(0, 60);
@@ -382,7 +398,10 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
     const options: EntrySaveOptions = { reason: reason.trim(), sourceDate: type === 'transfer' ? sourceDate || null : null, destinationDate: type === 'transfer' ? destinationDate || null : null, ...(declareDates || !existing || existing.type !== 'transfer' ? { declareDates: true } : {}) };
     saving.current = true;
     try {
-      if (await onSave(entry, removeIds, repeat, options) && repeat) {
+      const saved = await onSave(entry, removeIds, repeat, options);
+      const used = filledTemplate.current;
+      if (saved && used && used.type === entry.type) { filledTemplate.current = null; onTemplateRecorded?.(used.id, entry.date); }
+      if (saved && repeat) {
         cleanDraft.current = { ...draft, amount: '', note: '' };
         setAmount(''); setNote(''); setError('');
         requestAnimationFrame(() => amountRef.current?.focus());
@@ -418,13 +437,13 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
           const label = hidden ? String(index + 1) : template.name;
           return <li key={template.id}>{templateEdit?.id === template.id
             ? <><input className="field-input" aria-label={`Nama baru untuk template ${label}`} maxLength={60} autoFocus value={templateEdit.name} disabled={templateBusy} onChange={e => { setTemplateEdit({ id: template.id, name: e.target.value }); setTemplateManageError(''); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void changeTemplates(() => onRenameTemplate!(template.id, templateEdit.name)); } else if (e.key === 'Escape') { e.stopPropagation(); setTemplateEdit(null); setTemplateManageError(''); } }} /><button type="button" className="button primary small" disabled={templateBusy || !templateEdit.name.trim()} onClick={() => void changeTemplates(() => onRenameTemplate!(template.id, templateEdit.name))}>Simpan nama</button><button type="button" className="button secondary small" disabled={templateBusy} onClick={() => { setTemplateEdit(null); setTemplateManageError(''); }}>Batal</button></>
-            : <><span className="template-manage-name"><strong>{hidden ? `Template ${label}` : label}</strong><span>{template.type === 'income' ? 'Pemasukan' : 'Pengeluaran'} · {template.category}{template.amount && <> · <PrivateAmount value={template.amount} currency={template.currency} /></>}</span></span><button type="button" className="icon-button" aria-label={`Ganti nama template ${label}`} title="Ganti nama" disabled={templateBusy} onClick={() => { setTemplateEdit({ id: template.id, name: template.name }); setTemplateManageError(''); }}><Pencil size={15} /></button><button type="button" className="icon-button danger" aria-label={`Hapus template ${label}`} title="Hapus template" disabled={templateBusy} onClick={() => void changeTemplates(() => onRemoveTemplate!(template.id))}><Trash2 size={15} /></button></>}</li>;
+            : <><span className="template-manage-name"><strong>{hidden ? `Template ${label}` : label}</strong><span>{template.type === 'income' ? 'Pemasukan' : 'Pengeluaran'} · {template.category}{template.amount && <> · <PrivateAmount value={template.amount} currency={template.currency} /></>}</span></span>{onSetTemplateDueDay && <select className="field-input template-due" aria-label={`Jatuh tempo bulanan template ${label}`} title="Tanggal jatuh tempo tiap bulan" value={template.dueDay ?? ''} disabled={templateBusy} onChange={e => { const value = e.target.value; void changeTemplates(() => onSetTemplateDueDay(template.id, value ? Number(value) : null)); }}><option value="">Bukan rutin</option>{DUE_DAYS.map(day => <option key={day} value={day}>Tiap tgl {day}</option>)}</select>}<button type="button" className="icon-button" aria-label={`Ganti nama template ${label}`} title="Ganti nama" disabled={templateBusy} onClick={() => { setTemplateEdit({ id: template.id, name: template.name }); setTemplateManageError(''); }}><Pencil size={15} /></button><button type="button" className="icon-button danger" aria-label={`Hapus template ${label}`} title="Hapus template" disabled={templateBusy} onClick={() => void changeTemplates(() => onRemoveTemplate!(template.id))}><Trash2 size={15} /></button></>}</li>;
         })}</ul> : <div className="template-quick-list">{templates.map((template, index) => {
           const label = hidden ? String(index + 1) : template.name;
           return <button key={template.id} type="button" className={`button secondary small${template.type === 'income' ? ' template-income' : ''}`} aria-label={`Isi dari template ${label}`} title={`${template.type === 'income' ? 'Pemasukan' : 'Pengeluaran'} · ${template.category}${template.amount ? ` · ${moneyText(template.amount, template.currency)}` : ''}`} onClick={() => useTemplate(template)}>{hidden ? `Template ${label}` : label}</button>;
         })}</div>}
         {manageTemplates && templateManageError && <p className="notice error" role="alert">{templateErrorText(templateManageError)}</p>}
-        {manageTemplates && canManageTemplates && <p className="field-help">Menghapus atau mengganti nama template tidak mengubah transaksi yang sudah dicatat.</p>}
+        {manageTemplates && canManageTemplates && <p className="field-help">Menghapus atau mengganti nama template tidak mengubah transaksi yang sudah dicatat.{onSetTemplateDueDay && ' Template bertanggal jatuh tempo tampil di “Rutin bulan ini” pada Ringkasan; tidak ada yang dicatat otomatis. Bulan yang lebih pendek memakai hari terakhirnya. Memilih “Bukan rutin” juga menghapus tanda “sudah dicatat” template itu.'}</p>}
         {fillNotice && <div className={`notice ${fillNotice.warnings.length ? 'warning' : 'success'}`} role="status">Formulir diisi dari template{!hidden && ` “${fillNotice.name}”`} dengan tanggal hari ini. Periksa lalu simpan.{fillNotice.warnings.map(warning => <span key={warning} className="template-fill-warning">{warning}</span>)}</div>}
       </div>}
       <TypeChoices options={options} type={type} onChange={changeType} />

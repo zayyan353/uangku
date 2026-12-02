@@ -1,6 +1,6 @@
 import { withMetadataClaims } from '../lib/metadataClaims';
 import { useEffect, useState } from 'react';
-import { appendTemplate, parseStoredTemplates, removeTemplate, renameTemplate, TEMPLATES_KEY, type TransactionTemplate } from '../lib/transactionTemplates';
+import { appendTemplate, markRoutineRecorded, parseStoredTemplates, removeTemplate, renameTemplate, setTemplateDueDay, TEMPLATES_KEY, type TransactionTemplate } from '../lib/transactionTemplates';
 import { renameCategoryInTemplates } from '../lib/categoryRename';
 import { browserLocks, CATEGORY_LOCK, finishInterruptedRestore, PROFILE_CHANGED, RESTORE_JOURNAL, restorePending } from '../lib/fullRestoreStorage';
 
@@ -29,8 +29,8 @@ export function useTransactionTemplates() {
     window.addEventListener(PROFILE_CHANGED, refresh);
     return () => { window.removeEventListener('storage', changed); window.removeEventListener(PROFILE_CHANGED, refresh); };
   }, []);
-  /** Reads the stored list inside the shared lock, applies one change, and writes it back. A refused change leaves storage untouched. */
-  async function change(apply: (raw: string | null) => { raw: string; templates: TransactionTemplate[] }): Promise<void> {
+  /** Reads the stored list inside the shared lock, applies one change, and writes it back. A refused change, or one with nothing to do (null), leaves storage untouched. */
+  async function change(apply: (raw: string | null) => { raw: string; templates: TransactionTemplate[] } | null): Promise<void> {
     const locks = browserLocks();
     if (!locks) throw Error('Browser ini belum mendukung koordinasi penyimpanan. Coba browser yang mendukung Web Locks.');
     await finishInterruptedRestore(localStorage, locks);
@@ -41,6 +41,7 @@ export function useTransactionTemplates() {
         await withMetadataClaims(localStorage, locks, [{ key: TEMPLATES_KEY, raw, message }], storage => {
           if (storage.getItem(RESTORE_JOURNAL) !== null) throw Error(restorePending);
           const next = apply(raw);
+          if (!next) return;
           if (next.raw !== raw) storage.setItem(TEMPLATES_KEY, next.raw);
           setSnapshot({ raw: next.raw, templates: next.templates, error: '' });
         });
@@ -55,5 +56,12 @@ export function useTransactionTemplates() {
     if (!snapshot.templates.some(template => template.category === from)) return;
     await change(raw => renameCategoryInTemplates(raw, from, to) ?? { raw: raw ?? '[]', templates: parseStoredTemplates(raw) });
   };
-  return { ...snapshot, add, remove, rename, renameCategory };
+  /** Sets or clears (null) the day of the month a template is due; one with a due day is a monthly routine. */
+  const setDueDay = (id: string, dueDay: number | null) => change(raw => setTemplateDueDay(raw, id, dueDay));
+  /** Notes that a transaction filled from a routine was saved. A template that is not a routine is never written to. */
+  const markRecorded = async (id: string, day: string) => {
+    if (!snapshot.templates.some(template => template.id === id && template.dueDay !== undefined)) return;
+    await change(raw => markRoutineRecorded(raw, id, day));
+  };
+  return { ...snapshot, add, remove, rename, renameCategory, setDueDay, markRecorded };
 }

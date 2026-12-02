@@ -3192,8 +3192,60 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     b mulai menulis field ini: versi aplikasi lama menolak daftar template
     yang memuatnya (daftar terbaca "tidak dapat dibaca" dan tidak ditimpa)
     dan menolak cadangan lengkap yang memuatnya.
-  - [ ] **b.** Panel "Rutin bulan ini" dengan tombol **Catat**; tidak ada yang dibuat
+  - [x] **b.** Panel "Rutin bulan ini" dengan tombol **Catat**; tidak ada yang dibuat
     otomatis (keputusan MW-13a tetap).
+    *Selesai:* di **Kelola template** (form transaksi baru) tiap template punya
+    pilihan "Bukan rutin / Tiap tgl 1–31". Template yang diberi tanggal tampil
+    di panel **Rutin bulan ini** pada Ringkasan untuk bulan kalender berjalan:
+    nama, tanggal jatuh tempo, jenis, nominal, tanda "Terlambat" bila
+    tanggalnya sudah lewat, dan tombol **Catat** atau tanda "Sudah dicatat".
+    Yang belum dicatat tampil lebih dulu, urut tanggal jatuh tempo. **Catat**
+    hanya membuka form yang sudah terisi dari template dengan tanggal hari
+    ini; rutin baru ditandai sesudah transaksi itu benar-benar tersimpan
+    (`src/components/MonthlyRoutines.tsx`, `monthlyRoutines` dan
+    `markRoutineRecorded` di `src/lib/transactionTemplates.ts`). Isi cepat dari
+    template yang sama di form biasa menandainya juga.
+    *Keputusan agen (2 Desember 2026, atas keputusan pemilik mengerjakan semua
+    MW tanpa menunggu):* (1) dikerjakan dengan kelemahan yang sudah dicatat di
+    bawah; fitur ini opt-in, tidak ada field baru yang ditulis sebelum
+    pengguna sendiri memberi tanggal jatuh tempo, dan menghapus tanggal itu
+    menghilangkan panel. (2) `lastRecordedOn` hanya ditulis pada template yang
+    punya tanggal jatuh tempo, supaya daftar tanpa rutin tetap sama byte demi
+    byte dengan format lama. (3) "Sudah dicatat" hanya membaca
+    `lastRecordedOn` (tanggal catatan di bulan ini atau sesudahnya), tidak
+    pernah menebak dari buku. (4) Penulisan lewat jalur template yang sudah
+    ada: kunci Web Locks kategori dan klaim atas isi persis yang digantikan.
+    (5) Bila transaksi tersimpan tetapi tanda rutin gagal ditulis, transaksi
+    tidak dibatalkan; pengguna diberi tahu dan rutin tetap tampil belum
+    dicatat. (6) Data contoh tidak menampilkan panel dan tidak menandai apa
+    pun. (7) Panel selalu tentang bulan kalender hari ini, tidak ikut bulan
+    laporan atau mata uang yang dipilih. (8) Tanggal jatuh tempo diatur di
+    Kelola template saja, belum di "Simpan sebagai template". (9) Hasil
+    tinjauan: memilih "Bukan rutin" menghapus `dueDay` **dan**
+    `lastRecordedOn` template itu (`setTemplateDueDay`). Tanpa itu daftar
+    tidak pernah kembali ke bentuk lama sesudah satu rutin dicatat, dan tanda
+    "Sudah dicatat" yang berasal dari catatan salah tanggal (misalnya tahun
+    depan) tidak bisa dibatalkan selain dengan menghapus templatenya.
+    Mengganti tanggal jatuh tempo ke tanggal lain tetap menyimpan tandanya.
+    *Tes:* 5 tes baru di `src/lib/transactionTemplates.test.ts` (urutan, akhir
+    bulan pendek dan kabisat, batas bulan, template tanpa tanggal tidak
+    ditulis); kelimanya gagal sebelum perubahan dan lulus sesudahnya, ditambah
+    1 tes untuk keputusan (9) yang juga gagal sebelum perbaikannya. 2.169
+    tes unit di 96 berkas dan build produksi lulus. Kasus browser baru
+    `monthly_routines` di `tests/category_browser.py` (desktop terang dan HP
+    390 px gelap) memeriksa alur atur tanggal → panel → Catat → batal →
+    simpan → tanda, serta byte data keuangan yang tidak berubah. Data sintetis
+    saja.
+    *Belum terbukti:* kasus browser itu belum pernah dijalankan saat commit
+    ini dibuat (Playwright tidak terpasang lokal; hanya CI yang
+    menjalankannya), jadi tampilan panel dan pilihan tanggal belum dilihat di
+    browser mana pun, termasuk HP fisik dan pembaca layar. Kontras panel tidak
+    diukur. Catatan bertanggal bulan depan membuat rutin terhitung sudah
+    dicatat untuk bulan ini juga. Membatalkan atau menghapus transaksi tidak
+    menurunkan tanda "Sudah dicatat"; jalan keluarnya hanya memilih "Bukan
+    rutin" lalu memasang tanggalnya lagi. Versi aplikasi lama menolak daftar
+    template begitu satu template diberi tanggal jatuh tempo (terbaca "tidak
+    dapat dibaca", tidak ditimpa).
   - [ ] **c.** Template untuk transfer.
   - [ ] **d.** "Catat lagi seperti ini" di rincian transaksi.
 
