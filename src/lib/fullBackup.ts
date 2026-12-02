@@ -48,6 +48,8 @@ export function parseRestoreFile(text: string): RestoreFile {
     throw new RestoreRefusal('Ukuran mentah file pemulihan maksimal 32 MiB.');
   }
   const file = JSON.parse(text);
+  // MW-108: the passphrase envelope is opened before this parser; reaching here means it was not.
+  if (file?.app === 'uangku-cadangan-terenkripsi') throw new RestoreRefusal('File ini cadangan berfrasa sandi. Pilih lewat “Pulihkan cadangan” atau “Uji file cadangan” supaya frasa sandinya ditanyakan.');
   if (file?.app !== FULL_BACKUP_APP) return { kind: 'ledger', ledger: readLedgerEnvelope(file) };
   rejectNewerVersion(file.version, 1);
 

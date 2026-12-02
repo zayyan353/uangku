@@ -135,6 +135,8 @@ def round_trip(destination, url, width, *, route=None, verify=None):
             file_bytes = path.read_bytes()
         assert len(downloads) == 1
         assert raw_pair(source) == before, 'Export changed the source profile'
+        locked_bytes = locked_backup(source)
+        assert raw_pair(source) == before, 'Locked export changed the source profile'
 
     full = json.loads(file_bytes)
     assert full['app'] == 'uangku-full-backup' and full['version'] == 1
@@ -221,6 +223,34 @@ def round_trip(destination, url, width, *, route=None, verify=None):
     expect(dialog).to_be_visible()
     expect(destination.locator('.toast')).to_have_count(0)
     dialog.get_by_role('button', name='Batal', exact=True).click()
+    expect(destination.get_by_role('dialog')).to_have_count(0)
+    assert raw_pair(destination) == dest_before
+
+    # MW-108: a locked file asks for its passphrase. A wrong one keeps the dialog open and changes nothing;
+    # the right one leads to the same restore preview as the plain file.
+    pick_backup(destination, 'synthetic-locked.json', locked_bytes)
+    ask = destination.get_by_role('dialog', name='Buka cadangan berfrasa sandi', exact=True)
+    expect(ask).to_be_visible()
+    expect(ask).to_contain_text('synthetic-locked.json')
+    ask.get_by_label('Frasa sandi', exact=True).fill('frasa sintetis salah')
+    ask.get_by_role('button', name='Buka file', exact=True).click()
+    expect(ask.get_by_test_id('passphrase-error')).to_contain_text('Frasa sandi tidak cocok', timeout=30_000)
+    expect(destination.get_by_role('dialog', name='Pulihkan cadangan lengkap?', exact=True)).to_have_count(0)
+    assert raw_pair(destination) == dest_before, 'Wrong passphrase changed stored data'
+    ask.get_by_label('Frasa sandi', exact=True).fill(LOCKED_PASSPHRASE)
+    ask.get_by_role('button', name='Buka file', exact=True).click()
+    dialog = destination.get_by_role('dialog', name='Pulihkan cadangan lengkap?', exact=True)
+    expect(dialog).to_be_visible(timeout=30_000)
+    expect(ask).to_have_count(0)
+    for count, label in [(2, 'dompet'), (2, 'transaksi'), (3, 'kategori'), (2, 'aturan')]:
+        expect(dialog).to_contain_text(re.compile(rf'\b{count}\s+{label}\b'))
+    expect_comparison(dialog, (9, 31), (2, 15), 9, 'Pulihkan semuanya')
+    dialog.get_by_role('button', name='Batal', exact=True).click()
+    expect(destination.get_by_role('dialog')).to_have_count(0)
+    assert raw_pair(destination) == dest_before, 'Locked preview committed data'
+    # Cancelling the question leaves everything as it was.
+    pick_backup(destination, 'synthetic-locked.json', locked_bytes)
+    ask.get_by_role('button', name='Batal', exact=True).click()
     expect(destination.get_by_role('dialog')).to_have_count(0)
     assert raw_pair(destination) == dest_before
 
@@ -431,7 +461,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
         expect(future.locator('.toast.error')).to_have_text(refusal)
         assert raw_pair(future) == before
     return {'downloads': 1, 'restored_wallets': 2, 'restored_entries': 2, 'restored_bank_facts': 2,
-            'unused_category_restored': True, 'ordered_rules': 2, 'malformed_sections_rejected': 2, 'unreadable_files_explained': 4, 'newer_version_refusals_shown_plainly': 3, 'stale_refusal_cleared': True, 'unreadable_journal_set_aside_and_backup_works': True,
+            'unused_category_restored': True, 'locked_backup_wrong_passphrase_refused_then_previewed': True, 'ordered_rules': 2, 'malformed_sections_rejected': 2, 'unreadable_files_explained': 4, 'newer_version_refusals_shown_plainly': 3, 'stale_refusal_cleared': True, 'unreadable_journal_set_aside_and_backup_works': True,
             'preview_and_cancel_unchanged': True, 'stale_preview_preserved_peer_edit': True,
             'same_tab_refreshed_before_reload': True, 'legacy_preserved_category_settings': True,
             'restore_comparisons': {'full_file_missing_records': 9, 'bank_rows_matched_by_fingerprint': 2,
@@ -439,6 +469,38 @@ def round_trip(destination, url, width, *, route=None, verify=None):
                                     'equal_counts_one_only_in_browser': 1, 'identical_file': 0},
             'backup_first_saved_browser_ledger_and_kept_dialog': True,
             'sample_only_and_unreadable_profiles_not_compared': 2, 'unreadable_profile_backup_put_forward_and_raw_saved': True}
+
+
+LOCKED_PASSPHRASE = 'kuda sintetis 77'
+
+
+def locked_backup(page):
+    """MW-108: "Cadangkan dengan frasa sandi" asks twice, refuses a mismatch, and downloads an envelope with no readable record."""
+    backup_action(page, 'Cadangkan dengan frasa sandi').click()
+    ask = page.get_by_role('dialog', name='Cadangkan dengan frasa sandi', exact=True)
+    expect(ask).to_be_visible()
+    expect(ask).to_contain_text('Frasa sandi yang terlupa tidak bisa dipulihkan')
+    ask.get_by_label('Frasa sandi', exact=True).fill(LOCKED_PASSPHRASE)
+    ask.get_by_label('Ulangi frasa sandi', exact=True).fill(LOCKED_PASSPHRASE + 'x')
+    ask.get_by_role('button', name='Kunci dan unduh', exact=True).click()
+    expect(ask.get_by_test_id('passphrase-error')).to_have_text('Kedua frasa sandi belum sama.')
+    ask.get_by_label('Ulangi frasa sandi', exact=True).fill(LOCKED_PASSPHRASE)
+    with page.expect_download(timeout=30_000) as pending:
+        ask.get_by_role('button', name='Kunci dan unduh', exact=True).click()
+    assert pending.value.suggested_filename.startswith('uangku-lengkap-berfrasa-sandi-')
+    with TemporaryDirectory(prefix='uangku-full-qa-') as temp:
+        path = Path(temp) / 'locked.json'
+        pending.value.save_as(path)
+        locked = path.read_bytes()
+    expect(ask).to_have_count(0)
+    expect(page.locator('.toast')).to_contain_text('Cadangan berfrasa sandi diunduh')
+    envelope = json.loads(locked)
+    assert envelope['app'] == 'uangku-cadangan-terenkripsi' and envelope['version'] == 1
+    assert envelope['iterations'] == 600_000 and envelope['kdf'] == 'PBKDF2-SHA-256'
+    for readable in [b'Pendidikan', b'SYNTHETIC', b'Synthetic', b'uangku-full-backup']:
+        assert readable not in locked, f'{readable!r} readable in the locked file'
+    close_toast(page)
+    return locked
 
 
 def category_suite_case(case):

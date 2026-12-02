@@ -12,7 +12,7 @@ import {
   walletBalanceAt,
   type Currency, type Entry, type State, type Wallet,
 } from './lib/finance';
-import { createEmptyState, MAX_RESTORE_BYTES, prepareBackup, serializeBackup, type StoredData } from './lib/storage';
+import { createEmptyState, prepareBackup, serializeBackup, type StoredData } from './lib/storage';
 import { parseRestoreFile, restoreFailure, RestoreRefusal } from './lib/fullBackup';
 import { compareRestore, restoreComparisonCopy, restoreNeedsBackupFirst } from './lib/restoreComparison';
 import { backupFileCheckCopy, checkBackupFile, type BackupFileCheck } from './lib/backupFileCheck';
@@ -66,6 +66,8 @@ import { historyCsv, historyCsvRows } from './lib/csvExport';
 import { persistenceNotice, requestPersistentStorage, type PersistenceStatus } from './lib/storagePersistence';
 import { LAST_BACKUP_KEY, REMINDER_DISMISSED_KEY, backupReminderReason, dismissReminder, lastBackupLabel, ledgerFingerprint, readLastBackup, readReminderDismissed, recordBackup } from './lib/backupReminder';
 import { autoBackupNotice } from './lib/autoBackupFile';
+import { decryptBackup, encryptBackup, isEncryptedBackup, MAX_ENCRYPTED_BACKUP_BYTES, WRONG_PASSPHRASE } from './lib/backupPassphrase';
+import { PassphraseDialog } from './components/PassphraseDialog';
 import { useAutoBackupFile } from './hooks/useAutoBackupFile';
 import ThemePicker from './components/ThemePicker';
 import { maskedMoney, PrivateAmount, PrivacyToggle, usePrivacyAmounts } from './components/PrivacyAmounts';
@@ -212,6 +214,10 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const restoreRef = useRef<HTMLInputElement>(null);
   const checkBackupRef = useRef<HTMLInputElement>(null);
   const [backupCheck, setBackupCheck] = useState<{ name: string; check: BackupFileCheck } | null>(null);
+  // MW-108: the passphrase is asked for to lock a new full backup, or to open a chosen file before it is restored or checked.
+  const [passphrasePrompt, setPassphrasePrompt] = useState<{ mode: 'create' } | { mode: 'open'; name: string; text: string; then: 'restore' | 'check' } | null>(null);
+  const [passphraseBusy, setPassphraseBusy] = useState(false);
+  const [passphraseError, setPassphraseError] = useState<string | null>(null);
   const state = data.state;
   const activeState = useMemo(() => activeAccountState(state), [state]);
   const readOnlyEntryIds = useMemo(() => archivedReadOnlyEntryIds(data), [data]);
@@ -348,6 +354,40 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     } catch (reason) {
       notifyError(reason instanceof Error ? reason.message : 'Cadangan lengkap belum dapat dibuat.');
     }
+  }
+  /** MW-108: the same full backup as "Cadangkan semuanya", locked with a passphrase. The plain download stays the default. */
+  async function backupLocked(passphrase: string) {
+    const exportedToken = ledger.revisionToken;
+    setPassphraseBusy(true); setPassphraseError(null);
+    try {
+      const text = await encryptBackup(await ledger.exportFullBackup(categoryPreferences.raw), passphrase);
+      const filename = downloadBackup(text, 'lengkap-berfrasa-sandi');
+      if (exportedToken !== null && recordBackup(exportedToken)) setLastBackup(readLastBackup());
+      setPassphrasePrompt(null);
+      notify(`Cadangan berfrasa sandi diunduh sebagai ${filename}. Tanpa frasa sandinya, file ini tidak bisa dibuka.`);
+    } catch (reason) {
+      setPassphraseError(reason instanceof Error ? reason.message : 'Cadangan berfrasa sandi belum dapat dibuat.');
+    } finally { setPassphraseBusy(false); }
+  }
+  async function openLocked(passphrase: string) {
+    if (passphrasePrompt?.mode !== 'open') return;
+    const { name, text, then } = passphrasePrompt;
+    setPassphraseBusy(true); setPassphraseError(null);
+    let opened: string;
+    try { opened = await decryptBackup(text, passphrase); }
+    catch (reason) {
+      // A wrong passphrase leaves the dialog open for another try; any other refusal closes it and is shown like a restore refusal.
+      setPassphraseBusy(false);
+      const failure = restoreFailure(reason);
+      if (reason instanceof Error && reason.message === WRONG_PASSPHRASE) { setPassphraseError(failure.message); return; }
+      setPassphrasePrompt(null);
+      if (then === 'check') setBackupCheck({ name, check: { readable: false, ...failure } });
+      else notifyError(failure.message, failure.detail);
+      return;
+    }
+    setPassphraseBusy(false); setPassphrasePrompt(null);
+    if (then === 'check') await checkBackupText(name, opened);
+    else offerRestore(opened);
   }
   // MW-100d: after a successful save the picked file is rewritten with the same full backup. It runs after the save and
   // apart from it, so a file problem is only reported. Sample data, an empty or unreadable profile and unsaved work never
@@ -844,8 +884,20 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       if (ledger.pending || ledger.dirty || mutationInFlight.current) {
         throw new RestoreRefusal('Selesaikan penyimpanan atau unduh pekerjaan yang belum tersimpan sebelum memulihkan cadangan.');
       }
-      if (file.size > MAX_RESTORE_BYTES) throw new RestoreRefusal('Ukuran mentah file pemulihan maksimal 32 MiB.');
-      const backup = parseRestoreFile(await file.text());
+      if (file.size > MAX_ENCRYPTED_BACKUP_BYTES) throw new RestoreRefusal('Ukuran mentah file pemulihan maksimal 32 MiB.');
+      const text = await file.text();
+      // MW-108: a locked backup asks for its passphrase first; the rest of the restore is the same as for a plain file.
+      if (isEncryptedBackup(text)) { setPassphraseError(null); setPassphrasePrompt({ mode: 'open', name: file.name, text, then: 'restore' }); return; }
+      offerRestore(text);
+    } catch (err) { const failure = restoreFailure(err); notifyError(failure.message, failure.detail); }
+    finally { if (restoreRef.current) restoreRef.current.value = ''; }
+  }
+  function offerRestore(text: string) {
+    try {
+      if (ledger.pending || ledger.dirty || mutationInFlight.current) {
+        throw new RestoreRefusal('Selesaikan penyimpanan atau unduh pekerjaan yang belum tersimpan sebelum memulihkan cadangan.');
+      }
+      const backup = parseRestoreFile(text);
       if (backup.kind === 'full' && categoryPreferences.newerVersion) throw new NewerVersionError();
       const { ledger: restored } = backup;
       const counts = `${restored.state.wallets.length} dompet, ${restored.state.entries.length} transaksi`;
@@ -884,7 +936,6 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         });
       }
     } catch (err) { const failure = restoreFailure(err); notifyError(failure.message, failure.detail); }
-    finally { if (restoreRef.current) restoreRef.current.value = ''; }
   }
   /** MW-105d: validates a saved backup file and compares it with what is stored. Reads only: nothing is written or recorded. */
   async function checkBackup(file?: File) {
@@ -893,14 +944,20 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     try {
       // The comparison is against stored records, so it waits for a save in progress or unsaved work.
       if (ledger.pending || ledger.dirty || mutationInFlight.current) { notifyError('Selesaikan penyimpanan dulu, lalu uji file cadangan lagi.'); return; }
-      if (file.size > MAX_RESTORE_BYTES) { setBackupCheck({ name: file.name, check: { readable: false, message: 'Ukuran mentah file pemulihan maksimal 32 MiB.', detail: '' } }); return; }
+      if (file.size > MAX_ENCRYPTED_BACKUP_BYTES) { setBackupCheck({ name: file.name, check: { readable: false, message: 'Ukuran mentah file pemulihan maksimal 32 MiB.', detail: '' } }); return; }
       const text = await file.text();
-      // The full backup of what is stored now, read through the controller; without it only presence is compared.
-      let fullBackup: string | null = null;
-      if (!blocked && !data.demo) { try { fullBackup = await ledger.exportFullBackup(categoryPreferences.raw); } catch { fullBackup = null; } }
-      setBackupCheck({ name: file.name, check: checkBackupFile(text, { browser: blocked ? null : data, fullBackup, settingsNewer: categoryPreferences.newerVersion }) });
+      // MW-108: a locked file is checked after its passphrase opens it.
+      if (isEncryptedBackup(text)) { setPassphraseError(null); setPassphrasePrompt({ mode: 'open', name: file.name, text, then: 'check' }); return; }
+      await checkBackupText(file.name, text);
     } catch { notifyError('File itu belum dapat dibaca dari perangkat ini. Coba pilih lagi.'); }
     finally { if (checkBackupRef.current) checkBackupRef.current.value = ''; }
+  }
+  async function checkBackupText(name: string, text: string) {
+    if (ledger.pending || ledger.dirty || mutationInFlight.current) { notifyError('Selesaikan penyimpanan dulu, lalu uji file cadangan lagi.'); return; }
+    // The full backup of what is stored now, read through the controller; without it only presence is compared.
+    let fullBackup: string | null = null;
+    if (!blocked && !data.demo) { try { fullBackup = await ledger.exportFullBackup(categoryPreferences.raw); } catch { fullBackup = null; } }
+    setBackupCheck({ name, check: checkBackupFile(text, { browser: blocked ? null : data, fullBackup, settingsNewer: categoryPreferences.newerVersion }) });
   }
   const backupCheckCopy = backupCheck && backupFileCheckCopy(backupCheck.check);
   const titles = { overview: [greeting(sanitizeNickname(nickname)), 'Uangmu di mana-mana. Catatannya cukup di sini.'], wallets: ['Semua dompetmu.', 'Rekening dan e-wallet. Cash tidak dibukukan.'], transactions: ['Catatan kecil, lebih tenang.', 'Lihat uang yang masuk, keluar, dan berpindah.'], import: ['Biar file yang bantu.', 'Kurangi ketik satu-satu. Mulai dari mutasi rekening.'] };
@@ -1190,6 +1247,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             lastBackupText={lastBackupText}
             onBackupAll={() => void backupAll()}
             onShareBackup={canShareBackup ? () => void shareBackupAll() : undefined}
+            onBackupLocked={data.demo || blocked ? undefined : () => { setPassphraseError(null); setPassphrasePrompt({ mode: 'create' }); }}
             onBackupCurrent={() => backupCurrent()}
             onRestore={() => restoreRef.current?.click()}
             onCheckBackup={() => checkBackupRef.current?.click()}
@@ -1540,6 +1598,16 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           onClick={confirm.extra.run}
         >{confirm.extra.label}</button>}</div>
     </Modal>}
+    {passphrasePrompt &&
+    <PassphraseDialog
+      key={passphrasePrompt.mode === 'open' ? `open:${passphrasePrompt.name}` : 'create'}
+      mode={passphrasePrompt.mode}
+      fileName={passphrasePrompt.mode === 'open' ? passphrasePrompt.name : undefined}
+      busy={passphraseBusy}
+      error={passphraseError}
+      onSubmit={passphrase => void (passphrasePrompt.mode === 'create' ? backupLocked(passphrase) : openLocked(passphrase))}
+      onClose={() => { if (!passphraseBusy) setPassphrasePrompt(null); }}
+    />}
     {backupCheck && backupCheckCopy &&
     <Modal title="Hasil uji file cadangan" onClose={() => setBackupCheck(null)}>
       <div className="modal-body backup-check" data-testid="backup-check" data-result={!backupCheck.check.readable ? 'unreadable' : backupCheck.check.match}>
