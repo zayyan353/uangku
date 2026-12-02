@@ -25,7 +25,7 @@ flowchart TD
   src -->|4| src_hooks
   src -->|40| src_lib
   src_components -->|9| src_hooks
-  src_components -->|119| src_lib
+  src_components -->|122| src_lib
   src_hooks -->|15| src_lib
 ```
 

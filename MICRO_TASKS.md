@@ -3797,6 +3797,10 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     setelah peta dibuat. 2.122 tes unit di 94 file dan build lulus.
     *Belum terbukti:* tampilan Mermaid di GitHub belum dilihat. Peta bisa usang
     bila tidak dibuat ulang setelah kode berubah.
+    *Tinjauan:* setelah `main` (MW-130c) digabung ke branch ini, `--periksa`
+    langsung melaporkan peta usang (panah `src/components` → `src/lib` 119
+    menjadi 122); peta dibuat ulang di branch yang sama. Sesudah penggabungan:
+    2.128 tes unit di 94 file dan build lulus.
 
 - [ ] **MW-157 — Perkiraan saldo akhir bulan (Balance Forecast)**
   Laporan Balance Forecast di Actual
