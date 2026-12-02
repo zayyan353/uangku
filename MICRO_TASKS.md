@@ -508,6 +508,17 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
     "Kemarin" di modal transaksi) kini terang (`--text`) di tema gelap, sama
     dengan maksud aturan `[aria-pressed="true"]` di tema terang. Dulu daftar
     gelap mengalahkannya sehingga tombol aktif sama redupnya dengan yang tidak.
+    Daftar gelap lama berspesifisitas tinggi (`:is()` mengambil anggota
+    terberat, `.currency-tab.active .currency-label`), jadi ia juga
+    mengalahkan aturan terang lain; kini tema gelap ikut maksud tema terang di
+    tiga tempat lagi (ditemukan peninjau, dicek di Chrome lokal dengan elemen
+    buatan): baris centang konfirmasi yang belum dicentang (`.checkbox-row.invalid`)
+    kini merah muda `#f0a394` dari aturan gelapnya sendiri yang dulu tidak
+    pernah menang (dulu redup, peringatannya tak terbedakan); tautan "Pulihkan
+    cadangan" di banner contoh mengikuti warna teks banner (`color: inherit`);
+    kalimat pengganti saldo dompet (`.wallet-card-balance-note`) kini redup
+    seperti catatan total di sebelahnya. Di perangkat ber-hover, `.text-link`
+    yang disorot kini terang (`--text`) seperti di tema terang.
     *Tes:* `src/lib/themeText.test.ts` gagal pada basis (token belum ada,
     97 subjek teks masih diwarnai aturan gelap) lalu lulus.
     `tests/theme_browser.py` kini memeriksa warna tombol tanggal cepat aktif
@@ -519,7 +530,9 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
     dan sidebar; diam/hover/tekan dipaksa): 66.726 sampel, 1.000.890 nilai.
     Beda hanya pada tombol tanggal cepat di atas dan pada `.import-main >
     .privacy-note` buatan yang ditaruh di dalam sidebar, susunan yang tidak
-    ada di aplikasi. Tema 23/23, UX 31/31, kerangka 6/6, 2.280 tes unit di
+    ada di aplikasi; tiga beda lain di atas ada pada keadaan yang tidak
+    tercakup perbandingan itu (mode contoh, konfirmasi belum dicentang, dompet
+    tanpa saldo) dan pada kombinasi kelas yang tidak dibuat elemen buatan. Tema 23/23, UX 31/31, kerangka 6/6, 2.280 tes unit di
     111 berkas dan build produksi lulus.
     *Belum terbukti:* Firefox dan WebKit (hanya CI), perangkat fisik, serta
     kelas yang hanya diperiksa lewat elemen buatan (antara lain
