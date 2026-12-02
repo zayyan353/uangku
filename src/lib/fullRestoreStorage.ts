@@ -8,6 +8,16 @@ export { BASE_CLAIM_MS } from './metadataClaims';
 export const CATEGORY_LOCK = 'uangku:category-settings';
 export const RESTORE_JOURNAL = 'uangku:full-restore:v1';
 export const PROFILE_CHANGED = 'uangku:profile-changed';
+/**
+ * MW-104: a restore journal that cannot be read is moved here, text unchanged, instead of protecting the
+ * profile for good. Slots fill in order from 1 and the app never clears or rewrites one.
+ */
+export const SET_ASIDE_JOURNAL = 'uangku:full-restore-unreadable:v1';
+/** How many set-aside slots the user has acknowledged. Only decides whether the notice is shown. */
+export const SET_ASIDE_SEEN = `${SET_ASIDE_JOURNAL}:seen`;
+export const SET_ASIDE_SLOTS = 8;
+export const setAsideKey = (slot: number) => `${SET_ASIDE_JOURNAL}:${slot}`;
+const unreadableJournal = 'Catatan pemulihan lengkap tidak dapat dibaca. Data tersimpan belum diubah.';
 export const restorePending = 'Pemulihan lengkap sedang diperiksa. Tunggu sebelum mengubah atau mencadangkan data.';
 const journalLimit = 2 * 1024 * 1024;
 
@@ -76,7 +86,7 @@ interface Journal {
 export const baseClaimName = (token: string | null) => storageClaimName(token, LEDGER_LOCK);
 
 function parseJournal(raw: string): Journal {
-  const fail = () => { throw new Error('Catatan pemulihan lengkap tidak dapat dibaca. Data tersimpan belum diubah.'); };
+  const fail = () => { throw new Error(unreadableJournal); };
   if (raw.length > journalLimit) return fail();
   // A journal that is not JSON gets the same message as one of the wrong shape, not the parser's own text.
   let j;
@@ -86,6 +96,53 @@ function parseJournal(raw: string): Journal {
       (j.beforeLedger !== null && !isDigest(j.beforeLedger)) || typeof j.afterCategories !== 'string' ||
       (j.beforeCategories !== null && typeof j.beforeCategories !== 'string')) return fail();
   return j;
+}
+
+/**
+ * Both writer locks must be held. Copies the journal text to the first free slot, confirms the copy, and only
+ * then removes the journal. The ledger and the category settings are not touched. When no copy can be kept
+ * (no room, no free slot) the journal stays where it is and the profile stays protected, as before MW-104.
+ */
+function setAsideJournal(storage: PersistenceStorage, raw: string) {
+  try {
+    for (let slot = 1; slot <= SET_ASIDE_SLOTS; slot++) {
+      const key = setAsideKey(slot), kept = storage.getItem(key);
+      // The same text is already there when an earlier attempt copied it but could not remove the journal.
+      if (kept !== null && kept !== raw) continue;
+      if (kept === null) storage.setItem(key, raw);
+      if (storage.getItem(key) !== raw) break;
+      storage.removeItem(RESTORE_JOURNAL);
+      return;
+    }
+  } catch { /* reported below, in words rather than as a quota exception */ }
+  throw new Error(unreadableJournal);
+}
+
+function occupiedSetAsideSlots(storage: PersistenceStorage) {
+  let slots = 0;
+  while (slots < SET_ASIDE_SLOTS && storage.getItem(setAsideKey(slots + 1)) !== null) slots++;
+  return slots;
+}
+
+/** Set-aside journals the user has not acknowledged yet. Zero when storage cannot be read: this is only a notice. */
+export function unseenSetAsideJournals(storage: PersistenceStorage | undefined): number {
+  try {
+    if (!storage) return 0;
+    const seen = storage.getItem(SET_ASIDE_SEEN);
+    return Math.max(0, occupiedSetAsideSlots(storage) - (seen !== null && /^[1-9]$/.test(seen) ? Number(seen) : 0));
+  } catch { return 0; }
+}
+
+/** Records that the notice was read. The set-aside text itself stays. False when the mark could not be stored. */
+export async function acknowledgeSetAsideJournals(storage: PersistenceStorage, locks: PersistenceLocks | undefined): Promise<boolean> {
+  if (!locks) return false;
+  try {
+    return await locks.runExclusive(CATEGORY_LOCK, () => {
+      const slots = occupiedSetAsideSlots(storage);
+      if (slots > 0) storage.setItem(SET_ASIDE_SEEN, String(slots));
+      return true;
+    });
+  } catch { return false; }
 }
 
 function undoStagedCategories(storage: PersistenceStorage, journal: Journal) {
@@ -111,7 +168,13 @@ export async function recoverProfile(storage: PersistenceStorage, readerLocks?: 
     if (release === null) return false;
     release();
   }
-  const journal = parseJournal(raw);
+  let journal: Journal;
+  try { journal = parseJournal(raw); }
+  catch {
+    // MW-104: nothing in an unreadable journal can be acted on, so nothing is rolled back or finished.
+    setAsideJournal(storage, raw);
+    return true;
+  }
   const current = await digestStorageText(ledger);
   function finish(guarded: PersistenceStorage) {
     // A different view may arrive during the digest or the category claim.

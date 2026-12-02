@@ -1,6 +1,6 @@
 # Uangku — Daftar istilah
 
-Dibuat 11 November 2026 untuk butir 5.11.4 `KERANGKA_HALAMAN.md`. Satu hal,
+Dibuat 11 November 2026 untuk butir 5.11.4 `docs/archive/KERANGKA_HALAMAN.md`. Satu hal,
 satu nama. Teks baru di aplikasi memakai kolom "Dipakai"; kolom "Tidak dipakai
 lagi" adalah nama lama yang sudah diganti di teks yang tampil ke pengguna.
 

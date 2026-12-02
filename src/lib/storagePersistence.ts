@@ -58,3 +58,16 @@ export function persistenceLabel(status: PersistenceStatus): { answer: string; d
       return { answer: 'belum diminta', detail: 'Uangku memintanya sekali setelah kamu mulai memakai data sendiri, bukan saat memakai data contoh.' };
   }
 }
+
+/**
+ * MW-100b: the short reminder beside the save label and in the account menu.
+ * Only a refusal is worth the space; every other answer stays in the privacy window.
+ */
+export function persistenceNotice(status: PersistenceStatus): { short: string; full: string; hint: string } | null {
+  if (status !== 'denied') return null;
+  return {
+    short: 'Persisten: tidak',
+    full: `Penyimpanan persisten: ${persistenceLabel(status).answer}`,
+    hint: 'Catatan tetap tersimpan, tetapi browser dapat menghapusnya saat ruang menipis. Buka penjelasannya di Privasi dan cadangan.',
+  };
+}

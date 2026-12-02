@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { CATEGORY_SETTINGS_KEY, defaultCategorySettings, type CategorySettings } from './categorySettings';
-import { baseClaimName, browserLocks, CATEGORY_LOCK, claimLock, finishInterruptedRestore, LEDGER_LOCK, requestExclusive, RESTORE_JOURNAL, revokeLock } from './fullRestoreStorage';
+import { acknowledgeSetAsideJournals, baseClaimName, browserLocks, CATEGORY_LOCK, claimLock, finishInterruptedRestore, LEDGER_LOCK, requestExclusive, RESTORE_JOURNAL, revokeLock, SET_ASIDE_SEEN, SET_ASIDE_SLOTS, setAsideKey, unseenSetAsideJournals } from './fullRestoreStorage';
 import { LAST_BACKUP_KEY, ledgerFingerprint, readLastBackup } from './backupReminder';
 import { BUDGETS_KEY, serializeBudgets } from './budgets';
 import { serializeTemplates, TEMPLATES_KEY } from './transactionTemplates';
@@ -310,16 +310,147 @@ describe('requestExclusive', () => {
       .rejects.toThrow('Synthetic conflict');
     expect(callbacks.map(callback => callback.rejected)).toEqual([false, false]);
   });
-  it('MW-88a: a journal that is not JSON is refused with the journal message, not the parser\'s text, and nothing is changed', async () => {
+});
+
+describe('MW-104: an unreadable restore journal is set aside, not left to protect the profile for good', () => {
+  const unreadable = 'Catatan pemulihan lengkap tidak dapat dibaca. Data tersimpan belum diubah.';
+  // Not JSON, not a journal, an incomplete journal, and a readable journal with a field this version does not know.
+  const futureShape = JSON.stringify({ beforeLedger: null, afterLedger: '0'.repeat(64), beforeCategories: null, afterCategories: '{}', step: 2 });
+  const journals = ['{', 'bukan jurnal', '{"beforeLedger":null}', futureShape, 'x'.repeat(2 * 1024 * 1024 + 1)];
+  function profile() {
     const store = new Store(), locks = new Locks();
     store.map.set(STORAGE_KEY, serializeBackup(initial)); store.map.set(CATEGORY_SETTINGS_KEY, previousRaw);
-    for (const journal of ['{', 'bukan jurnal', '{"beforeLedger":null}']) {
+    return { store, locks };
+  }
+
+  it('moves the exact text to the first slot, removes the journal, and leaves ledger and categories alone', async () => {
+    for (const journal of journals) {
+      const { store, locks } = profile();
       store.map.set(RESTORE_JOURNAL, journal);
-      const before = new Map(store.map);
-      await expect(finishInterruptedRestore(store, locks)).rejects.toThrow('Catatan pemulihan lengkap tidak dapat dibaca. Data tersimpan belum diubah.');
-      expect(store.map).toEqual(before);
-      expect(store.writes).toEqual([]);
+      await expect(finishInterruptedRestore(store, locks)).resolves.toBeUndefined();
+      expect(store.writes).toEqual([setAsideKey(1), RESTORE_JOURNAL]);
+      expect(Object.fromEntries(store.map)).toEqual({
+        [STORAGE_KEY]: serializeBackup(initial), [CATEGORY_SETTINGS_KEY]: previousRaw, [setAsideKey(1)]: journal,
+      });
     }
+  });
+
+  it('does not undo or keep categories on the word of an unreadable journal', async () => {
+    const { store, locks } = profile();
+    // Looks like an interrupted restore whose staged categories are in place, but one digest is not a digest.
+    store.map.set(CATEGORY_SETTINGS_KEY, nextRaw);
+    store.map.set(RESTORE_JOURNAL, JSON.stringify({ beforeLedger: 'not-a-digest', afterLedger: '0'.repeat(64), beforeCategories: previousRaw, afterCategories: nextRaw }));
+    await finishInterruptedRestore(store, locks);
+    expect(store.getItem(CATEGORY_SETTINGS_KEY)).toBe(nextRaw);
+    expect(store.getItem(STORAGE_KEY)).toBe(serializeBackup(initial));
+    expect(store.getItem(RESTORE_JOURNAL)).toBeNull();
+  });
+
+  it('lets the next save, full backup and full restore go through', async () => {
+    for (const action of ['save', 'backup', 'restore'] as const) {
+      const { store, controller, restore } = environment();
+      store.map.set(RESTORE_JOURNAL, '{');
+      if (action === 'save') {
+        expect(await controller.setCandidate(updated)).toBe(true);
+        expect(store.getItem(STORAGE_KEY)).toBe(serializeBackup(updated));
+        expect(store.getItem(CATEGORY_SETTINGS_KEY)).toBe(previousRaw);
+      } else if (action === 'backup') {
+        const file = JSON.parse(await controller.exportFullBackup(previousRaw));
+        expect(file.ledger).toEqual(JSON.parse(serializeBackup(initial)));
+        expect(store.getItem(STORAGE_KEY)).toBe(serializeBackup(initial));
+      } else {
+        expect(await restore()).toBe(true);
+        expect(store.getItem(STORAGE_KEY)).toBe(serializeBackup(updated));
+        expect(store.getItem(CATEGORY_SETTINGS_KEY)).toBe(nextRaw);
+      }
+      expect(store.getItem(RESTORE_JOURNAL)).toBeNull();
+      expect(store.getItem(setAsideKey(1))).toBe('{');
+    }
+  });
+
+  it('keeps the profile protected, with the journal message, when no copy can be stored', async () => {
+    const { store, locks } = profile();
+    store.map.set(RESTORE_JOURNAL, '{');
+    const before = new Map(store.map);
+    store.fault = (key, value) => key === setAsideKey(1) && value !== null;
+    await expect(finishInterruptedRestore(store, locks)).rejects.toThrow(unreadable);
+    expect(store.map).toEqual(before);
+    expect(store.writes).toEqual([]);
+  });
+
+  it('keeps the journal when it cannot be removed, and the retry reuses the copy already made', async () => {
+    const { store, locks } = profile();
+    store.map.set(RESTORE_JOURNAL, '{');
+    store.fault = (key, value) => key === RESTORE_JOURNAL && value === null;
+    await expect(finishInterruptedRestore(store, locks)).rejects.toThrow(unreadable);
+    expect(store.getItem(RESTORE_JOURNAL)).toBe('{');
+    expect(store.getItem(setAsideKey(1))).toBe('{');
+    store.fault = undefined;
+    await finishInterruptedRestore(store, locks);
+    expect(store.getItem(RESTORE_JOURNAL)).toBeNull();
+    expect(store.getItem(setAsideKey(1))).toBe('{');
+    expect(store.getItem(setAsideKey(2))).toBeNull();
+  });
+
+  it('never overwrites an earlier set-aside text, and stays protected once every slot is taken', async () => {
+    const { store, locks } = profile();
+    for (let slot = 1; slot <= SET_ASIDE_SLOTS; slot++) {
+      store.map.set(RESTORE_JOURNAL, `{${slot}`);
+      await finishInterruptedRestore(store, locks);
+      for (let earlier = 1; earlier <= slot; earlier++) expect(store.getItem(setAsideKey(earlier))).toBe(`{${earlier}`);
+    }
+    store.map.set(RESTORE_JOURNAL, '{one more');
+    const before = new Map(store.map);
+    store.writes.length = 0;
+    await expect(finishInterruptedRestore(store, locks)).rejects.toThrow(unreadable);
+    expect(store.map).toEqual(before);
+    expect(store.writes).toEqual([]);
+  });
+
+  it('writes nothing when the ledger comes from a newer Uangku', async () => {
+    const { store, locks } = profile();
+    store.map.set(STORAGE_KEY, '{"app":"uangku","version":4,"future":"synthetic"}');
+    store.map.set(RESTORE_JOURNAL, '{');
+    const before = new Map(store.map);
+    await expect(finishInterruptedRestore(store, locks)).rejects.toThrow();
+    expect(store.map).toEqual(before);
+    expect(store.writes).toEqual([]);
+  });
+
+  it('still finishes a readable journal the old way, without a set-aside copy', async () => {
+    const { store, locks } = profile();
+    const digest = (text: string) => createHash('sha256').update(text).digest('hex');
+    store.map.set(CATEGORY_SETTINGS_KEY, nextRaw);
+    store.map.set(RESTORE_JOURNAL, JSON.stringify({ beforeLedger: digest(serializeBackup(initial)), afterLedger: digest(serializeBackup(updated)),
+      beforeCategories: previousRaw, afterCategories: nextRaw }));
+    await finishInterruptedRestore(store, locks);
+    expect(Object.fromEntries(store.map)).toEqual({ [STORAGE_KEY]: serializeBackup(initial), [CATEGORY_SETTINGS_KEY]: previousRaw });
+  });
+
+  it('counts set-aside journals until they are acknowledged, and the acknowledgement keeps the text', async () => {
+    const { store, locks } = profile();
+    expect(unseenSetAsideJournals(store)).toBe(0);
+    expect(unseenSetAsideJournals(undefined)).toBe(0);
+    expect(await acknowledgeSetAsideJournals(store, locks)).toBe(true);
+    expect(store.writes).toEqual([]);
+    store.map.set(RESTORE_JOURNAL, '{');
+    await finishInterruptedRestore(store, locks);
+    expect(unseenSetAsideJournals(store)).toBe(1);
+    expect(await acknowledgeSetAsideJournals(store, undefined)).toBe(false);
+    expect(unseenSetAsideJournals(store)).toBe(1);
+    expect(await acknowledgeSetAsideJournals(store, locks)).toBe(true);
+    expect(store.getItem(SET_ASIDE_SEEN)).toBe('1');
+    expect(store.getItem(setAsideKey(1))).toBe('{');
+    expect(unseenSetAsideJournals(store)).toBe(0);
+    store.map.set(RESTORE_JOURNAL, '{later');
+    await finishInterruptedRestore(store, locks);
+    expect(unseenSetAsideJournals(store)).toBe(1);
+    // An acknowledgement mark that is not a count hides nothing; a refused mark is reported, not thrown.
+    store.map.set(SET_ASIDE_SEEN, 'bukan angka');
+    expect(unseenSetAsideJournals(store)).toBe(2);
+    store.fault = key => key === SET_ASIDE_SEEN;
+    expect(await acknowledgeSetAsideJournals(store, locks)).toBe(false);
+    expect(unseenSetAsideJournals(store)).toBe(2);
   });
 });
 
