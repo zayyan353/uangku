@@ -1456,7 +1456,7 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   *File:* `src/App.tsx` (`versionNotice`), `src/components/PrivacyNotice.tsx`,
   `tests/ux_browser.py:334,359` (`loopback_origin`, `build_update_case`).
 
-- [ ] **MW-104 — Jurnal pemulihan yang tidak terbaca disisihkan, bukan mengunci aplikasi** (S)
+- [x] **MW-104 — Jurnal pemulihan yang tidak terbaca disisihkan, bukan mengunci aplikasi** (S)
   Bila `uangku:full-restore:v1` tidak bisa dibaca, aplikasi tetap di "Data lama
   dilindungi · pemulihan diperlukan" selamanya. Muat ulang, cadangan lengkap,
   pemulihan, dan "Ganti data tersimpan dengan dompet kosong" semuanya gagal
@@ -1469,6 +1469,51 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   terputus.
   *File:* `src/lib/fullRestoreStorage.ts:53-62,73-82`,
   `src/hooks/useLedgerStorage.ts`, tes terkait.
+  *Selesai 2 Des 2026:* jurnal `uangku:full-restore:v1` yang tidak terbaca
+  (bukan JSON, bentuk salah, bentuk dari versi lain, atau di atas 2 MiB) kini
+  disalin apa adanya ke `uangku:full-restore-unreadable:v1:1` (lalu `:2`
+  sampai `:8`), salinannya dibaca ulang, baru jurnalnya dilepas. Catatan dan
+  pengaturan kategori tidak disentuh; tidak ada yang dibatalkan atau
+  dilanjutkan atas dasar jurnal yang tidak terbaca. Pemindahan terjadi di
+  `recoverProfile`, jadi hanya di bawah kedua kunci penulis dan sesudah
+  pemeriksaan versi catatan: bila catatan berasal dari Uangku yang lebih
+  baru, tidak ada yang ditulis. Sesudah itu simpan, **Cadangkan semuanya**,
+  dan pemulihan berjalan lagi. Pemberitahuan "Catatan pemulihan yang tidak
+  terbaca telah disisihkan. Data tersimpan tidak diubah. Pengaturan kategori
+  mungkin berasal dari pemulihan yang terputus…" tampil di semua halaman
+  sampai **Mengerti** ditekan; tab lain ikut menampilkannya.
+  Bila salinan tidak bisa disimpan (ruang penuh, atau kedelapan tempat sudah
+  berisi teks lain), jurnal tetap di tempatnya dan aplikasi tetap terlindung
+  dengan pesan lama, persis seperti sebelum MW ini.
+  *Keputusan agen (atas keputusan pemilik 2 Des 2026: kerjakan tanpa
+  menunggu; ini menambah tempat simpan):* (1) kunci samping bernomor, bukan
+  satu kunci, supaya jurnal kedua tidak menimpa yang pertama; aplikasi tidak
+  pernah menghapus atau menulis ulang isinya. (2) Teks yang sama dengan isi
+  sebuah tempat memakai tempat itu lagi, supaya percobaan yang terputus
+  sesudah menyalin tidak menggandakan salinan. (3) **Mengerti** hanya
+  menulis hitungan ke `uangku:full-restore-unreadable:v1:seen` di bawah
+  kunci pengaturan kategori; teks yang disisihkan tetap ada. Kunci-kunci ini
+  tidak ada pada profil yang tidak pernah mengalaminya dan tidak ikut dalam
+  cadangan. (4) Jurnal berbentuk versi lebih baru ikut disisihkan, sesuai
+  entri ini. Membatalkan: hapus `setAsideJournal` dari `recoverProfile`;
+  kunci samping yang sudah ada tidak dibaca oleh bagian lain.
+  *Tes:* `src/lib/fullRestoreStorage.test.ts` (9 kasus baru: teks dipindah
+  utuh, simpan/cadangan/pemulihan jalan lagi, salinan ditolak, jurnal gagal
+  dilepas lalu dicoba ulang, delapan tempat penuh, catatan versi lebih baru,
+  jurnal sah tetap diselesaikan cara lama, hitungan pemberitahuan) dan
+  `src/lib/persistence.test.ts` (2 kasus). Kasus MW-88a yang mengharapkan
+  jurnal `{` tetap menolak diganti, karena itulah perilaku yang diubah.
+  Tes browser: `tests/full_backup_browser.py` (muat ulang dengan jurnal `{`:
+  pemberitahuan, pasangan tersimpan sama persis, **Mengerti**, cadangan
+  lengkap terunduh, bertahan sesudah muat ulang) dan
+  `tests/category_browser.py` (`merchant_rule_recovery` kini menolak
+  salinan di kedua tab supaya keadaan "sedang diperiksa" tetap teruji).
+  **Belum terbukti.** Tes browser hanya dijalankan CI, tidak di laptop.
+  Jurnal rusak pada perangkat sungguhan belum pernah teramati. Tab yang
+  pandangan `localStorage`-nya tertinggal bisa menyisihkan jurnal yang sama
+  dua kali (hasilnya sama); kemungkinan ia melepas jurnal sah yang ditulis
+  tab lain tepat sesudahnya tidak diuji. Jurnal di atas 2 MiB pada
+  penyimpanan yang hampir penuh tetap mengunci.
 
 - [ ] **MW-105 — Unduhan cadangan di HP** *(sebagian)*
   Sebelum butir a, tautan blob dicabut 1 detik setelah klik. Cadangan

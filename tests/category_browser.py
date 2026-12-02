@@ -725,11 +725,18 @@ def merchant_rule_recovery(case):
     preview, _, other = open_merchant_preview(page)
     peer = case.new_page()
     peer.goto(case.args.url)
+    # MW-104 sets an unreadable journal aside as soon as a tab sees it. With the copy refused in both tabs the
+    # journal stays, and so does the pending state this case is about.
+    for tab in (page, peer):
+        tab.evaluate("""() => { const write = Storage.prototype.setItem; Storage.prototype.setItem = function(key, value) {
+            if (String(key).startsWith('uangku:full-restore-unreadable:')) throw new DOMException('Synthetic quota', 'QuotaExceededError');
+            return write.call(this, key, value); }; }""")
     peer.evaluate("localStorage.setItem('uangku:full-restore:v1', '{')")
     expect(preview.get_by_role('button', name='Terapkan 1 kategori')).to_be_disabled()
     expect(preview.get_by_text('Pengaturan kategori berubah.', exact=False)).to_be_visible()
     expect(other.get_by_role('combobox')).to_have_value('Pendidikan')
     assert page.evaluate('(key)=>localStorage.getItem(key)', SETTINGS) == case.settings_raw
+    assert page.evaluate("localStorage.getItem('uangku:full-restore:v1')") == '{'
     case.unchanged()
 
 
