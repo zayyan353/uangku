@@ -26,7 +26,7 @@ export type JenisTransaksi = keyof typeof JENIS_TRANSAKSI;
 export const BATAS_BAWAAN = 20, BATAS_MAKSIMUM = 100, BULAN_MAKSIMUM = 24;
 
 // Pemisah ribuan dan simbol dari Intl memakai spasi tak-putus; spasi biasa lebih aman dibaca ulang.
-const uang = (minor: number, currency: Currency): string => formatMoney(minor, currency).replace(/[  ]/g, ' ');
+const uang = (minor: number, currency: Currency): string => formatMoney(minor, currency).replace(/[\u00a0\u202f]/g, ' ');
 const sama = (a: string, b: string): boolean => a.trim().toLocaleLowerCase('id-ID') === b.trim().toLocaleLowerCase('id-ID');
 
 function bulanValid(bulan: string, nama: string): string {

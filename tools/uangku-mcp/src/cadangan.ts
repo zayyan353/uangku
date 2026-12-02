@@ -21,8 +21,8 @@ export interface CadanganTerbaca extends FileCadangan {
 }
 
 // Nama dari `downloadBackup` di src/App.tsx: uangku-lengkap-YYYY-MM-DD-HHmm.json.
-// Browser menambahkan " (1)" bila nama yang sama sudah ada di folder unduhan.
-const NAMA_CADANGAN = /^uangku-lengkap-(\d{4}-\d{2}-\d{2})-(\d{2})(\d{2})(?: \((\d+)\))?\.json$/;
+// Bila nama yang sama sudah ada di folder unduhan, Chrome dan Edge menambahkan " (1)", Firefox "(1)".
+const NAMA_CADANGAN = /^uangku-lengkap-(\d{4}-\d{2}-\d{2})-(\d{2})(\d{2})(?: ?\((\d+)\))?\.json$/;
 
 /** File cadangan lengkap di antara `nama`, yang terbaru lebih dulu. Urutannya dari tanggal dan jam di nama file. */
 export function urutkanCadangan(nama: readonly string[]): FileCadangan[] {
