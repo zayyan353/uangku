@@ -15,6 +15,7 @@ import {
 import { createEmptyState, MAX_RESTORE_BYTES, prepareBackup, serializeBackup, type StoredData } from './lib/storage';
 import { parseRestoreFile, restoreFailure, RestoreRefusal } from './lib/fullBackup';
 import { compareRestore, restoreComparisonCopy, restoreNeedsBackupFirst } from './lib/restoreComparison';
+import { backupFileCheckCopy, checkBackupFile, type BackupFileCheck } from './lib/backupFileCheck';
 import { measureStorageUsage } from './lib/storageUsage';
 import { describeFailure, failureClause } from './lib/failureText';
 import { addressForPage, pageFromHash } from './lib/pageRoute';
@@ -205,6 +206,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     setToast(null);
   }, []);
   const restoreRef = useRef<HTMLInputElement>(null);
+  const checkBackupRef = useRef<HTMLInputElement>(null);
+  const [backupCheck, setBackupCheck] = useState<{ name: string; check: BackupFileCheck } | null>(null);
   const state = data.state;
   const activeState = useMemo(() => activeAccountState(state), [state]);
   const readOnlyEntryIds = useMemo(() => archivedReadOnlyEntryIds(data), [data]);
@@ -848,6 +851,23 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     } catch (err) { const failure = restoreFailure(err); notifyError(failure.message, failure.detail); }
     finally { if (restoreRef.current) restoreRef.current.value = ''; }
   }
+  /** MW-105d: validates a saved backup file and compares it with what is stored. Reads only: nothing is written or recorded. */
+  async function checkBackup(file?: File) {
+    if (!file) return;
+    setToast(null);
+    try {
+      // The comparison is against stored records, so it waits for a save in progress or unsaved work.
+      if (ledger.pending || ledger.dirty || mutationInFlight.current) { notifyError('Selesaikan penyimpanan dulu, lalu uji file cadangan lagi.'); return; }
+      if (file.size > MAX_RESTORE_BYTES) { setBackupCheck({ name: file.name, check: { readable: false, message: 'Ukuran mentah file pemulihan maksimal 32 MiB.', detail: '' } }); return; }
+      const text = await file.text();
+      // The full backup of what is stored now, read through the controller; without it only presence is compared.
+      let fullBackup: string | null = null;
+      if (!blocked && !data.demo) { try { fullBackup = await ledger.exportFullBackup(categoryPreferences.raw); } catch { fullBackup = null; } }
+      setBackupCheck({ name: file.name, check: checkBackupFile(text, { browser: blocked ? null : data, fullBackup, settingsNewer: categoryPreferences.newerVersion }) });
+    } catch { notifyError('File itu belum dapat dibaca dari perangkat ini. Coba pilih lagi.'); }
+    finally { if (checkBackupRef.current) checkBackupRef.current.value = ''; }
+  }
+  const backupCheckCopy = backupCheck && backupFileCheckCopy(backupCheck.check);
   const titles = { overview: [greeting(sanitizeNickname(nickname)), 'Uangmu di mana-mana. Catatannya cukup di sini.'], wallets: ['Semua dompetmu.', 'Rekening dan e-wallet. Cash tidak dibukukan.'], transactions: ['Catatan kecil, lebih tenang.', 'Lihat uang yang masuk, keluar, dan berpindah.'], import: ['Biar file yang bantu.', 'Kurangi ketik satu-satu. Mulai dari mutasi rekening.'] };
   function navigate(next: Page) {
     if (mutationInFlight.current || next === page) return;
@@ -1131,6 +1151,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             onShareBackup={canShareBackup ? () => void shareBackupAll() : undefined}
             onBackupCurrent={() => backupCurrent()}
             onRestore={() => restoreRef.current?.click()}
+            onCheckBackup={() => checkBackupRef.current?.click()}
             onPrivacy={() => setPrivacyOpen(true)}
             persistenceNote={persistenceNote}
           />
@@ -1371,6 +1392,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     </main>
     <MobileNav page={page} pendingCount={pendingCount} onNavigate={navigate} onRecord={() => openTx('expense')} />
     <input ref={restoreRef} type="file" accept=".json,application/json" aria-label="File cadangan Uangku" hidden onChange={e => void restore(e.target.files?.[0])} />
+    <input ref={checkBackupRef} type="file" accept=".json,application/json" aria-label="File cadangan yang diuji" hidden onChange={e => void checkBackup(e.target.files?.[0])} />
     <ModalConflictContext.Provider value={conflictInForm ? saveProblem : null}>
     {walletModal &&
     <WalletEditor
@@ -1472,6 +1494,15 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           disabled={ledger.pending}
           onClick={confirm.extra.run}
         >{confirm.extra.label}</button>}</div>
+    </Modal>}
+    {backupCheck && backupCheckCopy &&
+    <Modal title="Hasil uji file cadangan" onClose={() => setBackupCheck(null)}>
+      <div className="modal-body backup-check" data-testid="backup-check" data-result={!backupCheck.check.readable ? 'unreadable' : backupCheck.check.match}>
+        <p className="confirm-copy"><strong>{backupCheckCopy.heading}</strong> <span data-testid="backup-check-file">{backupCheck.name}</span></p>
+        <div className={`notice${backupCheckCopy.warning ? ' warning' : ''}`}><span>{backupCheckCopy.lines.map(line => <span className="backup-check-line" key={line}>{line}</span>)}{!backupCheck.check.readable && backupCheck.check.detail && <details className="failure-detail"><summary>Detail teknis</summary><span>{backupCheck.check.detail}</span></details>}</span></div>
+        <p className="confirm-copy">File hanya dibaca: catatan di browser ini dan “Cadangan terakhir” tidak diubah. Hasil ini berlaku untuk file yang baru dipilih saja.</p>
+      </div>
+      <div className="modal-footer"><button className="button primary" data-autofocus onClick={() => setBackupCheck(null)}>Tutup</button></div>
     </Modal>}
     {!toast?.inTransactionForm && notification}
   </div></ModalOpenedContext.Provider></CategorySettingsContext.Provider>;

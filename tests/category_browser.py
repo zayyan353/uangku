@@ -296,6 +296,67 @@ def share_backup(case):
     case.unchanged()
 
 
+def check_backup_file(case):
+    """MW-105d: "Uji file cadangan" reads a saved backup, reports on it and writes nothing."""
+    page = case.page
+    menu = page.get_by_role('button', name='Menu akun', exact=True)
+    result = page.get_by_test_id('backup-check')
+    dialog = page.get_by_role('dialog', name='Hasil uji file cadangan', exact=True)
+    snapshot = "JSON.stringify(Object.keys(localStorage).sort().map(key => [key, localStorage.getItem(key)]))"
+
+    def download(name):
+        with page.expect_download() as pending:
+            backup_action(page, name).click()
+        path = case.args.output / f'{case.name}-{pending.value.suggested_filename}'
+        pending.value.save_as(path)
+        return path
+
+    def check(path, expected, state):
+        before = page.evaluate(snapshot)
+        menu.click()
+        with page.expect_file_chooser() as chooser:
+            page.get_by_role('button', name='Uji file cadangan', exact=True).click()
+        chooser.value.set_files(str(path))
+        expect(dialog).to_be_visible()
+        expect(result).to_have_attribute('data-result', expected)
+        expect(page.get_by_test_id('backup-check-file')).to_have_text(Path(path).name)
+        expect(result).to_contain_text('File hanya dibaca')
+        case.capture(state)
+        text = result.inner_text()
+        dialog.get_by_role('button', name='Tutup', exact=True).last.click()
+        expect(dialog).to_have_count(0)
+        assert page.evaluate(snapshot) == before, state + ': checking a file changed browser storage'
+        case.unchanged()
+        return text
+
+    full = download('Cadangkan semuanya')
+    text = check(full, 'identical', 'check-identical')
+    assert 'File ini terbaca dan bisa dipakai untuk memulihkan.' in text and 'sama persis dengan catatan dan pengaturan' in text, text
+    assert not result.count()
+
+    ledger_only = download('Cadangkan transaksi saja')
+    text = check(ledger_only, 'identical', 'check-ledger-only')
+    assert 'Cadangan transaksi saja' in text and 'Pengaturan kategori tidak ada di file ini.' in text, text
+
+    # The same records with other category settings: present on both sides, but not the same content.
+    edited = json.loads(full.read_text(encoding='utf-8'))
+    edited['categorySettings']['names'].append('Tambahan uji sintetis')
+    other = case.args.output / f'{case.name}-pengaturan-berbeda-nama-file-yang-sangat-panjang-tanpa-spasi-supaya-teruji.json'
+    other.write_text(compact(edited), encoding='utf-8')
+    text = check(other, 'different', 'check-different')
+    assert 'tidak sama persis' in text, text
+    expect(page.locator('.toast')).to_have_count(0)
+
+    broken = case.args.output / f'{case.name}-rusak.json'
+    broken.write_text(full.read_text(encoding='utf-8')[:-25], encoding='utf-8')
+    text = check(broken, 'unreadable', 'check-unreadable')
+    assert 'File ini tidak lolos uji.' in text and 'bukan cadangan Uangku yang bisa dibaca' in text, text
+
+    # Nothing was restored: the restore dialog never opened and the page still shows the same records.
+    expect(page.get_by_role('dialog')).to_have_count(0)
+    case.unchanged()
+
+
 def manager_lifecycle(case):
     p = case.page
     dialog = case.manager()
@@ -1433,6 +1494,8 @@ def main():
              ('download-link-settings', {'width': 390}, lambda c: download_link_lifetime(c, settings=True)),
              ('share-backup-mobile', {'width': 390}, share_backup),
              ('share-backup-desktop-dark', {'theme': 'dark'}, share_backup),
+             ('check-backup-file-mobile', {'width': 390}, check_backup_file),
+             ('check-backup-file-desktop-dark', {'theme': 'dark'}, check_backup_file),
              ('category-unload-unapplied-fields', {}, category_unload),
              ('rename-category-desktop', {}, rename_category),
              ('rename-category-mobile-dark', {'width': 390, 'theme': 'dark'}, rename_category),
