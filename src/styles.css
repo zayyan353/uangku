@@ -1933,6 +1933,19 @@ html[data-theme="dark"] .spending-calendar {
 .spending-details .text-link { display: block; }
 @media (max-width: 760px), (pointer: coarse) { .spending-calendar { --day-size: 44px; } }
 
+/* MW-131b: tren 6 bulan; batang CSS diukur terhadap angka terbesar di tabel. */
+.monthly-trend { margin-top: var(--block-gap); }
+.trend-wrap { max-width: 100%; overflow-x: auto; }
+.trend-table th:first-child { width: 28%; }
+.trend-table td { vertical-align: top; }
+.trend-partial { display: block; color: var(--text-muted); font-size: 12px; font-weight: 400; line-height: 1.4; }
+.trend-track { display: block; height: 6px; margin: 2px 0 0 auto; width: min(100%, 220px); border-radius: 3px; background: var(--surface-raised); overflow: hidden; }
+.trend-bar { display: block; height: 100%; margin-left: auto; border-radius: 3px; }
+.trend-bar.income { background: var(--entry-income-text); }
+.trend-bar.expense { background: var(--entry-expense-text); }
+.trend-caption { margin: 12px 0 0; }
+@media (max-width: 760px) { .trend-table th:first-child { width: auto; } }
+
 .currency-balances { margin: 0 0 18px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
 .currency-balances h2 { margin: 0; font-size: 15px; color: var(--text); }
 .currency-balances p, .currency-balances dt { color: var(--text-muted); font-size: 13px; }

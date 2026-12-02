@@ -832,6 +832,79 @@ def spending_calendar_controls(case):
     case.assert_unchanged()
 
 
+def monthly_trend(case):
+    page = case.page
+    mobile = case.width < 600
+    toggle = page.get_by_role('button', name=re.compile('^Tren 6 bulan'))
+    table = page.get_by_test_id('trend-table')
+    expect(toggle).to_have_attribute('aria-expanded', 'false')
+    expect(table).to_have_count(0)
+    # The trend ends with today's month whatever month the report above shows.
+    case.month('2026-09')
+
+    def press():
+        if mobile:
+            toggle.tap()
+        else:
+            toggle.click()
+    press()
+    expect(toggle).to_have_attribute('aria-expanded', 'true')
+    expect(table).to_be_visible()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    rows = table.locator('tbody tr')
+    expect(rows).to_have_count(6)
+    assert rows.evaluate_all('rows => rows.map(row => row.dataset.month)') == [
+        '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10']
+    expect(table.locator('tbody th')).to_have_text(['Mei 2026', 'Jun 2026', 'Jul 2026', 'Agu 2026', 'Sep 2026', 'Okt 2026'])
+    # 31 October is the last day of its month, so no row is marked as still running.
+    expect(table.locator('.trend-partial')).to_have_count(0)
+    # Pending, cash, other-currency and future rows are in the fixture but not in these totals.
+    expected = {'2026-05': (100_000, 25_000), '2026-06': (0, 0), '2026-07': (0, 0),
+                '2026-08': (0, 0), '2026-09': (0, 40_150), '2026-10': (20_000, 50_000)}
+    for month, (income, expense) in expected.items():
+        row = table.locator(f'tr[data-month="{month}"]')
+        for kind, value in [('income', income), ('expense', expense)]:
+            cell = row.locator(f'td[data-trend="{kind}"]')
+            expect(cell).to_have_attribute('data-amount', str(value))
+            if value:
+                expect(cell).to_contain_text(money_text(value))
+                share = cell.evaluate("""cell => {
+                  const bar = cell.querySelector('.trend-bar').getBoundingClientRect();
+                  const track = cell.querySelector('.trend-track').getBoundingClientRect();
+                  return bar.height > 0 && track.width > 0 ? bar.width / track.width : -1;
+                }""")
+                assert abs(share - value / 100_000) <= .03, (month, kind, share)
+            else:
+                expect(cell.locator('.trend-bar')).to_have_count(0)
+                expect(cell.locator('.screen-reader-only')).to_have_text(re.compile('0'))
+    colours = table.evaluate("""table => ['.trend-bar.income', '.trend-bar.expense', '.trend-track']
+      .map(selector => getComputedStyle(table.querySelector(selector)).backgroundColor)""")
+    assert len(set(colours)) == 3 and 'rgba(0, 0, 0, 0)' not in colours, colours
+    expect(page.locator('.trend-caption')).to_contain_text('Panjang batang dibandingkan dengan angka terbesar')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
+    wrap = page.locator('.trend-wrap')
+    assert wrap.evaluate('el => el.scrollWidth <= el.clientWidth + 1'), 'Trend table does not fit its panel'
+    panel = page.locator('.monthly-trend')
+    panel.evaluate("el => el.scrollIntoView({ block: 'center' })")
+    panel.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    case.assert_unchanged()
+    press()
+    expect(toggle).to_have_attribute('aria-expanded', 'false')
+    expect(table).to_have_count(0)
+    case.assert_unchanged()
+
+
+def monthly_trend_empty(case):
+    page = case.page
+    toggle = page.get_by_role('button', name=re.compile('^Tren 6 bulan'))
+    expect(toggle).to_contain_text('semua rekening USD')
+    toggle.click()
+    expect(page.get_by_test_id('trend-empty')).to_have_text('Belum ada pemasukan atau pengeluaran terkonfirmasi dalam enam bulan ini.')
+    expect(page.get_by_test_id('trend-table')).to_have_count(0)
+    expect(page.locator('.trend-caption')).not_to_contain_text('Panjang batang')
+    case.assert_unchanged()
+
+
 def sankey_copy(case):
     page = case.page
     button = page.get_by_role('button', name='Salin untuk SankeyMATIC', exact=True)
@@ -1140,6 +1213,26 @@ def cases():
         for theme in ['light', 'dark']:
             result.append((f'spending-calendar-controls-{width}-{theme}',
                 {'width': width, 'theme': theme, 'data': level_data}, spending_calendar_controls))
+    trend_data = document([
+        entry('trend-pay', 100_000, 'income', date='2026-05-10', category='Pemasukan'),
+        entry('trend-may', 25_000, 'expense', date='2026-05-31', category='Pendidikan'),
+        entry('trend-before', 77_000, 'expense', date='2026-04-30', category='Pendidikan'),
+        entry('trend-sep', 40_000, 'expense', date='2026-09-30', category='Makan', wallet_id='digital'),
+        entry('trend-transfer', 5_000, 'transfer', date='2026-10-01', category='', toWalletId='digital', toAmount=5_000, fee=150),
+        entry('trend-oct-in', 20_000, 'income', date='2026-10-01', category='Pemasukan'),
+        entry('trend-oct', 50_000, 'expense', date='2026-10-31', category='Makan'),
+        entry('trend-pending', 900_000, date='2026-10-20'),
+        entry('trend-future', 700_000, 'expense', date='2026-11-01', category='Makan'),
+        entry('trend-cash', 600_000, 'expense', date='2026-10-10', wallet_id='cash', category='Makan'),
+        entry('trend-usd', 500_000, 'expense', date='2026-10-10', wallet_id='usd', category='Makan')],
+        [wallet(opening=5_000_000), wallet('digital', 'Synthetic ewallet', opening=100_000, kind='ewallet'),
+         wallet('cash', 'Synthetic cash', opening=900_000, kind='cash'),
+         wallet('usd', 'Synthetic dollar bank', currency='USD', opening=900_000)],
+        metadata([transfer_context('trend-transfer', source='2026-09-30', destination='2026-10-01')]))
+    for width, theme in [(1440, 'light'), (1440, 'dark'), (390, 'light'), (320, 'dark')]:
+        result.append((f'monthly-trend-{width}-{theme}', {'width': width, 'theme': theme, 'data': trend_data}, monthly_trend))
+    result.append(('monthly-trend-empty-currency', {'data': document([entry('try-only', 300, 'expense', category='Makan')],
+        [wallet(), wallet('usd', 'Synthetic dollar bank', currency='USD', opening=0)]), 'currency': 'USD'}, monthly_trend_empty))
     export = ordinary_fixture()
     export['state']['wallets'] += [wallet('usd', currency='USD'), wallet('second-usd', currency='USD')]
     export['state']['entries'] += [
