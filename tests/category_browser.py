@@ -455,24 +455,21 @@ def budget_form(case):
     category = dialog.get_by_label(re.compile('^Kategori'))
     expect(category).to_have_value(UNCAT)
     expect(left).to_have_count(0)
-    # Confirmed spending in October is 20,00 of the 50,00 limit.
+    # Confirmed spending in October is ₺20 of the ₺50 limit.
     category.select_option('Pendidikan')
-    expect(left).to_contain_text('Sisa anggaran Pendidikan bulan ini:')
-    expect(left).to_contain_text('30,00')
+    expect(left).to_contain_text('Sisa anggaran Pendidikan bulan ini: ₺30.')
     expect(left).to_contain_text('semua rekening TRY')
     expect(left).not_to_contain_text('Setelah transaksi ini')
     expect(category).to_have_attribute('aria-describedby', 'transaction-budget-remaining')
     amount = dialog.get_by_label('Nominal', exact=True)
     amount.fill('10')
-    expect(left).to_contain_text('Setelah transaksi ini: sisa')
-    expect(left).to_contain_text('20,00')
+    expect(left).to_contain_text('Setelah transaksi ini: sisa ₺20.')
     amount.fill('45')
-    expect(left).to_contain_text('Setelah transaksi ini: lewat')
-    expect(left).to_contain_text('15,00')
-    # Already over: 20,00 spent of 15,00.
+    expect(left).to_contain_text('Setelah transaksi ini: lewat ₺15.')
+    # Already over: ₺20 spent of ₺15.
     category.select_option('Kategori lama')
-    expect(left).to_contain_text('Anggaran Kategori lama bulan ini sudah lewat')
-    expect(left).to_contain_text('50,00')
+    expect(left).to_contain_text('Anggaran Kategori lama bulan ini sudah lewat ₺5.')
+    expect(left).to_contain_text('Setelah transaksi ini: lewat ₺50.')
     for kind, script in [('text', TEXT_CONTRAST_JS), ('controls', CONTROL_CONTRAST_JS)]:
         report = p.evaluate(script)
         report.update({'state': 'budget-form', 'kind': kind})
@@ -483,8 +480,7 @@ def budget_form(case):
     # Another month is named and compared with that month's spending; a month that has not begun shows nothing.
     category.select_option('Pendidikan')
     dialog.locator('input[type=date]').fill('2026-09-15')
-    expect(left).to_contain_text('Sisa anggaran Pendidikan September 2026:')
-    expect(left).to_contain_text('50,00')
+    expect(left).to_contain_text('Sisa anggaran Pendidikan September 2026: ₺50.')
     dialog.locator('input[type=date]').fill('2026-11-01')
     expect(left).to_have_count(0)
     dialog.locator('input[type=date]').fill('2026-10-31')
@@ -505,8 +501,7 @@ def budget_form(case):
     p.get_by_role('button', name='Ubah Historical category retained', exact=True).click()
     dialog = p.get_by_role('dialog')
     left = dialog.get_by_test_id('budget-remaining')
-    expect(left).to_contain_text('Anggaran Kategori lama bulan ini sudah lewat')
-    expect(left).to_contain_text('5,00')
+    expect(left).to_contain_text('Anggaran Kategori lama bulan ini sudah lewat ₺5.')
     expect(left).to_contain_text('Sudah termasuk transaksi ini.')
     expect(left).not_to_contain_text('Setelah transaksi ini')
     assert p.evaluate('(key) => localStorage.getItem(key)', BUDGETS) == limits
