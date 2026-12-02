@@ -574,9 +574,40 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
   navigasi berlangsung 0,16 detik.
   *Belum terbukti:* sentuhan fisik dan pemeriksaan hover khusus Firefox/Safari.
 
-- [ ] **MW-76 — Cincin fokus seragam**
+- [x] **MW-76 — Cincin fokus seragam**
   Campuran 3px/offset 3px, 2px/offset 2px, 2px/offset −2px, dan
   `:focus-within` di pemilih tema. Satu gaya lewat token `--focus`.
+  *Selesai:* satu aturan dasar di `src/styles.css` untuk tombol, isian,
+  pilihan, tautan, `summary` dan baris status riwayat: garis
+  `--focus-width` (2px) berwarna `--focus` dengan jarak `--focus-offset`
+  (2px). Sepuluh aturan per komponen yang mengulang lebar dan jaraknya
+  dihapus, begitu juga tiga aturan warna per tema. Permukaan gelap mengganti warnanya lewat token yang sama:
+  `.sidebar` dan `.balance-card` memakai `--lime`, pemberitahuan galat
+  memakai `#ffd0c2`. Pemilih tema memakai `:has(select:focus-visible)`,
+  jadi cincinnya muncul saat dicapai dengan papan ketik dan tidak lagi saat
+  diklik.
+  *Keputusan agen:* 2px/2px, bukan 3px/3px. Ukuran ini sudah dipakai kontrol
+  di tempat rapat (baris riwayat, nominal, kartu dompet), dan cincin yang
+  lebih kecil tidak menimpa tetangganya. Dua pengecualian tetap, keduanya
+  lewat `--focus-offset-inset`: tombol menu akun (cincin di dalam supaya
+  tidak terpotong tepi panel) dan kotak hari kalender pengeluaran (warna
+  `--text`, sama dengan tanda hari terpilih, karena hijau `--focus` tidak
+  terbaca di atas kotak hijau).
+  *Tes:* `src/lib/focusRing.test.ts` gagal 4/4 sebelum perubahan dan lulus
+  sesudahnya: aturan fokus tidak boleh berisi lebar, jarak atau warna tetap,
+  dan `:focus-within` tidak boleh menggambar garis. Kasus papan ketik di
+  `tests/theme_browser.py` kini memeriksa cincin 2px/2px pada pemilih tema;
+  skrip itu hanya jalan di CI. 2.097 tes unit di 91 berkas dan build produksi
+  lulus.
+  *Belum terbukti:* tampilan cincin belum dilihat di browser mana pun pada
+  mesin ini. Warna cincin tidak diubah kecuali satu: di tema gelap kotak hari
+  kalender pengeluaran dulu ikut aturan warna tema (`--focus`, hijau muda) dan
+  kini memakai `--text` seperti di tema terang (temuan tinjauan; terbacanya di
+  atas kotak hijau tema gelap belum dilihat). Cincin tombol dan isian umum
+  menyusut dari 3px/3px ke 2px/2px; keterlihatannya belum dicek pada
+  perangkat fisik atau dengan pembesaran layar. Di browser tanpa `:has()`
+  cincin pemilih tema jatuh ke `select`-nya (lewat `@supports`); jalur itu
+  tidak diuji, dan di HP `select` itu tembus pandang.
 
 - [x] **MW-77 — Target sentuh ≥ 44px di HP**
   `.button.small` 32px, `.icon-button` 34px, `.modal-close` 30px, tombol baris
@@ -2010,19 +2041,77 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   oleh pemeriksa kedua. Kegagalan offline diuji terhadap `npm run preview`
   saja; belum terbukti berapa lama cache HTTP browser di GitHub Pages atau
   aplikasi terpasang di iOS/Android menjembatani jeda singkat.
-  - [ ] **a.** `public/sw.js`: halaman network-first dengan cadangan salinan
+  - [x] **a.** `public/sw.js`: halaman network-first dengan cadangan salinan
     terakhir; manifest dan ikon dari cache. Daftarkan hanya di alamat publik;
     untuk tes butir b sediakan cara eksplisit mendaftarkannya di
     `npm run preview`, sementara tes lain tetap memblokir service worker. Saat
     halaman dilayani dari cache, tampilkan "Offline · versi `<commit>`" di
     footer.
+    *Selesai 2 Des 2026, dengan saklar publik masih mati:* `public/sw.js`
+    menyimpan lima hal saja di cache `uangku-offline-v1`: halaman aplikasi,
+    manifest, dan tiga ikon. Halaman selalu diminta ke jaringan dulu; salinan
+    terakhir hanya dipakai bila permintaan jaringan gagal. Halaman baru yang
+    berhasil dimuat menggantikan salinan. Manifest dan ikon dijawab dari
+    salinan lalu diperbarui di latar belakang. Permintaan lain, termasuk
+    `BUILD_INFO.json`, tidak disentuh, jadi pemeriksaan versi baru tetap
+    seperti semula. Service worker tidak membaca atau menulis catatan; ia tidak
+    punya akses ke `localStorage`. Halaman yang dijawab dari salinan diberi
+    tanda `<meta name="uangku-served" content="cache">`, dan footer lalu
+    menulis "Offline · versi `<commit>`" (`src/lib/offlineMode.ts`,
+    `src/components/AppNavigation.tsx`). Pendaftaran ada di `src/main.tsx`.
+    *Cara mendaftarkan di preview (untuk butir b):* buka
+    `http://127.0.0.1:<port>/?uangku-offline=uji`. Parameter ini hanya berlaku
+    di `127.0.0.1`, `localhost`, dan `[::1]`. Tanpa parameter itu preview dan
+    semua tes lain tidak pernah mendaftarkan service worker, jadi tes yang ada
+    tidak perlu diubah.
+    *Keputusan agen (2 Des 2026, mudah dibatalkan):* pemilik meminta MW ini
+    dikerjakan tanpa menunggu, dan pekerjaannya dibagi per sub-huruf. Entri
+    ini melarang service worker terbit sebelum tes butir b lulus di CI. Maka
+    pendaftaran di alamat publik (https, bukan loopback) sudah ditulis dan
+    diuji, tetapi dimatikan oleh satu konstanta, `PUBLIC_OFFLINE_ENABLED =
+    false` di `src/lib/offlineMode.ts`. **Butir b menyalakannya** di PR yang
+    sama dengan tesnya. Sampai saat itu situs terbit hanya mendapat file
+    `sw.js` yang tidak dipakai siapa pun, dan perilaku untuk pengguna tidak
+    berubah. Tanda halaman-dari-salinan disisipkan ke HTML oleh service
+    worker, bukan lewat pesan, supaya tidak bergantung pada service worker
+    yang masih hidup. Halaman galat (404, 5xx) dan pengalihan diteruskan apa
+    adanya dan tidak disimpan. `skipWaiting` dipakai supaya perbaikan
+    `sw.js` cepat berlaku; `clients.claim` tidak dipakai. Cara membatalkan
+    setelah menyala: matikan konstanta dan tambahkan `unregister()`; cache
+    hanya berisi salinan file statis.
+    *Tes:* `npm test` 90 file / 2.107 tes (sebelumnya 89 / 2.091), termasuk
+    16 tes baru di `src/lib/offlineMode.test.ts`; 10 di antaranya menjalankan
+    `public/sw.js` terhadap Cache Storage dan jaringan tiruan. Build
+    produksi lulus dan `dist/sw.js` ikut tersalin. Enam mutan masing-masing
+    menggagalkan tes: tanpa tanda, menyimpan halaman galat, menangani semua
+    navigasi, saklar publik menyala, parameter uji longgar, dan halaman
+    cache-first. Satu mutan lolos: membuang `waitUntil` pada penyegaran aset
+    (tiruan tidak mematikan service worker). Pemeriksaan sekali jalan dengan
+    Chrome headless (Playwright Node, bukan bagian dari repo) terhadap
+    `npm run preview`: alamat biasa 0 pendaftaran; dengan parameter uji cache
+    berisi 5 alamat; muat ulang online tetap "build `<commit>`"; muat ulang
+    offline menampilkan "Offline · versi `<commit>`" dan kunci
+    `localStorage` tidak berubah; tab baru sesudah tab pertama ditutup
+    terbuka offline; kembali online labelnya kembali "build".
+    *Belum terbukti:* `tests/*_browser.py` tidak dijalankan lokal (hanya CI),
+    dan belum ada tes browser di repo untuk jalur ini sampai butir b. Firefox,
+    WebKit, Safari, HP fisik, dan aplikasi Layar Utama tidak diuji. Situs
+    terbit tidak diuji karena saklarnya mati. Jaringan yang menggantung
+    (tersambung tetapi tidak menjawab) menunggu batas waktu browser; tidak
+    ada batas waktu sendiri. Di jalur offline belum ada data sintetis yang
+    disimpan lewat aplikasi; itu bagian butir b.
   - [ ] **b.** Tes browser baru (muat, offline, muat ulang, simpan, buka lagi
     setelah ditutup).
     Tes yang ada memblokir service worker (`tests/full_backup_browser.py:33`).
+    Daftarkan lewat `?uangku-offline=uji` (lihat butir a) dan, bila tesnya
+    lulus di CI, nyalakan `PUBLIC_OFFLINE_ENABLED` di PR yang sama.
   - [ ] **c.** Satu kalimat di Privasi dan README.
 
   Butir a–c dikerjakan dalam satu PR (pengecualian dari aturan sub-huruf):
   service worker tidak boleh terbit ke situs sebelum tes butir b lulus di CI.
+  *2 Des 2026:* butir a masuk lewat PR sendiri dengan pendaftaran publik
+  dimatikan (lihat keputusan di butir a), jadi syarat di atas tetap dipegang:
+  service worker baru aktif di situs lewat PR butir b.
 
   *Keputusan:* terima satu file statis tambahan di samping `index.html`, dan
   bahwa sesi offline menjalankan build terakhir yang pernah dimuat perangkat itu.
@@ -2892,8 +2981,23 @@ run tersusul push yang lebih baru di branch yang sama.
   - [ ] **c.** (S) `.github/dependabot.yml` untuk `npm` dan `github-actions`
     (supaya SHA yang dipin di MW-140b ikut diperbarui), mingguan dan
     dikelompokkan. Setiap PR Dependabot memicu gate penuh ±12 menit.
-  - [ ] **d.** (S) Skrip `typecheck` dan `check` di `package.json`. Pemeriksaan tipe
+  - [x] **d.** (S) Skrip `typecheck` dan `check` di `package.json`. Pemeriksaan tipe
     sudah berjalan di CI lewat `npm run build`; ini kemudahan lokal saja.
+    *Selesai:* `npm run typecheck` menjalankan `tsc -b` (perintah yang sama
+    dengan langkah pertama `build`; `noEmit` di `tsconfig.json` membuatnya
+    tidak menulis JavaScript, hanya memperbarui `tsconfig.tsbuildinfo` yang
+    diabaikan git). `npm run check` menjalankan `npm test && npm run build`,
+    yaitu syarat sebelum push di `AGENTS.md`. `LOCAL_WORKFLOW.md` menyebut
+    keduanya. CI dan `pages.yml` tidak diubah.
+    *Keputusan agen:* `check` tidak memanggil `typecheck` karena `build` sudah
+    menjalankan `tsc -b`; memanggilnya lagi hanya mengulang pekerjaan yang sama.
+    `knip` dan `arsitektur` tidak dimasukkan ke `check` karena bukan syarat push.
+    *Tes:* sebelum perubahan kedua skrip gagal dengan "Missing script". Sesudahnya
+    `npm run typecheck` keluar 0, dan keluar 1 dengan TS2322 saat satu file
+    percobaan bertipe salah ditaruh di `src/` (file itu dihapus lagi).
+    `npm run check` keluar 0: 2.091 tes unit di 89 berkas dan build produksi lulus.
+    *Belum terbukti:* tidak ada tes otomatis yang menjaga kedua skrip tetap ada.
+    Hanya dicoba di Windows dengan Node 24.
 
 - [ ] **MW-142 — Tes: varian HP `source_browser.py` dan satu daftar suite**
   - [x] **a.** (S) Jalankan `python tests/source_browser.py --mobile` di CI.
@@ -2913,9 +3017,33 @@ run tersusul push yang lebih baru di branch yang sama.
     asap Node Playwright (muat, tambah, ubah, cadangkan).
 
 - [ ] **MW-143 — Dokumen status selaras dengan kode**
-  - [ ] **a.** (S) `STATUS.md` bertanggal 9 Nov, menyebut 48 file / 1.533 tes, dan
+  - [x] **a.** (S) `STATUS.md` bertanggal 9 Nov, menyebut 48 file / 1.533 tes, dan
     berkata `full_backup_browser.py` belum masuk CI (bertentangan dengan catatan
     MW-03b). Tulis ulang tanpa angka yang cepat usang; tautkan ke Actions.
+    *Selesai:* `STATUS.md` ditulis ulang tanpa tanggal, hash commit, nomor run,
+    dan jumlah tes. Versi live dan hasil tes kini menunjuk ke halaman workflow
+    **Publikasikan Uangku** dan **Periksa Uangku** di Actions. Kalimat
+    `full_backup_browser.py` diselaraskan dengan hasil MW-03b: modul itu
+    dijalankan lewat `category_browser.py`, yang ada di CI. Tes browser disebut
+    berjalan di Chromium, Firefox, dan WebKit; daftar suite dirujuk ke `ci.yml`,
+    tidak disalin.
+    *Tinjauan:* draf awal menulis bahwa gate menjalankan `tests/*_browser.py` di
+    ketiga mesin. Itu tidak tepat: `visual_browser.py` tidak ada di `ci.yml`,
+    `performance_browser.py` hanya di job Chromium, dan `browser_smoke.py` tidak
+    cocok dengan pola nama itu. Kalimatnya diganti agar tidak mengklaim lebih
+    dari isi `ci.yml`.
+    *Keputusan agen:* bagian batasan dipertahankan (angka batas 8 MiB, 128 KiB,
+    dan kuota 5.242.880 karakter adalah tetapan aplikasi dan browser, sama
+    dengan `README.md`). Baris perangkat fisik ditambah keterangan bahwa CI
+    menguji mesin browser di runner, bukan perangkat. Hasil 42 baris, melewati
+    batas ≤ 30 baris dari MW-02, karena tautan Actions dan penjelasan
+    `full_backup_browser.py` menggantikan angka. Tidak ada tes dokumen baru:
+    repo belum punya tes yang membaca file `.md`.
+    *Tes:* pencarian tanggal, hash commit, dan jumlah tes di `STATUS.md` tidak
+    menemukan apa pun. Kedua tautan workflow menjawab HTTP 200. 2.091 tes unit
+    di 89 berkas dan build produksi lulus (hanya dokumen yang berubah).
+    *Belum terbukti:* tes browser hanya berjalan di CI. Isi halaman Actions
+    tidak diperiksa selain bahwa alamatnya terbuka.
   - [ ] **b.** (S) Pindahkan `KERANGKA_HALAMAN.md` (104 KB, ditandai selesai) dan 13
     laporan JSON lama di `docs/` ke `docs/archive/`. Arsipkan, jangan hapus;
     perbarui rujukan di PR yang sama: `MICRO_TASKS.md` (MW-118, MW-122, MW-128,
@@ -2923,13 +3051,47 @@ run tersusul push yang lebih baru di branch yang sama.
     teks di `tests/kerangka_browser.py:1,303`. `AGENTS.md`, `README.md`,
     `LOCAL_WORKFLOW.md`, dan `README_LOCAL.txt` tidak menyebut file-file ini.
     `MICRO_TASKS.md` tetap di akar.
-  - [ ] **c.** (S) `LOCAL_WORKFLOW.md:11` meminta Node 24 sedangkan `README.md` dan
+  - [x] **c.** (S) `LOCAL_WORKFLOW.md:11` meminta Node 24 sedangkan `README.md` dan
     `package.json` menyebut 22.12 ke atas (CI memakai 24, dan `README.md:201`
     sudah menyebut keduanya); samakan kalimat `LOCAL_WORKFLOW.md` dengan
     `README.md`, `engines` tidak diubah.
-  - [ ] **d.** (S) `vite.config.ts:16` memasang host `0.0.0.0` port 5173 (hanya
+    *Selesai:* kalimat prasyarat di `LOCAL_WORKFLOW.md` kini sama dengan
+    `README.md`: Node.js 22.12 atau lebih baru, dan workflow memakai Node.js 24.
+    `engines` di `package.json` tidak diubah.
+    *Keputusan agen:* hanya `LOCAL_WORKFLOW.md` yang diubah, sesuai butir ini.
+    Pesan galat di `Jalankan-Uangku.cmd` masih menyarankan memasang Node.js 24.
+    Itu saran versi untuk orang yang belum punya Node, bukan batas minimum, dan
+    Node 24 memenuhi `engines`, jadi dibiarkan. Tidak ada tes dokumen baru:
+    repo belum punya tes yang membaca file `.md`.
+    *Tes:* pencarian `Node` di `LOCAL_WORKFLOW.md`, `README.md`, dan
+    `package.json` menunjukkan batas yang sama (22.12 ke atas); `ci.yml` dan `pages.yml`
+    memasang `node-version: 24`. 2.093 tes unit di 90 berkas dan build produksi
+    lulus pada Node 24 (hanya dokumen yang berubah).
+    *Belum terbukti:* aplikasi tidak dijalankan pada Node 22.12; batas bawah itu
+    berasal dari `engines`, tidak diuji di sini maupun di CI.
+  - [x] **d.** (S) `vite.config.ts:16` memasang host `0.0.0.0` port 5173 (hanya
     berlaku untuk `vite` polos; skrip npm menimpanya). Samakan dengan
     `127.0.0.1:4180` atau hapus bloknya.
+    *Selesai:* blok `server` di `vite.config.ts` kini memasang host `127.0.0.1`
+    port 4180 dengan `strictPort`, sama dengan skrip `npm run dev`. `vite` polos
+    tidak lagi mendengarkan di semua antarmuka jaringan.
+    *Keputusan agen:* dipilih menyamakan, bukan menghapus blok. Tanpa blok itu
+    `vite` polos memakai bawaan Vite (`localhost:5173`), origin yang berbeda
+    dari `127.0.0.1:4180`, sehingga data tersimpan tampak kosong di sana. Blok
+    `preview` tidak ditambahkan: butir ini hanya menyebut `server`, dan CI
+    menjalankan preview di port 4173 lewat argumen. Akibatnya `vite preview`
+    polos mewarisi host dan `strictPort` dari blok `server` tetapi tetap di port
+    bawaan 4173, origin yang berbeda dari `npm run preview` (4180). Skrip npm
+    tidak diubah.
+    *Tes:* `src/lib/devServerAddress.test.ts` (2 tes) membandingkan blok
+    `server` dengan alamat di skrip `dev` dan menolak `0.0.0.0`; keduanya gagal
+    sebelum perubahan dan lulus sesudahnya. 2.111 tes unit di 92
+    berkas dan build produksi lulus.
+    *Tinjauan:* server `vite` polos dan `vite preview` polos dinyalakan sebentar
+    lewat API Vite: yang pertama mendengarkan di `127.0.0.1:4180`, yang kedua di
+    `127.0.0.1:4173`, keduanya tanpa alamat jaringan.
+    *Belum terbukti:* tidak dibuka di browser; tes browser hanya berjalan di CI
+    dan memakai `npm run preview` dengan port 4173 lewat argumen.
 
 - [ ] **MW-144 — Pecah `App.tsx` lanjutan** (L)
   Pada `f847251`, `src/App.tsx` berisi 911 baris (597 saat pemecahan di bagian
@@ -2970,7 +3132,7 @@ ada entri D6 yang diubah atau dicentang oleh bagian ini.
   opsional, bukan membuang.
 - **Menunggu pemilik:** penjadwalan MW-70 dan pilihan tampilan modal HP
   di MW-81. **Keputusan agen:** pilihan font MW-72 saat dijadwalkan.
-  MW-76 kecil dan opsional.
+  MW-76 selesai.
 
 ### F8. Dipertimbangkan, tidak diusulkan
 
@@ -3024,7 +3186,7 @@ MW-107. Tindakan pemilik lain ada di F2.
 | MW-108 | pemilik | Mau cadangan berfrasa sandi? |
 | MW-109 | pemilik | Tetap `localStorage` dengan meter, atau pindah/kompres sekarang? |
 | MW-111 | agen | 111a mengukur biaya encode 5.000 baris di kontainer 4 CPU. Target simpan di HP menunggu pengukuran perangkat. |
-| MW-114 | agen | Service worker untuk offline: ya atau tidak? |
+| MW-114 | agen | Diputuskan 2 Des 2026: ya. 114a menambah service worker dengan saklar publik mati; 114b menyalakannya bersama tes browsernya. |
 | MW-116b | pemilik | Boleh menambah kunci untuk tanggal "terakhir dicek" per dompet? |
 | MW-117b | agen | Diputuskan: arah isian dapat dibalik dan selisih lebih dari 100 kali diberi peringatan. |
 | MW-120c | pemilik | Boleh menerapkan ulang entri baru otomatis saat konflik dua tab? |

@@ -8,8 +8,9 @@ G/H utuh belum berhasil diselamatkan.
 
 ## Menjalankan
 
-Gunakan Node.js 24. Di Windows, buka `Jalankan-Uangku.cmd`, kemudian buka
-<http://127.0.0.1:4180> pada browser PC. Alternatif dari terminal:
+Prasyarat: Node.js 22.12 atau lebih baru dan npm. Workflow memakai Node.js 24.
+Di Windows, buka `Jalankan-Uangku.cmd`, kemudian buka <http://127.0.0.1:4180>
+pada browser PC. Alternatif dari terminal:
 
 ```sh
 npm ci
@@ -55,6 +56,8 @@ tidak tersedia tetap ditandai belum terverifikasi, tidak dibuat-buat.
 ## Pengujian
 
 Tes unit: `npm test`. Tipe dan build: `npm run build`.
+Hanya tipe, tanpa build: `npm run typecheck`. Tes unit lalu build sekaligus
+(syarat sebelum push): `npm run check`.
 Pengujian browser memakai Python 3.12+, Playwright 1.64.1, Chrome/Chromium dan
 context sintetis baru; tidak memakai profil browser atau rekening pribadi.
 Untuk Firefox atau WebKit (mesin Safari), pasang dulu
