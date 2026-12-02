@@ -1213,6 +1213,46 @@ def age_of_money(case):
     case.assert_unchanged()
 
 
+def fi_target(case):
+    """MW-159a: median confirmed monthly spending of the last full months x 12 / 4%, read-only, per currency."""
+    page = case.page
+    card = page.get_by_role('region', name='Angka kebebasan finansial', exact=True)
+    value = card.get_by_test_id('fi-target-value')
+    basis = card.get_by_test_id('fi-target-basis')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    # July 100, August 300 (the 5.000 fund purchase is Investasi, not living cost), September 200;
+    # October is not over and its large purchase does not count. Median 200 x 12 / 4% = 60.000.
+    expect(value).to_have_attribute('data-amount', '6000000')
+    expect(basis).to_have_attribute('data-amount', '20000')
+    expect(basis).to_contain_text('dari 3 bulan penuh (Juli 2026–September 2026) × 12 ÷ 4%')
+    expect(card).to_contain_text('Patokan kasar, bukan saran keuangan')
+    expect(card).to_contain_text('kategori Investasi tidak dihitung')
+    # The number follows the currency, not the month or wallet chosen for the report above.
+    case.month('2026-08')
+    expect(value).to_have_attribute('data-amount', '6000000')
+    for target in [card, value]:
+        area = target.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    case.assert_unchanged()
+    # Hidden amounts hide the number and its basis too.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(value).not_to_have_attribute('data-amount', re.compile('.'))
+    expect(basis).not_to_have_attribute('data-amount', re.compile('.'))
+    expect(value).to_contain_text('•')
+    assert '60.000' not in card.inner_text() and '200' not in basis.inner_text(), card.inner_text()
+    if case.width > 760:
+        page.get_by_role('button', name=re.compile('USD.*Dolar AS')).click()
+        expect(value).to_have_text('Belum cukup data')
+        expect(value).not_to_have_attribute('data-amount', re.compile('.'))
+        expect(basis).to_contain_text('Butuh catatan minimal 3 bulan penuh di rekening USD; baru 2 bulan')
+    case.assert_unchanged()
+
+
 def monthly_age_fixture(outflow):
     wallets = [wallet(opening=0)]
     if outflow == 'legacy-cash':
@@ -1524,6 +1564,17 @@ def cases():
         [wallet(opening=0), wallet('other', 'Synthetic second bank', opening=0),
          wallet('usd', 'Synthetic dollar bank', currency='USD', opening=0)])
     result.append(('age-of-money-currency', {'data': aged}, age_of_money))
+    fi_data = document([
+        entry('jul', 10_000, 'expense', date='2026-07-10', category='Makan'),
+        entry('aug', 30_000, 'expense', date='2026-08-10', category='Makan'),
+        entry('aug-fund', 500_000, 'expense', date='2026-08-11', category='Investasi'),
+        entry('sep', 20_000, 'expense', date='2026-09-10', category='Makan'),
+        entry('oct', 999_900, 'expense', date='2026-10-10', category='Makan'),
+        entry('usd-aug', 700, 'expense', wallet_id='usd', date='2026-08-01', category='Tiket'),
+        entry('usd-sep', 700, 'expense', wallet_id='usd', date='2026-09-01', category='Tiket')],
+        [wallet(opening=2_000_000), wallet('usd', 'Synthetic dollar bank', currency='USD', opening=0)])
+    for width, theme in [(1440, 'light'), (1440, 'dark'), (390, 'light'), (320, 'dark')]:
+        result.append((f'fi-target-{width}-{theme}', {'width': width, 'theme': theme, 'data': fi_data}, fi_target))
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([
