@@ -1,4 +1,4 @@
-"""Browser coverage for KERANGKA_HALAMAN items that only had manual checks.
+"""Browser coverage for docs/archive/KERANGKA_HALAMAN.md items that only had manual checks.
 
 Covered, on desktop 1440px and phone 390px with synthetic data:
 1.1.1 nickname, 1.6.2 wallet rows and "+N dompet lainnya", 1.7.2 category name
@@ -337,7 +337,7 @@ def main():
                     print(json.dumps(result, ensure_ascii=False), flush=True)
         finally:
             browser.close()
-    report = {'scope': 'KERANGKA_HALAMAN 1.1.1, 1.6.2, 1.7.2, 1.7.3, 1.10.2, 2.3.3, 3.4.7, 3.6.3; '
+    report = {'scope': 'docs/archive/KERANGKA_HALAMAN.md 1.1.1, 1.6.2, 1.7.2, 1.7.3, 1.10.2, 2.3.3, 3.4.7, 3.6.3; '
                        'desktop and phone emulation, synthetic data only',
               'synthetic_only': True, 'browser_version': version, 'dist_sha256': dist_sha,
               'results': results, 'passed': all(r['status'] == 'passed' for r in results)}
