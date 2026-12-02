@@ -3034,7 +3034,58 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     template begitu satu template diberi tanggal jatuh tempo (terbaca "tidak
     dapat dibaca", tidak ditimpa).
   - [ ] **c.** Template untuk transfer.
-  - [ ] **d.** "Catat lagi seperti ini" di rincian transaksi.
+  - [x] **d.** "Catat lagi seperti ini" di rincian transaksi.
+    *Selesai:* **Rincian transaksi** punya tombol **Catat lagi seperti ini**
+    di antara **Tutup rincian** dan **Ubah**. Tombol itu menutup rincian dan
+    membuka form transaksi baru yang sudah terisi dari transaksi tersebut:
+    jenis, dompet, nominal, kategori, dan keterangan; untuk transfer juga
+    dompet tujuan dan biaya tambahan. Tanggalnya selalu hari ini. Form
+    menampilkan catatan "Formulir diisi dari transaksi (tanggal asal) dengan
+    tanggal hari ini. Belum ada yang dicatat; periksa lalu simpan."
+    (`repeatEntryFill` dan `canRepeatEntry` di `src/lib/repeatEntry.ts`,
+    `src/components/AmountDetailModal.tsx`, `initialRepeat` di
+    `src/components/TransactionModal.tsx`).
+    *Keputusan agen (2 Desember 2026, atas keputusan pemilik mengerjakan semua
+    MW tanpa menunggu):* (1) tidak ada format atau tempat simpan baru:
+    transaksi yang dibuat adalah catatan ketikan biasa dengan id baru dan
+    disimpan lewat jalur yang sama dengan **Catat transaksi** (controller, Web
+    Locks, token); membuka form tidak menulis apa pun. (2) Transaksi asal
+    tidak disentuh dan tidak ditautkan ke salinannya; id, tanggal, serta
+    sumber bank (`sourceKey`, `importBatch`) tidak pernah ikut. (3) Hanya
+    pengeluaran, pemasukan, dan transfer yang ditawari. Cek saldo, perpindahan
+    dana satu sisi, dan baris bank yang belum dicek menggambarkan satu
+    kejadian di bank, jadi tombolnya tidak muncul. (4) Tombol juga tidak
+    muncul bila salah satu dompetnya sudah diarsipkan, dihapus, atau cash
+    lama, daripada membuka form dengan dompet kosong. (5) Transfer beda mata
+    uang hanya membawa dompet, nominal keluar, dan biaya; kurs dan nominal
+    diterima tidak disalin karena kurs milik satu transaksi, dan form meminta
+    kurs serta konfirmasinya seperti biasa. (6) Kategori yang sudah tidak
+    aktif dikosongkan dengan peringatan, sama seperti isi cepat dari template.
+    (7) Menyimpan salinan tidak menandai rutin mana pun "sudah dicatat",
+    karena tidak ada template yang terlibat. (8) Keterangan disalin apa
+    adanya, termasuk kata-kata bank pada transaksi hasil impor; pengguna bisa
+    menggantinya di form. (9) Tombol hanya ada di rincian, bukan di baris
+    tabel, sesuai bunyi butir ini. (10) Data contoh boleh memakainya; hasilnya
+    tetap data contoh.
+    *Tes:* 8 tes baru di `src/lib/repeatEntry.test.ts` (salin
+    pengeluaran/pemasukan/transfer, tanpa id/tanggal/sumber bank, kategori
+    tidak aktif, transfer beda mata uang, jenis dan dompet yang ditolak);
+    berkas itu gagal sebelum `repeatEntry.ts` ada dan lulus sesudahnya. 2.177
+    tes unit di 97 berkas dan build produksi lulus. Kasus browser baru
+    `repeat_entry` di `tests/category_browser.py` (desktop terang dan HP 390
+    px gelap) memeriksa tombol di rincian → form terisi bertanggal hari ini →
+    batal tanpa perubahan byte → simpan menambah satu catatan baru sementara
+    transaksi asal tetap → hal yang sama untuk transfer berbiaya → tombol
+    tidak ada pada cek saldo dan baris bank yang belum dicek. Data sintetis
+    saja.
+    *Belum terbukti:* kasus browser itu belum pernah dijalankan saat commit
+    ini dibuat (Playwright tidak terpasang lokal; hanya CI yang
+    menjalankannya), jadi tiga tombol di kaki rincian belum dilihat di browser
+    mana pun, termasuk HP fisik dan pembaca layar. Transfer beda mata uang dan
+    transaksi hasil impor hanya diuji di tingkat unit, bukan di browser.
+    Sesudah form ditutup, fokus tidak kembali ke baris asal karena rinciannya
+    sudah tertutup. Menyalin transaksi yang sama dua kali menghasilkan dua
+    catatan; tidak ada peringatan duplikat.
 
   Kelemahan yang diketahui: tagihan yang masuk lewat impor bank tetap terdaftar
   "belum dicatat", karena tautannya hanya dibuat saat isi cepat dari template.
