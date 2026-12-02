@@ -44,6 +44,9 @@ describe('MW-157c balance forecast', () => {
     expect(brief(source, '2026-06-25')).toMatchObject({ balance: 1_140_000, expense: 20_000, forecast: 1_120_000, overdue: 0 });
     // A day later it is overdue: not counted, but reported.
     expect(brief(source, '2026-06-26')).toMatchObject({ items: [], income: 0, expense: 0, forecast: 1_140_000, overdue: 1 });
+    // A monthly bill that skipped a whole month (expected 25 June, never came) is still only reported in
+    // July: its July day is not guessed while the pattern is this late.
+    expect(brief(source, '2026-07-02')).toMatchObject({ monthEnd: '2026-07-31', items: [], expense: 0, forecast: 1_140_000, overdue: 1 });
   });
 
   it('stops at the last day of the month', () => {

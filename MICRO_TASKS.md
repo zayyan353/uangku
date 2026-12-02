@@ -4635,7 +4635,12 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     belum tercatat tidak dihitung, tetapi jumlah polanya disebut di bawah
     daftar supaya tidak hilang diam-diam; akibatnya perkiraan bisa terlalu
     tinggi bila tagihan itu hanya terlambat. Pola mingguan dihitung sekali
-    untuk tiap minggu yang tersisa. Saldo hari ini diambil dari
+    untuk tiap minggu yang tersisa. Pola bulanan yang terlambat sampai
+    berganti bulan (misalnya biasanya tanggal 25, bulan lalu tidak tercatat)
+    juga hanya disebut sebagai terlambat: tanggalnya di bulan ini tidak
+    ditebak, sampai polanya hilang sendiri dari daftar; ini ditemukan saat
+    tinjauan dan dikunci dengan satu pemeriksaan (jadi 2.289 tes, jumlah kasus
+    tetap). Saldo hari ini diambil dari
     `currentCurrencyBalances` (jumlah `actualWalletBalance` semua rekening dan
     e-wallet mata uang itu, sama dengan kartu “Saldo per mata uang”), bukan
     dijumlah sendiri, supaya saldo yang belum dapat dipastikan (tanggal
