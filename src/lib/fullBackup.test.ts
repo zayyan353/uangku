@@ -214,6 +214,9 @@ describe('optional templates in full backups (MW-13a)', () => {
     const restored = parseRestoreFile(text);
     if (restored.kind !== 'full') throw new Error('expected full backup');
     expect(restored.templates).toEqual(templates);
+    const routine = [{ ...templates[0], dueDay: 5, lastRecordedOn: '2026-11-05' }];
+    const routineFile = parseRestoreFile(serializeFullBackup(ledger(), categories, {}, routine));
+    expect(routineFile.kind === 'full' && routineFile.templates).toEqual(routine);
     expect(restored.budgets).toEqual(budgets);
   });
 

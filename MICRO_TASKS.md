@@ -3094,8 +3094,33 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
 - [ ] **MW-133 — Rutin bulanan** (L) — **butuh keputusan**
   Template tidak punya tanggal jatuh tempo, hanya untuk pengeluaran/pemasukan,
   dan tidak ada daftar "belum dicatat bulan ini".
-  - [ ] **a.** `dueDay` opsional dan `lastRecordedOn` pada template
+  - [x] **a.** `dueDay` opsional dan `lastRecordedOn` pada template
     (`src/lib/transactionTemplates.ts`).
+    *Selesai:* template boleh membawa `dueDay` (tanggal jatuh tempo, bilangan
+    bulat 1–31) dan `lastRecordedOn` (tanggal `YYYY-MM-DD` catatan terakhir
+    yang dibuat dari template itu). Keduanya opsional dan ikut cadangan
+    lengkap lewat validator yang sama. `setTemplateDueDay` memasang atau
+    menghapus tanggal jatuh tempo; `markTemplateRecorded` menandai tanggal
+    catatan dan hanya memajukannya. Belum ada layar yang memanggil keduanya
+    (itu butir b), jadi PR ini tidak menulis apa pun ke data tersimpan.
+    *Keputusan agen (2 Desember 2026, atas keputusan pemilik mengerjakan semua
+    MW tanpa menunggu):* (1) field hanya ditulis bila diisi, sehingga daftar
+    tanpa keduanya tetap sama byte demi byte dengan yang ditulis dan dibaca
+    versi lama; menghapus `dueDay` mengembalikan bentuk lama. (2) `dueDay`
+    29–31 diterima; bulan yang lebih pendek memakai hari terakhirnya, dan
+    hitungan itu diserahkan ke butir b. (3) `lastRecordedOn` tidak mundur
+    saat catatan bertanggal lampau dibuat, dan tidak pernah diturunkan dari
+    buku. (4) Nilai tidak valid ditolak, bukan dibuang diam-diam, seperti
+    field template lain.
+    *Tes:* 6 tes baru di `src/lib/transactionTemplates.test.ts` dan 1
+    pemeriksaan roundtrip cadangan lengkap di `src/lib/fullBackup.test.ts`;
+    6 tes gagal sebelum perubahan dan lulus sesudahnya. 2.163 tes unit di 96
+    berkas dan build produksi lulus. Data sintetis saja.
+    *Belum terbukti:* tidak ada tes browser karena belum ada tampilan yang
+    berubah. Kelemahan yang sudah dicatat di bawah tetap berlaku begitu butir
+    b mulai menulis field ini: versi aplikasi lama menolak daftar template
+    yang memuatnya (daftar terbaca "tidak dapat dibaca" dan tidak ditimpa)
+    dan menolak cadangan lengkap yang memuatnya.
   - [ ] **b.** Panel "Rutin bulan ini" dengan tombol **Catat**; tidak ada yang dibuat
     otomatis (keputusan MW-13a tetap).
   - [ ] **c.** Template untuk transfer.
