@@ -17,6 +17,7 @@ from browser_support import (FIXED_TIME, assert_production_url, backup_action, b
                              install_playwright_path, launch_browser, new_page, stored_document)
 install_playwright_path()
 from playwright.sync_api import sync_playwright, expect
+from offline_browser import offline_cases
 
 KEY = 'uangku:v1'
 
@@ -1776,7 +1777,8 @@ def main():
                                        ('receipt-keyboard', receipt_keyboard_case, True),
                                        ('statement-reminder-storage-recovery', statement_storage_case, False),
                                        ('statement-reminder-desktop', statement_reminder_case, False),
-                                       ('statement-reminder-mobile', statement_reminder_case, True)]:
+                                       ('statement-reminder-mobile', statement_reminder_case, True),
+                                       *offline_cases()]:
                 began = time.monotonic()
                 try:
                     result = case(browser, args, output, mobile)

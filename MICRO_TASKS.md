@@ -2069,11 +2069,60 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     (tersambung tetapi tidak menjawab) menunggu batas waktu browser; tidak
     ada batas waktu sendiri. Di jalur offline belum ada data sintetis yang
     disimpan lewat aplikasi; itu bagian butir b.
-  - [ ] **b.** Tes browser baru (muat, offline, muat ulang, simpan, buka lagi
+  - [x] **b.** Tes browser baru (muat, offline, muat ulang, simpan, buka lagi
     setelah ditutup).
     Tes yang ada memblokir service worker (`tests/full_backup_browser.py:33`).
     Daftarkan lewat `?uangku-offline=uji` (lihat butir a) dan, bila tesnya
     lulus di CI, nyalakan `PUBLIC_OFFLINE_ENABLED` di PR yang sama.
+    *Selesai 2 Des 2026:* `tests/offline_browser.py` menjalankan service
+    worker yang sebenarnya dengan data sintetis, di layar desktop dan HP.
+    Kasus-kasusnya dijalankan CI sebagai bagian dari `tests/ux_browser.py`
+    (yang sudah ada di `ci.yml` untuk Chromium, Firefox, dan WebKit); skrip itu
+    juga bisa dijalankan sendiri. Urutannya: alamat biasa tidak
+    mendaftarkan apa pun; dengan `?uangku-offline=uji` service worker aktif dan
+    cache berisi tepat lima alamat; muat ulang online tetap "build `<commit>`";
+    jaringan diputus; muat ulang menampilkan "Offline · versi `<commit>`"
+    dengan isi `uangku:v1` dan daftar kunci `localStorage` yang sama persis;
+    satu pengeluaran disimpan saat offline; muat ulang offline masih
+    menampilkannya; tab ditutup lalu aplikasi dibuka lagi di alamat biasa,
+    masih offline; jaringan kembali dan labelnya kembali "build". Jaringan
+    diputus dengan dua cara. *preview* (hanya Chromium): `npm run preview`
+    dengan mode offline browser. *server* (semua mesin): tes melayani `dist`
+    sendiri di port loopback lalu berhenti menjawab, jadi browser mengalami
+    sambungan yang benar-benar gagal. Cara kedua juga menerbitkan halaman
+    kedua: muat ulang berikutnya wajib meminta jaringan dan menampilkan
+    halaman baru, salinan di cache ikut berganti, dan sesi offline sesudahnya
+    membuka halaman baru itu (syarat "tidak pernah menerima halaman lama").
+    `PUBLIC_OFFLINE_ENABLED` sekarang `true`: alamat publik https mendaftarkan
+    `sw.js`. Alamat loopback tanpa parameter tetap tidak mendaftarkan apa pun,
+    jadi tes browser lain tidak berubah.
+    *Keputusan agen (2 Des 2026, mudah dibatalkan):* mode offline bawaan
+    browser hanya dipakai di Chromium, karena hanya di sana terbukti (butir a)
+    bahwa mode itu juga memutus permintaan milik service worker; Firefox dan
+    WebKit memakai cara *server* saja. Saklar dinyalakan di commit yang sama
+    dengan tesnya, sesuai entri; PR ini hanya boleh digabung bila ketiga job
+    browser hijau. `ci.yml` tidak diubah: token yang tersedia untuk agen tidak
+    punya izin `workflow`, jadi push yang menyentuh file workflow ditolak
+    GitHub. Karena itu kasus offline dititipkan ke `ux_browser.py`, yang juga
+    memuat tes jalur pembaruan MW-103, dan buktinya ikut di folder bukti UX.
+    Memberinya baris sendiri di `ci.yml` bisa dilakukan kapan saja oleh yang
+    punya izin itu. Kalimat di Privasi dan README tetap butir c dan belum
+    ditulis. Cara membatalkan: lihat butir a.
+    *Tes:* `npm test` 91 file / 2.109 tes dan build produksi lulus. Tes unit
+    saklar diubah: alamat publik https sekarang mendaftar, dan tidak mendaftar
+    bila saklar dimatikan. `tests/offline_browser.py` dijalankan lokal dengan
+    Chrome 158 terhadap `vite preview`: keempat kasus lulus (desktop dan HP,
+    *preview* dan *server*), sendiri maupun lewat `tests/ux_browser.py` (29
+    kasus lulus, termasuk 25 kasus lama). Tiga mutan `sw.js` masing-masing menggagalkan
+    keempat kasus: halaman cache-first, tanpa cadangan salinan, dan tanpa
+    tanda halaman-dari-salinan.
+    *Belum terbukti:* Firefox dan WebKit tidak dijalankan lokal; buktinya
+    hanya job CI PR ini. WebKit Playwright bukan Safari, dan mode offline
+    browser tidak diuji di Firefox/WebKit. Situs terbit (GitHub Pages, https,
+    subpath `/uangku/`) tidak dibuka: pendaftaran jalur publik hanya dibuktikan
+    tes unit. HP fisik dan aplikasi Layar Utama tidak diuji. "Buka lagi
+    setelah ditutup" menutup tab di profil browser yang sama, bukan mematikan
+    browser. Jaringan yang menggantung tetap tanpa batas waktu sendiri.
   - [ ] **c.** Satu kalimat di Privasi dan README.
 
   Butir a–c dikerjakan dalam satu PR (pengecualian dari aturan sub-huruf):
@@ -3098,7 +3147,7 @@ MW-107. Tindakan pemilik lain ada di F2.
 | MW-108 | pemilik | Mau cadangan berfrasa sandi? |
 | MW-109 | pemilik | Tetap `localStorage` dengan meter, atau pindah/kompres sekarang? |
 | MW-111 | agen | 111a mengukur biaya encode 5.000 baris di kontainer 4 CPU. Target simpan di HP menunggu pengukuran perangkat. |
-| MW-114 | agen | Diputuskan 2 Des 2026: ya. 114a menambah service worker dengan saklar publik mati; 114b menyalakannya bersama tes browsernya. |
+| MW-114 | agen | Diputuskan 2 Des 2026: ya. 114a menambah service worker dengan saklar publik mati; 114b (selesai 2 Des 2026) menyalakannya bersama tes browsernya. 114c (kalimat Privasi dan README) belum. |
 | MW-116b | pemilik | Boleh menambah kunci untuk tanggal "terakhir dicek" per dompet? |
 | MW-117b | agen | Diputuskan: arah isian dapat dibalik dan selisih lebih dari 100 kali diberi peringatan. |
 | MW-120c | pemilik | Boleh menerapkan ulang entri baru otomatis saat konflik dua tab? |
