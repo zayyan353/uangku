@@ -3064,7 +3064,7 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     sisa yang dibawa ke bulan berikutnya; butuh entri baru di format anggaran
     yang ditolak versi aplikasi lama.
 
-- [ ] **MW-131 — Tren 6 bulan**
+- [x] **MW-131 — Tren 6 bulan**
   Tidak ada grafik atau tampilan multi-bulan; satu-satunya pembanding adalah
   bulan sebelumnya di bawah dua kartu.
   - [x] **a.** (M) `src/lib/monthlyTrend.ts` + tes: per bulan dan mata uang,
@@ -3137,7 +3137,41 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     “sampai <tanggal>” hanya diuji di tes unit, karena jam tes browser jatuh
     pada hari terakhir bulan. Waktu hitung saat panel dibuka pada catatan
     yang sangat banyak belum diukur.
-  - [ ] **c.** (S) Pilih satu kategori untuk melihat barisnya selama 6 bulan.
+  - [x] **c.** (S) Pilih satu kategori untuk melihat barisnya selama 6 bulan.
+    *Selesai 2 Des 2026:* di dalam panel “Tren 6 bulan” ada pilihan
+    “Kategori”. Isinya semua kategori yang punya pengeluaran dalam enam bulan
+    itu, dari yang terbesar. Saat satu kategori dipilih, tabel berganti
+    menjadi satu kolom “Pengeluaran” berisi pengeluaran kategori itu per
+    bulan, dengan batang CSS yang sama. “Semua pemasukan dan pengeluaran”
+    mengembalikan tabel MW-131b. Angkanya diambil dari hasil
+    `buildMonthlyTrend` yang sudah ada (MW-131a), jadi tidak ada hitungan
+    baru. Panel tetap hanya membaca catatan; tidak ada data tersimpan atau
+    format yang berubah.
+    *Keputusan agen (mudah dibatalkan):* kolom pemasukan disembunyikan saat
+    kategori dipilih, karena kategori di sini hanya untuk pengeluaran dan
+    tabel harus muat di layar 320 px. Batang diukur terhadap bulan terbesar
+    kategori itu sendiri, bukan terhadap angka terbesar seluruh tabel, supaya
+    kategori kecil tetap terbaca naik-turunnya. Bulan tanpa pengeluaran di
+    kategori itu ditulis “—”. Bulan yang total pengeluarannya “Terlalu besar”
+    juga ditulis begitu di baris kategori. Pilihan tidak muncul bila enam
+    bulan itu tidak punya pengeluaran. Pilihan tidak diingat: kembali ke
+    “Semua” saat panel dilipat atau halaman dibuka lagi, dan juga bila
+    kategori itu tidak punya pengeluaran pada mata uang yang baru dipilih.
+    Nama kategori tetap terlihat dalam mode privasi; angkanya disamarkan dan
+    batang tidak digambar.
+    *Tes:* empat tes unit baru di `MonthlyTrendPanel.test.tsx` gagal sebelum
+    perubahan komponen; lima mutan gagal (skala batang memakai seluruh tabel,
+    bulan terlalu besar ditulis nol, kategori yang tidak ada tetap dipakai,
+    pilihan muncul tanpa pengeluaran, kategori lain yang terbaca). `npm test`
+    97 berkas / 2.165 tes dan build produksi lulus. Empat kasus tren di
+    `tests/cashflow_browser.py` (1440 px terang dan gelap, 390 px terang,
+    320 px gelap) ditambah langkah memilih “Makan” dan “Biaya transfer” lalu
+    kembali ke “Semua”: isi dan urutan pilihan, angka tiap bulan, lebar
+    batang, tidak ada geser mendatar, dan data tersimpan tidak berubah.
+    *Belum terbukti:* langkah browser baru belum pernah dijalankan di mesin
+    ini (Playwright tidak terpasang); buktinya baru dari CI. Tampilan di HP
+    fisik dan pembacaan oleh pembaca layar belum diperiksa. Nama kategori
+    yang sangat panjang di dalam pilihan belum punya kasus browser.
 
 - [ ] **MW-132 — Saldo semua mata uang berdampingan**
   Laporan per mata uang tetap dapat dipilih lewat tab.

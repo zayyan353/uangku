@@ -888,6 +888,41 @@ def monthly_trend(case):
     panel.evaluate("el => el.scrollIntoView({ block: 'center' })")
     panel.screenshot(path=str(case.args.output / f'{case.name}.png'))
     case.assert_unchanged()
+    # MW-131c: one category followed across the same six months.
+    choice = page.get_by_label('Kategori tren', exact=True)
+    expect(choice).to_have_value('')
+    expect(choice.locator('option')).to_have_text(['Semua pemasukan dan pengeluaran', 'Makan', 'Pendidikan', 'Biaya transfer'])
+    for name, spent in [('Makan', [0, 0, 0, 0, 40_000, 50_000]), ('Biaya transfer', [0, 0, 0, 0, 150, 0])]:
+        choice.select_option(name)
+        expect(table).to_have_attribute('data-category', name)
+        expect(table.locator('thead th')).to_have_text(['Bulan', 'Pengeluaran'])
+        expect(table.locator('td[data-trend="income"], td[data-trend="expense"]')).to_have_count(0)
+        cells = table.locator('td[data-trend="category"]')
+        expect(cells).to_have_count(6)
+        assert cells.evaluate_all('cells => cells.map(cell => Number(cell.dataset.amount))') == spent
+        for index, value in enumerate(spent):
+            cell = cells.nth(index)
+            if value:
+                expect(cell).to_contain_text(money_text(value))
+                share = cell.evaluate("""cell => {
+                  const bar = cell.querySelector('.trend-bar.expense').getBoundingClientRect();
+                  const track = cell.querySelector('.trend-track').getBoundingClientRect();
+                  return bar.height > 0 && track.width > 0 ? bar.width / track.width : -1;
+                }""")
+                assert abs(share - value / max(spent)) <= .03, (name, index, share)
+            else:
+                expect(cell.locator('.trend-bar')).to_have_count(0)
+        expect(page.locator('.trend-caption')).to_contain_text(f'Hanya pengeluaran “{name}” yang terkonfirmasi')
+        expect(page.locator('.trend-caption')).to_contain_text('bulan terbesar kategori ini')
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
+        assert wrap.evaluate('el => el.scrollWidth <= el.clientWidth + 1'), 'Category trend table does not fit its panel'
+        assert choice.evaluate('el => el.getBoundingClientRect().right <= innerWidth + 1'), 'Category choice leaves the screen'
+    panel.screenshot(path=str(case.args.output / f'{case.name}-category.png'))
+    choice.select_option('')
+    expect(table).not_to_have_attribute('data-category', re.compile('.'))
+    expect(table.locator('td[data-trend="income"]')).to_have_count(6)
+    expect(table.locator('td[data-trend="category"]')).to_have_count(0)
+    case.assert_unchanged()
     press()
     expect(toggle).to_have_attribute('aria-expanded', 'false')
     expect(table).to_have_count(0)
@@ -902,6 +937,7 @@ def monthly_trend_empty(case):
     expect(page.get_by_test_id('trend-empty')).to_have_text('Belum ada pemasukan atau pengeluaran terkonfirmasi dalam enam bulan ini.')
     expect(page.get_by_test_id('trend-table')).to_have_count(0)
     expect(page.locator('.trend-caption')).not_to_contain_text('Panjang batang')
+    expect(page.get_by_label('Kategori tren', exact=True)).to_have_count(0)
     case.assert_unchanged()
 
 
