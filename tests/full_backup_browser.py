@@ -389,18 +389,33 @@ def round_trip(destination, url, width, *, route=None, verify=None):
                 expect(label).not_to_have_text('Cadangan terakhir: belum ada')
                 expect(other_profile.get_by_test_id('backup-reminder')).to_have_count(0)
                 assert stored_document(other_profile) == semantic_document(json.loads(file_bytes)['ledger'])
-    # MW-88a: with a restore journal that is not JSON, "Cadangkan semuanya" answers in plain words, not the
-    # parser's, and nothing stored is touched.
+    # MW-104: a restore journal that cannot be read is set aside on the next load instead of protecting the
+    # profile for good. The stored pair is untouched, the notice says so, and "Cadangkan semuanya" works again.
+    journal_key, aside_key = 'uangku:full-restore:v1', 'uangku:full-restore-unreadable:v1:1'
     with synthetic_page(browser, url, width, ledger, settings, route=route, verify=verify) as journal_profile:
-        journal_profile.evaluate("() => localStorage.setItem('uangku:full-restore:v1', '{')")
-        journal_profile.reload(wait_until='networkidle')
         before_journal = raw_pair(journal_profile)
-        backup_action(journal_profile, 'Cadangkan semuanya').click()
-        toast = journal_profile.locator('.toast.error')
-        expect(toast).to_contain_text('Catatan pemulihan lengkap tidak dapat dibaca. Data tersimpan belum diubah.')
-        expect(toast.locator('details')).to_have_count(0)
+        journal_profile.evaluate("key => localStorage.setItem(key, '{')", journal_key)
+        journal_profile.reload(wait_until='networkidle')
+        notice = journal_profile.get_by_test_id('restore-journal-set-aside')
+        expect(notice).to_contain_text('Catatan pemulihan yang tidak terbaca telah disisihkan.')
+        expect(notice).to_contain_text('Data tersimpan tidak diubah.')
+        expect(journal_profile.get_by_test_id('save-status')).to_have_count(0)
+        assert journal_profile.evaluate('keys => keys.map(key => localStorage.getItem(key))', [journal_key, aside_key]) == [None, '{']
         assert raw_pair(journal_profile) == before_journal
-        assert journal_profile.evaluate("() => localStorage.getItem('uangku:full-restore:v1')") == '{'
+        notice.get_by_role('button', name='Mengerti', exact=True).click()
+        expect(notice).to_have_count(0)
+        journal_profile.wait_for_function("() => localStorage.getItem('uangku:full-restore-unreadable:v1:seen') === '1'")
+        with journal_profile.expect_download() as pending:
+            backup_action(journal_profile, 'Cadangkan semuanya').click()
+        assert pending.value.suggested_filename.startswith('uangku-lengkap-')
+        expect(journal_profile.locator('.toast.error')).to_have_count(0)
+        assert raw_pair(journal_profile) == before_journal
+        # The acknowledgement holds over a reload, and the set-aside text is still there.
+        journal_profile.reload(wait_until='networkidle')
+        expect(journal_profile.get_by_label('Tema tampilan', exact=True)).to_be_visible()
+        expect(notice).to_have_count(0)
+        expect(journal_profile.get_by_test_id('save-status')).to_have_count(0)
+        assert journal_profile.evaluate('keys => keys.map(key => localStorage.getItem(key))', [journal_key, aside_key]) == [None, '{']
     with synthetic_page(browser, url, width, ledger, {**settings, 'keywordPackVersion': 8, 'futureField': True}, route=route, verify=verify) as future:
         before = raw_pair(future)
         expect(future.get_by_text(refusal, exact=True)).to_be_visible()
@@ -414,7 +429,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
         expect(future.locator('.toast.error')).to_have_text(refusal)
         assert raw_pair(future) == before
     return {'downloads': 1, 'restored_wallets': 2, 'restored_entries': 2, 'restored_bank_facts': 2,
-            'unused_category_restored': True, 'ordered_rules': 2, 'malformed_sections_rejected': 2, 'unreadable_files_explained': 4, 'newer_version_refusals_shown_plainly': 3, 'stale_refusal_cleared': True, 'corrupt_journal_backup_explained': True,
+            'unused_category_restored': True, 'ordered_rules': 2, 'malformed_sections_rejected': 2, 'unreadable_files_explained': 4, 'newer_version_refusals_shown_plainly': 3, 'stale_refusal_cleared': True, 'unreadable_journal_set_aside_and_backup_works': True,
             'preview_and_cancel_unchanged': True, 'stale_preview_preserved_peer_edit': True,
             'same_tab_refreshed_before_reload': True, 'legacy_preserved_category_settings': True,
             'restore_comparisons': {'full_file_missing_records': 9, 'bank_rows_matched_by_fingerprint': 2,

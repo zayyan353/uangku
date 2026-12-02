@@ -1006,6 +1006,15 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       <button type="button" className="button secondary small" disabled={ledger.pending} onClick={confirmReload}>Muat catatan terbaru</button>
     </div>}
   </div>;
+  // MW-104: shown on every page until acknowledged; the set-aside text stays in the browser.
+  const journalSetAside = ledger.setAsideJournals > 0 && <div className="backup-reminder" role="status" data-testid="restore-journal-set-aside">
+    <span className="demo-banner-icon"><AlertTriangle size={20} /></span>
+    <div className="demo-banner-copy">
+      <strong>Catatan pemulihan yang tidak terbaca telah disisihkan.</strong>
+      <span>Data tersimpan tidak diubah. Pengaturan kategori mungkin berasal dari pemulihan yang terputus: periksa lewat Kelola kategori, atau pulihkan lagi dari cadangan lengkap.</span>
+    </div>
+    <button className="button ghost small" onClick={ledger.acknowledgeSetAsideJournals}>Mengerti</button>
+  </div>;
   return <CategorySettingsContext.Provider value={categoryPreferences.settings}><ModalOpenedContext.Provider value={dismissPreviousSuccess}><div className="app-shell">
     <AppSidebar initial={avatarInitial} page={page} pendingCount={pendingCount} lastBackupText={lastBackupText} onNavigate={navigate} onBackupAll={() => void backupAll()} onBackupCurrent={() => backupCurrent()} onRestore={() => restoreRef.current?.click()} />
     <main className="main-content">
@@ -1101,6 +1110,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         </div>
       {activeState.wallets.some(wallet => undatedWallets.has(wallet.id)) && <div className="notice warning">Ada tanggal posting yang belum diketahui. Saldo aktual dan laporan periode terkait belum dapat dianggap lengkap; nilai tersebut tetap ada pada saldo seluruh catatan.</div>}
       {!conflictInForm && saveProblem}
+      {journalSetAside}
       {!phoneOverview && banners}
       {page !== 'import' && !isReviewQueue && <div className="currency-toolbar"><div className="currency-tabs tab-group" role="group" aria-label="Mata uang">{shownCurrencyTabs.map(c => <button key={c.code} className={`currency-tab ${currency === c.code ? 'active' : ''}`} onClick={() => setCurrency(c.code)} aria-label={`${c.code === 'TRY' ? 'TL' : c.code} ${c.label}`} aria-pressed={currency === c.code}>{currencyFlag(c.code) && <span className="currency-flag" aria-hidden="true">{currencyFlag(c.code)}</span>}<span className="currency-code">{c.code === 'TRY' ? 'TL' : c.code}</span><span className="currency-label">{c.label}{!visibleCurrencies.includes(c.code) ? ' · riwayat' : ''}</span></button>)}</div>{!phoneOverview && currencyManageButton}{!phoneOverview && monthControl}</div>}
       {phoneOverview && balanceCard}
