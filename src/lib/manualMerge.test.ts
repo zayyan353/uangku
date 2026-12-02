@@ -107,7 +107,16 @@ describe('MW-134 manual merge from a backup file', () => {
     const deleted: StoredData = { ...ledger(), metadata: { policy: SOURCE_POLICY, facts: [], links: [], statements: [], deletedTransfers: [{ entry: transfer, reason: 'Synthetic delete', at }] } };
     expect(planManualMerge(deleted, file).skipped.removed).toBe(1);
     expect(planManualMerge(ledger(), { ...file, demo: true })).toMatchObject({ candidates: [], skipped: { demo: 1 } });
-    expect(manualMergeSkipLines(planManualMerge(deleted, file).skipped)).toEqual(['1 transfer sudah dihapus atau dipisah di browser ini.']);
+    expect(manualMergeSkipLines(planManualMerge(deleted, file).skipped)).toEqual(['1 sudah dihapus, dipisah, atau dipasangkan menjadi transfer di browser ini.']);
+  });
+
+  it('does not offer a typed record the browser already paired into a transfer', () => {
+    const debit = typed('debit', '2026-10-03', 'expense', 'a', 2_000), credit = typed('credit', '2026-10-03', 'income', 'b', 2_000);
+    const file = typedIn(ledger(), [debit, credit]);
+    const browser = executeTransferCommand(file, { kind: 'pair', debitId: 'debit', creditId: 'credit', fee: 0, reason: 'Synthetic pair', at });
+    expect(browser.state.entries.map(entry => entry.id)).toEqual(['debit']);
+    expect(planManualMerge(browser, file)).toMatchObject({ candidates: [], skipped: { present: 1, removed: 1 } });
+    expect(() => mergeManualEntries(browser, file, ['credit'], at)).toThrow('tidak lagi bisa digabung');
   });
 
   it('reads both file kinds and the merged ledger survives a backup round trip', () => {

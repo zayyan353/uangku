@@ -3577,6 +3577,15 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   ratusan catatan terpilih di data besar belum diukur (tiap catatan divalidasi
   ulang satu per satu). Versi aplikasi lama tidak terpengaruh: yang ditulis
   hanya catatan biasa dalam format yang sama.
+  *Tinjauan 3 Desember 2026:* pemasukan/pengeluaran ketikan yang di browser ini
+  sudah dipasangkan menjadi satu transfer masih ditawarkan (id sisi kredit
+  hilang dari daftar catatan dan hanya tersimpan di konteks pasangan), sehingga
+  bisa dicentang dan uangnya terhitung dua kali atau satu simpanan gagal utuh.
+  Kini id pasangan dari transfer aktif, tautan, transfer terhapus, dan
+  pemisahan ikut dianggap "sudah dihapus, dipisah, atau dipasangkan menjadi
+  transfer". Tes ke-7 di `manualMerge.test.ts` gagal sebelum perbaikan dan
+  lulus sesudahnya; 2.285 tes di 112 berkas dan build lulus. Jarak baris daftar
+  centang dirapatkan (`.checkbox-row` di dalam daftar tanpa margin 14 px).
 
 - [ ] **MW-135 — Impor file tanpa kolom saldo** (L) *(sebagian)* — **butuh keputusan**
   Impor umum mewajibkan kolom saldo berjalan (`README.md:104-105`); ini batasan

@@ -25,13 +25,17 @@ function emptySkips(): Record<ManualMergeSkip, number> {
 }
 
 /**
- * Ids the browser once had and took out on purpose, where a trace is kept: a deleted bank-backed transfer or the
- * sides of a split one. A deleted typed record leaves no trace, so the list can offer it again.
+ * Ids the browser once had and took out on purpose, where a trace is kept: a deleted bank-backed transfer, the
+ * sides of a split one, or two records paired into one transfer (active or deleted). Adding such an id again would
+ * count the money twice. A deleted typed record leaves no trace, so the list can offer it again.
  */
 function removedIds(browser: SourceDocument): Set<string> {
-  const ids = new Set<string>();
-  for (const row of browser.metadata?.deletedTransfers ?? []) ids.add(row.entry.id);
-  for (const row of browser.metadata?.unpairings ?? []) { ids.add(row.sourceEntryId); ids.add(row.destinationEntryId); }
+  const ids = new Set<string>(), m = browser.metadata;
+  const addPair = (pairing?: { sourceEntryId: string; destinationEntryId: string }) => { if (pairing) { ids.add(pairing.sourceEntryId); ids.add(pairing.destinationEntryId); } };
+  for (const row of m?.deletedTransfers ?? []) { ids.add(row.entry.id); addPair(row.context?.pairing); addPair(row.link?.pairing); }
+  for (const row of m?.unpairings ?? []) { ids.add(row.id); ids.add(row.sourceEntryId); ids.add(row.destinationEntryId); addPair(row.pairing); }
+  for (const row of m?.transfers ?? []) addPair(row.pairing);
+  for (const row of m?.links ?? []) addPair(row.pairing);
   return ids;
 }
 
@@ -99,7 +103,7 @@ export function manualMergeSkipLines(skipped: Record<ManualMergeSkip, number>): 
   const copy: Record<ManualMergeSkip, (count: number) => string> = {
     demo: () => 'File ini berisi data contoh, jadi tidak ada yang bisa digabung.',
     present: count => `${count} sudah ada di browser ini.`,
-    removed: count => `${count} transfer sudah dihapus atau dipisah di browser ini.`,
+    removed: count => `${count} sudah dihapus, dipisah, atau dipasangkan menjadi transfer di browser ini.`,
     bank: count => `${count} berasal dari data bank; data bank tidak digabung.`,
     kind: count => `${count} bukan pemasukan, pengeluaran, atau transfer (misalnya cek saldo).`,
     wallet: count => `${count} memakai dompet yang tidak ada, diarsipkan, atau bermata uang lain di browser ini.`,
