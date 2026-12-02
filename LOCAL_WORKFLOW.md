@@ -55,6 +55,8 @@ tidak tersedia tetap ditandai belum terverifikasi, tidak dibuat-buat.
 ## Pengujian
 
 Tes unit: `npm test`. Tipe dan build: `npm run build`.
+Hanya tipe, tanpa build: `npm run typecheck`. Tes unit lalu build sekaligus
+(syarat sebelum push): `npm run check`.
 Pengujian browser memakai Python 3.12+, Playwright 1.64.1, Chrome/Chromium dan
 context sintetis baru; tidak memakai profil browser atau rekening pribadi.
 Untuk Firefox atau WebKit (mesin Safari), pasang dulu
