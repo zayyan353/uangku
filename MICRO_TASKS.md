@@ -3025,14 +3025,19 @@ run tersusul push yang lebih baru di branch yang sama.
     `vite` polos memakai bawaan Vite (`localhost:5173`), origin yang berbeda
     dari `127.0.0.1:4180`, sehingga data tersimpan tampak kosong di sana. Blok
     `preview` tidak ditambahkan: butir ini hanya menyebut `server`, dan CI
-    menjalankan preview di port 4173 lewat argumen. Skrip npm tidak diubah.
+    menjalankan preview di port 4173 lewat argumen. Akibatnya `vite preview`
+    polos mewarisi host dan `strictPort` dari blok `server` tetapi tetap di port
+    bawaan 4173, origin yang berbeda dari `npm run preview` (4180). Skrip npm
+    tidak diubah.
     *Tes:* `src/lib/devServerAddress.test.ts` (2 tes) membandingkan blok
     `server` dengan alamat di skrip `dev` dan menolak `0.0.0.0`; keduanya gagal
     sebelum perubahan dan lulus sesudahnya. 2.111 tes unit di 92
     berkas dan build produksi lulus.
-    *Belum terbukti:* `vite` polos dan `vite preview` polos tidak dijalankan
-    untuk melihat alamat yang benar-benar dibuka. `vite preview` polos masih
-    memakai bawaan Vite (`localhost:4173`). Tes browser hanya berjalan di CI.
+    *Tinjauan:* server `vite` polos dan `vite preview` polos dinyalakan sebentar
+    lewat API Vite: yang pertama mendengarkan di `127.0.0.1:4180`, yang kedua di
+    `127.0.0.1:4173`, keduanya tanpa alamat jaringan.
+    *Belum terbukti:* tidak dibuka di browser; tes browser hanya berjalan di CI
+    dan memakai `npm run preview` dengan port 4173 lewat argumen.
 
 - [ ] **MW-144 — Pecah `App.tsx` lanjutan** (L)
   Pada `f847251`, `src/App.tsx` berisi 911 baris (597 saat pemecahan di bagian
