@@ -442,7 +442,7 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
   build produksi lulus.
   *Belum terbukti:* perangkat fisik, font lain, dan kondisi di luar sampel.
 
-- [ ] **MW-63 — Tema gelap lewat token, bukan daftar override**
+- [x] **MW-63 — Tema gelap lewat token, bukan daftar override**
   Setelah MW-61 dan MW-62, pindahkan warna komponen ke token agar tema
   gelap cukup mengganti nilai variabel. Satu kelompok per PR.
   - [x] **a.** Permukaan dan garis.
@@ -538,7 +538,56 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
     kelas yang hanya diperiksa lewat elemen buatan (antara lain
     `.review-scope`, `.bulk-review-confirm`, `.transfer-suggestion`,
     `.import-summary`, `.fx-section`, `.opening-checkbox`).
-  - [ ] **c.** Kontrol formulir. Ditunda sampai ada cacat tema gelap terkait.
+  - [x] **c.** Kontrol formulir. Ditunda sampai ada cacat tema gelap terkait.
+    *Keputusan agen:* F7 menunda butir ini sampai ada cacat tema gelap. Pemilik
+    pada 2 Desember 2026 meminta semua MW dikerjakan tanpa menunggu, jadi butir
+    ini dikerjakan sekarang. Perubahannya hanya CSS, tidak menyentuh data, dan
+    batal dengan me-revert satu commit.
+    *Selesai:* 18 token baru di blok `html[data-theme="dark"]`
+    (`src/styles.css`): `--control-*` (teks, garis, permukaan, placeholder,
+    hover, track, pilihan aktif), `--select-chevron`, `--primary-*`,
+    `--danger-*`, `--nav-active-surface`, dan `--nav-record-text`. Tombol
+    (primer, sekunder, ghost, bahaya, ikon, tutup modal), kolom isian, pilihan,
+    pencarian, date pill, placeholder, panah dropdown, segmented control, tab
+    (termasuk tab mata uang), dan tombol navigasi HP membaca token itu; warna
+    terang tiap komponen tetap sebagai nilai cadangan `var(--token, ...)`.
+    Dihapus 31 aturan gelap kontrol, termasuk empat aturan panah dropdown yang
+    hanya ada untuk mengulang ukuran dan posisinya. Dipertahankan: option
+    `select`, `accent-color` input, dan tombol file (tema terang memakai
+    tampilan bawaan peramban), aturan nonaktif gelap (sengaja berspesifisitas
+    tinggi agar mengalahkan semua warna kontrol), tombol di banner (d), avatar
+    kecil, dan garis sidebar.
+    *Perubahan yang disengaja (tema gelap kini ikut maksud tema terang):* tab
+    mata uang yang aktif kini hijau muda (`--lime`) seperti tab Aktif/Arsip dan
+    format impor; dulu daftar gelap `:is(.currency-tab, ...)` berbobot (0,4,1)
+    membuatnya sama redup dengan tab lain. Tombol saran transfer yang dipilih
+    (`.transfer-suggestion .button.chosen`) kini bergaris hijau
+    `--readable-positive` seperti di tema terang. Tombol ikon nonaktif di baris
+    tabel dan kartu dompet kini memakai latar nonaktif seperti di tema terang
+    (dulu transparan). Di perangkat sentuh, tombol sekunder dan ikon tidak lagi
+    menyimpan latar hover setelah diketuk; aturan hover gelap dulu berada di
+    luar `@media (hover: hover)`, kini satu aturan untuk kedua tema.
+    *Tes:* `src/lib/themeControls.test.ts` gagal pada basis (token belum ada,
+    subjek kontrol masih diwarnai aturan gelap) lalu lulus; penjaga jumlah
+    aturan di `themeSurfaces.test.ts` diturunkan dari 20 ke 8.
+    `tests/theme_browser.py` kini memeriksa bahwa tab mata uang aktif berbeda
+    warna dari tab lain di 320/390/1440 kedua tema: gagal pada build basis di
+    tiga kasus gelap, lulus pada kandidat (tema 23/23 di Chrome lokal). Di Chrome
+    lokal, nilai terhitung basis dan kandidat dibandingkan pada DOM yang sama
+    (CSS ditukar, transisi dimatikan) di 126 keadaan (2 tema, lebar 320/390/1440,
+    empat halaman, modal catat dan pindah uang dengan kurs salah, plus elemen
+    buatan untuk semua kelas kontrol di 51 konteks; diam/hover/tekan dipaksa):
+    125.208 sampel, 2.519.910 nilai. Tema terang: 0 beda selain penulisan
+    `background-position` (`0% 0%` vs `0px 0px`, posisi sama). Tema gelap: beda
+    hanya pada empat perubahan di atas, warna sisi garis yang lebarnya 0,
+    navigasi HP di lebar desktop (`display: none`), dan kombinasi buatan yang
+    tidak ada di aplikasi (tombol `.button`/`.icon-button` di dalam menu akun,
+    tombol primer di dalam banner). UX 31/31, kerangka 6/6, 2.285 tes unit di
+    112 berkas dan build produksi lulus.
+    *Belum terbukti:* Firefox dan WebKit (hanya CI), perangkat fisik, serta
+    kontrol yang hanya diperiksa lewat elemen buatan (antara lain tombol di
+    `.bulk-review-controls`, `.import-bulk-category`, `.category-manager-rules`,
+    `.routine-list`, dan `.template-manage-list`).
   - [x] **d.** Status, badge, banner, dan ikon. F7 menjadwalkannya setelah MW-62.
     *Selesai:* ikon transaksi dan badge kini memakai warna sesuai peran
     (`src/styles.css:170`). Notice, hasil impor, status simpan, banner dan

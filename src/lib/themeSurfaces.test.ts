@@ -60,7 +60,8 @@ describe('theme surfaces and lines', () => {
   });
 
   it('paints no surface or line from a dark-only rule', () => {
-    expect(darkRules.length).toBeGreaterThan(20);
+    // Penjaga pembaca CSS; MW-63c memindahkan kontrol formulir ke token sehingga aturan gelap tinggal sedikit.
+    expect(darkRules.length).toBeGreaterThan(8);
     const offenders = darkRules.filter(rule => paint.test(rule.body) && subjects(rule.selector).some(subject => surfaceSubject.test(subject)));
     expect(offenders.map(rule => rule.selector)).toEqual([]);
   });
