@@ -3170,9 +3170,40 @@ run tersusul push yang lebih baru di branch yang sama.
     ponsel tidak menguji perangkat fisik.
   - [ ] **b.** (S) Satu file daftar suite yang dibaca CI dan `LOCAL_WORKFLOW.md`
     (sekarang `LOCAL_WORKFLOW.md` mendaftar 10 dari 18 suite CI).
-  - [ ] **c.** (S–M) — **butuh keputusan** Tes browser bisa dijalankan di sesi agen:
+  - [x] **c.** (S–M) — **butuh keputusan** Tes browser bisa dijalankan di sesi agen:
     penyiapan lingkungan yang memasang Python Playwright 1.64.1, atau satu tes
     asap Node Playwright (muat, tambah, ubah, cadangkan).
+    *Selesai:* `npm run tes-browser:siapkan` memasang Python Playwright 1.64.1
+    dan browser ujinya ke `.venv-browser/` (diabaikan Git). `npm run tes-browser
+    -- <suite> [argumen]` membuat build produksi, menyalakan preview di port
+    4173, menjalankan satu suite `tests/*.py`, lalu mematikan preview
+    (`scripts/tes-browser.mjs`). Cara pakainya ada di `LOCAL_WORKFLOW.md`.
+    *Keputusan agen:* dipilih penyiapan lingkungan, bukan tes asap Node
+    Playwright (keputusan pemilik 2 Desember 2026: dikerjakan tanpa menunggu).
+    Alasannya: 19 suite yang sudah ada langsung terpakai dengan versi yang sama
+    dengan CI, tanpa dependensi baru di `package.json` dan tanpa harness kedua
+    yang harus dijaga selaras. Mudah dibatalkan: hapus `.venv-browser/` dan dua
+    skrip npm. Bila `uv` ada, Python 3.12 diunduh sendiri seperti CI, sebab
+    Python bawaan mesin bisa lebih baru daripada yang didukung paketnya; tanpa
+    `uv` dipakai Python yang terpasang. Unduhan browser ditaruh di folder yang
+    sama supaya tidak ada yang tertinggal di luar repo. Port 4180 ditolak agar
+    tes tidak berebut dengan aplikasi sehari-hari. Preview yang dijawab server
+    lain dihentikan dengan pesan jelas sebelum suite berjalan. `ci.yml` tidak
+    diubah.
+    *Tes:* 18 tes unit baru di `scripts/tes-browser.test.mjs`; tes skrip npm
+    gagal sebelum `package.json` diubah. Salah satunya membaca `ci.yml` dan
+    gagal bila versi Playwright atau Python di skrip berbeda dari CI, atau bila
+    ada suite CI yang tidak dikenali. Dicoba sungguhan di Windows 11 dengan
+    Node 24 dan `uv`: penyiapan selesai dengan Python 3.12.16; lewat perintah
+    baru `source_browser.py --mobile` lulus 5/5, `ux_browser.py` lulus, dan
+    `browser_smoke.py` lulus 39 skenario. Nama suite salah dan port yang sudah
+    dipakai server lain keluar dengan kode 1. 2.175 tes unit di 97 berkas dan
+    build produksi lulus.
+    *Belum terbukti:* jalur tanpa `uv`, Linux/macOS, dan `--paket-sistem` hanya
+    diuji sebagai daftar perintah, belum dijalankan. Di Windows harness memakai
+    Chrome atau Edge yang terpasang bila ada, jadi Chromium unduhan belum
+    teruji di sini. Firefox dan WebKit belum dicoba lewat perintah ini. Sesi
+    agen tanpa akses internet tidak bisa menjalankan penyiapan.
 
 - [x] **MW-143 — Dokumen status selaras dengan kode**
   - [x] **a.** (S) `STATUS.md` bertanggal 9 Nov, menyebut 48 file / 1.533 tes, dan

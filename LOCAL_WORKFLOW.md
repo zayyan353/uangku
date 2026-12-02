@@ -79,6 +79,24 @@ python tests/source_browser.py --mobile
 python tests/performance_browser.py
 ```
 
+Cara singkat, juga untuk sesi agen yang belum punya Python Playwright:
+
+```sh
+npm run tes-browser:siapkan
+npm run tes-browser -- source_browser.py --mobile
+npm run tes-browser -- ux
+```
+
+Perintah pertama cukup sekali. Ia memasang Python Playwright 1.64.1 dan browser
+ujinya ke folder `.venv-browser/` (diabaikan Git; hapus folder itu untuk
+membatalkannya). Bila `uv` ada, Python 3.12 diunduh sendiri seperti di CI; bila
+tidak, dipakai Python yang terpasang. Di Linux yang belum punya pustaka sistem
+browser, tambahkan `-- --paket-sistem`. Perintah kedua membuat build produksi,
+menyalakan preview di port 4173 (bukan 4180), menjalankan satu suite, lalu
+mematikan preview; bukti tersimpan di `test-results/`. `--tanpa-build` sebelum
+nama suite memakai `dist/` yang sudah ada. Mesin lain dipilih dengan
+`UANGKU_BROWSER` pada kedua perintah.
+
 Di PC ini, runtime Python dan dependency Playwright juga tersedia dari task induk;
 lihat laporan lokal untuk perintah dan bukti eksekusi yang sebenarnya. Harness
 memeriksa hash HTML agar tidak menguji server lama atau development secara keliru.
