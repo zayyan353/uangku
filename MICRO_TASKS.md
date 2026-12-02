@@ -574,9 +574,40 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
   navigasi berlangsung 0,16 detik.
   *Belum terbukti:* sentuhan fisik dan pemeriksaan hover khusus Firefox/Safari.
 
-- [ ] **MW-76 — Cincin fokus seragam**
+- [x] **MW-76 — Cincin fokus seragam**
   Campuran 3px/offset 3px, 2px/offset 2px, 2px/offset −2px, dan
   `:focus-within` di pemilih tema. Satu gaya lewat token `--focus`.
+  *Selesai:* satu aturan dasar di `src/styles.css` untuk tombol, isian,
+  pilihan, tautan, `summary` dan baris status riwayat: garis
+  `--focus-width` (2px) berwarna `--focus` dengan jarak `--focus-offset`
+  (2px). Sepuluh aturan per komponen yang mengulang lebar dan jaraknya
+  dihapus, begitu juga tiga aturan warna per tema. Permukaan gelap mengganti warnanya lewat token yang sama:
+  `.sidebar` dan `.balance-card` memakai `--lime`, pemberitahuan galat
+  memakai `#ffd0c2`. Pemilih tema memakai `:has(select:focus-visible)`,
+  jadi cincinnya muncul saat dicapai dengan papan ketik dan tidak lagi saat
+  diklik.
+  *Keputusan agen:* 2px/2px, bukan 3px/3px. Ukuran ini sudah dipakai kontrol
+  di tempat rapat (baris riwayat, nominal, kartu dompet), dan cincin yang
+  lebih kecil tidak menimpa tetangganya. Dua pengecualian tetap, keduanya
+  lewat `--focus-offset-inset`: tombol menu akun (cincin di dalam supaya
+  tidak terpotong tepi panel) dan kotak hari kalender pengeluaran (warna
+  `--text`, sama dengan tanda hari terpilih, karena hijau `--focus` tidak
+  terbaca di atas kotak hijau).
+  *Tes:* `src/lib/focusRing.test.ts` gagal 4/4 sebelum perubahan dan lulus
+  sesudahnya: aturan fokus tidak boleh berisi lebar, jarak atau warna tetap,
+  dan `:focus-within` tidak boleh menggambar garis. Kasus papan ketik di
+  `tests/theme_browser.py` kini memeriksa cincin 2px/2px pada pemilih tema;
+  skrip itu hanya jalan di CI. 2.097 tes unit di 91 berkas dan build produksi
+  lulus.
+  *Belum terbukti:* tampilan cincin belum dilihat di browser mana pun pada
+  mesin ini. Warna cincin tidak diubah kecuali satu: di tema gelap kotak hari
+  kalender pengeluaran dulu ikut aturan warna tema (`--focus`, hijau muda) dan
+  kini memakai `--text` seperti di tema terang (temuan tinjauan; terbacanya di
+  atas kotak hijau tema gelap belum dilihat). Cincin tombol dan isian umum
+  menyusut dari 3px/3px ke 2px/2px; keterlihatannya belum dicek pada
+  perangkat fisik atau dengan pembesaran layar. Di browser tanpa `:has()`
+  cincin pemilih tema jatuh ke `select`-nya (lewat `@supports`); jalur itu
+  tidak diuji, dan di HP `select` itu tembus pandang.
 
 - [x] **MW-77 — Target sentuh ≥ 44px di HP**
   `.button.small` 32px, `.icon-button` 34px, `.modal-close` 30px, tombol baris
@@ -3052,13 +3083,47 @@ run tersusul push yang lebih baru di branch yang sama.
     teks di `tests/kerangka_browser.py:1,303`. `AGENTS.md`, `README.md`,
     `LOCAL_WORKFLOW.md`, dan `README_LOCAL.txt` tidak menyebut file-file ini.
     `MICRO_TASKS.md` tetap di akar.
-  - [ ] **c.** (S) `LOCAL_WORKFLOW.md:11` meminta Node 24 sedangkan `README.md` dan
+  - [x] **c.** (S) `LOCAL_WORKFLOW.md:11` meminta Node 24 sedangkan `README.md` dan
     `package.json` menyebut 22.12 ke atas (CI memakai 24, dan `README.md:201`
     sudah menyebut keduanya); samakan kalimat `LOCAL_WORKFLOW.md` dengan
     `README.md`, `engines` tidak diubah.
-  - [ ] **d.** (S) `vite.config.ts:16` memasang host `0.0.0.0` port 5173 (hanya
+    *Selesai:* kalimat prasyarat di `LOCAL_WORKFLOW.md` kini sama dengan
+    `README.md`: Node.js 22.12 atau lebih baru, dan workflow memakai Node.js 24.
+    `engines` di `package.json` tidak diubah.
+    *Keputusan agen:* hanya `LOCAL_WORKFLOW.md` yang diubah, sesuai butir ini.
+    Pesan galat di `Jalankan-Uangku.cmd` masih menyarankan memasang Node.js 24.
+    Itu saran versi untuk orang yang belum punya Node, bukan batas minimum, dan
+    Node 24 memenuhi `engines`, jadi dibiarkan. Tidak ada tes dokumen baru:
+    repo belum punya tes yang membaca file `.md`.
+    *Tes:* pencarian `Node` di `LOCAL_WORKFLOW.md`, `README.md`, dan
+    `package.json` menunjukkan batas yang sama (22.12 ke atas); `ci.yml` dan `pages.yml`
+    memasang `node-version: 24`. 2.093 tes unit di 90 berkas dan build produksi
+    lulus pada Node 24 (hanya dokumen yang berubah).
+    *Belum terbukti:* aplikasi tidak dijalankan pada Node 22.12; batas bawah itu
+    berasal dari `engines`, tidak diuji di sini maupun di CI.
+  - [x] **d.** (S) `vite.config.ts:16` memasang host `0.0.0.0` port 5173 (hanya
     berlaku untuk `vite` polos; skrip npm menimpanya). Samakan dengan
     `127.0.0.1:4180` atau hapus bloknya.
+    *Selesai:* blok `server` di `vite.config.ts` kini memasang host `127.0.0.1`
+    port 4180 dengan `strictPort`, sama dengan skrip `npm run dev`. `vite` polos
+    tidak lagi mendengarkan di semua antarmuka jaringan.
+    *Keputusan agen:* dipilih menyamakan, bukan menghapus blok. Tanpa blok itu
+    `vite` polos memakai bawaan Vite (`localhost:5173`), origin yang berbeda
+    dari `127.0.0.1:4180`, sehingga data tersimpan tampak kosong di sana. Blok
+    `preview` tidak ditambahkan: butir ini hanya menyebut `server`, dan CI
+    menjalankan preview di port 4173 lewat argumen. Akibatnya `vite preview`
+    polos mewarisi host dan `strictPort` dari blok `server` tetapi tetap di port
+    bawaan 4173, origin yang berbeda dari `npm run preview` (4180). Skrip npm
+    tidak diubah.
+    *Tes:* `src/lib/devServerAddress.test.ts` (2 tes) membandingkan blok
+    `server` dengan alamat di skrip `dev` dan menolak `0.0.0.0`; keduanya gagal
+    sebelum perubahan dan lulus sesudahnya. 2.111 tes unit di 92
+    berkas dan build produksi lulus.
+    *Tinjauan:* server `vite` polos dan `vite preview` polos dinyalakan sebentar
+    lewat API Vite: yang pertama mendengarkan di `127.0.0.1:4180`, yang kedua di
+    `127.0.0.1:4173`, keduanya tanpa alamat jaringan.
+    *Belum terbukti:* tidak dibuka di browser; tes browser hanya berjalan di CI
+    dan memakai `npm run preview` dengan port 4173 lewat argumen.
 
 - [ ] **MW-144 — Pecah `App.tsx` lanjutan** (L)
   Pada `f847251`, `src/App.tsx` berisi 911 baris (597 saat pemecahan di bagian
@@ -3099,7 +3164,7 @@ ada entri D6 yang diubah atau dicentang oleh bagian ini.
   opsional, bukan membuang.
 - **Menunggu pemilik:** penjadwalan MW-70 dan pilihan tampilan modal HP
   di MW-81. **Keputusan agen:** pilihan font MW-72 saat dijadwalkan.
-  MW-76 kecil dan opsional.
+  MW-76 selesai.
 
 ### F8. Dipertimbangkan, tidak diusulkan
 

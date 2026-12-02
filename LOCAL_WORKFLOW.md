@@ -8,8 +8,9 @@ G/H utuh belum berhasil diselamatkan.
 
 ## Menjalankan
 
-Gunakan Node.js 24. Di Windows, buka `Jalankan-Uangku.cmd`, kemudian buka
-<http://127.0.0.1:4180> pada browser PC. Alternatif dari terminal:
+Prasyarat: Node.js 22.12 atau lebih baru dan npm. Workflow memakai Node.js 24.
+Di Windows, buka `Jalankan-Uangku.cmd`, kemudian buka <http://127.0.0.1:4180>
+pada browser PC. Alternatif dari terminal:
 
 ```sh
 npm ci
