@@ -399,7 +399,8 @@ def round_trip(destination, url, width, *, route=None, verify=None):
         notice = journal_profile.get_by_test_id('restore-journal-set-aside')
         expect(notice).to_contain_text('Catatan pemulihan yang tidak terbaca telah disisihkan.')
         expect(notice).to_contain_text('Data tersimpan tidak diubah.')
-        expect(journal_profile.get_by_test_id('save-status')).to_have_count(0)
+        expect(journal_profile.get_by_test_id('save-status')).to_have_text('Tersimpan di browser')
+        expect(journal_profile.locator('.save-problem')).to_have_count(0)
         assert journal_profile.evaluate('keys => keys.map(key => localStorage.getItem(key))', [journal_key, aside_key]) == [None, '{']
         assert raw_pair(journal_profile) == before_journal
         notice.get_by_role('button', name='Mengerti', exact=True).click()
@@ -414,7 +415,8 @@ def round_trip(destination, url, width, *, route=None, verify=None):
         journal_profile.reload(wait_until='networkidle')
         expect(journal_profile.get_by_label('Tema tampilan', exact=True)).to_be_visible()
         expect(notice).to_have_count(0)
-        expect(journal_profile.get_by_test_id('save-status')).to_have_count(0)
+        expect(journal_profile.get_by_test_id('save-status')).to_have_text('Tersimpan di browser')
+        expect(journal_profile.locator('.save-problem')).to_have_count(0)
         assert journal_profile.evaluate('keys => keys.map(key => localStorage.getItem(key))', [journal_key, aside_key]) == [None, '{']
     with synthetic_page(browser, url, width, ledger, {**settings, 'keywordPackVersion': 8, 'futureField': True}, route=route, verify=verify) as future:
         before = raw_pair(future)

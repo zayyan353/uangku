@@ -1013,7 +1013,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       <strong>Catatan pemulihan yang tidak terbaca telah disisihkan.</strong>
       <span>Data tersimpan tidak diubah. Pengaturan kategori mungkin berasal dari pemulihan yang terputus: periksa lewat Kelola kategori, atau pulihkan lagi dari cadangan lengkap.</span>
     </div>
-    <button className="button ghost small" onClick={ledger.acknowledgeSetAsideJournals}>Mengerti</button>
+    <button type="button" className="button ghost small" onClick={ledger.acknowledgeSetAsideJournals}>Mengerti</button>
   </div>;
   return <CategorySettingsContext.Provider value={categoryPreferences.settings}><ModalOpenedContext.Provider value={dismissPreviousSuccess}><div className="app-shell">
     <AppSidebar initial={avatarInitial} page={page} pendingCount={pendingCount} lastBackupText={lastBackupText} onNavigate={navigate} onBackupAll={() => void backupAll()} onBackupCurrent={() => backupCurrent()} onRestore={() => restoreRef.current?.click()} />
