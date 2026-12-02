@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { persistenceLabel, requestPersistentStorage, type PersistenceStatus } from './storagePersistence';
+import { persistenceLabel, persistenceNotice, requestPersistentStorage, type PersistenceStatus } from './storagePersistence';
 
 describe('requestPersistentStorage', () => {
   it('is unsupported without a storage manager', async () => {
@@ -62,5 +62,26 @@ describe('persistenceLabel', () => {
     expect(persistenceLabel('granted').answer).toBe('ya');
     expect(persistenceLabel('denied').answer).toBe('tidak');
     expect(persistenceLabel('denied').detail).toContain('bukan error');
+  });
+});
+
+describe('persistenceNotice', () => {
+  it('is shown only when the browser refused persistent storage', () => {
+    const notice = persistenceNotice('denied');
+    expect(notice).not.toBeNull();
+    expect(notice!.short).toBe('Persisten: tidak');
+    expect(notice!.full).toBe('Penyimpanan persisten: tidak');
+    // The hint says what it means and where the explanation is, without calling it an error.
+    expect(notice!.hint).toContain('Privasi dan cadangan');
+    expect(notice!.hint).not.toMatch(/error|gagal/i);
+  });
+
+  it('agrees with the answer in the privacy window', () => {
+    expect(persistenceNotice('denied')!.full).toBe(`Penyimpanan persisten: ${persistenceLabel('denied').answer}`);
+  });
+
+  it('stays silent for every other answer', () => {
+    const quiet: PersistenceStatus[] = ['not-requested', 'checking', 'granted', 'unsupported'];
+    for (const status of quiet) expect(persistenceNotice(status)).toBeNull();
   });
 });

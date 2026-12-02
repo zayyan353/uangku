@@ -442,6 +442,72 @@ def budget_progress(case):
     case.unchanged()
 
 
+def budget_form(case):
+    """MW-130c: the expense form shows what is left of the chosen category's monthly limit."""
+    p = case.page
+    limits = compact({'TRY': {'Pendidikan': 5000, 'Kategori lama': 1500}})
+    p.evaluate('([key,value]) => localStorage.setItem(key,value)', [BUDGETS, limits])
+    p.reload(wait_until='networkidle')
+    nav(p, 'Transaksi')
+    p.get_by_role('button', name='Catat transaksi', exact=True).click()
+    dialog = p.get_by_role('dialog')
+    left = dialog.get_by_test_id('budget-remaining')
+    category = dialog.get_by_label(re.compile('^Kategori'))
+    expect(category).to_have_value(UNCAT)
+    expect(left).to_have_count(0)
+    # Confirmed spending in October is ₺20 of the ₺50 limit.
+    category.select_option('Pendidikan')
+    expect(left).to_contain_text('Sisa anggaran Pendidikan bulan ini: ₺30.')
+    expect(left).to_contain_text('semua rekening TRY')
+    expect(left).not_to_contain_text('Setelah transaksi ini')
+    expect(category).to_have_attribute('aria-describedby', 'transaction-budget-remaining')
+    amount = dialog.get_by_label('Nominal', exact=True)
+    amount.fill('10')
+    expect(left).to_contain_text('Setelah transaksi ini: sisa ₺20.')
+    amount.fill('45')
+    expect(left).to_contain_text('Setelah transaksi ini: lewat ₺15.')
+    # Already over: ₺20 spent of ₺15.
+    category.select_option('Kategori lama')
+    expect(left).to_contain_text('Anggaran Kategori lama bulan ini sudah lewat ₺5.')
+    expect(left).to_contain_text('Setelah transaksi ini: lewat ₺50.')
+    for kind, script in [('text', TEXT_CONTRAST_JS), ('controls', CONTROL_CONTRAST_JS)]:
+        report = p.evaluate(script)
+        report.update({'state': 'budget-form', 'kind': kind})
+        case.contrasts.append(report)
+        assert not report['failures'], report['failures'][:10]
+    assert not p.evaluate('document.documentElement.scrollWidth>innerWidth+1'), 'page overflow'
+    left.screenshot(path=str(case.args.output / f'{case.name}-line.png'))
+    # Another month is named and compared with that month's spending; a month that has not begun shows nothing.
+    category.select_option('Pendidikan')
+    dialog.locator('input[type=date]').fill('2026-09-15')
+    expect(left).to_contain_text('Sisa anggaran Pendidikan September 2026: ₺50.')
+    dialog.locator('input[type=date]').fill('2026-11-01')
+    expect(left).to_have_count(0)
+    dialog.locator('input[type=date]').fill('2026-10-31')
+    expect(left).to_contain_text('bulan ini')
+    # Categories without a limit and income say nothing.
+    category.select_option('Transportasi')
+    expect(left).to_have_count(0)
+    category.select_option('Pendidikan')
+    expect(left).to_have_count(1)
+    dialog.get_by_role('button', name='Pemasukan', exact=True).click()
+    expect(left).to_have_count(0)
+    assert p.evaluate('(key) => localStorage.getItem(key)', BUDGETS) == limits
+    case.unchanged()  # The line only reads.
+    dialog.get_by_role('button', name='Batal', exact=True).click()
+    dialog.get_by_role('button', name='Buang isian', exact=True).click()
+    expect(p.get_by_role('dialog')).to_have_count(0)
+    # A saved expense in the same category and month is already counted.
+    p.get_by_role('button', name='Ubah Historical category retained', exact=True).click()
+    dialog = p.get_by_role('dialog')
+    left = dialog.get_by_test_id('budget-remaining')
+    expect(left).to_contain_text('Anggaran Kategori lama bulan ini sudah lewat ₺5.')
+    expect(left).to_contain_text('Sudah termasuk transaksi ini.')
+    expect(left).not_to_contain_text('Setelah transaksi ini')
+    assert p.evaluate('(key) => localStorage.getItem(key)', BUDGETS) == limits
+    case.unchanged()
+
+
 def budget_warning(case):
     p = case.page
     limits = compact({'TRY': {'Pendidikan': 1500, 'Kategori lama': 2500, 'Kesehatan': 1}})
@@ -659,11 +725,18 @@ def merchant_rule_recovery(case):
     preview, _, other = open_merchant_preview(page)
     peer = case.new_page()
     peer.goto(case.args.url)
+    # MW-104 sets an unreadable journal aside as soon as a tab sees it. With the copy refused in both tabs the
+    # journal stays, and so does the pending state this case is about.
+    for tab in (page, peer):
+        tab.evaluate("""() => { const write = Storage.prototype.setItem; Storage.prototype.setItem = function(key, value) {
+            if (String(key).startsWith('uangku:full-restore-unreadable:')) throw new DOMException('Synthetic quota', 'QuotaExceededError');
+            return write.call(this, key, value); }; }""")
     peer.evaluate("localStorage.setItem('uangku:full-restore:v1', '{')")
     expect(preview.get_by_role('button', name='Terapkan 1 kategori')).to_be_disabled()
     expect(preview.get_by_text('Pengaturan kategori berubah.', exact=False)).to_be_visible()
     expect(other.get_by_role('combobox')).to_have_value('Pendidikan')
     assert page.evaluate('(key)=>localStorage.getItem(key)', SETTINGS) == case.settings_raw
+    assert page.evaluate("localStorage.getItem('uangku:full-restore:v1')") == '{'
     case.unchanged()
 
 
@@ -1165,6 +1238,8 @@ def main():
              ('budget-limits-mobile-dark', {'width': 390, 'theme': 'dark'}, budget_limits),
              ('budget-warning-desktop', {}, budget_warning),
              ('budget-warning-mobile-dark', {'width': 390, 'theme': 'dark'}, budget_warning),
+             ('budget-form-desktop', {}, budget_form),
+             ('budget-form-mobile-dark', {'width': 390, 'theme': 'dark'}, budget_form),
              ('budget-progress-desktop', {}, budget_progress),
              ('budget-progress-mobile-dark', {'width': 390, 'theme': 'dark'}, budget_progress),
              ('history-auto-suggest-conflict-pending', {}, history_automation),

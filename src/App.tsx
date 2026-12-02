@@ -27,6 +27,8 @@ import { budgetProgress, categoryBudgetRows, type BudgetMap } from './lib/budget
 import { useBuildUpdate } from './hooks/useBuildUpdate';
 import { useLedgerStorage } from './hooks/useLedgerStorage';
 import { useTransactionTemplates } from './hooks/useTransactionTemplates';
+import { useBalanceChecks } from './hooks/useBalanceChecks';
+import { balanceCheckedOn } from './lib/balanceChecks';
 import RecoveryImportView from './components/RecoveryImportView';
 import { preferredWallet, readPreferences, writePreferences } from './lib/preferences';
 import { canCategorize } from './lib/review';
@@ -55,7 +57,7 @@ import TransactionTable from './components/TransactionTable';
 import AmountDetailModal from './components/AmountDetailModal';
 import WalletsPage, { WalletSymbol, kindLabel } from './components/WalletsPage';
 import { historyCsv, historyCsvRows } from './lib/csvExport';
-import { requestPersistentStorage, type PersistenceStatus } from './lib/storagePersistence';
+import { persistenceNotice, requestPersistentStorage, type PersistenceStatus } from './lib/storagePersistence';
 import { LAST_BACKUP_KEY, REMINDER_DISMISSED_KEY, backupReminderReason, dismissReminder, lastBackupLabel, ledgerFingerprint, readLastBackup, readReminderDismissed, recordBackup } from './lib/backupReminder';
 import ThemePicker from './components/ThemePicker';
 import { maskedMoney, PrivateAmount, PrivacyToggle, usePrivacyAmounts } from './components/PrivacyAmounts';
@@ -120,6 +122,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const [preferences, setPreferences] = useState(readPreferences);
   const data = ledger.data;
   const transactionTemplates = useTransactionTemplates();
+  const balanceChecks = useBalanceChecks();
   const visibleCurrencies = useMemo(() => visibleCurrencyCodes(data), [data.metadata, data.state.wallets]);
   const [currencyManager, setCurrencyManager] = useState<{ data: StoredData; token: string | null } | null>(null);
   const storageError = ledger.error;
@@ -875,6 +878,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   // currency, balance, scope and period, money in and out. Banners and the month field follow that order.
   // The untouched sample is not "unsaved work"; a demo the user has added to and stored keeps its real status.
   const sampleOnly = data.demo && ledger.revisionToken === null;
+  // MW-100b: a refused persist() is said beside the save label; a save problem keeps that space for itself.
+  const persistenceNote = sampleOnly || ledger.dirty || storageError || blocked ? null : persistenceNotice(persistence);
   // Counted only while Kelola kategori is open: how many editable records each name has.
   const categoryUsageNow = useMemo(() => categoryManager ? categoryUsage(data) : {}, [categoryManager, data]);
   const phoneOverview = mobileOverview && page === 'overview';
@@ -1006,6 +1011,15 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       <button type="button" className="button secondary small" disabled={ledger.pending} onClick={confirmReload}>Muat catatan terbaru</button>
     </div>}
   </div>;
+  // MW-104: shown on every page until acknowledged; the set-aside text stays in the browser.
+  const journalSetAside = ledger.setAsideJournals > 0 && <div className="backup-reminder" role="status" data-testid="restore-journal-set-aside">
+    <span className="demo-banner-icon"><AlertTriangle size={20} /></span>
+    <div className="demo-banner-copy">
+      <strong>Catatan pemulihan yang tidak terbaca telah disisihkan.</strong>
+      <span>Data tersimpan tidak diubah. Pengaturan kategori mungkin berasal dari pemulihan yang terputus: periksa lewat Kelola kategori, atau pulihkan lagi dari cadangan lengkap.</span>
+    </div>
+    <button type="button" className="button ghost small" onClick={ledger.acknowledgeSetAsideJournals}>Mengerti</button>
+  </div>;
   return <CategorySettingsContext.Provider value={categoryPreferences.settings}><ModalOpenedContext.Provider value={dismissPreviousSuccess}><div className="app-shell">
     <AppSidebar initial={avatarInitial} page={page} pendingCount={pendingCount} lastBackupText={lastBackupText} onNavigate={navigate} onBackupAll={() => void backupAll()} onBackupCurrent={() => backupCurrent()} onRestore={() => restoreRef.current?.click()} />
     <main className="main-content">
@@ -1036,7 +1050,13 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           >
             <span className="status-dot" />
             <span className="save-pill-text">{sampleOnly ? 'Data contoh' : ledger.label}</span>
-          </span>}
+          </span>}{persistenceNote && <button
+            type="button"
+            className="local-indicator persistence-indicator"
+            title={`${persistenceNote.full}. ${persistenceNote.hint}`}
+            data-testid="persistence-indicator"
+            onClick={() => setPrivacyOpen(true)}
+          >{persistenceNote.short}</button>}
           <button
             type="button"
             className="local-indicator"
@@ -1053,6 +1073,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             onBackupCurrent={() => backupCurrent()}
             onRestore={() => restoreRef.current?.click()}
             onPrivacy={() => setPrivacyOpen(true)}
+            persistenceNote={persistenceNote}
           />
         </div>
       </header>
@@ -1101,6 +1122,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         </div>
       {activeState.wallets.some(wallet => undatedWallets.has(wallet.id)) && <div className="notice warning">Ada tanggal posting yang belum diketahui. Saldo aktual dan laporan periode terkait belum dapat dianggap lengkap; nilai tersebut tetap ada pada saldo seluruh catatan.</div>}
       {!conflictInForm && saveProblem}
+      {journalSetAside}
       {!phoneOverview && banners}
       {page !== 'import' && !isReviewQueue && <div className="currency-toolbar"><div className="currency-tabs tab-group" role="group" aria-label="Mata uang">{shownCurrencyTabs.map(c => <button key={c.code} className={`currency-tab ${currency === c.code ? 'active' : ''}`} onClick={() => setCurrency(c.code)} aria-label={`${c.code === 'TRY' ? 'TL' : c.code} ${c.label}`} aria-pressed={currency === c.code}>{currencyFlag(c.code) && <span className="currency-flag" aria-hidden="true">{currencyFlag(c.code)}</span>}<span className="currency-code">{c.code === 'TRY' ? 'TL' : c.code}</span><span className="currency-label">{c.label}{!visibleCurrencies.includes(c.code) ? ' · riwayat' : ''}</span></button>)}</div>{!phoneOverview && currencyManageButton}{!phoneOverview && monthControl}</div>}
       {phoneOverview && balanceCard}
@@ -1180,7 +1202,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         <AgeOfMoneyCard data={data} currency={currency} today={clockDay} />
       </>}
       {page === 'wallets' && currencyBalances}
-      {page === 'wallets' && <WalletsPage hasCashArchive={cashWallets.length > 0} onOpenCashArchive={() => setCashArchiveOpen(true)} walletView={walletView} onWalletViewChange={setWalletView} activeCount={availableCurrencyWallets.length} archivedCount={archivedCurrencyWallets.length} currency={currency} currencyName={currencyLabel(currency)} clockDay={clockDay} total={walletPageTotal} wallets={displayedWallets} actualBalance={actualBalance} freshness={walletFreshnessRows} onOpenWallet={openWallet} onRecord={walletId => openTx('expense', walletId)} onCheckBalance={walletId => openTx('adjustment', walletId)} onShowHistory={w => { setCurrency(w.currency); openHistory(w.id, 'all'); }} onRestore={w => requestWalletAction(w, 'restore')} />}
+      {page === 'wallets' && <WalletsPage hasCashArchive={cashWallets.length > 0} onOpenCashArchive={() => setCashArchiveOpen(true)} walletView={walletView} onWalletViewChange={setWalletView} activeCount={availableCurrencyWallets.length} archivedCount={archivedCurrencyWallets.length} currency={currency} currencyName={currencyLabel(currency)} clockDay={clockDay} total={walletPageTotal} wallets={displayedWallets} actualBalance={actualBalance} freshness={walletFreshnessRows} checkedOn={walletId => data.demo ? null : balanceCheckedOn(balanceChecks.checks, walletId, clockDay)} onOpenWallet={openWallet} onRecord={walletId => openTx('expense', walletId)} onCheckBalance={walletId => openTx('adjustment', walletId)} onShowHistory={w => { setCurrency(w.currency); openHistory(w.id, 'all'); }} onRestore={w => requestWalletAction(w, 'restore')} />}
       {page === 'transactions' && <section className="panel transactions-panel">{categoryTools}{isReviewQueue && <div className="review-scope"><CircleHelp size={19} /><div><strong>Perlu dirapikan · <span data-testid="review-total" data-count={pendingCount}>{pendingCount}</span> catatan</strong><p>Semua mata uang dan semua periode. <span hidden={!pendingReview.type}><span data-testid="review-types" data-count={pendingReview.type}>{pendingReview.type}</span> jenis perlu dicek{pendingReview.category > 0 ? ' · ' : '. '}</span><span hidden={!pendingReview.category}><span data-testid="review-categories" data-count={pendingReview.category}>{pendingReview.category}</span> kategori belum diisi. </span>Saldo sudah tercatat.</p></div><button className="button secondary small review-back" onClick={resetHistory}><ChevronLeft size={15} /> Semua transaksi</button></div>}<HistoryFilters isReviewQueue={isReviewQueue} query={query} onQueryChange={value => {
         setQuery(value);
         if (value.trim() && !query.trim() && historyPeriod === 'month') { periodBeforeSearch.current = historyPeriod; setHistoryPeriod('all'); }
@@ -1315,6 +1337,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       onRenameTemplate={transactionTemplates.rename}
       templates={transactionTemplates.templates}
       templatesError={transactionTemplates.error}
+      budgets={data.demo ? undefined : categoryPreferences.budgets}
       undatedWallets={undatedWallets}
       initialMode={txModal.type}
       initialWallet={txModal.walletId}
@@ -1324,7 +1347,13 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       onSave={saveEntry}
       onClose={() => { if (!mutationInFlight.current) setTxModal(null); }}
       balanceNeedsRecovery={ledger.dirty || blocked}
-      onBalanceMatched={walletName => { if (mutationInFlight.current) return; setTxModal(null); notify(`Saldo ${walletName} cocok dengan catatan. Tidak ada yang perlu dicatat.`); }}
+      onBalanceMatched={(walletName, walletId, day) => {
+        if (mutationInFlight.current) return;
+        setTxModal(null);
+        notify(`Saldo ${walletName} cocok dengan catatan. Tidak ada yang perlu dicatat.`);
+        // MW-116b: the date is a hint under its own key. Sample data is not the user's own balance, so it gets none.
+        if (!data.demo) void balanceChecks.record(walletId, day);
+      }}
       onDelete={txModal.existing ? () => { if (mutationInFlight.current) return; const entry = txModal.existing!; const token = editorBaseToken.current; setTxModal(null); deleteEntry(entry, token); } : undefined}
     />}
     {amountDetail && <AmountDetailModal entry={amountDetail} state={state} data={data} onClose={() => setAmountDetail(null)} onEdit={isCashLinkedEntry(state, amountDetail) || readOnlyEntryIds.has(amountDetail.id) ? undefined : () => { const entry = amountDetail; setAmountDetail(null); editEntry(entry); }} />}

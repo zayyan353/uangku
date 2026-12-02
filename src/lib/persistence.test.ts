@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { commitCandidate, isQuotaError, LEDGER_LOCK, LedgerPersistenceController, prepareCandidate, STORAGE_FULL_MESSAGE, type PersistenceLocks, type PersistencePorts, type PersistenceStorage } from './persistence';
 import { STORAGE_KEY, makeDemoData, readStored, serializeBackup, validateBackup, type StoredData, type StoredRead } from './storage';
-import { CATEGORY_LOCK, finishInterruptedRestore, RESTORE_JOURNAL, writeRestoredProfile } from './fullRestoreStorage';
+import { CATEGORY_LOCK, finishInterruptedRestore, RESTORE_JOURNAL, setAsideKey, writeRestoredProfile } from './fullRestoreStorage';
 import { CATEGORY_SETTINGS_KEY, type CategorySettings } from './categorySettings';
 import { newerVersionMessage } from './newerVersion';
 import { BUDGETS_KEY, type BudgetMap } from './budgets';
@@ -830,13 +830,26 @@ describe('MW-162: a save claims the text it was built on', () => {
     expect(origin.locks.held()).toEqual([claimName(text())]);
   });
 
-  it('gives the claim back when an unreadable restore journal stops the save', async () => {
+  it('gives the claim back when an unreadable restore journal that cannot be set aside stops the save', async () => {
     const origin = new Origin(text(), { [RESTORE_JOURNAL]: '{' });
     const a = origin.tab('A');
+    // MW-104: the journal only stops the save while its copy is refused.
+    a.storage.refuse = key => key === setAsideKey(1);
     expect((await commitCandidate(data(['a']), text(), a.storage, origin.locks)).status).toBe('failed');
     expect(origin.locks.requested).toHaveLength(1);
     expect(origin.locks.held()).toEqual([]);
     expect(origin.ledger).toBe(text());
+    expect(origin.durable.get(RESTORE_JOURNAL)).toBe('{');
+  });
+
+  it('MW-104: sets an unreadable restore journal aside and saves on the claimed text', async () => {
+    const origin = new Origin(text(), { [RESTORE_JOURNAL]: '{' });
+    const a = origin.tab('A');
+    expect((await commitCandidate(data(['a']), text(), a.storage, origin.locks)).status).toBe('saved');
+    expect(notes(origin.ledger)).toEqual(['a']);
+    expect(origin.durable.has(RESTORE_JOURNAL)).toBe(false);
+    expect(origin.durable.get(setAsideKey(1))).toBe('{');
+    expect(origin.locks.held()).toEqual([claimName(text())]);
   });
 
   it.each(['the tab that put the text back', 'a third tab'])('A, B, A: when the stored text returns to an earlier one, %s saves on it inside the 30 seconds', async who => {

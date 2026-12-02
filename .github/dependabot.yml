@@ -1,0 +1,34 @@
+# Dependabot hanya membuka pull request; ia tidak pernah me-merge sendiri.
+# Setiap pull request memicu workflow "Periksa Uangku" secara penuh (±12 menit),
+# jadi pembaruan dikelompokkan supaya jumlahnya sedikit.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # Versi yang baru terbit ditunggu seminggu dulu sebelum diusulkan.
+    cooldown:
+      default-days: 7
+    groups:
+      # Satu pull request untuk semua pembaruan kecil (minor dan patch).
+      npm-minor-patch:
+        patterns: ['*']
+        update-types: [minor, patch]
+      # Versi mayor bisa mengubah perilaku, jadi dipisah agar mudah ditinjau.
+      npm-mayor:
+        patterns: ['*']
+        update-types: [major]
+
+  # Memperbarui SHA action yang dipin di .github/workflows (MW-140b).
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns: ['*']

@@ -712,6 +712,73 @@ def storage_case(browser, args, output, mobile):
         context.close()
 
 
+PERSIST_ANSWER_JS = '''(() => {
+  const answer = %s;
+  const stub = { persist: async () => answer, persisted: async () => answer };
+  Object.defineProperty(Navigator.prototype, 'storage', { configurable: true, get: () => stub });
+})();'''
+
+
+def persistence_case(browser, args, output, mobile):
+    """MW-100b: a refused persist() is said beside the save label (account menu on narrow screens), with a way to
+    its explanation. The browser's answer is replaced here, so every engine sees both answers."""
+    label = 'persistence-mobile' if mobile else 'persistence-desktop'
+    raw = json.dumps(fixture(), ensure_ascii=False, separators=(',', ':'))
+    checked = []
+    for answer, status in [('false', 'denied'), ('true', 'granted')]:
+        context, page, errors = storage_page(browser, mobile, raw)
+        context.add_init_script(PERSIST_ANSWER_JS % answer)
+        indicator = page.get_by_test_id('persistence-indicator')
+        in_menu = page.get_by_test_id('persistence-menu')
+        account = page.get_by_role('button', name='Menu akun', exact=True)
+        try:
+            page.goto(args.url, wait_until='networkidle')
+            expect(page.locator('.balance-card')).to_be_visible()
+            # The privacy window states the answer the app received; the short notes must agree with it.
+            dialog = open_privacy(page)
+            expect(dialog.get_by_test_id('storage-persistence')).to_have_attribute('data-status', status)
+            close_privacy(page, dialog)
+            if status == 'granted':
+                expect(indicator).to_have_count(0)
+                account.click()
+                expect(page.locator('.account-panel')).to_be_visible()
+                expect(in_menu).to_have_count(0)
+                page.keyboard.press('Escape')
+            else:
+                if mobile:
+                    # The save label is a dot at this width, so the note lives in the account menu only.
+                    expect(indicator).to_be_hidden()
+                else:
+                    expect(indicator).to_be_visible()
+                    expect(indicator).to_have_text('Persisten: tidak')
+                    pill, note = page.get_by_test_id('save-status').bounding_box(), indicator.bounding_box()
+                    assert 0 <= note['x'] - (pill['x'] + pill['width']) <= 40, (pill, note)
+                    assert abs((note['y'] + note['height'] / 2) - (pill['y'] + pill['height'] / 2)) <= 12, (pill, note)
+                    indicator.click()
+                    dialog = page.get_by_role('dialog', name='Privasi dan cadangan', exact=True)
+                    expect(dialog.get_by_test_id('storage-persistence')).to_contain_text('Penyimpanan persisten: tidak.')
+                    close_privacy(page, dialog)
+                account.click()
+                expect(in_menu).to_be_visible()
+                expect(in_menu).to_have_text('Penyimpanan persisten: tidak')
+                assert not page.evaluate('document.documentElement.scrollWidth>innerWidth')
+                page.screenshot(path=str(output / f'{label}.png'))
+                in_menu.click()
+                dialog = page.get_by_role('dialog', name='Privasi dan cadangan', exact=True)
+                expect(dialog.get_by_test_id('storage-persistence')).to_contain_text('Penyimpanan persisten: tidak.')
+                close_privacy(page, dialog)
+            # Showing the note only reads: the ledger text is still what the fixture stored.
+            assert page.evaluate('(key)=>localStorage.getItem(key)', KEY) == raw, 'Persistence note changed the ledger'
+            assert not errors, errors
+            checked.append(status)
+        except Exception:
+            page.screenshot(path=str(output / f'{label}-{status}-failure.png'), full_page=True)
+            raise
+        finally:
+            context.close()
+    return {'name': label, 'status': 'passed', 'answers_checked': checked, 'browser_answer_replaced': True}
+
+
 def storage_gating_case(browser, args, output, mobile):
     """MW-96: over the threshold, sample data and unreadable stored data show the meter but not the warning."""
     label = 'storage-gating'
@@ -1762,6 +1829,8 @@ def main():
                                        ('privacy-mode-desktop', privacy_mode_case, False),
                                        ('privacy-mode-mobile', privacy_mode_case, True),
                                        ('storage-gating', storage_gating_case, False),
+                                       ('persistence-desktop', persistence_case, False),
+                                       ('persistence-mobile', persistence_case, True),
                                        ('build-update-desktop', build_update_case, False), ('build-update-mobile', build_update_case, True),
                                        ('routes-desktop', route_case, False), ('routes-mobile', route_case, True),
                                        ('dialog-back-desktop', dialog_back_case, False),

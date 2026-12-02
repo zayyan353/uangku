@@ -210,6 +210,7 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .wallet-card-balance { color: #3a5138; font-weight: 600; font-size: 27px; letter-spacing: -.8px; margin: 0 0 17px; overflow-wrap: anywhere; }
 .wallet-card-balance small { display: block; color: var(--text-muted); font-size: 12px; font-weight: 400; letter-spacing: 0; margin-bottom: 8px; }
 .wallet-card-fresh { margin: -8px 0 15px; color: var(--text-muted); font-size: 12px; line-height: 1.5; }
+.wallet-card-checked { margin-top: -13px; }
 .wallet-card-footer { border-top: 1px solid #f0f2e9; padding-top: 13px; display: flex; justify-content: flex-end; align-items: center; color: var(--text-muted); font-size: 11px; gap: 10px; }
 .filter-bar { display: flex; flex-direction: column; gap: 12px; margin: 0 0 19px; }
 .filter-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 11px; }
@@ -286,6 +287,7 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .field-label { font-size: 13px; color: var(--text-muted); font-weight: 550; }
 .field-help { color: var(--text-muted); font-size: 12px; line-height: 1.7; margin: 0; }
 .field .field-input, .field .select-input { width: 100%; }
+.budget-remaining { overflow-wrap: anywhere; }
 .field textarea { resize: vertical; min-height: 75px; line-height: 1.7; }
 .segmented-control { display: flex; background: var(--surface-raised); border-radius: 11px; padding: 4px; gap: 4px; margin-bottom: 22px; }
 .segmented-control button { border: none; border-radius: 8px; padding: 9px 10px; font-size: 13px; font-weight: 550; flex: 1; background: transparent; color: var(--text-muted); display: inline-flex; justify-content: center; align-items: center; gap: 6px; }
@@ -1937,3 +1939,8 @@ html[data-theme="dark"] .spending-calendar {
 .currency-balances p { margin: 4px 0 12px; }
 .currency-balances dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: 8px 16px; margin: 0; }
 .currency-balances dd { margin: 2px 0 0; color: var(--text); font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+/* MW-100b: "Persisten: tidak" di samping label simpan. Di bawah 1320px topbar terlalu sempit; menu akun yang menampilkannya. */
+@media (max-width: 1320px) {
+  .topbar .persistence-indicator { display: none; }
+}
