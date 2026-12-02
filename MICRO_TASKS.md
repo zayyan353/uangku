@@ -3586,6 +3586,11 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   transfer". Tes ke-7 di `manualMerge.test.ts` gagal sebelum perbaikan dan
   lulus sesudahnya; 2.285 tes di 112 berkas dan build lulus. Jarak baris daftar
   centang dirapatkan (`.checkbox-row` di dalam daftar tanpa margin 14 px).
+  CI pertama merah di `full-backup-desktop`/`-mobile` ("Opening the merge list
+  wrote data"): kesalahan tes, bukan aplikasi — pembukaan ketiga (sesudah
+  penggabungan) masih dibandingkan dengan isi sebelum digabung. `open_merge`
+  kini menerima isi yang diharapkan. Kedua kasus itu lulus di Chromium lokal
+  (Playwright Python di venv sementara); Firefox/WebKit hanya di CI.
 
 - [ ] **MW-135 — Impor file tanpa kolom saldo** (L) *(sebagian)* — **butuh keputusan**
   Impor umum mewajibkan kolom saldo berjalan (`README.md:104-105`); ini batasan

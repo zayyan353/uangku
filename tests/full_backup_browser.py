@@ -356,7 +356,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
          'category': '', 'note': 'Cek saldo perangkat lain sintetis'},
     ]
 
-    def open_merge():
+    def open_merge(unchanged):
         dialog = ledger_preview('synthetic-merge.json', merge_file)
         offer = dialog.locator('.manual-merge-offer')
         expect(offer).to_contain_text('Mencatat di dua perangkat?')
@@ -364,10 +364,10 @@ def round_trip(destination, url, width, *, route=None, verify=None):
         merge = destination.get_by_role('dialog', name='Gabungkan catatan manual', exact=True)
         expect(merge).to_be_visible()
         expect(destination.get_by_role('dialog')).to_have_count(1)
-        assert raw_pair(destination) == current, 'Opening the merge list wrote data'
+        assert raw_pair(destination) == unchanged, 'Opening the merge list wrote data'
         return merge
 
-    merge = open_merge()
+    merge = open_merge(current)
     expect(merge).to_contain_text('synthetic-merge.json')
     rows = merge.get_by_test_id('manual-merge-list').locator('input[type="checkbox"]')
     expect(rows).to_have_count(1)
@@ -381,7 +381,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
     expect(destination.get_by_role('dialog')).to_have_count(0)
     assert raw_pair(destination) == current, 'Cancelled merge wrote data'
 
-    merge = open_merge()
+    merge = open_merge(current)
     merge.get_by_test_id('manual-merge-list').locator('input[type="checkbox"]').first.check()
     merge.get_by_role('button', name='Tambahkan 1 catatan', exact=True).click()
     expect(merge).to_have_count(0)
@@ -395,7 +395,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
     close_toast(destination)
     # The same file again: nothing left to add, and nothing written.
     after_merge = raw_pair(destination)
-    merge = open_merge()
+    merge = open_merge(after_merge)
     expect(merge.get_by_test_id('manual-merge-empty')).to_be_visible()
     expect(merge.get_by_role('button', name=re.compile(r'^Tambahkan'))).to_have_count(0)
     merge.get_by_role('button', name='Batal', exact=True).click()
