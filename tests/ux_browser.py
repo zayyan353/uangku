@@ -83,6 +83,11 @@ def check_transaction_types(dialog):
         expect(dialog.get_by_role('combobox', name=wallet, exact=True)).to_be_visible()
         expect(dialog.get_by_role('textbox', name=amount, exact=True)).to_be_visible()
         expect(dialog.get_by_label('Tanggal', exact=True)).to_be_visible()
+        if mode == 'Perpindahan dana':
+            # MW-92: the example names the user's own accounts; money to other people is an expense.
+            hint = dialog.get_by_test_id('type-hint')
+            expect(hint).to_contain_text('rekeningmu sendiri')
+            expect(hint).not_to_contain_text('orang lain')
     expect(dialog.get_by_role('combobox', name='Ke dompet', exact=True)).to_be_visible()
 
 

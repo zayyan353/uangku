@@ -1,5 +1,6 @@
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowLeftRight, BookmarkPlus, Check, ChevronLeft, ChevronRight, Lightbulb, Pencil, Trash2, Zap } from 'lucide-react';
+import { typeHints } from '../lib/entryTypeLabels';
 import { entrySignedAmount, formatDate, formatMoney, makeId, parseMoney, validateEntry, walletBalanceAt, type Currency, type Entry, type State } from '../lib/finance';
 import { CategorySettingsContext } from '../hooks/useCategorySettings';
 import { categoryChoices, isUncategorized } from '../lib/categorySettings';
@@ -27,14 +28,6 @@ const yesterday = () => dayBefore(today());
 const moneyInput = formatMoneyInput;
 const editableRate = new Intl.NumberFormat('id-ID', { useGrouping: false, maximumSignificantDigits: 17 });
 const typeLabels = { expense: 'Pengeluaran', income: 'Pemasukan', transfer: 'Transfer', movement: 'Perpindahan dana', adjustment: 'Penyesuaian', unreviewed: 'Perlu dicek' };
-/** One line under the type tabs; "Perpindahan dana" and "Transfer" are otherwise easy to mix up. */
-const TYPE_HINTS: Record<TxMode, string> = {
-  expense: 'Uang keluar untuk belanja atau tagihan.',
-  income: 'Uang masuk sebagai penghasilan, mis. gaji atau kiriman.',
-  movement: 'Uang masuk atau keluar rekening yang bukan belanja maupun penghasilan, mis. kiriman ke rekening orang lain.',
-  transfer: 'Pindah uang antara dua dompetmu sendiri. Jumlah seluruh uangmu tidak berubah.',
-  adjustment: 'Cocokkan catatan dengan saldo yang sebenarnya ada hari ini.',
-};
 export interface EntrySaveOptions { reason: string; sourceDate: string | null; destinationDate: string | null; declareDates?: true }
 
 export default function TransactionModal({ data, state, receipt, undatedWallets, initialMode, initialWallet, existing, onSave, onSaveTemplate, onRemoveTemplate, onRenameTemplate, templates = [], templatesError = '', onClose, onBalanceMatched, balanceNeedsRecovery = false, onDelete, onUnpair, disabled = false }: {
@@ -411,7 +404,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
         {fillNotice && <div className={`notice ${fillNotice.warnings.length ? 'warning' : 'success'}`} role="status">Formulir diisi dari template{!hidden && ` “${fillNotice.name}”`} dengan tanggal hari ini. Periksa lalu simpan.{fillNotice.warnings.map(warning => <span key={warning} className="template-fill-warning">{warning}</span>)}</div>}
       </div>}
       <TypeChoices options={options} type={type} onChange={changeType} />
-      <p className="field-help type-hint" data-testid="type-hint">{TYPE_HINTS[type]}</p>
+      <p className="field-help type-hint" data-testid="type-hint">{typeHints[type]}</p>
       {suggestedPairs.length > 0 && <div className="transfer-suggestion"><strong>Mungkin pasangan transfer</strong><p>Nominal sama, arah berlawanan, di dompet lain. Pilih pasangan yang benar, lalu simpan. Dua catatan itu digabung jadi satu transfer.</p>{suggestedPairs.map(candidate => {
         const pair = state.entries.find(e => e.id === candidate.id)!;
         const pairWallet = state.wallets.find(w => w.id === pair.walletId)!;

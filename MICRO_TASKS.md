@@ -1073,7 +1073,7 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   warna depan dan latar lima jenis ikon transaksi dengan ikon netral, serta
   memeriksa pasangannya pada kartu arus kas, rekening bank, dan e-wallet.
 
-- [ ] **MW-92 — Contoh "Perpindahan dana" di form mengikuti keputusan 13 November** (S) — **butuh keputusan**
+- [x] **MW-92 — Contoh "Perpindahan dana" di form mengikuti keputusan 13 November** (S)
   Petunjuk di `src/components/TransactionModal.tsx:30` memberi contoh "kiriman
   ke rekening orang lain". Keputusan 13 Nov 2026 (MW-19a) untuk pembaca Bank
   Jago: uang dari dan ke orang lain adalah pemasukan/pengeluaran, dan
@@ -1084,6 +1084,30 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   *Keputusan:* apakah aturan 13 Nov berlaku umum. Bila ya, ganti contohnya
   dengan kasus rekening sendiri dan perbarui tes yang memeriksa teks petunjuk;
   penyesuaian pembaca Ziraat menjadi MW tersendiri.
+  *Selesai 2 Des 2026:* petunjuk di bawah tab **Perpindahan dana** kini berbunyi
+  "Uang masuk atau keluar rekening yang bukan belanja maupun penghasilan, mis.
+  isi saldo e-wallet atau pindah ke rekeningmu sendiri yang tidak dicatat di
+  sini." Kelima kalimat petunjuk pindah ke `src/lib/entryTypeLabels.ts`
+  (`typeHints`) supaya bisa diuji; empat kalimat lain tidak berubah. Hanya
+  teks: tidak ada data tersimpan, jenis transaksi, atau pembaca bank yang
+  berubah.
+  *Keputusan agen (atas arahan pemilik 2 Des 2026 agar tidak menunggu):* aturan
+  13 Nov dianggap berlaku umum untuk petunjuk form, sesuai arah "bila ya" di
+  entri ini. Alasannya: hanya satu kalimat, mudah dibatalkan, dan tidak
+  menyentuh catatan. Contoh "rekening sendiri yang tidak dicatat di sini"
+  dipilih agar tidak tertukar dengan **Transfer** (dua dompet yang dicatat).
+  Petunjuk **Pengeluaran** tidak ditambah contoh "kiriman ke orang lain"; itu
+  di luar butir ini. Pembaca Ziraat tidak diubah: pokok Havale ke orang lain
+  masih menjadi perpindahan dana, dan penyesuaiannya tetap MW tersendiri yang
+  belum diberi nomor. Daftar "Antrean per 26 November" dibiarkan sebagai
+  catatan bertanggal.
+  *Tes:* `npm test` 90 file / 2.093 tes (2 baru di
+  `src/lib/entryTypeLabels.test.ts`; tes contoh gagal bila kalimat lama
+  dikembalikan), `npm run build` lulus. `tests/ux_browser.py` memeriksa teks
+  petunjuk saat tab Perpindahan dana dipilih, di desktop dan HP.
+  *Belum terbukti:* tes browser tidak dijalankan lokal (Playwright tidak
+  terpasang); hanya CI yang membuktikannya. Apakah pemilik memang mencatat
+  kiriman ke orang lain sebagai pengeluaran di form manual belum ditanyakan.
 
 ### F2. Keamanan data
 
@@ -2968,7 +2992,7 @@ MW-107. Tindakan pemilik lain ada di F2.
 | MW-70 | pemilik | Kapan perbaikan spesifisitas warna nominal masuk antrean CSS? |
 | MW-72 | agen | Muat Inter lokal atau rapikan berat font sistem? |
 | MW-81 | pemilik | Pakai lembar bawah untuk modal HP atau pertahankan tata letak sekarang? |
-| MW-92 | pemilik | Apakah aturan 13 Nov (uang dari/ke orang lain = pemasukan/pengeluaran) berlaku umum, termasuk form manual dan Ziraat, atau hanya impor Jago? |
+| MW-92 | agen | Diputuskan 2 Des 2026: berlaku untuk petunjuk form manual. Pembaca Ziraat belum diubah (MW tersendiri). |
 | MW-99 | agen | Diputuskan: tawarkan cadangan di ringkasan setiap impor yang berhasil. |
 | MW-100d | pemilik | Mau cadangan otomatis ke satu file di desktop (hanya Chromium)? |
 | MW-105b | pemilik | Perangkat dan browser mana yang dipakai, dan apakah **Cadangkan semuanya** menghasilkan file di sana? (uji oleh pemilik) |
