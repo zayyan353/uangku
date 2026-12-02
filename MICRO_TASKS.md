@@ -1439,13 +1439,43 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   **Belum terbukti.** Keberadaan file di luar browser sesudah pemulihan, serta
   Safari dan instalasi Layar Utama pada perangkat fisik.
 
-- [ ] **MW-102 — Pengaturan kategori yang tidak terbaca tidak bisa ditimpa sekali klik** (S)
+- [x] **MW-102 — Pengaturan kategori yang tidak terbaca tidak bisa ditimpa sekali klik** (S)
   Pada versi sebelum butir b, tab lama dapat membuka bawaan lalu menimpa
-  pengaturan dengan paket kata kunci lebih baru. Untuk pengaturan yang rusak,
-  pilihan mengganti lewat formulir masih tersedia sampai keputusan butir a.
-  - [ ] **a.** Simpan teks lama ke kunci samping sebelum mengganti, dan sediakan
+  pengaturan dengan paket kata kunci lebih baru. Pengaturan yang rusak baru
+  bisa diganti lewat formulir sesudah teks lamanya diunduh (butir a).
+  - [x] **a.** Simpan teks lama ke kunci samping sebelum mengganti, dan sediakan
     "Unduh pengaturan lama (mentah)"; **Simpan pengaturan** dinonaktifkan sampai
     tombol unduh itu dipakai.
+    **Selesai 2 Des 2026.** Bila pengaturan tersimpan tidak terbaca, pengelola
+    kategori menampilkan **Unduh pengaturan lama (mentah)** dan **Simpan
+    pengaturan** mati sampai tombol itu dipakai. File unduhan berisi teks lama
+    persis apa adanya (`.txt`). Saat menyimpan, teks lama disalin dulu ke
+    `uangku:categories:v1:unreadable` di dalam kunci Web Locks dan klaim token
+    yang sama dengan penyimpanan pengaturan
+    (`src/lib/categorySettingsRescue.ts`, `src/hooks/useCategorySettings.tsx`).
+    **Keputusan agen** (pemilik 2 Des 2026 meminta butir yang menunggu dikerjakan
+    dengan pilihan paling aman). Kunci samping hanya ditulis saat
+    simpan hendak mengganti pengaturan rusak; profil yang sehat, kosong, atau
+    dari versi lebih baru tidak mendapat kunci baru. Salinan ditulis sebelum
+    pengaturan baru, jadi bila penulisan pengaturan baru lalu gagal, salinan
+    tetap ada sementara teks lama juga masih di tempatnya (tidak ada yang
+    hilang). Bila salinan ditolak browser
+    (misalnya ruang penuh), penyimpanan dibatalkan dan teks lama tetap di
+    tempatnya. Hanya ada satu salinan: kerusakan berikutnya menggantikannya,
+    sesudah unduhan yang baru. Aplikasi tidak pernah menghapus atau membaca
+    kembali salinan itu, dan salinan tidak ikut **Cadangkan semuanya**.
+    Membatalkan: hapus pemanggilan `keepUnreadableCategorySettings` dan prop
+    `unreadableRaw`; kunci yang sudah tertulis boleh dibiarkan.
+    **Tes.** Tujuh tes unit baru (deteksi, salinan persis, penolakan salinan,
+    tombol simpan mati pada render). Unit 2.116/2.116 (93 berkas) dan build
+    produksi lulus. Dua kasus baru di `tests/keyword_pack_browser.py` (desktop
+    dan HP) memeriksa isi unduhan, penolakan salinan, salinan sesudah simpan,
+    dan muat ulang; keduanya hanya dijalankan CI.
+    **Belum terbukti.** Tes browser belum dijalankan lokal (Playwright tidak
+    terpasang). Aplikasi hanya tahu tombol unduh ditekan, bukan bahwa file
+    benar-benar tersimpan di perangkat. Pemulihan cadangan lengkap masih bisa
+    mengganti pengaturan rusak tanpa salinan samping (lewat pratinjau dan
+    jurnalnya sendiri). Perangkat fisik, Safari asli dan Layar Utama.
   - [x] **b.** Kenali pengaturan dan cadangan dari versi Uangku yang lebih baru.
     **Selesai.** Ringkasan dan pengelola kategori menyarankan muat ulang dan
     melindungi pengaturan versi lebih baru dari simpan maupun pemulihan lengkap.
@@ -1458,8 +1488,8 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     tetap persis sama setelah membuka pengelola dan mencoba memulihkan.
     **Belum terbukti.** Perangkat fisik, Safari asli dan instalasi Layar Utama.
 
-  *File:* `src/lib/categorySettings.ts:68`, `src/hooks/useCategorySettings.tsx:58`,
-  `src/components/CategoryManager.tsx:195`, `src/lib/fullBackup.ts:47`,
+  *File:* `src/lib/categorySettings.ts:68`, `src/lib/categorySettingsRescue.ts`,
+  `src/hooks/useCategorySettings.tsx:58`, `src/components/CategoryManager.tsx:195`, `src/lib/fullBackup.ts:47`,
   `src/App.tsx:692`, `src/lib/fullBackup.test.ts`, `tests/full_backup_browser.py`.
 
 - [x] **MW-103 — Pemberitahuan "versi baru tersedia"** (S)
@@ -4155,8 +4185,8 @@ atau kebijakan pembukuan.
    sinkron saat render pertama dan catat cakupan penyamaran dialog di MW-153b.
 
 **Menunggu pemilik atau bahan:** MW-19, 20, 70, 81, 92, 105b, 108, 109,
-120c, 130d, 132b, 133, 134, 135, 139, 152b, 159b, 159c. MW-100d, 102a
-dan 104 menambah tempat penyimpanan dan juga menunggu pemilik.
+120c, 130d, 132b, 133, 134, 135, 139, 152b, 159b, 159c. MW-100d dan 104
+menambah tempat penyimpanan dan juga menunggu pemilik.
 
 **Ditunda:** MW-126b, 130c, 131, 114, 157, 158, 159a, 160, 105c, 105d,
 106c, 107, 138, 141c, 141d, 142b, 142c, 143, 144a, 144b, 151b,
