@@ -55,7 +55,7 @@ import TransactionTable from './components/TransactionTable';
 import AmountDetailModal from './components/AmountDetailModal';
 import WalletsPage, { WalletSymbol, kindLabel } from './components/WalletsPage';
 import { historyCsv, historyCsvRows } from './lib/csvExport';
-import { requestPersistentStorage, type PersistenceStatus } from './lib/storagePersistence';
+import { persistenceNotice, requestPersistentStorage, type PersistenceStatus } from './lib/storagePersistence';
 import { LAST_BACKUP_KEY, REMINDER_DISMISSED_KEY, backupReminderReason, dismissReminder, lastBackupLabel, ledgerFingerprint, readLastBackup, readReminderDismissed, recordBackup } from './lib/backupReminder';
 import ThemePicker from './components/ThemePicker';
 import { maskedMoney, PrivateAmount, PrivacyToggle, usePrivacyAmounts } from './components/PrivacyAmounts';
@@ -875,6 +875,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   // currency, balance, scope and period, money in and out. Banners and the month field follow that order.
   // The untouched sample is not "unsaved work"; a demo the user has added to and stored keeps its real status.
   const sampleOnly = data.demo && ledger.revisionToken === null;
+  // MW-100b: a refused persist() is said beside the save label; a save problem keeps that space for itself.
+  const persistenceNote = sampleOnly || ledger.dirty || storageError || blocked ? null : persistenceNotice(persistence);
   // Counted only while Kelola kategori is open: how many editable records each name has.
   const categoryUsageNow = useMemo(() => categoryManager ? categoryUsage(data) : {}, [categoryManager, data]);
   const phoneOverview = mobileOverview && page === 'overview';
@@ -1036,7 +1038,13 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           >
             <span className="status-dot" />
             <span className="save-pill-text">{sampleOnly ? 'Data contoh' : ledger.label}</span>
-          </span>}
+          </span>}{persistenceNote && <button
+            type="button"
+            className="local-indicator persistence-indicator"
+            title={`${persistenceNote.full}. ${persistenceNote.hint}`}
+            data-testid="persistence-indicator"
+            onClick={() => setPrivacyOpen(true)}
+          >{persistenceNote.short}</button>}
           <button
             type="button"
             className="local-indicator"
@@ -1053,6 +1061,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             onBackupCurrent={() => backupCurrent()}
             onRestore={() => restoreRef.current?.click()}
             onPrivacy={() => setPrivacyOpen(true)}
+            persistenceNote={persistenceNote}
           />
         </div>
       </header>

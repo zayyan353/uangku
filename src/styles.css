@@ -1944,3 +1944,8 @@ html[data-theme="dark"] .spending-calendar {
 .currency-balances p { margin: 4px 0 12px; }
 .currency-balances dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: 8px 16px; margin: 0; }
 .currency-balances dd { margin: 2px 0 0; color: var(--text); font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+/* MW-100b: "Persisten: tidak" di samping label simpan. Di bawah 1320px topbar terlalu sempit; menu akun yang menampilkannya. */
+@media (max-width: 1320px) {
+  .topbar .persistence-indicator { display: none; }
+}
