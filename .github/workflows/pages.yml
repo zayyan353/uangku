@@ -37,6 +37,9 @@ jobs:
     steps:
       - name: Ambil kode
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          # Job ini tidak memakai git ke GitHub; token tidak ditinggal di .git (zizmor: artipacked).
+          persist-credentials: false
       # Tidak ada build di sini: yang diterbitkan adalah artefak `dist` yang dibangun dan diuji oleh
       # "Periksa kandidat sebelum publikasi" di run yang sama.
       - name: Unduh build yang sudah diuji

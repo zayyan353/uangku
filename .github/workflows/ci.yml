@@ -34,6 +34,9 @@ jobs:
     steps:
       - name: Ambil kode
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          # Tidak ada langkah yang memakai git ke GitHub; token tidak ditinggal di .git (zizmor: artipacked).
+          persist-credentials: false
       - name: Siapkan Node.js
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
@@ -117,6 +120,8 @@ jobs:
     steps:
       - name: Ambil kode
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
       - name: Unduh build yang sudah dibuat
         timeout-minutes: 5
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -267,9 +272,11 @@ jobs:
             exit 1
           fi
 
+  # Pemeriksa keamanan workflow (MW-151). Temuan menggagalkan job ini; karena pages.yml menjalankan seluruh
+  # ci.yml sebagai gerbang, temuan juga menahan publikasi. Pengecualian yang disengaja beserta alasannya
+  # ada di .github/zizmor.yml.
   zizmor:
-    name: Peringatan keamanan workflow
-    continue-on-error: true
+    name: Keamanan workflow
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -278,12 +285,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Periksa workflow dengan zizmor
-        id: audit
-        continue-on-error: true
         run: |
           python3 -m venv "$RUNNER_TEMP/zizmor"
           "$RUNNER_TEMP/zizmor/bin/pip" install --disable-pip-version-check zizmor==1.33.1
-          "$RUNNER_TEMP/zizmor/bin/zizmor" --offline .github/
-      - name: Catat peringatan pemeriksaan workflow
-        if: steps.audit.outcome == 'failure'
-        run: echo "::warning::Pemeriksaan zizmor memiliki temuan atau gagal dijalankan. Lihat langkah pemeriksaan workflow."
+          "$RUNNER_TEMP/zizmor/bin/zizmor" --offline --config .github/zizmor.yml .github/
