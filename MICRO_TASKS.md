@@ -823,8 +823,10 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
   sudut bawah siku, tinggi maksimal `100dvh − 12px` (dengan cadangan `100vh`).
   Lembar naik dari bawah dalam 0,18 detik (`sheet-in`) dan latar meredup
   dalam 0,18 detik. Footer tetap terlihat karena hanya `.modal-body` yang
-  menggulir. Di bawah footer ada ruang `env(safe-area-inset-bottom)` untuk
-  garis gestur iPhone. Aturan `prefers-reduced-motion` yang sudah ada tetap
+  menggulir. Di bawah footer ada `padding-bottom: env(safe-area-inset-bottom)`
+  untuk garis gestur iPhone; karena `index.html` belum memakai
+  `viewport-fit=cover`, nilainya kini 0 dan peramban sendiri yang menjaga
+  tepi bawah (sama seperti `.mobile-nav`). Aturan `prefers-reduced-motion` yang sudah ada tetap
   mematikan kedua animasi. Lebar 601px ke atas tidak berubah.
   *Keputusan agen:* keputusan pemilik 2 Desember 2026 meminta MW yang menunggu
   pemilik dikerjakan langsung. Saya memilih lembar bawah, satu-satunya opsi di
@@ -839,7 +841,8 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
   Simpan transaksi masih di dalam layar. Skrip itu hanya jalan di CI. Kasus
   320/390 terang dan gelap di `tests/theme_browser.py` tetap memeriksa
   kontras dan luapan horizontal di dalam modal. 2.291 tes unit di 113 berkas
-  dan build produksi lulus.
+  dan build produksi lulus. Tinjauan independen menjalankan ulang `npm test`
+  (2.291 tes, 113 berkas) dan `npm run build`, keduanya lulus.
   *Belum terbukti:* tampilan dan rasa animasi belum dilihat di browser mana
   pun pada mesin ini atau di HP fisik. Ruang aman iPhone dan perilaku saat
   papan ketik layar terbuka belum dicoba. Modal yang menaruh tombol di luar
