@@ -8,7 +8,7 @@ import type { SourceDocument } from './sourceModel';
  * - `awaited`: not yet, and the next one is expected this month or was expected earlier;
  * - `later`: nothing is expected this month (this month's came a day or two early, at the end of the last one).
  */
-export type RecurringMonthStatus = 'arrived' | 'awaited' | 'later';
+type RecurringMonthStatus = 'arrived' | 'awaited' | 'later';
 export interface RecurringOverviewRow {
   pattern: RecurringPattern;
   walletName: string;

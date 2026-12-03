@@ -1,6 +1,6 @@
 import { createPostingDateIndex, entryPostings, walletBalanceAt, type Entry } from './finance';
 import { serializeSourceWire } from './sourceCodec';
-import { validateSourceDocument, type SourceDocument, type SourceFact, type SourceStatement } from './sourceModel';
+import { validateSourceDocument, type SourceDocument, type SourceStatement } from './sourceModel';
 import { manualSourceCandidates } from './sourceCommands';
 import { nearbyDates } from './importCommit';
 
@@ -127,8 +127,4 @@ export function prepareStatementCompletion(data: SourceDocument,statementId: str
   m.dispositions=[...dispositions.values()];m.annotations=[...annotations.values()];
   m.completions=[...(m.completions??[]).filter(row=>row.statementId!==statement.id),{statementId:statement.id,baselineId:baseline!.id,sourceIds:statement.rowIds.filter(id=>claims.has(id)),at:decision.at}];
   const normalized=validateSourceDocument(next);serializeSourceWire(normalized);return normalized;
-}
-
-export function statementFacts(data:SourceDocument,statementId:string):SourceFact[]{
-  const statement=requiredStatement(data,statementId),facts=new Map(data.metadata!.facts.map(row=>[row.id,row]));return statement.rowIds.map(id=>structuredClone(facts.get(id)!));
 }

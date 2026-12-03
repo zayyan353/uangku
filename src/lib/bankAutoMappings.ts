@@ -6,7 +6,6 @@ import {
 } from './categoryBankMappings';
 import { normalizeBankDescription } from './bankDescription';
 
-export { BANK_AUTOMATIC_RULE_UPDATES, BANK_PREPAID_CREDIT_RULE, CURRENT_BANK_CATEGORY_RULES } from './categoryBankMappings';
 
 /** Only untouched previous defaults are changed. No deleted rule is revived. */
 export function mergeAutomaticBankMappings(settings: CategorySettings): { settings: CategorySettings; added: number; updated: number; skipped: number } {

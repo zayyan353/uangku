@@ -1,7 +1,6 @@
 import { BUNDLED_GOOGLE_YOUTUBE_RULE, BUNDLED_GRATIS_RULE, BUNDLED_TRENDYOL_SERVICE_RULES, CONFIRMED_CATEGORY_RULES, KEYWORD_EXPANSION_RULES, equivalentConfirmedCategory } from './categoryKeywordDefinitions';
 import { interpretBankDescription, normalizeBankDescription, type BankDescriptionKind, type BankDescriptionContext } from './bankDescription';
 import { BANK_ATM_DEPOSIT_RULES, BANK_ATM_WITHDRAWAL_RULE, BANK_AUTOMATIC_RULE_UPDATES, BANK_CASHBACK_RULES, BANK_PREPAID_CREDIT_RULE, BANK_ONLINE_FALLBACK_RULE, BANK_TRANSFER_FEE_RULES, BANK_TRANSFER_RULES, BANK_CARD_FALLBACK_RULES, BANK_ATM_REFUND_RULE, BANK_ATM_NETWORK_WITHDRAWAL_RULES, BANK_ATM_FEE_RULES, BANK_CARD_REFUND_RULES, isBundledBankRule } from './categoryBankMappings';
-export { BUNDLED_GOOGLE_YOUTUBE_RULE, BUNDLED_GRATIS_RULE, BUNDLED_TRENDYOL_SERVICE_RULES } from './categoryKeywordDefinitions';
 
 /** Optional local text rules. A match never changes a transaction's financial type. */
 export interface CategoryRule {
