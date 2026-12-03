@@ -10,6 +10,10 @@ on:
         type: boolean
         default: false
   workflow_call:
+    outputs:
+      dist_sha256:
+        description: 'Sidik jari isi dist yang dibangun dan diuji di run ini (lihat .github/scripts/dist-digest.sh)'
+        value: ${{ jobs.test-and-build.outputs.dist_sha256 }}
 
 permissions:
   contents: read
@@ -19,10 +23,14 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Situs dibangun SEKALI di sini. Job tes browser dan job publikasi (pages.yml) mengunduh artefak `dist`
+  # ini dan mencocokkan sidik jarinya, jadi yang terbit adalah file yang sama dengan yang diuji.
   test-and-build:
     name: Tes dan build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
+    outputs:
+      dist_sha256: ${{ steps.digest.outputs.dist_sha256 }}
     steps:
       - name: Ambil kode
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -38,11 +46,65 @@ jobs:
         run: npm test
       - name: Buat build produksi
         run: npm run build
+      - name: Catat sidik jari build
+        id: digest
+        run: |
+          digest="$(bash .github/scripts/dist-digest.sh dist)"
+          echo "dist_sha256=$digest" >> "$GITHUB_OUTPUT"
+          echo "Sidik jari dist: $digest"
+          (cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum)
+      - name: Simpan build untuk diuji dan diterbitkan
+        # Tanpa artefak ini tidak ada yang bisa diuji atau diterbitkan, jadi kegagalan di sini menggagalkan job.
+        timeout-minutes: 5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+          include-hidden-files: true
+          # Saat run diulang, build baru menggantikan yang lama; sidik jari di atas ikut berganti.
+          overwrite: true
+
+  browser:
+    name: Tes browser ${{ matrix.browser }} (${{ matrix.kelompok }}/3)
+    needs: test-and-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # WebKit adalah mesin Safari (bukan Safari macOS/iOS sungguhan).
+        browser: [chromium, firefox, webkit]
+        # Daftar suite dipecah jadi tiga kelompok yang kira-kira sama lamanya (lihat langkah uji di bawah).
+        kelompok: [1, 2, 3]
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Unduh build yang sudah dibuat
+        timeout-minutes: 5
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: dist
+          path: dist
+      - name: Cocokkan build dengan yang dibuat job build
+        env:
+          DIUJI: ${{ needs.test-and-build.outputs.dist_sha256 }}
+        run: bash .github/scripts/dist-digest.sh dist "$DIUJI"
+      - name: Siapkan Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Pasang dependency dari lockfile
+        # Hanya untuk `vite preview`, server yang menyajikan dist apa adanya. Job ini tidak membangun apa pun.
+        run: npm ci
       - name: Siapkan Python untuk regresi browser
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
-      - name: Pasang browser pengujian
+      - name: Pasang browser pengujian (Chromium)
+        if: matrix.browser == 'chromium'
         timeout-minutes: 10
         run: |
           python -m pip install playwright==1.64.1
@@ -53,108 +115,8 @@ jobs:
           if ! timeout 240 python -m playwright install-deps chromium; then
             echo "::warning::Paket sistem/font tambahan untuk browser tidak terpasang (mirror Ubuntu tidak terjangkau). Tes dijalankan dengan paket bawaan runner."
           fi
-      - name: Uji build produksi dengan data sintetis
-        env:
-          UANGKU_TEST_URL: http://127.0.0.1:4173
-        run: |
-          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/preview.log" 2>&1 &
-          PREVIEW_PID=$!
-          trap 'kill "$PREVIEW_PID"' EXIT
-          python - <<'PY'
-          import time, urllib.request
-          for attempt in range(60):
-              try:
-                  with urllib.request.urlopen('http://127.0.0.1:4173', timeout=2) as response:
-                      if response.status == 200:
-                          break
-              except OSError:
-                  time.sleep(.25)
-          else:
-              raise SystemExit('Production preview did not start')
-          PY
-          python tests/browser_smoke.py --output "$RUNNER_TEMP/uangku-browser-original"
-          python tests/recovery_browser.py --output "$RUNNER_TEMP/uangku-browser-recovery"
-          python tests/ux_browser.py --output "$RUNNER_TEMP/uangku-browser-ux"
-          python tests/theme_browser.py --output "$RUNNER_TEMP/uangku-browser-theme"
-          python tests/category_browser.py --output "$RUNNER_TEMP/uangku-browser-category"
-          python tests/keyword_pack_browser.py --output "$RUNNER_TEMP/uangku-browser-keywords"
-          python tests/confirmed_mapping_browser.py --output "$RUNNER_TEMP/uangku-browser-confirmed-mappings"
-          python tests/bank_description_browser.py --output "$RUNNER_TEMP/uangku-browser-bank-descriptions"
-          python tests/bank_auto_browser.py --output "$RUNNER_TEMP/uangku-browser-bank-auto"
-          python tests/bank_review_browser.py --output "$RUNNER_TEMP/uangku-browser-bank-review"
-          python tests/wallet_browser.py --output "$RUNNER_TEMP/uangku-browser-wallets"
-          python tests/currency_import_browser.py --output "$RUNNER_TEMP/uangku-browser-currency-import"
-          python tests/jago_browser.py --output "$RUNNER_TEMP/uangku-browser-jago"
-          python tests/cashflow_browser.py --output "$RUNNER_TEMP/uangku-browser-cashflow"
-          python tests/source_browser.py --output "$RUNNER_TEMP/uangku-browser-source"
-          python tests/source_browser.py --mobile --output "$RUNNER_TEMP/uangku-browser-source-mobile"
-          python tests/backfill_browser.py --output "$RUNNER_TEMP/uangku-browser-backfill"
-          python tests/kerangka_browser.py --output "$RUNNER_TEMP/uangku-browser-kerangka"
-          python tests/performance_browser.py --output "$RUNNER_TEMP/uangku-browser-performance" --median-budget-ms 7000 --frame-budget-ms 350
-      - name: Simpan bukti pengujian browser
-        id: evidence
-        if: always()
-        # Unggahan bukan tes. Run Publikasikan #60 lulus semua tes, lalu unggahan ini macet sampai job
-        # dibatalkan dan publikasi dilewati. Karena itu dibatasi waktunya dan tidak menggagalkan job;
-        # langkah berikutnya mencatat peringatan supaya kandidat tanpa bukti tetap terlihat.
-        timeout-minutes: 5
-        continue-on-error: true
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: browser-evidence
-          if-no-files-found: warn
-          path: |
-            ${{ runner.temp }}/uangku-browser-original
-            ${{ runner.temp }}/uangku-browser-recovery
-            ${{ runner.temp }}/uangku-browser-ux
-            ${{ runner.temp }}/uangku-browser-theme
-            ${{ runner.temp }}/uangku-browser-category
-            ${{ runner.temp }}/uangku-browser-keywords
-            ${{ runner.temp }}/uangku-browser-confirmed-mappings
-            ${{ runner.temp }}/uangku-browser-bank-descriptions
-            ${{ runner.temp }}/uangku-browser-bank-auto
-            ${{ runner.temp }}/uangku-browser-bank-review
-            ${{ runner.temp }}/uangku-browser-wallets
-            ${{ runner.temp }}/uangku-browser-currency-import
-            ${{ runner.temp }}/uangku-browser-jago
-            ${{ runner.temp }}/uangku-browser-cashflow
-            ${{ runner.temp }}/uangku-browser-source
-            ${{ runner.temp }}/uangku-browser-source-mobile
-            ${{ runner.temp }}/uangku-browser-backfill
-            ${{ runner.temp }}/uangku-browser-kerangka
-            ${{ runner.temp }}/uangku-browser-performance
-            ${{ runner.temp }}/preview.log
-      - name: Catat bila bukti tidak tersimpan
-        if: always() && steps.evidence.outcome != 'success'
-        run: echo "::warning::Bukti pengujian browser untuk kandidat ini tidak terunggah (unggahan gagal atau melewati batas 5 menit). Hasil tes di atas tetap berlaku."
-
-  other-browsers:
-    name: Tes browser ${{ matrix.browser }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 35
-    strategy:
-      fail-fast: false
-      matrix:
-        # WebKit adalah mesin Safari (bukan Safari macOS/iOS sungguhan).
-        browser: [firefox, webkit]
-    steps:
-      - name: Ambil kode
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - name: Siapkan Node.js
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: package-lock.json
-      - name: Pasang dependency dari lockfile
-        run: npm ci
-      - name: Buat build produksi
-        run: npm run build
-      - name: Siapkan Python untuk regresi browser
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        with:
-          python-version: '3.12'
-      - name: Pasang browser pengujian
+      - name: Pasang browser pengujian (Firefox, WebKit)
+        if: matrix.browser != 'chromium'
         # Firefox dan WebKit butuh pustaka sistemnya; tanpa itu tes tidak bisa jalan sama sekali.
         # Inter adalah font pertama aplikasi. Tanpa itu runner memakai DejaVu Sans yang jauh lebih lebar dari
         # font sistem HP (SF, Roboto), sehingga batas layar pertama 320x568 mengukur font yang salah.
@@ -200,7 +162,8 @@ jobs:
         env:
           UANGKU_TEST_URL: http://127.0.0.1:4173
           UANGKU_BROWSER: ${{ matrix.browser }}
-        # Tes performa hanya di job Chromium: anggaran waktunya diukur untuk Chromium.
+          BROWSER: ${{ matrix.browser }}
+          KELOMPOK: ${{ matrix.kelompok }}
         run: |
           npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/preview.log" 2>&1 &
           PREVIEW_PID=$!
@@ -217,41 +180,62 @@ jobs:
           else:
               raise SystemExit('Production preview did not start')
           PY
-          out="$RUNNER_TEMP/uangku-browser-${{ matrix.browser }}"
-          python tests/browser_smoke.py --output "$out/original"
-          python tests/recovery_browser.py --output "$out/recovery"
-          python tests/ux_browser.py --output "$out/ux"
-          python tests/theme_browser.py --output "$out/theme"
-          python tests/category_browser.py --output "$out/category"
-          python tests/keyword_pack_browser.py --output "$out/keywords"
-          python tests/confirmed_mapping_browser.py --output "$out/confirmed-mappings"
-          python tests/bank_description_browser.py --output "$out/bank-descriptions"
-          python tests/bank_auto_browser.py --output "$out/bank-auto"
-          python tests/bank_review_browser.py --output "$out/bank-review"
-          python tests/wallet_browser.py --output "$out/wallets"
-          python tests/currency_import_browser.py --output "$out/currency-import"
-          python tests/jago_browser.py --output "$out/jago"
-          python tests/cashflow_browser.py --output "$out/cashflow"
-          python tests/source_browser.py --output "$out/source"
-          python tests/source_browser.py --mobile --output "$out/source-mobile"
-          python tests/backfill_browser.py --output "$out/backfill"
-          python tests/kerangka_browser.py --output "$out/kerangka"
+          out="$RUNNER_TEMP/uangku-browser-$BROWSER"
+          # Setiap suite ada di tepat satu kelompok (dijaga src/lib/ciWorkflow.test.ts). Pembagiannya menurut
+          # lama tiap suite di run 47035233698 (WebKit, yang paling lambat): ±395, ±450, dan ±400 detik.
+          # Kasus offline (tests/offline_browser.py) ikut berjalan di dalam ux_browser.py.
+          case "$KELOMPOK" in
+            1)
+              python tests/browser_smoke.py --output "$out/original"
+              python tests/recovery_browser.py --output "$out/recovery"
+              python tests/ux_browser.py --output "$out/ux"
+              python tests/theme_browser.py --output "$out/theme"
+              ;;
+            2)
+              python tests/category_browser.py --output "$out/category"
+              python tests/keyword_pack_browser.py --output "$out/keywords"
+              python tests/confirmed_mapping_browser.py --output "$out/confirmed-mappings"
+              python tests/bank_description_browser.py --output "$out/bank-descriptions"
+              python tests/bank_auto_browser.py --output "$out/bank-auto"
+              ;;
+            3)
+              python tests/bank_review_browser.py --output "$out/bank-review"
+              python tests/wallet_browser.py --output "$out/wallets"
+              python tests/currency_import_browser.py --output "$out/currency-import"
+              python tests/jago_browser.py --output "$out/jago"
+              python tests/cashflow_browser.py --output "$out/cashflow"
+              python tests/source_browser.py --output "$out/source"
+              python tests/source_browser.py --mobile --output "$out/source-mobile"
+              python tests/backfill_browser.py --output "$out/backfill"
+              python tests/kerangka_browser.py --output "$out/kerangka"
+              # Tes performa hanya di Chromium: anggaran waktunya diukur untuk Chromium.
+              if [ "$BROWSER" = chromium ]; then
+                python tests/performance_browser.py --output "$out/performance" --median-budget-ms 7000 --frame-budget-ms 350
+              fi
+              ;;
+            *)
+              echo "::error::Kelompok tes '$KELOMPOK' tidak dikenal."
+              exit 1
+              ;;
+          esac
       - name: Simpan bukti pengujian browser
         id: evidence
         if: always()
-        # Sama seperti di job Chromium: dibatasi waktunya dan tidak menggagalkan job.
+        # Unggahan bukan tes. Run Publikasikan #60 lulus semua tes, lalu unggahan ini macet sampai job
+        # dibatalkan dan publikasi dilewati. Karena itu dibatasi waktunya dan tidak menggagalkan job;
+        # langkah berikutnya mencatat peringatan supaya kandidat tanpa bukti tetap terlihat.
         timeout-minutes: 5
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: browser-evidence-${{ matrix.browser }}
+          name: browser-evidence-${{ matrix.browser }}-${{ matrix.kelompok }}
           if-no-files-found: warn
           path: |
             ${{ runner.temp }}/uangku-browser-${{ matrix.browser }}
             ${{ runner.temp }}/preview.log
       - name: Catat bila bukti tidak tersimpan
         if: always() && steps.evidence.outcome != 'success'
-        run: echo "::warning::Bukti pengujian browser ${{ matrix.browser }} untuk kandidat ini tidak terunggah (unggahan gagal atau melewati batas 5 menit). Hasil tes di atas tetap berlaku."
+        run: echo "::warning::Bukti pengujian browser ${{ matrix.browser }} (kelompok ${{ matrix.kelompok }}) untuk kandidat ini tidak terunggah (unggahan gagal atau melewati batas 5 menit). Hasil tes di atas tetap berlaku."
 
   zizmor:
     name: Peringatan keamanan workflow

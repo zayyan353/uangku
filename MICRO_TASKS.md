@@ -4357,7 +4357,7 @@ run tersusul push yang lebih baru di branch yang sama.
   runner; yang diuji di sana adalah pindah mirror lewat pemicu manual.
   *File:* `.github/workflows/ci.yml`.
 
-- [ ] **MW-138 — CI: satu artefak `dist` diuji lalu diterbitkan; tes browser dipecah** (M)
+- [x] **MW-138 — CI: satu artefak `dist` diuji lalu diterbitkan; tes browser dipecah** (M)
   Situs dibangun empat kali per push ke `main`: tiga job di `ci.yml`
   masing-masing menjalankan `npm run build` untuk tesnya, lalu sekali lagi di
   `pages.yml` untuk diterbitkan, tanpa perbandingan hash.
@@ -4367,6 +4367,84 @@ run tersusul push yang lebih baru di branch yang sama.
   Perkiraan waktu (±5 menit, bukan 12) belum diukur. Nama job berubah: bila ruleset di F2 sudah mewajibkan tiga pemeriksaan
   yang sekarang, pemilik memperbarui daftar pemeriksaan wajib saat PR ini
   di-merge.
+  *Selesai:*
+  - `ci.yml`, job **Tes dan build**: `npm test`, lalu satu-satunya
+    `npm run build`. Sidik jari isi `dist` dicatat (SHA-256 atas daftar hash
+    semua file, lewat `.github/scripts/dist-digest.sh`) dan `dist` diunggah
+    sebagai artefak `dist`.
+  - `ci.yml`, job **Tes browser <mesin> (n/3)**: matriks 3 mesin (Chromium,
+    Firefox, WebKit) x 3 kelompok suite = 9 job. Tiap job mengunduh artefak
+    itu, mencocokkan sidik jarinya, lalu menyajikannya dengan `vite preview`
+    seperti sebelumnya; tidak ada build di job ini. Daftar suite dan urutannya
+    tidak berubah: 18 eksekusi per mesin, ditambah tes performa di Chromium
+    (kasus offline MW-114b tetap berjalan di dalam `ux_browser.py`).
+    Job Chromium yang lama (bagian dari "Tes dan build") menjadi tiga job
+    matriks; cara pasang browsernya tetap (paket sistem Chromium boleh gagal
+    dengan peringatan, Firefox/WebKit wajib dan punya jalur mirror cadangan).
+  - `pages.yml`, job **Siapkan situs**: tidak lagi `npm ci`/`npm run build`.
+    Artefak `dist` dari run yang sama diunduh, sidik jarinya dicocokkan dengan
+    keluaran job build, baru `BUILD_INFO.json` ditambahkan dan situs diunggah.
+    `BUILD_INFO.json` ditulis dengan `sha256sum`/`printf`, bukan Node, supaya
+    job ini tidak butuh Node; isinya sama byte demi byte dengan versi lama.
+  - Action baru `actions/download-artifact` disematkan ke SHA `9000827`
+    (tag v8), sama caranya dengan MW-140b.
+  *Keputusan agen (mudah dibatalkan):*
+  - Tiga kelompok, bukan dua atau empat: suite WebKit (yang paling lama,
+    ±21 menit di run 47035233698) terbagi jadi ±6,5–7,5 menit per job
+    (asli, recovery, UX, tema | kategori sampai bank-auto | sisanya), dan satu
+    run memakai 11 job;
+    batas akun gratis 20 job serentak, jadi dua PR yang berjalan bersamaan
+    sudah mulai antre. Mengubah jumlah kelompok = mengubah daftar `kelompok`
+    dan blok `case` di langkah uji.
+  - `vite preview` dipertahankan (butuh `npm ci`, ±5 detik dengan cache) supaya
+    server pengujiannya sama persis dengan sebelum perubahan.
+  - `BUILD_INFO.json` tetap ditambahkan sesudah pengujian, bukan ikut di artefak
+    yang diuji: tes browser mengandalkan pratinjau yang tidak punya file itu
+    (`ux_browser.py` menyajikan versinya sendiri).
+  - Nama job "Tes dan build" dipertahankan. "Tes browser firefox" dan "Tes
+    browser webkit" berganti menjadi "Tes browser <mesin> (n/3)". Saat PR ini
+    dibuat `main` belum punya ruleset atau proteksi (dicek lewat API), jadi
+    tidak ada daftar pemeriksaan wajib yang perlu diperbarui; ruleset di F2
+    nanti memakai nama baru.
+  *Diuji:*
+  - `src/lib/ciWorkflow.test.ts` (10 tes) gagal pada workflow lama dan lulus
+    sesudahnya: `npm run build` hanya sekali di kedua workflow; urutan
+    tes -> build -> sidik jari -> unggah; job browser dan job publikasi
+    mengunduh lalu mencocokkan sebelum memakai `dist`; tiap
+    `tests/*browser*.py` (kecuali `browser_support.py`,
+    `full_backup_browser.py`, `offline_browser.py`, `visual_browser.py`, yang
+    memang tidak dijalankan sendiri di CI) ada di tepat satu kelompok; dua modul
+    tanpa baris sendiri tetap diimpor oleh suite yang berjalan (`ux_browser.py`,
+    `category_browser.py`); gabungan kelompok sama persis, urutan termasuk,
+    dengan 19 baris `python tests/...` di `ci.yml` `main` (c39145f) sebelum
+    perubahan; tes performa hanya di Chromium dengan anggaran yang sama; semua
+    action disematkan ke SHA.
+  - `dist-digest.sh` di Git Bash dengan build lokal: cocok untuk folder yang
+    sama dan untuk build ulang (build-nya deterministik); keluar 1 bila satu
+    file diubah, bila sidik jari harapan kosong, dan bila `index.html` tidak ada.
+  - Blok `case` dijalankan dengan `python` tiruan untuk 9 sel matriks: 4 + 5 +
+    10 eksekusi di Chromium, 4 + 5 + 9 di Firefox dan WebKit; kelompok tak
+    dikenal keluar 1. Langkah "Catat identitas rilis" menghasilkan JSON yang
+    sama dengan skrip Node lama untuk build yang sama.
+  - zizmor 1.33.1 lokal: 7 temuan, sama dengan sebelum perubahan.
+  - 2.539 tes unit (130 file) dan build produksi lulus.
+  - Run CI PR ini: lihat badan PR (job yang jalan dan lamanya).
+  *Belum terbukti:*
+  - Jalur publikasi (`pages.yml`): artefak dari workflow yang dipanggil
+    (`workflow_call`) diunduh oleh job pemanggil, dan keluaran `dist_sha256`
+    sampai ke sana. Ini baru berjalan pada push ke `main`, yaitu saat PR ini
+    di-merge. Bila gagal, job "Siapkan situs" berhenti sebelum mengunggah dan
+    situs lama tetap terbit.
+  - "Jalankan ulang job yang gagal" pada run yang job build-nya tidak diulang:
+    diandaikan artefak percobaan pertama masih bisa diunduh. Bila tidak, job
+    berhenti di langkah unduh atau cocokkan, bukan menguji build lain.
+  - Pemicu manual `uji_mirror_cadangan` belum dijalankan ulang pada matriks
+    baru (blok pasangnya tidak diubah).
+  - Paket sistem Firefox/WebKit kini dipasang di 6 job, bukan 2: bila mirror
+    Ubuntu lambat, lebih banyak job yang memakai jalur cadangan. Satu run PR
+    belum cukup untuk menilai seberapa sering itu terjadi.
+  *File:* `.github/workflows/ci.yml`, `.github/workflows/pages.yml`,
+  `.github/scripts/dist-digest.sh`, `src/lib/ciWorkflow.test.ts`, `README.md`.
 
 - [ ] **MW-139 — CI: lewati tes browser untuk perubahan dokumen saja** (S) — **butuh keputusan**
   Tiga dari merge yang diperiksa hanya mengubah `.md`. Melewati job browser
