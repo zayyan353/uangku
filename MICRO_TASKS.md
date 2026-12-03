@@ -710,6 +710,11 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
   terdekat (tengah ke atas) lalu dibatasi 400–700: 450→500;
   550/560/570/590→600; 620/630/640→600; 650/670/680→700; 720/740/800→700.
   Berat 400/500/600/700 tetap. Tidak ada berat di komponen TSX.
+  Pengecualian (tinjauan): baris atas kartu saldo HP dibulatkan ke bawah,
+  `.balance-label` 450→400 dan `.balance-demo` 650→600, karena dengan
+  pembulatan ke atas label + badge "Data contoh" tidak muat satu baris di
+  320×568 dan angka saldo turun ke bawah navigasi HP (`first-fold-320x568`
+  gagal di Firefox dan WebKit CI).
   *Tes:* dua kasus baru di `src/styles.test.ts` (hanya 400/500/600/700; tidak
   ada `Inter` atau `@font-face`) gagal sebelum perubahan dan lulus sesudahnya.
   2.287 tes unit di 112 berkas dan build produksi lulus. Tes browser tidak

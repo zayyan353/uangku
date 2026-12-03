@@ -112,7 +112,7 @@ button:active:not(:disabled) { transform: translateY(1px); }
 
 .overview-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(170px, 1fr) minmax(170px, 1fr); gap: 17px; margin-bottom: 28px; }
 .balance-card { min-height: 192px; border-radius: var(--radius); background: var(--forest); color: #fbfff4; padding: 24px 27px; position: relative; overflow: hidden; isolation: isolate; }
-.balance-label { display: flex; align-items: center; gap: 7px; color: #b8cdba; font-size: 13px; font-weight: 500; margin: 0 0 17px; position: relative; z-index: 1; }
+.balance-label { display: flex; align-items: center; gap: 7px; color: #b8cdba; font-size: 13px; font-weight: 400; margin: 0 0 17px; position: relative; z-index: 1; }
 .balance-label svg { width: 14px; height: 14px; }
 .balance-number { display: block; font-size: clamp(24px, 2.6vw, 39px); font-weight: 600; letter-spacing: -1.4px; margin: 0 0 24px; line-height: 1.12; position: relative; z-index: 1; overflow-wrap: anywhere; }
 .balance-meta { color: #b9cdb7; font-size: 12px; display: flex; align-items: center; gap: 6px; position: relative; z-index: 1; }
@@ -1189,7 +1189,7 @@ html[data-theme="dark"] .sidebar { border-right: 1px solid #3b5847; }
 .balance-card-compact .balance-meta { line-height: 1.5; overflow-wrap: anywhere; }
 .balance-card-compact .balance-meta svg { flex-shrink: 0; }
 .balance-card-compact .balance-bottom { margin-top: 10px; padding-top: 8px; }
-.balance-demo { color: var(--forest); background: var(--lime); font-size: 13px; font-weight: 700; border-radius: 5px; padding: 3px 6px; }
+.balance-demo { color: var(--forest); background: var(--lime); font-size: 13px; font-weight: 600; border-radius: 5px; padding: 3px 6px; }
 .balance-period { position: relative; z-index: 1; color: inherit; font-size: 13px; line-height: 1.5; margin: 3px 0 0; }
 .cashflow-overview { min-width: 0; }
 .cashflow-controls { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: end; margin: 0 0 18px; }
