@@ -2141,15 +2141,16 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
       menyalakan IndexedDB menyentuh semua jalur itu; itu tidak dikerjakan
       dalam PR ini supaya data asli tidak dipertaruhkan. Membatalkan PR ini
       cukup menghapus dua file baru.
-      *Tes:* `src/lib/ledgerCopyMigration.test.ts` (15 kasus: salinan byte
+      *Tes:* `src/lib/ledgerCopyMigration.test.ts` (16 kasus: salinan byte
       demi byte tanpa satu pun tulisan ke `localStorage`, format v1 lama yang
       diberi spasi tetap persis, browser kosong, data rusak/versi lebih baru
       tidak disalin, salinan yang berbeda saat dibaca ulang, gagal tulis,
-      klaim MW-162 dipegang tab lain, jurnal pemulihan, tanpa klaim, saklar
+      klaim MW-162 dipegang tab lain, jurnal pemulihan (saat menyalin dan
+      saat menyalakan saklar), tanpa klaim, saklar
       mati mengabaikan salinan, nyala lalu kembali, tab versi lama menyimpan
       lewat `commitCandidate` sesudah dipindah → `diverged`, salinan basi
       ditolak, jalan balik ditolak bila salinan lebih baru, validasi rekaman).
-      `npm test` 127 file / 2.457 tes lulus; `npm run build` lulus.
+      `npm test` 127 file / 2.458 tes lulus; `npm run build` lulus.
       *Belum terbukti:* adaptor IndexedDB (`indexedDbLedgerCopyStore`) belum
       diuji di browser sungguhan (Node tidak punya IndexedDB; belum ada tes
       browser karena modul belum masuk bundle); belum ada penghematan ruang

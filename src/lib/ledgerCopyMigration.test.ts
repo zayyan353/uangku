@@ -144,6 +144,17 @@ describe('MW-109b: ledger copy migration (off by default)', () => {
     expect(a.store.writes + b.store.writes).toBe(0);
   });
 
+  it('will not switch on while a full restore journal is pending; switching off when already off writes nothing', async () => {
+    const { storage, locks, store } = env();
+    expect((await copyLedger(storage, locks, store)).status).toBe('copied');
+    storage.values.set(RESTORE_JOURNAL, '{}');
+    expect((await switchToCopy(storage, locks, store)).status).toBe('conflict');
+    expect(storage.getItem(LEDGER_SOURCE_SWITCH)).toBeNull();
+    expect(await switchToLocalStorage(storage, locks, store)).toEqual({ status: 'off' });
+    expect(storage.writes).toEqual([]);
+    expect(locks.held.size).toBe(0);
+  });
+
   it('ignores the copy unless the switch is on', async () => {
     const { storage, locks, store } = env();
     await copyLedger(storage, locks, store);
