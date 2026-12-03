@@ -2326,7 +2326,7 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   kasus muat ulang dan Back antarhalaman, butir b kasus Back dengan dialog
   berisi, dan butir c kasus peringatan saat form berisi.
 
-- [ ] **MW-114 — Aplikasi bisa dibuka tanpa internet** (M) — **butuh keputusan**
+- [x] **MW-114 — Aplikasi bisa dibuka tanpa internet** (M) — **butuh keputusan**
   Tidak ada service worker dan tidak ada cache: muat ulang, atau membuka lagi
   aplikasi yang sudah ditutup, tanpa jaringan gagal
   (`ERR_INTERNET_DISCONNECTED`), walau manifestnya membuat aplikasi bisa
@@ -2456,7 +2456,38 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     tes unit. HP fisik dan aplikasi Layar Utama tidak diuji. "Buka lagi
     setelah ditutup" menutup tab di profil browser yang sama, bukan mematikan
     browser. Jaringan yang menggantung tetap tanpa batas waktu sendiri.
-  - [ ] **c.** Satu kalimat di Privasi dan README.
+  - [x] **c.** Satu kalimat di Privasi dan README.
+    *Selesai 2 Des 2026:* **Privasi dan cadangan** mendapat satu kalimat di
+    bawah "Di mana catatanmu disimpan": di situs terbit (https), setelah pernah
+    dibuka dengan internet, Uangku bisa dibuka lagi tanpa internet; yang
+    disimpan browser adalah salinan halaman aplikasi, bukan catatan; salinan
+    hanya dipakai saat jaringan tidak terjangkau; yang terbuka adalah versi
+    terakhir yang pernah dimuat perangkat itu
+    (`src/components/PrivacyNotice.tsx`). README bagian "Penyimpanan dan
+    cadangan" mendapat kalimat yang sama isinya, ditambah manifest, ikon, dan
+    tulisan footer "Offline · versi `<commit>`". Tidak ada kode penyimpanan,
+    `sw.js`, atau saklar yang diubah.
+    *Keputusan agen (2 Des 2026, mudah dibatalkan):* kalimatnya menyebut
+    "situs terbitnya (alamat https)" karena alamat lokal (`127.0.0.1`,
+    `Jalankan-Uangku.cmd`) memang tidak mendaftarkan service worker; tanpa
+    batasan itu kalimatnya keliru bagi pemakai lokal. Kalimat Privasi tidak
+    menyebut footer, karena dialog itu dibaca orang awam dan footer hanya
+    tampil di tata letak tertentu; README menyebutnya. `STATUS.md` dan baris
+    MW-114 di tabel keputusan tidak disentuh (di luar entri ini; tabel masih
+    menulis "114c belum").
+    *Tes:* `npm test` 111 file / 2.278 tes (sebelumnya 110 / 2.276) dan build
+    produksi lulus. Dua tes baru di `src/components/PrivacyNotice.test.tsx`
+    gagal sebelum perubahan dan lulus sesudahnya: kalimatnya muncul tepat
+    sekali di antara "Di mana catatanmu disimpan" dan "Supaya tidak hilang",
+    dan bagian penyimpanan README memuatnya. `tests/ux_browser.py`
+    (`storage_case`, desktop dan HP) sekarang memeriksa kalimat itu terlihat
+    di dialog.
+    *Belum terbukti:* `tests/ux_browser.py` tidak dijalankan lokal (Playwright
+    Python tidak terpasang); buktinya hanya CI PR ini. Tampilan kalimat di
+    tema gelap dan di HP tidak diperiksa dengan mata; ia memakai gaya paragraf
+    yang sama dengan kalimat di sebelahnya. Kebenaran kalimat di situs terbit
+    bersandar pada bukti butir a dan b, yang juga belum membuka situs terbit,
+    Safari, HP fisik, atau aplikasi Layar Utama.
 
   Butir a–c dikerjakan dalam satu PR (pengecualian dari aturan sub-huruf):
   service worker tidak boleh terbit ke situs sebelum tes butir b lulus di CI.
