@@ -5,7 +5,7 @@ import {inspectSourcedImport,prepareSourcedImport,type SourcedImportDecisions} f
 import {executeTransferCommand,getTransferUnpairProblem} from './transferCommands';
 import {validateSourceDocument,type SourceDocument} from './sourceModel';
 import {serializeBackup,parseBackupText} from './storage';
-import {walletBalance,actualWalletBalance,type Wallet} from './finance';
+import {walletBalance,walletBalanceAt,type Wallet} from './finance';
 const at='2026-10-30T10:00:00.000Z';
 const wallets:Wallet[]=[{id:'a',name:'Synthetic A',kind:'bank',currency:'TRY',openingBalance:50000},{id:'b',name:'Synthetic B',kind:'bank',currency:'TRY',openingBalance:0},{id:'c',name:'Synthetic cash',kind:'cash',currency:'TRY',openingBalance:0}];
 function workbook(date:string,amount:number,balance:number,note:string):ArrayBuffer{
@@ -48,7 +48,7 @@ describe('E5 FIN-002 source integrity commands',()=>{
  it.each([0,1])('restores the whole group explicitly from source side %i, with both dates and exactly one fee',side=>{
   const f=deleted();const kept=reimport(f.data,side?f.b:f.a,wallets[side],'keep');expect(kept.state.entries).toEqual([]);expect(kept.metadata!.deletedTransfers).toHaveLength(1);
   const result=reimport(kept,side?f.b:f.a,wallets[side],'restore');expect(result.state.entries).toEqual(f.active.state.entries);expect(result.metadata!.links).toEqual(f.active.metadata!.links);expect(result.metadata!.transfers).toEqual(f.active.metadata!.transfers);
-  expect(result.metadata!.dispositions).toEqual([]);expect(result.metadata!.deletedTransfers).toEqual([]);expect(actualWalletBalance(result.state,'a','2026-11-01',result.metadata)).toBe(39800);expect(actualWalletBalance(result.state,'b','2026-11-01',result.metadata)).toBe(0);
+  expect(result.metadata!.dispositions).toEqual([]);expect(result.metadata!.deletedTransfers).toEqual([]);expect(walletBalanceAt(result.state,'a','2026-11-01',result.metadata)).toBe(39800);expect(walletBalanceAt(result.state,'b','2026-11-01',result.metadata)).toBe(0);
   const inspected=inspectSourcedImport(result,wallets[side],side?f.b:f.a);expect(inspected.rows.every(row=>row.duplicate&&!row.selected)).toBe(true);expect(result.state.entries).toHaveLength(1);
  });
  it('restores the corrected current snapshot instead of resetting financial overrides to bank values',()=>{

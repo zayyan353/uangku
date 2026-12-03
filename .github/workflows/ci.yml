@@ -47,6 +47,10 @@ jobs:
         run: npm ci
       - name: Jalankan tes
         run: npm test
+      # MW-152c: file, export, atau dependensi yang tidak terpakai menggagalkan job ini, jadi juga menahan
+      # publikasi (pages.yml menjalankan seluruh ci.yml sebagai gerbang). Pengaturannya di knip.json.
+      - name: Periksa kode yang tidak terpakai (knip)
+        run: npm run knip
       - name: Buat build produksi
         run: npm run build
       - name: Catat sidik jari build

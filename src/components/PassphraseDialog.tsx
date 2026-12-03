@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Modal } from './Modal';
+import Modal from './Modal';
 import { PASSPHRASE_MAX_LENGTH, PASSPHRASE_MIN_LENGTH, passphraseProblem } from '../lib/backupPassphrase';
 
 /**

@@ -1,4 +1,4 @@
-import { Modal } from './Modal';
+import Modal from './Modal';
 import { persistenceLabel, type PersistenceStatus } from '../lib/storagePersistence';
 import { autoBackupLabel, type AutoBackupState } from '../lib/autoBackupFile';
 import { storageUsageText, STORAGE_WARNING_PERCENT, type StorageUsage } from '../lib/storageUsage';

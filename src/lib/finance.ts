@@ -268,7 +268,6 @@ export function walletBalanceAt(state: State, walletId: string, cutoffISO: strin
   }
   return walletBalanceThrough(state, walletId, cutoffISO, context);
 }
-export const actualWalletBalance = walletBalanceAt;
 
 function walletBalanceThrough(state: State, walletId: string, cutoffISO?: string, context?: PostingContext): number {
   const wallet = state.wallets.find(item => item.id === walletId);
