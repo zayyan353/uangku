@@ -62,7 +62,7 @@ function text(value: unknown, label: string, min: number, max: number): string {
 }
 
 /** Validates one template; unknown fields and invalid values throw. */
-export function validateTemplate(value: unknown, label = 'Template'): TransactionTemplate {
+function validateTemplate(value: unknown, label = 'Template'): TransactionTemplate {
   const source = plainRecord(value, label);
   const keys = Object.keys(source);
   const unknown = keys.find(key => !FIELDS.includes(key) && !OPTIONAL.includes(key));

@@ -69,15 +69,15 @@ export const SOURCE_LIMIT = 8 * 1024 * 1024;
 export const SOURCE_RAW_LIMIT = 32 * 1024 * 1024;
 export const SOURCE_EXPANDED_LIMIT = 64 * 1024 * 1024;
 export const SOURCE_REFERENCE_LIMIT = 200_000;
-export const SOURCE_TABLE_LIMIT = 200_000;
-export const SOURCE_STATEMENT_LIMIT = 10_000;
-export const SOURCE_STATEMENT_ROWS = 50_000;
+const SOURCE_TABLE_LIMIT = 200_000;
+const SOURCE_STATEMENT_LIMIT = 10_000;
+const SOURCE_STATEMENT_ROWS = 50_000;
 
 export const hasOwn = (value: object, key: PropertyKey): boolean => Object.hasOwn(value, key);
 export const utf8Size = utf8Bytes;
 /** Every validator refusal starts with this; the user-facing layer recognises it (see failureText.ts). */
 export const SOURCE_ERROR_PREFIX = 'Metadata sumber tidak valid: ';
-export function sourceError(message: string): never { throw new Error(`${SOURCE_ERROR_PREFIX}${message}`); }
+function sourceError(message: string): never { throw new Error(`${SOURCE_ERROR_PREFIX}${message}`); }
 export function sourceCheck(test: unknown, message: string): asserts test { if (!test) sourceError(message); }
 export type JsonRecord = Record<string, unknown>;
 export function sourceRecord(value: unknown, label: string): JsonRecord {
@@ -131,7 +131,7 @@ export function canonicalSource(value: unknown): unknown {
 }
 
 /** Validate every metadata field; no unknown field is discarded. */
-export function validateSourceMetadata(financial: LegacyData, value: unknown): SourceMetadata {
+function validateSourceMetadata(financial: LegacyData, value: unknown): SourceMetadata {
   const raw = sourceKeys(value, ['policy','facts','links','statements','annotations','overrides','dispositions','baselines','completions','creationOrigins','transfers','unpairings','deletedTransfers','baselineDecisions','walletArchives','currencies'], ['policy','facts','links','statements'], 'metadata');
   sourceCheck(raw.policy === SOURCE_POLICY, 'Kebijakan sumber tidak didukung.');
   for (const [key, child] of Object.entries(raw)) if (key !== 'policy') array(child, `metadata.${key}`, key === 'statements' ? SOURCE_STATEMENT_LIMIT : key === 'baselineDecisions' || key === 'walletArchives' ? 100 : key === 'currencies' ? 200 : SOURCE_TABLE_LIMIT);

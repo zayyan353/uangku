@@ -366,7 +366,7 @@ export function inspectSourcedImport(data:SourceDocument,wallet:Wallet,preview:I
   }
   return{...base,rows,overlaps,sourceReviews,needsReview};
 }
-export function chronologicalSourceRows(preview:ImportPreview):ImportRow[]{
+function chronologicalSourceRows(preview:ImportPreview):ImportRow[]{
   const forward=preview.rows.every((row,i)=>!i||preview.rows[i-1].date<=row.date&&BigInt(preview.rows[i-1].balance)+BigInt(row.amount)===BigInt(row.balance));
   const reverse=preview.rows.every((row,i)=>!i||preview.rows[i-1].date>=row.date&&BigInt(row.balance)+BigInt(preview.rows[i-1].amount)===BigInt(preview.rows[i-1].balance));
   if(!forward&&!reverse)throw new Error('Urutan data mutasi bank atau running balance tidak cocok. Baca ulang file asli.');

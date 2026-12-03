@@ -4912,6 +4912,27 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
   - [ ] **b.** (S per kelompok) Rapikan export dan dependensi yang mati, satu
     kelompok per PR. — **butuh keputusan** pemilik untuk file yang mau dihapus
     (`AGENTS.md`: penghapusan file menunggu pemilik); daftarnya dilaporkan dulu.
+    *Kelompok 1 selesai:* 15 export nilai yang hanya dipakai di berkasnya
+    sendiri kini tidak diekspor lagi. Kodenya tetap ada dan perilakunya sama.
+    Daftarnya: `unreadableBudgets`, `PERSISTENCE_LABELS`, `unreadableTemplates`,
+    `OTHER_PERSON`, `BACKUP_REMINDER_DAYS`, `PERSISTENCE_BYTES`,
+    `REFERENCE_RATES_LIMIT`, `chronologicalSourceRows`, `SOURCE_TABLE_LIMIT`,
+    `SOURCE_STATEMENT_LIMIT`, `SOURCE_STATEMENT_ROWS`, `sourceError`,
+    `validateSourceMetadata`, `validateTemplate`, `statementReach`.
+    *Keputusan agen:* keputusan pemilik 2 Desember 2026 meminta MW dikerjakan
+    tanpa menunggu. Kelompok pertama dipilih yang paling aman dan mudah
+    dibatalkan: hanya kata `export` yang dihapus, tidak ada file, fungsi, atau
+    pembaca format lama yang dihapus. Sebelumnya tiap nama dicari di `src`,
+    `tests`, `scripts`, dan `tools`; tidak ada pemakai di luar berkasnya,
+    termasuk tes. Fungsi yang tidak dipakai sama sekali (`statementFacts` dan
+    lima fungsi posting di `transferPostings.ts`), re-export ganda di
+    `finance.ts`, `categorization.ts`, dan `bankAutoMappings.ts`, `BASE_CLAIM_MS`,
+    serta 25 export tipe ditinggal untuk kelompok berikutnya.
+    *Tes:* `src/lib/deadExports.test.ts` gagal 15 dari 15 sebelum perubahan dan
+    lulus sesudahnya. Seluruh 2.446 tes unit (125 berkas) dan build produksi
+    lulus. Laporan knip turun dari 37 menjadi 22 export nilai tak terpakai.
+    *Belum terbukti:* tes browser di CI. Kelompok sisanya belum dikerjakan,
+    jadi butir ini belum dicentang.
   - [ ] **c.** (S) `npm run knip` di CI sebagai pemblokir sesudah bersih.
 
 - [x] **MW-153 — Mode privasi (tombol mata)**

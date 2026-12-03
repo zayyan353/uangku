@@ -10,7 +10,7 @@ import { formatMinorMoney } from './moneyFormatting';
 import type { SourceDocument } from './sourceModel';
 import { dailySpending } from './spendingCalendar';
 
-export const OTHER_PERSON = 'orang lain';
+const OTHER_PERSON = 'orang lain';
 const TOP_MERCHANTS = 5;
 // Bank and e-wallet wording for sending money to a person; the name that follows is never shared.
 const TRANSFER_WORDS = /\b(?:transfer|trsf|trf|tf|kirim|kiriman|bi fast|bifast|havale|eft|fast|virman|gelen|giden)\b/u;

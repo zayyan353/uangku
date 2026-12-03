@@ -25,7 +25,7 @@ function browserPorts(): PersistencePorts {
   };
 }
 
-export const PERSISTENCE_LABELS: Record<PersistenceStatus, string> = {
+const PERSISTENCE_LABELS: Record<PersistenceStatus, string> = {
   unsaved: 'Belum tersimpan', saving: 'Sedang menyimpan…', saved: 'Tersimpan di browser',
   failed: 'Belum tersimpan · penyimpanan gagal', conflict: 'Belum tersimpan · konflik perubahan',
   unsupported: 'Penyimpanan aman tidak didukung', blocked: 'Data lama dilindungi · pemulihan diperlukan',
