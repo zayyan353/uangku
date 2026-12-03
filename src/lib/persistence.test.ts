@@ -1405,3 +1405,134 @@ describe('MW-126b: Urungkan writes the previous document back only over the text
     expect(controller.getSnapshot().dirty).toBe(false);
   });
 });
+
+describe('MW-111b: a document already validated, packed and frozen is not validated and packed again', () => {
+  const sourced = (ids: string[]): StoredData => ({ ...data(ids), metadata: {
+    policy: 'unverified-unless-linked', facts: [], links: [], statements: [],
+    creationOrigins: ids.map(entryId => ({ entryId, origin: 'manual' as const })),
+  } });
+  const movement = (): StoredData => ({ ...data(), state: { ...data().state,
+    entries: [{ id: 'move', date: '2026-10-30', type: 'movement', walletId: 'bank', amount: -100, category: '', note: 'pindah' }] } });
+  /** JSON.stringify runs for every packing and for the byte budget of every validation. */
+  function stringifyCalls<T>(task: () => T): { result: T; calls: number } {
+    const spy = vi.spyOn(JSON, 'stringify');
+    try { const result = task(); return { result, calls: spy.mock.calls.length }; }
+    finally { spy.mockRestore(); }
+  }
+
+  it.each([
+    ['version 1', () => data(['one', 'two'])],
+    ['version 3 (movement)', movement],
+    ['version 2 (metadata)', () => sourced(['one', 'two'])],
+  ])('returns the same document and the same bytes for %s without walking it again', (_label, make) => {
+    const first = prepareCandidate(make());
+    const full = stringifyCalls(() => prepareCandidate(structuredClone(first.data)));
+    const again = stringifyCalls(() => prepareCandidate(first.data));
+    expect(full.calls).toBeGreaterThan(0);
+    expect(again.calls).toBe(0);
+    expect(again.result.data).toBe(first.data);
+    expect(again.result.raw).toBe(first.raw);
+    // The shortcut gives exactly what the full path gives for an equal document that it has not seen.
+    expect(full.result.raw).toBe(first.raw);
+    expect(full.result.data).toEqual(first.data);
+    expect(full.result.data).not.toBe(first.data);
+    expect(serializeBackup(structuredClone(first.data))).toBe(first.raw);
+  });
+
+  it('keeps validating a caller object, an equal copy, and a frozen document it did not prepare', () => {
+    const candidate = sourced(['one']);
+    const first = prepareCandidate(candidate);
+    // The caller's object is never remembered: it can still change.
+    candidate.state.entries[0].note = 'changed';
+    expect(JSON.parse(prepareCandidate(candidate).raw)).not.toEqual(JSON.parse(first.raw));
+    candidate.state.entries[0].amount = 0.5;
+    expect(() => prepareCandidate(candidate)).toThrow();
+    const foreign = Object.freeze({ ...first.data, state: Object.freeze({ ...first.data.state, entries: [{ ...first.data.state.entries[0], amount: 0.5 }] }) });
+    expect(() => prepareCandidate(foreign)).toThrow();
+    // The remembered document itself cannot be altered into something that was never validated.
+    expect(() => { (first.data.state.entries[0] as { amount: number }).amount = 0.5; }).toThrow();
+    expect(() => { (first.data.state.entries as unknown[]).push({}); }).toThrow();
+    expect(() => { (first.data as { demo: boolean }).demo = true; }).toThrow();
+    expect(prepareCandidate(first.data).raw).toBe(first.raw);
+  });
+
+  it('still refuses a candidate above 8 MiB and leaves the stored ledger alone', async () => {
+    const env = environment(text(['kept'])); const controller = env.controller();
+    const large = data(Array.from({ length: 2_200 }, (_, index) => `e${index}`));
+    for (const entry of large.state.entries) entry.note = 'x'.repeat(4_000);
+    expect(() => prepareCandidate(large)).toThrow(/8 M/);
+    expect(await controller.setCandidate(large)).toBe(false);
+    expect(env.storage.raw).toBe(text(['kept']));
+    expect(env.storage.writes).toBe(0);
+  });
+
+  it('reports the stored text of a successful save, and nothing for a save that did not happen', async () => {
+    const env = environment(text([])); const controller = env.controller();
+    const tokens: string[] = [];
+    const onSaved = (token: string) => { tokens.push(token); };
+    const next = sourced(['one']);
+    expect(await controller.setCandidate(next, '', { onSaved })).toBe(true);
+    expect(tokens).toEqual([env.storage.raw]);
+    expect(tokens[0]).toBe(serializeBackup(next));
+    expect(controller.getSnapshot().revisionToken).toBe(tokens[0]);
+
+    env.storage.failWrites = true;
+    expect(await controller.setCandidate(sourced(['one', 'two']), '', { onSaved })).toBe(false);
+    env.storage.failWrites = false;
+    // The retry is a different call: the caller that asked was already told the save failed.
+    expect(await controller.retry()).toBe(true);
+    expect(tokens).toHaveLength(1);
+
+    const other = env.controller();
+    env.storage.raw = text(['elsewhere']);
+    expect(await other.setCandidate(sourced(['one', 'three']), '', { onSaved })).toBe(false);
+    expect(other.getSnapshot().status).toBe('conflict');
+    expect(tokens).toHaveLength(1);
+  });
+
+  it('reports the saved text even when another tab writes right after the save', async () => {
+    const env = environment(text([])); const controller = env.controller();
+    const next = data(['mine']);
+    let token = '';
+    // checkRemote runs inside the save, after the write: by then the stored text is someone else's.
+    const runExclusive = env.locks.runExclusive.bind(env.locks);
+    env.locks.runExclusive = async <T>(name: string, task: () => T | Promise<T>): Promise<T> => {
+      const result = await runExclusive(name, task); env.storage.raw = text(['theirs']); return result;
+    };
+    expect(await controller.setCandidate(next, '', { onSaved: saved => { token = saved; } })).toBe(true);
+    expect(token).toBe(serializeBackup(next));
+    expect(controller.getSnapshot().revisionToken).toBe(text(['theirs']));
+  });
+
+  it('Urungkan with the snapshot object itself stores the bytes a full validation would store', async () => {
+    const env = environment(text([])); const controller = env.controller();
+    expect(await controller.setCandidate(sourced(['keep', 'gone']))).toBe(true);
+    const before = controller.getSnapshot().data, beforeText = env.storage.raw!;
+    let deleted = '';
+    expect(await controller.setCandidate(sourced(['keep']), '', { onSaved: token => { deleted = token; } })).toBe(true);
+    const undo = stringifyCalls(() => controller.restorePrevious(before, deleted));
+    expect(await undo.result).toEqual({ status: 'saved' });
+    expect(undo.calls).toBe(0);
+    expect(env.storage.raw).toBe(beforeText);
+    expect(env.storage.raw).toBe(serializeBackup(structuredClone(before)));
+    expect(controller.getSnapshot()).toMatchObject({ dirty: false, status: 'saved', revisionToken: beforeText });
+    expect(controller.getSnapshot().data).toBe(before);
+    // The record goes on from there as from any other save.
+    expect(await controller.setCandidate(sourced(['keep', 'gone', 'later']))).toBe(true);
+    expect(validateBackup(JSON.parse(env.storage.raw!)).state.entries.map(entry => entry.id)).toEqual(['keep', 'gone', 'later']);
+  });
+
+  it('gives the recovery download of a saved snapshot without packing it again', async () => {
+    const env = environment(text([])); const controller = env.controller();
+    expect(await controller.setCandidate(sourced(['one']))).toBe(true);
+    const recovery = stringifyCalls(() => controller.recoveryText());
+    expect(recovery.calls).toBe(0);
+    expect(recovery.result).toBe(env.storage.raw);
+    expect(recovery.result).toBe(serializeBackup(structuredClone(controller.getSnapshot().data)));
+    // A snapshot read from storage was not prepared here, so it is still packed in full; legacy bytes stay as they are.
+    const legacy = JSON.stringify(data(['old']), null, 2);
+    const loaded = environment(legacy).controller();
+    expect(loaded.recoveryText()).toBe(serializeBackup(data(['old'])));
+    expect(loaded.getSnapshot().revisionToken).toBe(legacy);
+  });
+});

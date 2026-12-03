@@ -41,6 +41,13 @@ export interface CandidateOptions {
   expectedToken?: string | null;
   /** budgets/templates: from a full backup; undefined keeps the browser's current ones. */
   restoreCategories?: { settings: CategorySettings; expectedRaw: string | null; budgets?: BudgetMap; templates?: TransactionTemplate[] };
+  /**
+   * MW-111b: called once, with the exact text this candidate's own write stored, when setCandidate resolves to true
+   * for a ledger-only save. It replaces a serializeBackup of the same document by the caller, which validated and
+   * packed the whole ledger a second time. Not called for a failed or conflicting save, for a later retry, or for
+   * a full restore (restoreCategories).
+   */
+  onSaved?: (token: string) => void;
 }
 export interface PersistenceSnapshot {
   data: StoredData;
@@ -84,13 +91,37 @@ function freezeData(data: StoredData): StoredData {
   return data;
 }
 
-/** Validate and detach a command's input before it enters an asynchronous queue. */
-export function prepareCandidate(value: unknown): PreparedCandidate {
-  const { data, raw } = prepareBackup(value);
+/**
+ * MW-111b: documents this module validated, packed and then froze, with the text they were packed to.
+ * freezeData freezes every nested value, so such a document cannot differ from the one that was validated;
+ * validating and packing the same object again can only produce the same text. Only prepareCandidate adds to it.
+ */
+const preparedText = new WeakMap<object, string>();
+
+function assertPersistenceBytes(raw: string): void {
   if (new TextEncoder().encode(raw).byteLength > PERSISTENCE_BYTES) {
     throw new Error('Ukuran data maksimal 8 MiB. Data lama belum diubah.');
   }
-  return { data: freezeData(data), raw };
+}
+
+/** The stored and exported text of a ledger; a document prepareCandidate already produced is not packed again. */
+function ledgerText(data: StoredData): string {
+  return preparedText.get(data) ?? serializeBackup(data);
+}
+
+/** Validate and detach a command's input before it enters an asynchronous queue. */
+export function prepareCandidate(value: unknown): PreparedCandidate {
+  const known = value !== null && typeof value === 'object' ? preparedText.get(value) : undefined;
+  if (known !== undefined) {
+    // The size is still counted: this limit does not depend on the document having been seen before.
+    assertPersistenceBytes(known);
+    return { data: value as StoredData, raw: known };
+  }
+  const { data, raw } = prepareBackup(value);
+  assertPersistenceBytes(raw);
+  const frozen = freezeData(data);
+  preparedText.set(frozen, raw);
+  return { data: frozen, raw };
 }
 
 /** A write the browser refused for lack of room. Chromium and WebKit name it QuotaExceededError (legacy code 22); Firefox also uses NS_ERROR_DOM_QUOTA_REACHED (code 1014). */
@@ -262,7 +293,9 @@ export class LedgerPersistenceController {
       return false;
     }
     if (!options.automaticCashCleanup) this.update({ data: prepared.data, dirty: true });
-    return this.writeDraft();
+    const saved = await this.writeDraft();
+    if (saved) options.onSaved?.(prepared.raw);
+    return saved;
   }
 
   private async restoreProfile(candidate: PreparedCandidate, categories: NonNullable<CandidateOptions['restoreCategories']>,
@@ -291,7 +324,7 @@ export class LedgerPersistenceController {
     this.update({ pending: true, status: 'saving', error: '' });
     try {
       // Preserve legacy whitespace/encoding when only settings were changed.
-      const nextLedger = token !== null && !this.snapshot.blocked && candidate.raw === serializeBackup(this.snapshot.data) ? token : candidate.raw;
+      const nextLedger = token !== null && !this.snapshot.blocked && candidate.raw === ledgerText(this.snapshot.data) ? token : candidate.raw;
       // Even a settings-only restore was previewed against a particular ledger. Reject a
       // displaced base before stale reads can pass the comparisons and overwrite settings.
       const names = await claimNames(locks, token, nextLedger);
@@ -484,7 +517,7 @@ export class LedgerPersistenceController {
     } catch { throw new Error(unreadableBackupMessage); }
     if (journal !== null) throw new Error(restorePending);
     if (current !== this.baseToken) throw new Error('Catatan tersimpan sudah berubah. Muat catatan terbaru sebelum mengunduh cadangan.');
-    return serializeBackup(this.snapshot.data);
+    return ledgerText(this.snapshot.data);
   };
 
   /** The caller must confirm discarding a dirty draft before invoking this. */

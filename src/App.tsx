@@ -260,9 +260,10 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       return ok;
     } catch (reason) { notifyError(reason instanceof Error ? reason.message : 'Perubahan belum bisa disimpan.'); return false; }
   };
-  async function saveDocument(next: StoredData, expectedToken = ledger.revisionToken): Promise<boolean> {
+  /** `saved` receives the text of `next` exactly as this save stored it, so a caller needs no serializeBackup(next) of its own. */
+  async function saveDocument(next: StoredData, expectedToken = ledger.revisionToken, saved?: { token?: string }): Promise<boolean> {
     try {
-      const ok = await persistCandidate(next, { expectedData: data, expectedToken });
+      const ok = await persistCandidate(next, { expectedData: data, expectedToken, ...(saved ? { onSaved: (token: string) => { saved.token = token; } } : {}) });
       if (!ok) notifyError('Perubahan belum tersimpan. Periksa pemberitahuan penyimpanan untuk melindungi pekerjaan lokal.');
       return ok;
     } catch (error) { notifyError(error instanceof Error ? error.message : 'Perubahan belum dapat disimpan.'); return false; }
@@ -713,8 +714,9 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         ? saveTransferEntry(data, entry, removeIds, { sourceDate: options?.sourceDate ?? entry.date, destinationDate: options?.destinationDate ?? entry.date, ...options, reason: options?.reason || 'Pengguna mencatat atau mencocokkan transfer.', at })
         : applySourcedEntryEdit(data, entry, removeIds, { reason: options?.reason ?? '', at });
     } catch (error) { notifyError(error instanceof Error ? error.message : 'Transaksi belum bisa disimpan.'); return false; }
-    if (!await saveDocument(next, editorBaseToken.current)) return false;
-    editorBaseToken.current = serializeBackup(next);
+    const stored: { token?: string } = {};
+    if (!await saveDocument(next, editorBaseToken.current, stored)) return false;
+    editorBaseToken.current = stored.token ?? serializeBackup(next);
     let shownCurrency = currency;
     if (!txModal?.existing && !entry.sourceKey) {
       const usedWallet = state.wallets.find(w => w.id === entry.walletId);
@@ -772,10 +774,11 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     const sourced = !!data.metadata?.links.some(link => link.entryId === entry.id);
     setConfirm({ title: 'Hapus transaksi ini?', text: sourced ? 'Interpretasi transaksi akan dihapus dari saldo. Data bank tetap disimpan, dan impor ulang memerlukan keputusan eksplisit agar tidak menggandakan transaksi.' : 'Saldo dompet akan dihitung ulang. Unduh cadangan bila catatan ini masih diperlukan.', label: 'Hapus transaksi', danger: true, requireReason: sourced, action: async (reason = '') => {
       const next = entry.type === 'transfer' ? executeTransferCommand(data, { kind: 'delete', entryId: entry.id, reason: reason || 'Pengguna menghapus transfer.', at: new Date().toISOString() }) : deleteSourcedEntry(data, entry.id, { reason: reason || 'Pengguna menghapus transaksi.', at: new Date().toISOString() });
-      if (!await saveDocument(next, expectedToken)) return;
+      const stored: { token?: string } = {};
+      if (!await saveDocument(next, expectedToken, stored)) return;
       // Only an entry without bank data is offered back: its deletion left nothing behind, so the document from before is the whole undo.
       if (sourced) notify('Transaksi dihapus; data mutasi bank yang tersedia tetap dipertahankan.');
-      else { const before = data, deleted = serializeBackup(next); notify('Transaksi dihapus.', { label: 'Urungkan', run: () => void undoDelete(before, deleted) }); }
+      else { const before = data, deleted = stored.token ?? serializeBackup(next); notify('Transaksi dihapus.', { label: 'Urungkan', run: () => void undoDelete(before, deleted) }); }
     } });
   }
   /** MW-126b: writes back the document from before a deletion, only while the stored record is still the one that deletion left. */
