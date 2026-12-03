@@ -1987,6 +1987,9 @@ html[data-theme="dark"] .spending-calendar {
 .forecast-steps dd { margin: 0 0 0 auto; font-size: 14px; font-weight: 630; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .forecast-heading { margin: 0 0 10px; font-size: 13px; font-weight: 630; color: var(--text); }
 .forecast-overdue { margin: 12px 0 0; }
+.forecast-daily { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.forecast-daily .forecast-steps { margin-bottom: 8px; }
+.forecast-daily-caption { margin: 0; }
 
 .currency-balances { margin: 0 0 18px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
 .currency-balances h2 { margin: 0; font-size: 15px; color: var(--text); }

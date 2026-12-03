@@ -119,3 +119,45 @@ describe('MW-157c balance forecast card', () => {
     } finally { privacy.hidden = false; }
   });
 });
+
+describe('MW-157d ordinary daily spending in the forecast card', () => {
+  // 90 days before 20 June: 22 March to 19 June. 50 of them with 4.000 of one-off spending, 40 without.
+  const daily = () => {
+    const input = source();
+    input.state.entries.push(entry('2026-03-01', 500_000, 'Awal Contoh', { type: 'income' }),
+      ...Array.from({ length: 50 }, (_, i) => entry(new Date(Date.UTC(2026, 2, 22 + i)).toISOString().slice(0, 10), 4_000, `Belanja Contoh ${i}`)));
+    return input;
+  };
+
+  it('shows the guess apart from the estimate, with how it is made', () => {
+    const html = view('2026-06-20', daily());
+    // 816.000 + 500.000 - 200.000 = 1.116.000 today; + 9.000 - 20.000 still expected = 1.105.000.
+    expect(html).toContain('data-testid="forecast-total" data-amount="1105000"');
+    expect(html).toMatch(/<span class="forecast-badge">Tebakan<\/span> Pengeluaran harian biasa/);
+    // The lower middle of 40 × 0 and 50 × 4.000 is 4.000 (minor units, so Rp 40); 21 to 30 June are 10 days.
+    expect(html).toMatch(/− Sekitar Rp\s?40 per hari × 10 hari lagi<\/dt><dd data-testid="forecast-daily-total" data-amount="40000">/);
+    expect(html).toMatch(/Saldo 30 Jun 2026 bila ini ikut dihitung<\/dt><dd data-testid="forecast-daily-balance" data-amount="1065000">/);
+    expect(html).toContain('Tebakan statistik, terpisah dari perkiraan di atas');
+    expect(html).toContain('90 hari terakhir (22 Mar 2026–19 Jun 2026)');
+    // The guess comes after the estimate's own caption, and the list of patterns does not change.
+    expect(html.indexOf('forecast-daily')).toBeGreaterThan(html.indexOf('forecast-caption'));
+    expect(rows(html)).toHaveLength(2);
+    expect(html).not.toMatch(/<button|<input|<a /);
+  });
+
+  it('says so while the history is shorter than 90 days', () => {
+    const html = view('2026-06-20');
+    expect(html).toContain('data-testid="forecast-daily-none">Riwayat rekening dan e-wallet IDR belum sampai 90 hari');
+    expect(html).not.toContain('forecast-daily-total');
+  });
+
+  it('hides its amounts with the privacy switch', () => {
+    privacy.hidden = true;
+    try {
+      const html = view('2026-06-20', daily());
+      expect(html).not.toContain('data-amount');
+      expect(html).not.toMatch(/Rp\s?\d/);
+      expect(html).toContain('× 10 hari lagi');
+    } finally { privacy.hidden = false; }
+  });
+});

@@ -33,7 +33,7 @@ describe('MW-157c balance forecast', () => {
     );
     // Bank A: 1.000.000 - 3×50.000 - 3×20.000 - 7.000 = 783.000; Dompet B: 200.000 + 3×300.000 = 1.100.000.
     expect(brief(source, '2026-06-20')).toEqual({
-      monthEnd: '2026-06-30', balance: 1_883_000, income: 300_000, expense: 20_000, forecast: 2_163_000, overdue: 0,
+      monthEnd: '2026-06-30', balance: 1_883_000, income: 300_000, expense: 20_000, forecast: 2_163_000, overdue: 0, daily: null,
       items: [['musik contoh', '2026-06-25', -20_000, 'Bank A'], ['gaji contoh', '2026-06-28', 300_000, 'Dompet B']],
     });
   });
@@ -86,7 +86,7 @@ describe('MW-157c balance forecast', () => {
       balance: 90_000, items: [['dolar contoh', '2026-06-26', -70_000, 'Bank USD']], forecast: 20_000,
     });
     const cashOnly: SourceDocument = { ...source, state: { ...source.state, wallets: source.state.wallets.filter(wallet => wallet.id === 'cash') } };
-    expect(brief(cashOnly, '2026-06-20')).toEqual({ monthEnd: '2026-06-30', balance: 0, items: [], income: 0, expense: 0, forecast: 0, overdue: 0 });
+    expect(brief(cashOnly, '2026-06-20')).toEqual({ monthEnd: '2026-06-30', balance: 0, items: [], income: 0, expense: 0, forecast: 0, overdue: 0, daily: null });
   });
 
   it('gives no forecast when the balance of today cannot be determined, but still lists what is expected', () => {
@@ -105,5 +105,61 @@ describe('MW-157c balance forecast', () => {
     balanceForecast(source, 'IDR', '2026-06-20');
     expect(JSON.stringify(source)).toBe(before);
     expect(() => balanceForecast(source, 'IDR', '2026-06-31')).toThrow(RangeError);
+  });
+});
+
+describe('MW-157d ordinary daily spending', () => {
+  // On 20 June the 90 days read are 22 March to 19 June.
+  const day = (index: number) => new Date(Date.UTC(2026, 2, 22 + index)).toISOString().slice(0, 10);
+  const start = (extra: Partial<Entry> = {}) => entry('2026-03-01', 1_000_000, { type: 'income', note: 'Awal Contoh', ...extra });
+
+  it('takes the median spending per day, counting days without spending, times the days left', () => {
+    const source = data(start(),
+      // 30 days with two purchases of 2.000 and 30 days with one of 6.000; 30 days without spending.
+      ...Array.from({ length: 30 }, (_, i) => [entry(day(i), 2_000, { note: 'Warung Contoh' }), entry(day(i), 2_000, { note: 'Kopi Contoh' })]).flat(),
+      ...Array.from({ length: 30 }, (_, i) => entry(day(30 + i), 6_000, { note: `Belanja Contoh ${i}` })),
+    );
+    const result = balanceForecast(source, 'IDR', '2026-06-20');
+    // Sorted: 30 × 0, 30 × 4.000, 30 × 6.000; the lower middle (45th) is 4.000. 21 to 30 June: 10 days.
+    expect(result.daily).toEqual({ from: '2026-03-22', to: '2026-06-19', perDay: 4_000, days: 10, total: 40_000, forecast: result.forecast! - 40_000 });
+    // The estimate itself stays without it.
+    expect(result.forecast).toBe(result.balance);
+  });
+
+  it('reads only confirmed, non-recurring spending of the chosen accounts before today', () => {
+    // 45 days with spending and 45 without: the lower middle is a day without spending.
+    const half = Array.from({ length: 45 }, (_, i) => entry(day(i), 3_000, { note: `Belanja Contoh ${i}` }));
+    const quiet = (index: number, extra: Partial<Entry>) => entry(day(index), 50_000, { note: `Lain Contoh ${index}`, ...extra });
+    const source = data(start(), ...half,
+      // A monthly bill, twice on quiet days, belongs to a pattern, so it is not ordinary spending.
+      ...monthly('15', 20_000, { note: 'Musik Contoh' }),
+      quiet(46, { type: 'income' }), quiet(47, { type: 'unreviewed' }), quiet(48, { walletId: 'cash' }), quiet(49, { walletId: 'usd' }),
+      quiet(52, { type: 'transfer', toWalletId: 'b', toAmount: 50_000, category: '' }), quiet(53, { type: 'adjustment' }),
+      entry('2026-06-20', 50_000, { note: 'Hari Ini Contoh' }), entry('2026-06-25', 50_000, { note: 'Nanti Contoh' }),
+      entry('2026-03-21', 50_000, { note: 'Lama Contoh' }),
+    );
+    expect([day(54), day(85)]).toEqual(['2026-05-15', '2026-06-15']);
+    expect(balanceForecast(source, 'IDR', '2026-06-20').daily).toMatchObject({ perDay: 0, total: 0 });
+    // One more day with spending tips the median.
+    source.state.entries.push(entry(day(60), 3_000, { note: 'Satu Lagi Contoh' }));
+    expect(balanceForecast(source, 'IDR', '2026-06-20').daily).toMatchObject({ perDay: 3_000, days: 10, total: 30_000 });
+  });
+
+  it('gives nothing while the history is shorter than 90 days', () => {
+    const spending = Array.from({ length: 80 }, (_, i) => entry(day(i + 1), 5_000, { note: `Belanja Contoh ${i}` }));
+    expect(balanceForecast(data(...spending), 'IDR', '2026-06-20').daily).toBeNull();
+    // Another currency's or a cash account's older record does not make the history long enough.
+    expect(balanceForecast(data(...spending, start({ walletId: 'usd' }), start({ walletId: 'cash' })), 'IDR', '2026-06-20').daily).toBeNull();
+    expect(balanceForecast(data(...spending, entry(day(0), 1, { type: 'income', note: 'Awal Contoh' })), 'IDR', '2026-06-20').daily)
+      .toMatchObject({ perDay: 5_000, days: 10, total: 50_000 });
+  });
+
+  it('has no days left on the last day of the month, and no total without a balance', () => {
+    const source = data(start(), ...Array.from({ length: 90 }, (_, i) => entry(day(i + 11), 1_000, { note: `Belanja Contoh ${i}` })));
+    expect(balanceForecast(source, 'IDR', '2026-06-30').daily).toMatchObject({ from: '2026-04-01', to: '2026-06-29', perDay: 1_000, days: 0, total: 0 });
+    const transfer = entry('2026-06-02', 5_000, { type: 'transfer', toWalletId: 'b', toAmount: 5_000, category: '' });
+    source.state.entries.push(transfer);
+    const unknown = balanceForecast(source, 'IDR', '2026-06-20', { transfers: [{ entryId: transfer.id, sourceDate: null, destinationDate: '2026-06-02' }] });
+    expect(unknown.daily).toMatchObject({ total: 10_000, forecast: null });
   });
 });

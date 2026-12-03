@@ -26,7 +26,25 @@ export interface BalanceForecast {
   forecast: number | null;
   /** Patterns whose expected day already passed without a record. They are not counted. */
   overdue: number;
+  /** Statistical guess of ordinary spending for the rest of the month, kept apart from `forecast`. */
+  daily: DailySpending | null;
 }
+/** MW-157d: median of the non-recurring spending per day over the last 90 days, times the days left. */
+export interface DailySpending {
+  /** First and last day read: the 90 days before `today`. */
+  from: string;
+  to: string;
+  /** Median of the 90 daily totals (days without spending count as zero); the lower one of the middle two. */
+  perDay: number;
+  /** Days after `today` up to the last day of the month. */
+  days: number;
+  /** `perDay * days`. */
+  total: number;
+  /** `forecast - total`; `null` when `forecast` is. */
+  forecast: number | null;
+}
+
+export const DAILY_SPENDING_DAYS = 90;
 
 const DAY_MS = 86_400_000;
 const addDays = (date: string, days: number): string =>
@@ -49,11 +67,13 @@ export function balanceForecast(data: SourceDocument, currency: Currency, today:
   const names = new Map(data.state.wallets
     .filter(wallet => wallet.currency === currency && wallet.kind !== 'cash')
     .map(wallet => [wallet.id, wallet.name]));
-  if (!names.size) return { monthEnd, balance: 0, items: [], income: 0, expense: 0, forecast: 0, overdue: 0 };
+  if (!names.size) return { monthEnd, balance: 0, items: [], income: 0, expense: 0, forecast: 0, overdue: 0, daily: null };
 
   const items: BalanceForecastItem[] = [];
+  const recurring = new Set<string>();
   let overdue = 0;
   for (const pattern of detectRecurring(data, { today })) {
+    for (const id of pattern.entryIds) recurring.add(id);
     const walletName = names.get(pattern.walletId);
     if (walletName === undefined) continue;
     if (pattern.nextDate < today) overdue += 1;
@@ -74,9 +94,40 @@ export function balanceForecast(data: SourceDocument, currency: Currency, today:
   }
   const total = balance === null ? null : BigInt(balance) + income - expense;
   const safe = (value: bigint): number => Number.isSafeInteger(Number(value)) ? Number(value) : Number.MAX_SAFE_INTEGER;
+  const forecast = total !== null && Number.isSafeInteger(Number(total)) && Number.isSafeInteger(Number(income)) && Number.isSafeInteger(Number(expense)) ? Number(total) : null;
   return {
-    monthEnd, balance, items, income: safe(income), expense: safe(expense),
-    forecast: total !== null && Number.isSafeInteger(Number(total)) && Number.isSafeInteger(Number(income)) && Number.isSafeInteger(Number(expense)) ? Number(total) : null,
-    overdue,
+    monthEnd, balance, items, income: safe(income), expense: safe(expense), forecast, overdue,
+    daily: dailySpending(data, new Set(names.keys()), recurring, today, monthEnd, forecast),
+  };
+}
+
+/**
+ * Confirmed spending of the given accounts that belongs to no recurring pattern, per day over the 90 days
+ * before `today`; its median times the days left after `today`. `null` while the accounts' history does not
+ * reach back 90 days, because the missing days would count as days without spending.
+ */
+function dailySpending(data: SourceDocument, wallets: Set<string>, recurring: Set<string>, today: string, monthEnd: string, forecast: number | null): DailySpending | null {
+  const from = addDays(today, -DAILY_SPENDING_DAYS), to = addDays(today, -1);
+  const totals = new Map<string, bigint>();
+  let reaches = false;
+  for (const entry of data.state.entries) {
+    if (!wallets.has(entry.walletId) || !isValidDate(entry.date)) continue;
+    if (entry.date <= from) reaches = true;
+    if (entry.type !== 'expense' || recurring.has(entry.id) || entry.date < from || entry.date > to) continue;
+    if (!Number.isSafeInteger(entry.amount) || entry.amount <= 0) continue;
+    totals.set(entry.date, (totals.get(entry.date) ?? 0n) + BigInt(entry.amount));
+  }
+  if (!reaches) return null;
+  const days = [...totals.values()];
+  while (days.length < DAILY_SPENDING_DAYS) days.push(0n);
+  days.sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
+  const perDay = days[Math.floor((DAILY_SPENDING_DAYS - 1) / 2)];
+  const left = Math.round((Date.parse(`${monthEnd}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY_MS);
+  const sum = perDay * BigInt(left);
+  if (!Number.isSafeInteger(Number(sum))) return null;
+  const rest = forecast === null ? null : BigInt(forecast) - sum;
+  return {
+    from, to, perDay: Number(perDay), days: left, total: Number(sum),
+    forecast: rest !== null && Number.isSafeInteger(Number(rest)) ? Number(rest) : null,
   };
 }
