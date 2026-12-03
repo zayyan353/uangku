@@ -255,7 +255,8 @@ Fixture pengujian tidak memakai data keuangan pengguna.
 
 Workflow **Periksa Uangku** menjalankan tes unit, build, regresi browser,
 pemeriksaan sumber/backfill, UX, dan performa. Workflow **Publikasikan Uangku**
-memakai gate tersebut sebelum membangun dan menerbitkan `dist/` ke Pages.
+memakai gate tersebut, lalu menerbitkan `dist/` yang sama dengan yang diuji:
+situs dibangun sekali per run dan sidik jarinya dicocokkan sebelum terbit.
 Publikasi dipicu oleh push ke `main` atau pemicu manual dengan konfirmasi
 rilis. Job deployment hanya berjalan setelah pemeriksaan berhasil.
 
