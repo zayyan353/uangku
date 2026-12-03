@@ -217,6 +217,10 @@ describe('optional templates in full backups (MW-13a)', () => {
     const routine = [{ ...templates[0], dueDay: 5, lastRecordedOn: '2026-11-05' }];
     const routineFile = parseRestoreFile(serializeFullBackup(ledger(), categories, {}, routine));
     expect(routineFile.kind === 'full' && routineFile.templates).toEqual(routine);
+    // MW-133c: a transfer template (destination, fee, no category) survives the full backup unchanged.
+    const transfer = [{ id: 'tx-1', name: 'Tabungan', type: 'transfer' as const, walletId: templates[0].walletId, toWalletId: 'tabungan', currency: templates[0].currency, category: '', note: '', amount: 1000, fee: 50, dueDay: 25 }];
+    const transferFile = parseRestoreFile(serializeFullBackup(ledger(), categories, {}, transfer));
+    expect(transferFile.kind === 'full' && transferFile.templates).toEqual(transfer);
     expect(restored.budgets).toEqual(budgets);
   });
 

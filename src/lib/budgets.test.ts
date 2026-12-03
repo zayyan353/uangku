@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyBudgetInputs, budgetProgress, budgetRemaining, BUDGETS_LIMIT, countedInBudget, budgetInputs, categoryBudgetRows, isEmptyBudgets, parseStoredBudgets, serializeBudgets, validateBudgets } from './budgets';
+import { applyBudgetInputs, applyTotalBudgetInput, budgetAlert, budgetProgress, budgetRemaining, BUDGETS_LIMIT, countedInBudget, budgetInputs, categoryBudgetRows, isEmptyBudgets, parseStoredBudgets, parseStoredTotalBudgets, serializeBudgets, serializeTotalBudgets, TOTAL_BUDGETS_LIMIT, totalBudgetInput, validateBudgets, validateTotalBudgets } from './budgets';
 
 describe('validateBudgets', () => {
   it('accepts per-currency monthly limits in minor units', () => {
@@ -226,5 +226,85 @@ describe('countedInBudget', () => {
     expect(counted(entry, { kind: 'cash', currency: 'IDR' })).toBe(false);
     // A date after today is not in the total yet.
     expect(counted({ ...entry, date: '2026-10-21' })).toBe(false);
+  });
+});
+
+describe('MW-130d overall monthly limit', () => {
+  it('keeps one positive limit per supported currency and sorts the currencies', () => {
+    expect(validateTotalBudgets({ TRY: 250000, IDR: 500000000 })).toEqual({ IDR: 500000000, TRY: 250000 });
+    expect(serializeTotalBudgets({ TRY: 250000, IDR: 500000000 })).toBe('{"IDR":500000000,"TRY":250000}');
+    for (const bad of [null, [], 'x', 1, { XYZ: 1 }, { idr: 1 }, { IDR: 0 }, { IDR: -1 }, { IDR: 1.5 }, { IDR: '1' }, { IDR: null },
+      { IDR: { Belanja: 1 } }, { IDR: Number.MAX_SAFE_INTEGER + 1 }]) {
+      expect(() => validateTotalBudgets(bad), JSON.stringify(bad)).toThrow();
+    }
+  });
+
+  it('reads a missing key as no limit and stores no key for an empty map', () => {
+    expect(parseStoredTotalBudgets(null)).toEqual({});
+    expect(serializeTotalBudgets({})).toBeNull();
+    const raw = serializeTotalBudgets({ IDR: 500000000 })!;
+    expect(parseStoredTotalBudgets(raw)).toEqual({ IDR: 500000000 });
+    expect(serializeTotalBudgets(parseStoredTotalBudgets(raw))).toBe(raw);
+  });
+
+  it('throws on stored text it cannot read instead of treating it as empty', () => {
+    for (const raw of ['{broken', '[]', '"x"', '{"IDR":0}', '{"IDR":{"Belanja":1}}', ' '.repeat(TOTAL_BUDGETS_LIMIT + 1)]) {
+      expect(() => parseStoredTotalBudgets(raw), raw.slice(0, 30)).toThrow();
+    }
+  });
+
+  it('is not readable as category limits, and category limits are not readable as overall limits', () => {
+    // The two formats live under different keys; neither parser may accept the other by accident.
+    expect(() => parseStoredBudgets('{"IDR":500000000}')).toThrow();
+    expect(() => parseStoredTotalBudgets('{"IDR":{"Makan & minum":150000000}}')).toThrow();
+    // The category format itself is untouched by the new limit.
+    const old = '{"IDR":{"Makan & minum":150000000},"TRY":{"Belanja":250000}}';
+    expect(serializeBudgets(parseStoredBudgets(old))).toBe(old);
+  });
+
+  it('turns form text into a limit for one currency and leaves the others alone', () => {
+    const stored = { TRY: 250000 };
+    expect(totalBudgetInput(stored, 'TRY')).toBe('2500');
+    expect(totalBudgetInput(stored, 'IDR')).toBe('');
+    expect(applyTotalBudgetInput(stored, 'IDR', '5.000.000')).toEqual({ IDR: 500000000, TRY: 250000 });
+    expect(applyTotalBudgetInput(stored, 'TRY', '  ')).toEqual({});
+    expect(applyTotalBudgetInput({}, 'TRY', '')).toEqual({});
+    for (const bad of ['0', '-5', 'abc']) expect(() => applyTotalBudgetInput(stored, 'TRY', bad), bad).toThrow(/nominal positif/);
+    expect(stored).toEqual({ TRY: 250000 });
+  });
+});
+
+describe('MW-130d budgetAlert', () => {
+  const month = '2026-10', today = '2026-10-20';
+  const totals: Array<[string, number]> = [['Makan', 900], ['Transportasi', 500], ['Lainnya', 100]];
+  const alert = (limits: Record<string, number> | undefined, totalLimit?: number) => budgetAlert(totals, limits, 1500, totalLimit, month, today);
+
+  it('keeps the category warning as it was when there is no overall limit', () => {
+    expect(alert(undefined)).toBeNull();
+    expect(alert({ Makan: 2000 })).toBeNull();
+    expect(alert({ Makan: 1000, Transportasi: 400, Lainnya: 1000 })).toEqual({ name: 'Transportasi', spent: 500, limit: 400, status: 'over', others: 1, withTotal: false });
+    expect(alert({ Makan: 1000 })).toEqual({ name: 'Makan', spent: 900, limit: 1000, status: 'near', others: 0, withTotal: false });
+  });
+
+  it('warns for the overall limit from 80% and above 100%, without any category limit', () => {
+    expect(alert(undefined, 1876)).toBeNull();
+    expect(alert(undefined, 1875)).toEqual({ spent: 1500, limit: 1875, status: 'near', others: 0, withTotal: true });
+    expect(alert(undefined, 1500)).toMatchObject({ status: 'near' });
+    expect(alert(undefined, 1499)).toMatchObject({ status: 'over', limit: 1499 });
+    expect(alert(undefined, 1499)).not.toHaveProperty('name');
+  });
+
+  it('puts a passed limit first, and the overall limit before a category at the same level', () => {
+    // Category passed, overall only near: the category leads and the overall limit is counted among the others.
+    expect(alert({ Transportasi: 400 }, 1600)).toEqual({ name: 'Transportasi', spent: 500, limit: 400, status: 'over', others: 1, withTotal: true });
+    // Both passed: the overall limit leads.
+    expect(alert({ Transportasi: 400 }, 1000)).toEqual({ spent: 1500, limit: 1000, status: 'over', others: 1, withTotal: true });
+    // Overall safe: it is neither shown nor counted.
+    expect(alert({ Transportasi: 400 }, 5000)).toMatchObject({ name: 'Transportasi', others: 0, withTotal: false });
+  });
+
+  it('throws for numbers that cannot be compared, so the caller shows nothing', () => {
+    expect(() => budgetAlert(totals, undefined, -1, 1000, month, today)).toThrow();
+    expect(() => budgetAlert(totals, undefined, 1500, 0, month, today)).toThrow();
   });
 });

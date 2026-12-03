@@ -109,11 +109,15 @@ function requiresE5Codec(metadata: SourceMetadata): boolean {
     || (metadata.transfers ?? []).some(context => extendedPairing(context.pairing))
     || (metadata.unpairings ?? []).some(witness => witness.groupNote.length > 2_000 || extendedPairing(witness.pairing));
 }
+/** The codec a save picks for a validated document: the oldest one that can hold every feature it uses. */
+function defaultCodec(metadata: SourceMetadata, data: SourceDocument): SourceCodec {
+  const usesTransfers = metadata.transfers !== undefined || metadata.unpairings !== undefined || metadata.links.some(link => link.postingDates !== undefined || link.pairing !== undefined);
+  return sourceDocumentUsesCurrencyFeatures(data) ? MULTICURRENCY_SOURCE_CODEC : hasOwn(metadata,'walletArchives') ? WALLET_ARCHIVE_SOURCE_CODEC : sourceDocumentUsesMovement(data) ? MOVEMENT_SOURCE_CODEC : requiresE5Codec(metadata) ? E5_SOURCE_CODEC : usesTransfers ? SOURCE_CODEC : LEGACY_SOURCE_CODEC;
+}
 function packValidatedDocument(data: SourceDocument, codec?: SourceCodec): SourceWire {
   sourceCheck(data.metadata,'Format baru memerlukan metadata; ledger tanpa metadata harus tetap v1.');
-  const usesTransfers = data.metadata.transfers !== undefined || data.metadata.unpairings !== undefined || data.metadata.links.some(link => link.postingDates !== undefined || link.pairing !== undefined);
   const usesWalletArchives = hasOwn(data.metadata,'walletArchives');
-  const selectedCodec = codec ?? (sourceDocumentUsesCurrencyFeatures(data) ? MULTICURRENCY_SOURCE_CODEC : usesWalletArchives ? WALLET_ARCHIVE_SOURCE_CODEC : sourceDocumentUsesMovement(data) ? MOVEMENT_SOURCE_CODEC : requiresE5Codec(data.metadata) ? E5_SOURCE_CODEC : usesTransfers ? SOURCE_CODEC : LEGACY_SOURCE_CODEC);
+  const selectedCodec = codec ?? defaultCodec(data.metadata,data);
   sourceCheck(selectedCodec === MULTICURRENCY_SOURCE_CODEC || !sourceDocumentUsesCurrencyFeatures(data), 'Mata uang tambahan, konfigurasi, atau sumber impor umum memerlukan codec sumber table-tuples-v6.');
   sourceCheck(selectedCodec === MULTICURRENCY_SOURCE_CODEC || selectedCodec === WALLET_ARCHIVE_SOURCE_CODEC || !usesWalletArchives, 'Arsip dompet memerlukan codec sumber table-tuples-v5.');
   sourceCheck(selectedCodec === MULTICURRENCY_SOURCE_CODEC || selectedCodec === WALLET_ARCHIVE_SOURCE_CODEC || selectedCodec === MOVEMENT_SOURCE_CODEC || !sourceDocumentUsesMovement(data), 'Perpindahan tercatat memerlukan codec sumber table-tuples-v4.');
@@ -218,15 +222,28 @@ function unpack(value: unknown): { arrays: TableArrays; demo: boolean; policy: u
   return { arrays, demo:wire.demo, policy:wire.policy, codec: wire.codec as SourceCodec };
 }
 
-export function decodeSourceWire(value: unknown, { enforceLimit = true }: { enforceLimit?: boolean } = {}): SourceDocument {
+function decodeChecked(value: unknown, enforceLimit: boolean): { data: SourceDocument; encoded: string; codec: SourceCodec } {
   assertSourceJsonBudget(value,SOURCE_RAW_LIMIT,'Input format baru');
   const {arrays,demo,policy,codec} = unpack(value);
   const metadata: JsonRecord = {policy}; for (const name of META_TABLES) if (hasOwn(arrays,name)) metadata[name] = arrays[name];
   const data = validateSourceDocument({ app:'uangku',version:1,demo,state:{version:1,wallets:arrays.wallets,entries:arrays.entries},metadata }, {allowMovement:codec === MOVEMENT_SOURCE_CODEC || codec === WALLET_ARCHIVE_SOURCE_CODEC || codec === MULTICURRENCY_SOURCE_CODEC,allowWalletArchives:codec === WALLET_ARCHIVE_SOURCE_CODEC || codec === MULTICURRENCY_SOURCE_CODEC,allowExtendedCurrencies:codec === MULTICURRENCY_SOURCE_CODEC,allowGenericFacts:codec === MULTICURRENCY_SOURCE_CODEC,allowCurrencyConfiguration:codec === MULTICURRENCY_SOURCE_CODEC});
-  const encoded = packValidatedDocument(data, codec);
-  sourceCheck(JSON.stringify(canonicalSource(value)) === JSON.stringify(encoded),'Representasi format v2 tidak canonical; tidak ada data yang dibuang otomatis.');
-  if (enforceLimit) sourceCheck(jsonBytes(encoded) <= SOURCE_LIMIT,'Ukuran format sumber melebihi 8 MiB (8.388.608 byte UTF-8).');
-  return data;
+  const wire = packValidatedDocument(data, codec);
+  const encoded = JSON.stringify(wire);
+  sourceCheck(JSON.stringify(canonicalSource(value)) === encoded,'Representasi format v2 tidak canonical; tidak ada data yang dibuang otomatis.');
+  if (enforceLimit) sourceCheck(jsonBytes(wire) <= SOURCE_LIMIT,'Ukuran format sumber melebihi 8 MiB (8.388.608 byte UTF-8).');
+  return { data, encoded, codec };
+}
+export function decodeSourceWire(value: unknown, { enforceLimit = true }: { enforceLimit?: boolean } = {}): SourceDocument {
+  return decodeChecked(value, enforceLimit).data;
+}
+/**
+ * MW-111c: decodes `value`, parsed from `text`, and says whether `text` is exactly the text a save of the decoded
+ * document writes: the codec a save would pick, packed to these very bytes. The decoder packs the document anyway to
+ * prove the input canonical, so this costs one string comparison. Older codecs, other key orders and whitespace give false.
+ */
+export function decodeSourceText(value: unknown, text: string): { data: SourceDocument; exact: boolean } {
+  const { data, encoded, codec } = decodeChecked(value, true);
+  return { data, exact: encoded === text && defaultCodec(data.metadata!, data) === codec };
 }
 /** Object-level decoder alias for storage dispatch; JSON/raw-size checks remain in storage. */
 export const parseSourceWire = decodeSourceWire;

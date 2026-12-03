@@ -14,6 +14,7 @@ import { presentBankDescription } from '../lib/bankEntryHints';
 import { entryReviewStatus, reviewCounts } from '../lib/reviewStatus';
 import { isWalletArchived } from '../lib/walletLifecycle';
 import GenericImportMapper from './GenericImportMapper';
+import { appendPlainEntries, plainPreviewStillCurrent, type PlainImportRow } from '../lib/genericImport';
 import { deviceDay } from '../lib/today';
 
 export interface RecoveryImportViewProps {
@@ -322,6 +323,30 @@ export default function RecoveryImportView({ data, state, demo, onStart, onImpor
     }
   }
 
+  /** MW-135: rows of a file without a balance column, saved as ordinary records through the same guarded writer. */
+  async function savePlain(plainRows: PlainImportRow[], snapshot: Wallet, previewRows: readonly PlainImportRow[]): Promise<boolean> {
+    if (disabledRef.current || savingRef.current || demo) throw new Error('Penyimpanan belum tersedia. Selesaikan status penyimpanan dahulu.');
+    if (snapshot.id !== selectedWalletRef.current) throw new Error('Dompet tujuan berubah. Baca ulang file untuk pilihan terbaru.');
+    const latest = dataRef.current;
+    if (isWalletArchived(latest, snapshot.id)) throw new Error('Dompet tujuan berubah. Pilih dompet terbaru dan baca ulang file.');
+    // Records saved after the preview (another tab, a quick entry) could turn a new row into a repeat. Ask for a fresh preview instead of guessing.
+    if (!plainPreviewStillCurrent(previewRows, latest.state.entries, snapshot.id)) throw new Error('Catatan dompet ini berubah sejak pratinjau dibuat. Tekan “Buat pratinjau catatan biasa” lagi agar baris yang sudah tercatat dikenali.');
+    const prepared = appendPlainEntries(latest.state, snapshot, plainRows, makeId);
+    savingRef.current = true; setSaving(true); setError('');
+    try {
+      const saved = await onImport(prepared.state, undefined, snapshot.id);
+      if (saved && mounted.current) {
+        setLastImport({ count: prepared.entries.length, pending: reviewCounts(prepared.entries).total, walletId: snapshot.id, walletName: snapshot.name, captureOnly: false });
+        notify(`${prepared.entries.length} catatan biasa tersimpan. Saldo awal dompet tidak diubah.`);
+      }
+      if (!saved) throw new Error('Catatan belum tersimpan. Pratinjau tetap tersedia. Periksa status penyimpanan sebelum mencoba lagi.');
+      return saved;
+    } finally {
+      savingRef.current = false;
+      if (mounted.current) setSaving(false);
+    }
+  }
+
   let failure = error || inspection?.error || '';
   // The Jago reader includes original file text in these two diagnostics.
   if (hidden && importFormat === 'jago') {
@@ -336,7 +361,7 @@ export default function RecoveryImportView({ data, state, demo, onStart, onImpor
     <div className={`import-layout${result ? ' has-preview' : ''}`}><section className="panel import-main"><div className="panel-header"><div><h2>Mutasi masuk, catatan beres.</h2><p>Satu unggahan untuk banyak transaksi.</p></div><span className="badge neutral">{bankFormat ? bankFormat.badge : 'CSV / Excel · pemetaan kolom'}</span></div>
       <label className="field"><span className="field-label">Simpan ke dompet</span><select aria-label="Dompet impor" className="select-input" value={walletId} disabled={controlsDisabled || !eligibleWallets.length} onChange={event => { resetPreview(); setWallet(event.target.value); }}>{!eligibleWallets.length && <option value="">Belum ada dompet {bankFormat ? `${bankFormat.currency} ` : ''}aktif</option>}{eligibleWallets.map(item => <option key={item.id} value={item.id}>{item.name} · {item.currency}</option>)}</select></label>
       {!wallet && <div className="notice warning">Belum ada dompet {bankFormat ? `${bankFormat.currency} ` : ''}aktif untuk format ini. Tambahkan dompet atau pulihkan dari Arsip.{onAddWallet && <button type="button" className="button secondary small" onClick={() => onAddWallet(formatCurrency(importFormat, preferredCurrency))}>{bankFormat ? `Tambah dompet ${bankFormat.currency}` : 'Tambah dompet'}</button>}</div>}
-      {importFormat === 'generic' && wallet && <GenericImportMapper key={`${wallet.id}:${wallet.currency}`} wallet={wallet} entries={state.entries} disabled={controlsDisabled || demo} hasPreview={!!result} onPreview={acceptPreview} onInvalidate={resetPreview} />}
+      {importFormat === 'generic' && wallet && <GenericImportMapper key={`${wallet.id}:${wallet.currency}`} wallet={wallet} entries={state.entries} disabled={controlsDisabled || demo} hasPreview={!!result} onPreview={acceptPreview} onInvalidate={resetPreview} onSavePlain={savePlain} />}
       {bankFormat && <><div className={`import-dropzone ${busy ? 'busy' : ''}${dragging ? ' dragging' : ''}`} onDragOver={event => { event.preventDefault(); if (!controlsDisabled && !demo) setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={event => { event.preventDefault(); setDragging(false); if (!controlsDisabled) void readFile(event.dataTransfer.files[0]); }}>
         <span className="import-file-icon"><FileSpreadsheet size={30} /></span><h3>{busy ? 'Membaca mutasi…' : saving ? 'Menyimpan mutasi…' : `Taruh file ${bankFormat.fileKind} di sini`}</h3><p>atau pilih file dari perangkatmu</p><button className="button primary" disabled={controlsDisabled || demo || !wallet} onClick={() => inputRef.current?.click()}><FolderOpen size={17} /> Pilih file {bankFormat.extension}</button><span className="field-help">{bankFormat.help}</span>{demo && <span className="import-demo-note" data-testid="import-demo-note">Tombol ini aktif setelah kamu memakai data sendiri, supaya mutasi asli tidak tercampur contoh. <button type="button" className="text-link" onClick={onStart}>Ganti ke data sendiri</button></span>}
         <input key={importFormat} ref={inputRef} aria-label={bankFormat.fileLabel} type="file" accept={bankFormat.extension} hidden disabled={controlsDisabled || demo} onChange={event => void readFile(event.target.files?.[0])} />

@@ -276,6 +276,10 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .demo-transition-actions { flex-wrap: wrap; }
 .demo-sample-review { margin-top: 16px; }
 .demo-sample-review summary { cursor: pointer; font-weight: 600; }
+.manual-merge-offer { margin-top: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.manual-merge-offer .confirm-copy { margin: 0; }
+.manual-merge-list { max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; margin: 6px 0 12px; }
+.manual-merge-list .checkbox-row { margin: 0; line-height: 1.5; }
 .modal-footer.repeat-entry-footer { gap: 8px; }
 .repeat-entry-footer .button { font-size: 13px; padding-left: 13px; padding-right: 13px; }
 .repeat-entry-footer .button:first-child { margin-right: auto; }
@@ -412,8 +416,10 @@ button.category-heading-icon::after { content: ""; position: absolute; inset: -8
 .category-track { height: 5px; margin-left: 15px; }
 .category-fill { display: block; }
 .category-budget-note { display: block; margin: 6px 0 0 15px; color: var(--text-muted); font-size: 12px; }
-.category-row.over-budget .category-fill { background: #b4583f; }
-.category-row.over-budget :is(.category-value, .category-budget-note) { color: var(--error-text); }
+:is(.category-row, .total-budget).over-budget .category-fill { background: #b4583f; }
+:is(.category-row, .total-budget).over-budget :is(.category-value, .category-budget-note) { color: var(--error-text); }
+.total-budget :is(.category-track, .category-budget-note) { margin-left: 0; }
+.category-budget-total { max-width: 320px; margin-bottom: 14px; }
 .category-budget-hint { margin: 12px 0 0; }
 .category-legend { line-height: 1.7; }
 .pending-banner { width: 100%; text-align: left; border-color: var(--pending-border, #e8e5c8); }
@@ -1064,7 +1070,7 @@ html[data-theme="dark"] :is(button:disabled, .button:disabled, .icon-button:disa
   opacity: 1;
 }
 
-html[data-theme="dark"] .category-row.over-budget .category-fill { background: var(--error-text); }
+html[data-theme="dark"] :is(.category-row, .total-budget).over-budget .category-fill { background: var(--error-text); }
 html[data-theme="dark"] :is(.demo-banner, .backup-reminder) .button { color: #d7e2b1; background: #25331f; border-color: #8e9e64; }
 /* Keep semantic help text legible above the shared muted label rule. */
 html:root .notice:is(.success, .warning, .error) .field-help { color: var(--notice-help-text, var(--text-muted)); }
@@ -1642,6 +1648,9 @@ html[data-theme="dark"] .checkbox-row.invalid { color: #f0a394; }
 .generic-import-folded { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
 .generic-import-folded span { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
 .generic-sample-wrap { max-width: 100%; margin: 12px 0; overflow-x: auto; }
+.generic-plain-preview { display: grid; gap: 12px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.generic-plain-preview h3 { margin: 0; }
+.generic-plain-preview .notice span { min-width: 0; overflow-wrap: anywhere; }
 .generic-sample-table { border-collapse: collapse; font-size: 12px; min-width: 100%; }
 .generic-sample-table caption { caption-side: top; text-align: left; margin-bottom: 6px; }
 .generic-sample-table td { padding: 8px 10px; border: 1px solid var(--line); max-width: 180px; min-width: 72px; overflow-wrap: anywhere; white-space: pre-wrap; vertical-align: top; color: var(--text, #33402f); }
@@ -1860,9 +1869,9 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: 120; }
 .recap-ranks strong { white-space: nowrap; }
 .recap-controls { align-items: center; justify-content: space-between; }
 
-.age-of-money { margin-top: var(--block-gap); }
+.age-of-money, .fi-target { margin-top: var(--block-gap); }
 
-.cashflow-export { margin-bottom: var(--block-gap); }
+.cashflow-export { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: var(--block-gap); }
 
 .spending-calendar {
   --day-size: 17px;
@@ -1925,6 +1934,20 @@ html[data-theme="dark"] .spending-calendar {
 .recurring-meta, .recurring-status { margin: 3px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-muted); overflow-wrap: anywhere; }
 .recurring-row[data-status="awaited"] .recurring-status { color: var(--text); font-weight: 600; }
 .recurring-caption { margin: 12px 0 0; }
+.forecast-panel { margin-top: var(--block-gap); }
+.forecast-total { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; margin: 0 0 12px; }
+.forecast-total-label { font-size: 13px; color: var(--text-muted); }
+.forecast-total strong { margin-left: auto; font-size: 20px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.forecast-badge { display: inline-block; margin-right: 6px; padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; font-weight: 630; color: var(--text); }
+.forecast-steps { margin: 0 0 14px; padding: 0; }
+.forecast-steps > div { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; padding: 7px 0; border-top: 1px solid var(--line); }
+.forecast-steps dt { font-size: 13px; color: var(--text-muted); }
+.forecast-steps dd { margin: 0 0 0 auto; font-size: 14px; font-weight: 630; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.forecast-heading { margin: 0 0 10px; font-size: 13px; font-weight: 630; color: var(--text); }
+.forecast-overdue { margin: 12px 0 0; }
+.forecast-daily { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.forecast-daily .forecast-steps { margin-bottom: 8px; }
+.forecast-daily-caption { margin: 0; }
 
 .currency-balances { margin: 0 0 18px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
 .currency-balances h2 { margin: 0; font-size: 15px; color: var(--text); }
@@ -1932,6 +1955,17 @@ html[data-theme="dark"] .spending-calendar {
 .currency-balances p { margin: 4px 0 12px; }
 .currency-balances dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: 8px 16px; margin: 0; }
 .currency-balances dd { margin: 2px 0 0; color: var(--text); font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+/* MW-132b: estimated total with typed reference rates. Labelled as an estimate, below the real balances. */
+.reference-total { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.currency-balances .reference-estimate { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 8px; }
+.reference-estimate strong { color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.reference-estimate small { flex-basis: 100%; }
+.reference-rates summary { cursor: pointer; color: var(--text); font-size: 13px; font-weight: 600; }
+.reference-rates form { display: grid; gap: 10px; margin-top: 10px; max-width: 420px; }
+.currency-balances .reference-rates .field-help { margin: 0; }
+.reference-rate-input { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.reference-rate-input .field-input { flex: 1 1 auto; min-width: 0; }
+.reference-rate-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* MW-100b: "Persisten: tidak" di samping label simpan. Di bawah 1320px topbar terlalu sempit; menu akun yang menampilkannya. */
 @media (max-width: 1320px) {
