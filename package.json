@@ -23,7 +23,7 @@
   "dependencies": {
     "fast-xml-parser": "5.12.1",
     "fflate": "0.8.3",
-    "lucide-react": "1.61.0",
+    "lucide-react": "1.80.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -32,7 +32,7 @@
     "@fast-check/vitest": "0.6.0",
     "@rolldown/plugin-babel": "0.3.2",
     "@types/node": "24.10.0",
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "babel-plugin-react-compiler": "1.0.0",
