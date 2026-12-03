@@ -3694,7 +3694,7 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   "belum dicatat", karena tautannya hanya dibuat saat isi cepat dari template.
   Field template baru ditolak versi aplikasi lama saat pemulihan.
 
-- [ ] **MW-134 — Gabungkan catatan manual dari file cadangan** (L) *(sebagian)* — **butuh keputusan**
+- [x] **MW-134 — Gabungkan catatan manual dari file cadangan** (L) *(sebagian)* — **butuh keputusan**
   Pemulihan selalu mengganti seluruh catatan; catatan yang hanya ada di
   perangkat lain hilang. Dialognya memang menyebut "akan menggantikan" dan
   menawarkan **Cadangkan dulu**, dan `README.md:193-194` menyarankan mencatat di
@@ -3704,6 +3704,74 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   pemasukan/pengeluaran/perpindahan ketikan tangan yang id-nya belum ada, dengan
   daftar centang; data bank dan metadata di file tidak pernah digabung; satu
   penulisan lewat controller.
+  *Selesai 3 Desember 2026* (keputusan pemilik 2 Desember: MW dikerjakan tanpa
+  menunggu; diambil usul di atas). Dialog **Pulihkan cadangan?** dan **Pulihkan
+  cadangan lengkap?** kini memuat, di bawah kotak perbandingan MW-93, kalimat
+  "Mencatat di dua perangkat? …" dengan tombol **Gabungkan catatan manual…**.
+  Tombol itu membuka daftar centang berisi pemasukan, pengeluaran, dan transfer
+  dari file yang id-nya belum ada di browser ini (terbaru di atas), dengan
+  tanggal, jenis, dompet, nominal (disamarkan bila mode privasi aktif), dan
+  catatan. **Tambahkan N catatan** menulis sekali lewat controller (Web Locks +
+  token), dijaga terhadap data yang sama yang dibandingkan saat file dipilih;
+  catatan ditambahkan lewat perintah yang sama dengan form transaksi
+  (`applySourcedEntryEdit` / `saveTransferEntry`), semua-atau-tidak-sama-sekali.
+  Di bawah daftar tertulis berapa catatan file yang tidak ditawarkan dan
+  alasannya. Pembantu murni `src/lib/manualMerge.ts`, dialog
+  `src/components/ManualMergeModal.tsx`. Format file dan format simpan tidak
+  berubah; pulihkan biasa tidak berubah.
+  *Keputusan agen (mudah dibatalkan):*
+  - Tidak ada yang dicentang di awal (ada "Pilih semua"): catatan manual yang
+    dihapus di browser tidak meninggalkan jejak, dan catatan yang sama yang
+    diketik di dua perangkat punya id berbeda, jadi keduanya bisa muncul di
+    daftar. Dialog mengatakan itu.
+  - Tidak ditawarkan: id yang sudah ada; transfer yang di browser ini sudah
+    dihapus/dipisah dan meninggalkan jejak; apa pun yang terkait data bank
+    (sourceKey/toSourceKey/importBatch, tautan, asal `bank`, pasangan sisi
+    bank); jenis lain (cek saldo, perlu dicek, perpindahan dana); dompet yang
+    tidak ada, diarsipkan, cash, atau mata uangnya beda di browser; transfer
+    dengan tanggal sisi yang belum diketahui; catatan yang ditolak
+    `validateEntry`; seluruh isi file data contoh.
+  - Tanggal posting kedua sisi transfer diambil dari file apa adanya.
+  - Tombolnya ada di badan dialog, bukan di kaki, supaya kaki tetap tiga tombol
+    di HP. Tidak muncul bila browser hanya berisi data contoh atau data
+    tersimpannya tidak terbaca.
+  - Kategori disalin apa adanya, walau belum ada di pengaturan kategori browser
+    (sama seperti pulihkan transaksi saja).
+  *Tes:* 6 tes baru di `src/lib/manualMerge.test.ts` (yang ditawarkan dan
+  ditambahkan, data bank/cek saldo tidak pernah ikut, dompet hilang/arsip/cash/
+  mata uang lain, tanggal dua sisi transfer, jejak hapus dan file contoh, kedua
+  jenis file + roundtrip cadangan sesudah digabung); berkas itu gagal sebelum
+  `manualMerge.ts` ada dan lulus sesudahnya. 2.284 tes unit di 112 berkas dan
+  build produksi lulus. `tests/full_backup_browser.py` (kasus `full-backup-desktop`
+  terang dan `full-backup-mobile` 390 px gelap di `category_browser.py`)
+  memeriksa: tombol di dialog pulihkan → daftar satu baris belum dicentang,
+  alasan "9 sudah ada … 1 bukan pemasukan …", tombol tambah nonaktif → Batal
+  tanpa perubahan byte → centang dan tambah: satu catatan baru, catatan lama,
+  dompet, dan pengaturan kategori tetap → file yang sama lagi: daftar kosong
+  tanpa penulisan. Data sintetis saja.
+  *Belum terbukti:* kasus browser itu belum pernah dijalankan saat commit ini
+  dibuat (Playwright tidak terpasang lokal; hanya CI yang menjalankannya), jadi
+  dialognya belum dilihat di browser mana pun, termasuk HP fisik dan pembaca
+  layar. Bahwa pemilik memang mencatat di dua perangkat tetap belum terbukti.
+  Penggabungan transfer dan penolakan token basi hanya diuji di tingkat unit /
+  lewat jalur penyimpanan yang sudah ada, bukan di browser. Waktu proses untuk
+  ratusan catatan terpilih di data besar belum diukur (tiap catatan divalidasi
+  ulang satu per satu). Versi aplikasi lama tidak terpengaruh: yang ditulis
+  hanya catatan biasa dalam format yang sama.
+  *Tinjauan 3 Desember 2026:* pemasukan/pengeluaran ketikan yang di browser ini
+  sudah dipasangkan menjadi satu transfer masih ditawarkan (id sisi kredit
+  hilang dari daftar catatan dan hanya tersimpan di konteks pasangan), sehingga
+  bisa dicentang dan uangnya terhitung dua kali atau satu simpanan gagal utuh.
+  Kini id pasangan dari transfer aktif, tautan, transfer terhapus, dan
+  pemisahan ikut dianggap "sudah dihapus, dipisah, atau dipasangkan menjadi
+  transfer". Tes ke-7 di `manualMerge.test.ts` gagal sebelum perbaikan dan
+  lulus sesudahnya; 2.285 tes di 112 berkas dan build lulus. Jarak baris daftar
+  centang dirapatkan (`.checkbox-row` di dalam daftar tanpa margin 14 px).
+  CI pertama merah di `full-backup-desktop`/`-mobile` ("Opening the merge list
+  wrote data"): kesalahan tes, bukan aplikasi — pembukaan ketiga (sesudah
+  penggabungan) masih dibandingkan dengan isi sebelum digabung. `open_merge`
+  kini menerima isi yang diharapkan. Kedua kasus itu lulus di Chromium lokal
+  (Playwright Python di venv sementara); Firefox/WebKit hanya di CI.
 
 - [ ] **MW-135 — Impor file tanpa kolom saldo** (L) *(sebagian)* — **butuh keputusan**
   Impor umum mewajibkan kolom saldo berjalan (`README.md:104-105`); ini batasan

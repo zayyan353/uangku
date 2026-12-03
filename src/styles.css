@@ -275,6 +275,10 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .demo-transition-actions { flex-wrap: wrap; }
 .demo-sample-review { margin-top: 16px; }
 .demo-sample-review summary { cursor: pointer; font-weight: 600; }
+.manual-merge-offer { margin-top: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.manual-merge-offer .confirm-copy { margin: 0; }
+.manual-merge-list { max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; margin: 6px 0 12px; }
+.manual-merge-list .checkbox-row { margin: 0; line-height: 1.5; }
 .modal-footer.repeat-entry-footer { gap: 8px; }
 .repeat-entry-footer .button { font-size: 13px; padding-left: 13px; padding-right: 13px; }
 .repeat-entry-footer .button:first-child { margin-right: auto; }
