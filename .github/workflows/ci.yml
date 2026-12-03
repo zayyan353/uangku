@@ -65,9 +65,46 @@ jobs:
           # Saat run diulang, build baru menggantikan yang lama; sidik jari di atas ikut berganti.
           overwrite: true
 
+  # Pull request yang hanya mengubah dokumen (.md di luar src/ dan public/) tidak mengubah situs, jadi tes
+  # browsernya dilewati. Tes unit dan build tetap jalan. Push ke main dan pemanggilan dari pages.yml
+  # (gerbang publikasi) bukan pull_request, jadi di sana hasilnya selalu `false` dan tes browser selalu jalan.
+  perubahan:
+    name: Jenis perubahan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      hanya_dokumen: ${{ steps.jenis.outputs.hanya_dokumen }}
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          # Pada pull_request, HEAD adalah commit gabungan PR ke main; induk pertamanya adalah main.
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Periksa apakah hanya dokumen yang berubah
+        id: jenis
+        env:
+          PERISTIWA: ${{ github.event_name }}
+        run: |
+          hasil=false
+          if [ "$PERISTIWA" = pull_request ]; then
+            if [ "$(git rev-list --parents -n 1 HEAD | wc -w)" -eq 3 ]; then
+              # --no-renames: file yang dipindah tercatat sebagai hapus + tambah, jadi path lamanya ikut dinilai.
+              git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/berubah.txt"
+              echo "File yang berubah dibanding main:"; cat "$RUNNER_TEMP/berubah.txt"
+              hasil="$(node .github/scripts/hanya-dokumen.mjs < "$RUNNER_TEMP/berubah.txt")"
+            else
+              echo "::warning::HEAD bukan commit gabungan pull request; tes browser tetap dijalankan."
+            fi
+          fi
+          if [ "$hasil" != true ]; then hasil=false; fi
+          echo "Hanya dokumen: $hasil"
+          echo "hanya_dokumen=$hasil" >> "$GITHUB_OUTPUT"
+
   browser:
     name: Tes browser ${{ matrix.browser }} (${{ matrix.kelompok }}/3)
-    needs: test-and-build
+    needs: [test-and-build, perubahan]
+    if: github.event_name != 'pull_request' || needs.perubahan.outputs.hanya_dokumen != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -236,6 +273,31 @@ jobs:
       - name: Catat bila bukti tidak tersimpan
         if: always() && steps.evidence.outcome != 'success'
         run: echo "::warning::Bukti pengujian browser ${{ matrix.browser }} (kelompok ${{ matrix.kelompok }}) untuk kandidat ini tidak terunggah (unggahan gagal atau melewati batas 5 menit). Hasil tes di atas tetap berlaku."
+
+  # Satu pemeriksaan dengan nama tetap untuk seluruh matriks browser, supaya ruleset bisa mewajibkannya.
+  # Lulus hanya bila semua job browser lulus, atau bila dilewati karena pull request hanya mengubah dokumen.
+  browser-gerbang:
+    name: Tes browser (gerbang)
+    needs: [perubahan, browser]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Pastikan tes browser lulus atau sah dilewati
+        env:
+          HASIL: ${{ needs.browser.result }}
+          PERISTIWA: ${{ github.event_name }}
+          PERUBAHAN: ${{ needs.perubahan.result }}
+          HANYA_DOKUMEN: ${{ needs.perubahan.outputs.hanya_dokumen }}
+        run: |
+          if [ "$HASIL" = success ]; then
+            echo "Semua tes browser lulus."
+          elif [ "$HASIL" = skipped ] && [ "$PERISTIWA" = pull_request ] && [ "$PERUBAHAN" = success ] && [ "$HANYA_DOKUMEN" = true ]; then
+            echo "::notice::Tes browser dilewati: pull request ini hanya mengubah dokumen. Tes unit dan build tetap dijalankan."
+          else
+            echo "::error::Tes browser tidak lulus (hasil: $HASIL, jenis perubahan: $PERUBAHAN, hanya dokumen: $HANYA_DOKUMEN)."
+            exit 1
+          fi
 
   zizmor:
     name: Peringatan keamanan workflow
