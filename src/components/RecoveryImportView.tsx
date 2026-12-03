@@ -13,6 +13,7 @@ import { createCategorySuggester } from '../lib/categorySuggestions';
 import { presentBankDescription } from '../lib/bankEntryHints';
 import { entryReviewStatus, reviewCounts } from '../lib/reviewStatus';
 import { isWalletArchived } from '../lib/walletLifecycle';
+import { makeImportBatchId } from '../lib/importBatchId';
 import GenericImportMapper from './GenericImportMapper';
 import { appendPlainEntries, plainPreviewStillCurrent, type PlainImportRow } from '../lib/genericImport';
 import { deviceDay } from '../lib/today';
@@ -232,6 +233,8 @@ export default function RecoveryImportView({ data, state, demo, onStart, onImpor
     const latest = dataRef.current;
     const currentWallet = latest.state.wallets.find(item => item.id === snapshot.id);
     if (!currentWallet || isWalletArchived(latest, snapshot.id) || currentWallet.currency !== snapshot.currency) throw new Error('Dompet tujuan berubah. Pilih dompet terbaru dan baca ulang file.');
+    // Make the batch id before any preview state changes: if it cannot be made, no preview appears and nothing can be saved with an old id.
+    const batch = makeImportBatchId(latest);
     setResult(null); setRows([]); setAutomaticCategories({});
     setError(''); setDecisions({}); setPreviewQuery(''); setPreviewFilter('all'); setPreviewPage(1); setPreviewCategory('Belum dikategorikan');
     const checked = inspectSourcedImport(latest, snapshot, parsed);
@@ -252,7 +255,7 @@ export default function RecoveryImportView({ data, state, demo, onStart, onImpor
     setAutomaticCategories(automatic);
     setWalletSnapshot(snapshot); setResult(parsed); setRows(categorized); setFilename(fileName); setLastImport(null);
     setUseOpening(!latest.state.entries.some(entry => entry.walletId === snapshot.id || entry.toWalletId === snapshot.id));
-    batchRef.current = makeId();
+    batchRef.current = batch;
   }
   function changeImportFormat(next: ImportFormat) {
     if (controlsDisabled) return;
