@@ -5545,7 +5545,7 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
   - [ ] **c.** (M, opsional) Job CI yang membangun `main` dan branch PR lalu
     membandingkan keduanya; gambar beda menjadi artefak.
 
-- [ ] **MW-156 — dependency-cruiser: aturan arsitektur dan peta kode**
+- [x] **MW-156 — dependency-cruiser: aturan arsitektur dan peta kode**
   MW-144 akan memecah `src/App.tsx`, dan semua MW dikerjakan agen. Saat dicek
   pada 25 November 2026, belum ada file di `src/lib` yang mengimpor React,
   `src/components`, atau `src/hooks`. dependency-cruiser
@@ -5566,8 +5566,36 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     di 88 file dan build produksi lulus.
     *Belum terbukti:* pemeriksaan belum menjadi gerbang CI. Hasil perintah
     lokal tetap merah selama ada siklus.
-  - [ ] **b.** (S) Jalankan di CI sebagai pemblokir; pengecualian lama (bila ada)
+  - [x] **b.** (S) Jalankan di CI sebagai pemblokir; pengecualian lama (bila ada)
     dicatat di konfigurasi beserta alasannya.
+    *Selesai 3 Des 2026:* job "Tes dan build" di `ci.yml` menjalankan
+    `npm run arsitektur` sesudah knip dan sebelum build, tanpa
+    `continue-on-error`, jadi pelanggaran baru juga menahan publikasi.
+    `npm run arsitektur` kini memakai `--ignore-known` dengan daftar
+    `.dependency-cruiser-known-violations.json` (baseline bawaan
+    dependency-cruiser) berisi 19 siklus lama; alasannya ada di komentar
+    `.dependency-cruiser.cjs`. `npm run arsitektur:susutkan` menghapus siklus
+    yang sudah diputus dari daftar dan tidak pernah menambah.
+    *Keputusan agen (mudah dibatalkan):* ke-19 siklus tidak diputus di sini:
+    semuanya di `src/lib` (modul kategori dan pemetaan bank,
+    finance/transferPostings, persistence/metadataClaims/fullRestoreStorage),
+    dan memutusnya berarti memindah kode kategorisasi dan penyimpanan. Siklus
+    lama dikenali dari himpunan anggotanya, jadi siklus yang bertambah anggota
+    dianggap baru dan menggagalkan CI. `npm run peta-kode -- --periksa` hanya
+    menjadi peringatan di CI, bukan pemblokir: angka peta berubah setiap ada
+    berkas baru, sehingga dua PR yang masing-masing benar bisa membuat `main`
+    merah sesudah digabung. Saat dicek, peta di branch ini sudah usang, jadi
+    peringatan itu muncul sampai peta dibuat ulang.
+    *Tes:* 4 tes baru di `src/lib/ciWorkflow.test.ts`; 3 semula gagal (langkah
+    CI, skrip npm, dan peringatan peta belum ada), dan tes batas daftar
+    (≤ 19 entri, hanya siklus) mengunci isi baseline. Dua berkas sintetis yang
+    saling impor (`src/lib` ↔ `src/components`) membuat `npm run arsitektur`
+    keluar 2 dengan 2 pelanggaran baru dan 19 lama diabaikan;
+    `arsitektur:susutkan` tidak menambahkannya ke daftar. Tanpa berkas itu
+    keluar 0. zizmor 1.33.1 tanpa temuan. 2.570 tes unit di 132 file, knip,
+    dan build lulus.
+    *Belum terbukti:* langkah baru di run `pages.yml` sesudah merge (memakai
+    `ci.yml` yang sama lewat `workflow_call`).
   - [x] **c.** (S) `docs/PETA_KODE.md`: peta per folder (bukan per file) dalam
     Mermaid yang langsung tampil di GitHub, dibuat ulang dengan satu perintah.
     *Selesai:* `npm run peta-kode` (skrip `scripts/peta-kode.mjs`) menulis ulang
