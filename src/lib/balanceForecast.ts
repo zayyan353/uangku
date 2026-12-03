@@ -30,7 +30,7 @@ export interface BalanceForecast {
   daily: DailySpending | null;
 }
 /** MW-157d: median of the non-recurring spending per day over the last 90 days, times the days left. */
-export interface DailySpending {
+interface DailySpending {
   /** First and last day read: the 90 days before `today`. */
   from: string;
   to: string;

@@ -5033,7 +5033,7 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     produksi lulus.
     *Belum terbukti:* keamanan menghapus tiap export. Periksa pemanggil dan
     kegunaan API satu per satu di MW-152b.
-  - [ ] **b.** (S per kelompok) Rapikan export dan dependensi yang mati, satu
+  - [x] **b.** (S per kelompok) Rapikan export dan dependensi yang mati, satu
     kelompok per PR. — **butuh keputusan** pemilik untuk file yang mau dihapus
     (`AGENTS.md`: penghapusan file menunggu pemilik); daftarnya dilaporkan dulu.
     *Kelompok 1 selesai:* 15 export nilai yang hanya dipakai di berkasnya
@@ -5057,6 +5057,34 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     lulus. Laporan knip turun dari 37 menjadi 22 export nilai tak terpakai.
     *Belum terbukti:* tes browser di CI. Kelompok sisanya belum dikerjakan,
     jadi butir ini belum dicentang.
+    *Kelompok sisa selesai:* knip tidak lagi melaporkan export nilai atau tipe
+    yang mati. 22 tipe yang hanya dipakai di berkasnya kini tidak diekspor;
+    isinya tetap sama. Re-export yang tidak dipakai dihapus dari
+    `bankAutoMappings.ts` (3 aturan bank), `categorization.ts` (3 aturan
+    bawaan), `finance.ts` (8 nama katalog mata uang; `currencyInfo` tetap),
+    dan `persistence.ts` (`BASE_CLAIM_MS`). Asal nama itu tetap mengekspornya.
+    Kode yang tidak dipakai di mana pun ikut dihapus: `statementFacts`, enam
+    fungsi di `transferPostings.ts` (`entryPostingDates`,
+    `entryMatchesPostingMonth`, `entrySortPostingDate`, `entryHasFuturePosting`,
+    `entryHasUndatedPosting`, `transferPostingStatus`) beserta pembantu
+    `scoped`, tipe `TransferPostingStatus` dan `WalletScope`, serta alias tipe
+    `AppState`/`FinanceState`.
+    *Keputusan agen:* sesuai keputusan pemilik 2 Desember 2026, semua kelompok
+    sisa dikerjakan dalam satu PR. Tidak ada file yang dihapus, dan pembaca
+    format lama tidak disentuh. Setiap nama dicari di `src`, `tests`,
+    `scripts`, dan `tools/uangku-mcp` (yang mengimpor `src/lib`); tidak ada
+    pemakai, termasuk tes. `tsc` untuk aplikasi dan `tools/uangku-mcp` lulus.
+    Tiga hal sengaja dipertahankan. `indexedDbLedgerCopyStore` baru masuk
+    lewat MW-109b dan akan dipakai MW-109b2, jadi diberi tag `@public` agar
+    knip melewatinya. `Modal` bernama dan default sama-sama dipakai komponen.
+    Alias `actualWalletBalance` dipakai `sourceIntegrityRegression.test.ts`.
+    knip masih menampilkan dua pasang export ganda itu, tetapi keduanya tidak
+    mati.
+    *Tes:* `src/lib/deadExports.test.ts` bertambah 48 kasus yang gagal 48 dari
+    48 sebelum perubahan; sesudahnya 63 kasus lulus. Seluruh 2.525 tes unit
+    (129 berkas), 29 tes `tools/uangku-mcp`, dan build produksi lulus.
+    `npx knip` keluar 0 tanpa temuan export nilai atau tipe.
+    *Belum terbukti:* tes browser di CI.
   - [ ] **c.** (S) `npm run knip` di CI sebagai pemblokir sesudah bersih.
 
 - [x] **MW-153 — Mode privasi (tombol mata)**

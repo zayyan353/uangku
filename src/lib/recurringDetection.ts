@@ -4,7 +4,7 @@ import { merchantKey } from './merchantKey';
 import type { SourceDocument } from './sourceModel';
 import { deviceDay } from './today';
 
-export type RecurringCadence = 'weekly' | 'monthly';
+type RecurringCadence = 'weekly' | 'monthly';
 export interface RecurringPattern {
   walletId: string;
   type: 'income' | 'expense';

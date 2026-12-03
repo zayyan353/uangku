@@ -2,14 +2,14 @@ import { validateEntry, validateWallet, walletBalance, type Entry, type State, t
 import { entriesFromImport, type ImportPreview, type ImportRow } from './importer';
 import { validateImportRange } from './importRange';
 
-export interface ImportDecision {
+interface ImportDecision {
   /** Exact row/candidate facts that were shown when the user made this choice. */
   signature: string;
   resolution: 'skip' | 'distinct';
 }
 export type ImportDecisions = Record<string, ImportDecision | undefined>;
 
-export interface ManualOverlap {
+interface ManualOverlap {
   signature: string;
   /** Copies for display only; matching values are hints, not proof of a duplicate. */
   candidates: Entry[];

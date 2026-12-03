@@ -1,13 +1,13 @@
 import type { Entry } from './finance';
 
 /** Financial dates are declarations, independent of immutable bank evidence. */
-export interface PostingMetadata {
+interface PostingMetadata {
   transfers?: ReadonlyArray<{ entryId: string; sourceDate: string | null; destinationDate: string | null }>;
   links?: ReadonlyArray<{ entryId: string; postingDates?: { source: string | null; destination: string | null } }>;
   baselines?: ReadonlyArray<{ id: string; walletId: string; boundary: { kind: 'before-source' | 'end-of-day'; date: string; sourceId?: string }; status: 'confirmed' | 'provisional'; origin?: 'bank' | 'manual' }>;
   baselineDecisions?: ReadonlyArray<{ baselineId: string; reason?: string; at?: string }>;
 }
-export type PostingDateBasis = 'explicit' | 'preserved' | 'legacy-assumed';
+type PostingDateBasis = 'explicit' | 'preserved' | 'legacy-assumed';
 export interface TransferPostingDates { source: string | null; destination: string | null; basis: PostingDateBasis }
 export interface PostingDateIndex {
   readonly transferDatesByEntry: ReadonlyMap<string, Omit<TransferPostingDates, 'basis'>>;
@@ -20,7 +20,6 @@ export interface EntryPosting {
   walletId: string; date: string | null; signedAmount: number;
   role: 'ordinary' | 'source' | 'destination' | 'fee'; basis: PostingDateBasis | 'entry';
 }
-type WalletScope = ReadonlySet<string> | readonly string[];
 
 function calendar(value: unknown): value is string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -134,49 +133,4 @@ export function postingDateForWallet(entry: Entry, walletId: string, context?: P
   if (entry.type !== 'transfer') return entry.walletId === walletId ? entry.date : null;
   const dates = transferPostingDates(entry, context);
   return entry.walletId === walletId ? dates.source : entry.toWalletId === walletId ? dates.destination : null;
-}
-function scoped(postings: EntryPosting[], walletIds?: WalletScope): EntryPosting[] {
-  if (!walletIds) return postings;
-  const ids = Array.isArray(walletIds) ? new Set(walletIds) : walletIds as ReadonlySet<string>;
-  return postings.filter(posting => ids.has(posting.walletId));
-}
-export function entryPostingDates(entry: Entry, context?: PostingContext, walletIds?: WalletScope): string[] {
-  return [...new Set(scoped(entryPostings(entry, context), walletIds).flatMap(posting => posting.date === null ? [] : [posting.date]))].sort();
-}
-export function entryMatchesPostingMonth(entry: Entry, month: string, context?: PostingContext, walletIds?: WalletScope): boolean {
-  return entryPostingDates(entry, context, walletIds).some(date => date.slice(0, 7) === month);
-}
-/** One group per entry ID; sort by latest known relevant leg, unknown-only groups last. */
-export function entrySortPostingDate(entry: Entry, context?: PostingContext, walletIds?: WalletScope): string {
-  return entryPostingDates(entry, context, walletIds).at(-1) ?? '';
-}
-export function entryHasFuturePosting(entry: Entry, today: string, context?: PostingContext, walletIds?: WalletScope): boolean {
-  assertToday(today);
-  return scoped(entryPostings(entry, context), walletIds).some(posting => posting.date !== null && posting.date > today);
-}
-export function entryHasUndatedPosting(entry: Entry, context?: PostingContext, walletIds?: WalletScope): boolean {
-  return scoped(entryPostings(entry, context), walletIds).some(posting => posting.date === null);
-}
-export interface TransferPostingStatus {
-  sourceDate: string | null; destinationDate: string | null; basis: PostingDateBasis;
-  sourcePosted: boolean | null; destinationPosted: boolean | null;
-  status: 'pending' | 'debit-only' | 'credit-only' | 'posted' | 'unknown';
-  label: string;
-}
-export function transferPostingStatus(entry: Entry, today: string, context?: PostingContext): TransferPostingStatus {
-  assertToday(today);
-  const dates = transferPostingDates(entry, context);
-  const sourcePosted = dates.source === null ? null : dates.source <= today;
-  const destinationPosted = dates.destination === null ? null : dates.destination <= today;
-  const status = sourcePosted === null || destinationPosted === null ? 'unknown' : sourcePosted && destinationPosted ? 'posted'
-    : sourcePosted ? 'debit-only' : destinationPosted ? 'credit-only' : 'pending';
-  const label = status === 'unknown' ? sourcePosted === null && destinationPosted === null
-    ? 'Tanggal debit dan kredit belum diketahui. Kedua sisi belum masuk saldo aktual.'
-    : sourcePosted === null ? 'Tanggal debit belum diketahui. Debit dan biaya belum masuk saldo aktual.'
-    : 'Tanggal kredit belum diketahui. Kredit belum masuk saldo aktual.'
-    : status === 'pending' ? 'Debit dan kredit belum mencapai tanggal posting.'
-    : status === 'debit-only' ? 'Debit sudah masuk saldo aktual; kredit menunggu tanggal posting.'
-    : status === 'credit-only' ? 'Kredit sudah masuk saldo aktual; debit belum mencapai tanggal posting.'
-    : 'Kedua sisi sudah masuk saldo aktual menurut catatan.';
-  return { sourceDate: dates.source, destinationDate: dates.destination, basis: dates.basis, sourcePosted, destinationPosted, status, label };
 }

@@ -12,10 +12,10 @@ import {
 } from './sourceModel';
 
 export type SourceResolution = 'keep' | 'restore' | 'skip' | 'distinct';
-export interface SourcedImportDecision { signature: string; resolution: SourceResolution }
+interface SourcedImportDecision { signature: string; resolution: SourceResolution }
 export type SourcedImportDecisions = Record<string, SourcedImportDecision | undefined>;
-export type SourceReviewStatus = 'known-overridden' | 'known-deleted' | 'known-deleted-transfer' | 'known-excluded' | 'known-deferred' | 'known-unrepresented' | 'legacy-uncertain' | 'identity-ambiguous' | 'transfer-limited' | 'alternate-source';
-export interface SourceReview {
+type SourceReviewStatus = 'known-overridden' | 'known-deleted' | 'known-deleted-transfer' | 'known-excluded' | 'known-deferred' | 'known-unrepresented' | 'legacy-uncertain' | 'identity-ambiguous' | 'transfer-limited' | 'alternate-source';
+interface SourceReview {
   status: SourceReviewStatus; signature: string; message: string;
   sourceId?: string; entryId?: string; allowedResolutions: SourceResolution[];
 }

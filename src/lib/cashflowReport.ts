@@ -12,7 +12,7 @@ export interface CashflowQuery {
   period: 'month' | 'all';
   walletId?: string;
 }
-export interface CashflowBreakdown {
+interface CashflowBreakdown {
   id: string;
   label: string;
   inflow: number;

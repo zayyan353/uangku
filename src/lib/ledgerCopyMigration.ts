@@ -188,7 +188,10 @@ function request<T>(req: IDBRequest<T>): Promise<T> {
   });
 }
 
-/** The browser store. Opening it creates an empty database; it never reads or writes localStorage. */
+/**
+ * The browser store. Opening it creates an empty database; it never reads or writes localStorage.
+ * @public Belum dipakai aplikasi: MW-109b2 akan menyambungkannya (knip tidak melaporkannya).
+ */
 export function indexedDbLedgerCopyStore(factory: IDBFactory | undefined = globalThis.indexedDB): LedgerCopyStore {
   const open = async (): Promise<IDBDatabase> => {
     if (!factory) throw new Error('IndexedDB tidak tersedia.');

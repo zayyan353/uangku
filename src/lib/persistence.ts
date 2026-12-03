@@ -10,7 +10,7 @@ import { recordBackup } from './backupReminder';
 import { NewerVersionError } from './newerVersion';
 import { withMetadataClaims } from './metadataClaims';
 
-export { BASE_CLAIM_MS, LEDGER_LOCK };
+export { LEDGER_LOCK };
 const PERSISTENCE_BYTES = 8 * 1024 * 1024;
 export type PersistenceStatus = 'unsaved' | 'saving' | 'saved' | 'failed' | 'conflict' | 'unsupported' | 'blocked';
 export interface PersistenceStorage {
