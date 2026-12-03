@@ -5568,11 +5568,67 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     (Playwright tidak terpasang); hanya CI yang menjalankannya. Belum dicoba
     dengan riwayat sungguhan; pengeluaran investasi yang tidak diberi kategori
     persis "Investasi" (mis. "Reksa dana") tetap terhitung sebagai biaya hidup.
-  - [ ] **b.** (L) — **butuh keputusan** pemilik: mencatat nilai investasi. Jenis
+  - [x] **b.** (L) — **butuh keputusan** pemilik: mencatat nilai investasi. Jenis
     dompet sekarang hanya bank, e-wallet, dan cash (`WalletKind` di
     `src/lib/finance.ts`), jadi ini perubahan format data. Sesudahnya: grafik
     crossover (nilai investasi × 4% ÷ 12 lawan pengeluaran bulanan) dengan
     perkiraan imbal hasil yang diketik pemilik.
+    *Selesai:* `src/lib/investmentValues.ts` menyimpan satu nilai per mata uang
+    di kunci sendiri `uangku:investments:v1`: nilai dalam satuan terkecil,
+    perkiraan imbal hasil per tahun setelah inflasi (basis poin, 0–20%) dan
+    tanggal diketik. Kunci baru ada sesudah nilai pertama disimpan dan dihapus
+    bersama nilai terakhir. Validasinya ketat: mata uang tak dikenal, angka di
+    luar batas, atau field tambahan ditolak, sehingga nilai yang tidak terbaca
+    dikunci dan tidak ditimpa. Penulisan (`saveInvestmentValues`, lewat
+    `src/hooks/useInvestmentValues.ts`) memegang `CATEGORY_LOCK` (kunci yang
+    juga dipegang pemulihan lengkap), mengklaim teks yang dilihat formulir
+    lewat `withMetadataClaims`, dan ditolak bila teks itu berubah di tab lain
+    atau saat pemulihan sedang diperiksa. `crossoverProjection` menumbuhkan
+    nilai sekali setahun tanpa setoran baru (`bigint`, pembulatan setengah ke
+    atas, paling lama 50 tahun) dan mencari tahun pertama nilai ≥ median
+    pengeluaran bulanan × 300. Kartu "Angka kebebasan finansial" mendapat
+    bagian "Nilai investasi dan titik crossover": tombol Catat/Ubah nilai,
+    formulir dua kolom (nilai dan imbal hasil %), Hapus nilai, baris nilai dan
+    penghasilan pasif per bulan, kalimat tahun crossover, dan grafik SVG garis
+    (penghasilan pasif lawan median pengeluaran putus-putus). Saat nominal
+    disembunyikan, nominal dan grafik ikut hilang; tahunnya tetap. Di data
+    contoh bagian ini tidak muncul.
+    *Keputusan agen (mudah dibatalkan):* pemilik memutuskan 2 Desember 2026
+    agar MW ini dikerjakan tanpa menunggu. Dipilih jalan yang paling aman
+    bagi data: tidak menambah `WalletKind` dan tidak mengubah format buku
+    atau cadangan, melainkan kunci terpisah seperti batas seluruh pengeluaran
+    dan tanggal cek saldo. Versi lama aplikasi tidak membaca atau menulis
+    kunci itu, jadi tidak bisa merusaknya; membatalkan cukup dengan membuang
+    kode dan kuncinya. Nilainya diketik tangan dan tidak ikut file cadangan,
+    seperti batas seluruh pengeluaran. Imbal hasil dimaknai setelah inflasi,
+    jadi garis pengeluaran dibuat datar. Tanpa setoran bulanan: entri hanya
+    meminta nilai investasi dan imbal hasil. Grafik menampilkan 30 tahun bila
+    crossover tidak tercapai, dan sampai 5 tahun sesudah crossover (minimal
+    10) bila tercapai.
+    *Tes:* garis dasar 2.431 tes di 124 file. `src/lib/investmentValues.test.ts`
+    (6 tes; modulnya belum ada sebelum perubahan): urutan serialisasi dan
+    roundtrip, penolakan 18 bentuk tidak sah termasuk field tambahan,
+    pembacaan teks persen dan nominal, simpan di bawah `CATEGORY_LOCK` dengan
+    klaim, tanpa menulis ulang teks yang sama, hapus kunci saat kosong, buku
+    tidak tersentuh, penolakan saat tab lain mengubah nilai, saat pemulihan,
+    tanpa Web Locks, nilai tidak sah dan kuota penuh (penyimpanan tetap sama),
+    serta proyeksi yang dihitung tangan (10% per tahun: tahun ke-5) dan batas
+    angka aman. `src/components/FinancialIndependenceCard.test.tsx` (4 tes,
+    keempatnya gagal sebelum perubahan kartu): tombol Catat, nilai dan
+    crossover 12 tahun dengan grafik, nominal tersamar tanpa grafik, nilai
+    tidak terbaca mengunci formulir, dan data contoh tanpa bagian ini.
+    `npm test`: 2.441 tes di 126 file lulus; `npm run build` lulus.
+    `tests/cashflow_browser.py` mendapat kasus `fi-investment` (1440 terang,
+    390 gelap, 320 terang): kunci belum ada, imbal hasil 25% ditolak tanpa
+    menulis, simpan 40.000 TRY pada 5% menghasilkan isi kunci yang persis,
+    penghasilan 13.333, crossover 9 tahun (sekitar 2035), grafik 14 tahun,
+    kontras teks dan kolom, tidak ada geser horizontal, tetap sesudah muat
+    ulang, Hapus nilai membuang kuncinya, dan byte buku tidak berubah.
+    *Belum terbukti:* tes browser tidak dijalankan di mesin pengembang
+    (Playwright tidak terpasang); hanya CI yang menjalankannya. Nilai
+    investasi belum ikut file cadangan, jadi hilang bila data browser
+    dihapus; tidak ada setoran rutin, inflasi terpisah, atau nilai per
+    produk. Belum dicoba dengan data sungguhan atau pembaca layar.
   - [ ] **c.** (opsional, belakangan) Simulasi Monte Carlo; tidak sekarang.
 
 - [x] **MW-160 — React Compiler untuk MW-112**

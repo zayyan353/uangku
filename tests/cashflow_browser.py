@@ -1337,6 +1337,73 @@ def fi_target(case):
     case.assert_unchanged()
 
 
+def fi_investment(case):
+    """MW-159b: the owner's investment value under its own key against the MW-159a target; ledger bytes never change."""
+    page = case.page
+    key = 'uangku:investments:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_role('region', name='Angka kebebasan finansial', exact=True)
+    part = card.get_by_test_id('fi-investment')
+    message = part.get_by_test_id('fi-investment-message')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    # Nothing is stored until a value is saved.
+    assert stored() is None
+    expect(part.get_by_test_id('fi-chart')).to_have_count(0)
+    part.get_by_role('button', name='Catat nilai investasi', exact=True).click()
+    value = part.get_by_label('Nilai investasi sekarang (TRY)', exact=True)
+    rate = part.get_by_label('Perkiraan imbal hasil per tahun setelah inflasi (%)', exact=True)
+    value.fill('40000')
+    rate.fill('25')
+    part.get_by_role('button', name='Simpan nilai', exact=True).click()
+    expect(message).to_contain_text('dari 0 sampai 20')
+    assert stored() is None
+    rate.fill('5')
+    for target, script, kind in [(value, CONTROL_CONTRAST_JS, 'fi-investment-input')]:
+        target.scroll_into_view_if_needed()
+        result = page.evaluate(script)
+        result['kind'] = kind
+        case.contrasts.append(result)
+        assert result['samples'] > 0, 'No visible contrast samples'
+        assert not result['failures'], result['failures']
+    part.get_by_role('button', name='Simpan nilai', exact=True).click()
+    expect(message).to_contain_text('Nilai investasi tersimpan di browser ini.')
+    assert json.loads(stored()) == {'TRY': {'value': 4_000_000, 'returnBp': 500, 'asOf': '2026-10-31'}}, stored()
+    case.assert_unchanged()
+    # Target 6.000.000 (MW-159a); 4.000.000 at 5% a year first reaches it after 9 years. Income now: 4.000.000 x 4% / 12.
+    crossover = part.get_by_test_id('fi-crossover')
+    expect(part.get_by_test_id('fi-investment-value')).to_have_attribute('data-amount', '4000000')
+    expect(part.get_by_test_id('fi-investment-income')).to_have_attribute('data-amount', '13333')
+    expect(crossover).to_have_attribute('data-year', '9')
+    expect(crossover).to_contain_text('9 tahun lagi (sekitar 2035)')
+    chart = part.get_by_test_id('fi-chart')
+    expect(chart).to_be_visible()
+    expect(chart).to_have_attribute('data-horizon', '14')
+    for target in [card, chart, crossover]:
+        area = target.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    crossover.scroll_into_view_if_needed()
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'fi-crossover'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # Kept after a reload; removing it removes the key instead of storing an empty map.
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(crossover).to_have_attribute('data-year', '9')
+    part.get_by_role('button', name='Ubah nilai investasi', exact=True).click()
+    expect(value).to_have_value('40000')
+    expect(rate).to_have_value('5')
+    part.get_by_role('button', name='Hapus nilai', exact=True).click()
+    expect(message).to_contain_text('Nilai investasi dihapus dari browser ini.')
+    assert stored() is None
+    expect(part.get_by_test_id('fi-chart')).to_have_count(0)
+    case.assert_unchanged()
+
+
 def monthly_age_fixture(outflow):
     wallets = [wallet(opening=0)]
     if outflow == 'legacy-cash':
@@ -1661,6 +1728,8 @@ def cases():
         [wallet(opening=2_000_000), wallet('usd', 'Synthetic dollar bank', currency='USD', opening=0)])
     for width, theme in [(1440, 'light'), (1440, 'dark'), (390, 'light'), (320, 'dark')]:
         result.append((f'fi-target-{width}-{theme}', {'width': width, 'theme': theme, 'data': fi_data}, fi_target))
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'fi-investment-{width}-{theme}', {'width': width, 'theme': theme, 'data': fi_data}, fi_investment))
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([
