@@ -70,7 +70,7 @@ export default function TransactionsPage({
       postingContext, title: entry => presentation(entry).title,
     });
     const scope = isReviewQueue ? 'perlu-dirapikan' : `${currency}-${historyPeriod === 'all' ? 'semua' : reportMonth.replace(/\s+/g, '-').toLowerCase()}`;
-    downloadText(`﻿${historyCsv(rows)}`, `uangku-riwayat-${scope}-${deviceDay()}.csv`, 'text/csv;charset=utf-8');
+    downloadText(`\ufeff${historyCsv(rows)}`, `uangku-riwayat-${scope}-${deviceDay()}.csv`, 'text/csv;charset=utf-8');
     notify(`${allTransactions.length} transaksi diunduh sebagai CSV.`);
   }
   return <section className="panel transactions-panel">{tools}{isReviewQueue && <div className="review-scope"><CircleHelp size={19} /><div><strong>Perlu dirapikan · <span data-testid="review-total" data-count={pendingCount}>{pendingCount}</span> catatan</strong><p>Semua mata uang dan semua periode. <span hidden={!pendingReview.type}><span data-testid="review-types" data-count={pendingReview.type}>{pendingReview.type}</span> jenis perlu dicek{pendingReview.category > 0 ? ' · ' : '. '}</span><span hidden={!pendingReview.category}><span data-testid="review-categories" data-count={pendingReview.category}>{pendingReview.category}</span> kategori belum diisi. </span>Saldo sudah tercatat.</p></div><button className="button secondary small review-back" onClick={onReset}><ChevronLeft size={15} /> Semua transaksi</button></div>}<HistoryFilters isReviewQueue={isReviewQueue} query={query} onQueryChange={value => {

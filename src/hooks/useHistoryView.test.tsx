@@ -135,5 +135,8 @@ describe('App.tsx after MW-144b', () => {
     const read = [...app.matchAll(/useHistoryValue\(historyStore, current => current\.(\w+)\)/g)].map(match => match[1]).sort();
     expect(read).toEqual(['historyPeriod', 'historyWallet', 'reviewQueueOpen']);
     expect(app).not.toMatch(/useHistoryValue\(historyStore, current => current\)/);
+    // The CSV keeps its byte order mark as a visible escape, as App.tsx wrote it, not as an invisible character.
+    expect(page).toContain('downloadText(`\\ufeff${historyCsv(rows)}`');
+    expect(page).not.toContain('﻿');
   });
 });
