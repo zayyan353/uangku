@@ -484,7 +484,60 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
     `.bulk-review-confirm`, `.transfer-suggestion`, `.statement-card`,
     `.statement-review`, `.start-guide`, `.import-result`, dan footer modal
     `.demo-transition-actions` serta `.recap-controls`.
-  - [ ] **b.** Teks. Ditunda sampai ada cacat tema gelap terkait.
+  - [x] **b.** Teks. Ditunda sampai ada cacat tema gelap terkait.
+    *Keputusan agen:* F7 menunda butir ini sampai ada cacat tema gelap. Pemilik
+    pada 2 Desember 2026 meminta semua MW dikerjakan tanpa menunggu, jadi butir
+    ini dikerjakan sekarang. Perubahannya hanya CSS, tidak menyentuh data, dan
+    batal dengan me-revert satu commit.
+    *Selesai:* dua token baru di blok `html[data-theme="dark"]`
+    (`src/styles.css`): `--text-emphasis` (judul dan angka, = `--text`) dan
+    `--text-quiet` (teks pendamping di kotak pucat, = `--text-muted`). Judul
+    halaman, angka ringkasan, nama dan saldo dompet, judul transaksi, judul
+    modal, judul kotak impor, nilai kategori, dan teks tebal di kotak impor
+    membaca `--text-emphasis`; warna terang tiap komponen tetap sebagai nilai
+    cadangan `var(--token, ...)`. Nilai kategori lewat anggaran memakai
+    `--error-text` di kedua tema. Dihapus dua daftar besar override teks gelap
+    (judul ke `--text`, teks pendamping ke `--text-muted`) beserta 11 aturan
+    gelap teks lain (sel tabel, meta baris HP, catatan dan nilai anggaran,
+    kartu tambah dompet, kotak pucat, kotak unggah, `.account-hint`, catatan
+    bawah). Teks pendamping tidak
+    butuh token: komponennya sudah memakai `--text-muted` di tema terang.
+    Dipertahankan: warna tab mata uang (kontrol, termasuk c) dan ikon hijau
+    catatan bawah (ikon, bukan teks).
+    *Perubahan yang disengaja:* tombol tanggal cepat yang aktif ("Hari ini"/
+    "Kemarin" di modal transaksi) kini terang (`--text`) di tema gelap, sama
+    dengan maksud aturan `[aria-pressed="true"]` di tema terang. Dulu daftar
+    gelap mengalahkannya sehingga tombol aktif sama redupnya dengan yang tidak.
+    Daftar gelap lama berspesifisitas tinggi (`:is()` mengambil anggota
+    terberat, `.currency-tab.active .currency-label`), jadi ia juga
+    mengalahkan aturan terang lain; kini tema gelap ikut maksud tema terang di
+    tiga tempat lagi (ditemukan peninjau, dicek di Chrome lokal dengan elemen
+    buatan): baris centang konfirmasi yang belum dicentang (`.checkbox-row.invalid`)
+    kini merah muda `#f0a394` dari aturan gelapnya sendiri yang dulu tidak
+    pernah menang (dulu redup, peringatannya tak terbedakan); tautan "Pulihkan
+    cadangan" di banner contoh mengikuti warna teks banner (`color: inherit`);
+    kalimat pengganti saldo dompet (`.wallet-card-balance-note`) kini redup
+    seperti catatan total di sebelahnya. Di perangkat ber-hover, `.text-link`
+    yang disorot kini terang (`--text`) seperti di tema terang.
+    *Tes:* `src/lib/themeText.test.ts` gagal pada basis (token belum ada,
+    97 subjek teks masih diwarnai aturan gelap) lalu lulus.
+    `tests/theme_browser.py` kini memeriksa warna tombol tanggal cepat aktif
+    di 320/390/1440 kedua tema: gagal pada build basis di tiga kasus gelap,
+    lulus pada kandidat. Di Chrome lokal, nilai terhitung basis dan kandidat
+    dibandingkan pada DOM yang sama (CSS ditukar, transisi dimatikan) di
+    162 keadaan (2 tema, lebar 320/390/1440, empat halaman, modal rincian dan
+    pindah uang, plus elemen buatan untuk semua kelas teks di halaman, modal,
+    dan sidebar; diam/hover/tekan dipaksa): 66.726 sampel, 1.000.890 nilai.
+    Beda hanya pada tombol tanggal cepat di atas dan pada `.import-main >
+    .privacy-note` buatan yang ditaruh di dalam sidebar, susunan yang tidak
+    ada di aplikasi; tiga beda lain di atas ada pada keadaan yang tidak
+    tercakup perbandingan itu (mode contoh, konfirmasi belum dicentang, dompet
+    tanpa saldo) dan pada kombinasi kelas yang tidak dibuat elemen buatan. Tema 23/23, UX 31/31, kerangka 6/6, 2.280 tes unit di
+    111 berkas dan build produksi lulus.
+    *Belum terbukti:* Firefox dan WebKit (hanya CI), perangkat fisik, serta
+    kelas yang hanya diperiksa lewat elemen buatan (antara lain
+    `.review-scope`, `.bulk-review-confirm`, `.transfer-suggestion`,
+    `.import-summary`, `.fx-section`, `.opening-checkbox`).
   - [ ] **c.** Kontrol formulir. Ditunda sampai ada cacat tema gelap terkait.
   - [x] **d.** Status, badge, banner, dan ikon. F7 menjadwalkannya setelah MW-62.
     *Selesai:* ikon transaksi dan badge kini memakai warna sesuai peran
