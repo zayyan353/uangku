@@ -1974,6 +1974,17 @@ html[data-theme="dark"] .spending-calendar {
 .recurring-meta, .recurring-status { margin: 3px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-muted); overflow-wrap: anywhere; }
 .recurring-row[data-status="awaited"] .recurring-status { color: var(--text); font-weight: 600; }
 .recurring-caption { margin: 12px 0 0; }
+.forecast-panel { margin-top: var(--block-gap); }
+.forecast-total { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; margin: 0 0 12px; }
+.forecast-total-label { font-size: 13px; color: var(--text-muted); }
+.forecast-total strong { margin-left: auto; font-size: 20px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.forecast-badge { display: inline-block; margin-right: 6px; padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; font-weight: 630; color: var(--text); }
+.forecast-steps { margin: 0 0 14px; padding: 0; }
+.forecast-steps > div { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; padding: 7px 0; border-top: 1px solid var(--line); }
+.forecast-steps dt { font-size: 13px; color: var(--text-muted); }
+.forecast-steps dd { margin: 0 0 0 auto; font-size: 14px; font-weight: 630; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.forecast-heading { margin: 0 0 10px; font-size: 13px; font-weight: 630; color: var(--text); }
+.forecast-overdue { margin: 12px 0 0; }
 
 .currency-balances { margin: 0 0 18px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
 .currency-balances h2 { margin: 0; font-size: 15px; color: var(--text); }
