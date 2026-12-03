@@ -5080,10 +5080,13 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     Alias `actualWalletBalance` dipakai `sourceIntegrityRegression.test.ts`.
     knip masih menampilkan dua pasang export ganda itu, tetapi keduanya tidak
     mati.
-    *Tes:* `src/lib/deadExports.test.ts` bertambah 48 kasus yang gagal 48 dari
-    48 sebelum perubahan; sesudahnya 63 kasus lulus. Seluruh 2.525 tes unit
-    (129 berkas), 29 tes `tools/uangku-mcp`, dan build produksi lulus.
-    `npx knip` keluar 0 tanpa temuan export nilai atau tipe.
+    *Tes:* `src/lib/deadExports.test.ts` bertambah 48 kasus. Pada kode sebelum
+    perubahan ke-48 kasus itu gagal; sesudahnya 63 kasus lulus. Seluruh 2.525
+    tes unit (129 berkas), 29 tes `tools/uangku-mcp`, dan build produksi lulus.
+    `npx knip` tidak lagi melaporkan export nilai atau tipe yang mati, tetapi
+    masih keluar dengan kode 1 karena dua export ganda di atas. MW-152c perlu
+    menanganinya (atau mengecualikannya di `knip.json`) sebelum knip dijadikan
+    pemblokir.
     *Belum terbukti:* tes browser di CI.
   - [ ] **c.** (S) `npm run knip` di CI sebagai pemblokir sesudah bersih.
 
