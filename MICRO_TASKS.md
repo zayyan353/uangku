@@ -2201,7 +2201,7 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   sebabnya belum diketahui, jadi baseline dan target MW-111 harus diukur dengan
   sampel ini.
 
-- [ ] **MW-111 — Percepat jalur simpan** (M–L) *(sebagian)*
+- [x] **MW-111 — Percepat jalur simpan** (M–L) *(sebagian)*
   Setiap simpan memvalidasi dan mengemas ulang seluruh catatan
   (`src/lib/persistence.ts:82–88`). MW-162 menghitung sidik untuk Web Locks
   (`src/lib/persistence.ts:107–110`). Audit awal di Node pada 10.000 baris
@@ -2227,10 +2227,92 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     maksimum 310,8 ms.
     *Belum terbukti:* perbaikan pada HP fisik dan besar peningkatan yang
     konsisten pada mesin lain.
-  - [ ] **b.** (M) Lewati validasi dan pengemasan ulang bagian yang identik dengan
+  - [x] **b.** (M) Lewati validasi dan pengemasan ulang bagian yang identik dengan
     snapshot yang sudah tervalidasi. Hitungan ukuran dan penolakan overflow
     wajib tetap; tes kapasitas harus hijau.
-  - [ ] **c.** (S–M) Jalan pintas yang sama saat memuat.
+    *Selesai 2 Des 2026 (tingkat dokumen utuh):* dokumen yang sudah divalidasi,
+    dikemas, lalu dibekukan oleh `prepareCandidate` diingat bersama teksnya
+    (`src/lib/persistence.ts:99,113–125`). Bila objek yang sama datang lagi,
+    validasi dan pengemasan dilewati; batas 8 MiB tetap dihitung. Tiga pemakai:
+    (1) sesudah simpan atau hapus transaksi, `src/App.tsx:718,780` memakai teks
+    yang baru saja ditulis (opsi baru `onSaved`, `persistence.ts:50,297`) dan
+    tidak lagi mengemas ulang seluruh catatan lewat `serializeBackup`;
+    (2) **Urungkan** menulis kembali snapshot sebelumnya tanpa validasi ulang;
+    (3) unduhan pemulihan dan pembanding pemulihan lengkap memakai teks yang
+    diingat (`ledgerText`, `persistence.ts:108`). Format tersimpan, kunci Web
+    Locks, pemeriksaan token, dan tempat simpan tidak berubah.
+    *Keputusan agen:* hanya objek yang dibekukan modul ini sendiri yang diingat
+    (objek milik pemanggil masih bisa berubah, jadi selalu divalidasi penuh),
+    dan hanya `prepareCandidate` yang mengisi ingatan itu. Jalan pintas per
+    tabel di dalam dokumen yang berubah tidak dibuat: setiap perintah
+    menyalin seluruh catatan (`structuredClone`) dan validator mengembalikan
+    salinan baru, jadi tidak ada bagian yang identitasnya sama dengan snapshot,
+    dan membandingkan isi sama mahalnya dengan memvalidasi. Mudah dibatalkan:
+    kembalikan dua berkas itu, tanpa migrasi data.
+    *Tes:* tujuh tes baru di `src/lib/persistence.test.ts` gagal pada induk dan
+    lulus sesudahnya (v1, v3 perpindahan, v2 metadata: byte sama dengan jalur
+    penuh pada salinan dokumen, tanpa satu pun `JSON.stringify`; `onSaved` hanya
+    saat simpan berhasil dan tetap benar bila tab lain menulis tepat sesudahnya;
+    Urungkan; unduhan pemulihan). Dua tes penjaga lulus pada keduanya: objek
+    pemanggil yang diubah dan objek beku buatan luar tetap divalidasi, dan
+    kandidat di atas 8 MiB tetap ditolak tanpa menyentuh data tersimpan.
+    2.285 tes unit di 110 berkas dan build lulus. Di Node 24 (laptop Windows,
+    bukan kontainer 4 CPU), 5.000 fakta + 5.001 transaksi sintetis (816 KB
+    tersimpan), median sembilan pengukuran: siapkan kandidat + kemas ulang
+    sesudah simpan 240,0 ms menjadi 114,1 ms; menyiapkan Urungkan 138,3 ms
+    menjadi 0,9 ms.
+    *Belum terbukti:* tes browser hanya berjalan di CI; `save_ms` di
+    `tests/performance_browser.py` belum dibandingkan antar-revisi di host yang
+    sama, dan HP fisik belum diukur. Yang masih berulang pada satu simpan:
+    perintah memvalidasi dokumen dua kali sebelum kandidat disiapkan
+    (`src/lib/sourceCommands.ts:37–41`, `src/lib/transferCommands.ts:22–25`),
+    dan validasi ulang itu ±55 ms pada profil yang sama; menghapusnya menuntut
+    bukti bahwa validator idempoten, jadi belum disentuh.
+  - [x] **c.** (S–M) Jalan pintas yang sama saat memuat.
+    *Selesai 3 Des 2026 (tingkat dokumen utuh):* pembacaan data tersimpan kini
+    juga melaporkan apakah teks tersimpan persis teks yang akan ditulis simpan
+    untuk dokumen itu (`exact`, `src/lib/storage.ts:30,114–121,165`). Untuk v2
+    jawabannya gratis: dekoder memang sudah mengemas dokumen untuk membuktikan
+    input kanonis, kini teks itu dibandingkan dengan teks tersimpan dan codec-nya
+    dengan codec pilihan simpan (`src/lib/sourceCodec.ts:113–116,225–247`). Untuk
+    v1/v3 polos cukup satu `JSON.stringify`. Dokumen yang dimuat dengan tanda itu
+    diingat bersama teksnya, sama seperti hasil `prepareCandidate` di 111b
+    (`src/lib/persistence.ts:103–108,249,545`), jadi unduhan pemulihan,
+    **Urungkan** tepat sesudah membuka aplikasi, dan pembanding pemulihan lengkap
+    tidak mengemas ulang catatan yang baru dimuat. Selain itu `checkRemote`
+    memakai bacaan yang baru dibuatnya (`persistence.ts:538,580`); sebelumnya
+    perubahan dari tab lain diurai dan divalidasi dua kali karena
+    `reloadLatest` membaca ulang. Format tersimpan, kunci Web Locks, token,
+    dan tempat simpan tidak berubah; tidak ada penulisan baru.
+    *Keputusan agen:* teks yang tidak persis (format lama, spasi, urutan kunci,
+    codec lebih baru dari pilihan simpan) tidak diingat, supaya byte lama tidak
+    pernah dipakai sebagai teks kemasan dan pemulihan pengaturan saja tetap
+    mempertahankan format lama. Bacaan yang diblokir tidak pernah dipasangkan
+    dengan tokennya, karena datanya hanya pengganti (hook menimpa data saat
+    jurnal pemulihan tertunda tetapi menyalin tanda lain). Unduhan cadangan
+    lengkap (`serializeFullBackup`) dan pemeriksa file cadangan masih
+    mengemas sendiri; tidak diubah agar lingkup tetap sempit. Mudah dibatalkan:
+    kembalikan tiga berkas itu, tanpa migrasi data.
+    *Tes:* tiga tes baru di `src/lib/persistence.test.ts` gagal pada induk
+    (#213) dan lulus sesudahnya: unduhan pemulihan sesudah muat tanpa satu pun
+    `JSON.stringify`; Urungkan sesudah muat menulis kembali byte yang dimuat
+    tanpa validasi ulang; perubahan tab lain dibaca sekali (2 bacaan menjadi 1).
+    Tes penjaga lulus pada keduanya: teks format lama tetap dikemas penuh, data
+    pengganti bacaan yang diblokir tidak memakai token. Tes `readLedgerText`
+    (v1, v3, v2; spasi, urutan kunci, codec lebih baru → tidak persis) dan satu
+    tes properti fast-check di `src/lib/sourceCodec.property.test.ts`: teks hasil
+    simpan selalu terbaca persis dan dikemas ulang ke byte yang sama. Tes
+    `readStored` di `src/lib/storage.test.ts` diperbarui untuk tanda baru.
+    2.296 tes unit di 110 berkas dan build lulus. Di Node 24 (laptop Windows),
+    5.000 transaksi + asal pembuatan sintetis, median sembilan pengukuran
+    induk → kandidat: unduhan pemulihan sesudah muat 47,2 → 0,0 ms; Urungkan
+    sesudah muat 53,4 → 2,3 ms; menerima perubahan tab lain 264,9 → 141,9 ms.
+    Biaya baca saat membuka aplikasi tidak naik (v2 146,2 / 129,1 ms, v1
+    20,6 / 20,6 ms; selisih v2 dalam derau).
+    *Belum terbukti:* tes browser hanya berjalan di CI dan tidak ada sampel
+    browser untuk muat; HP fisik belum diukur. Kesamaan byte bergantung pada
+    validator yang idempoten seperti di 111b; hanya dibuktikan lewat tes
+    contoh dan tes properti, bukan secara umum.
 
   *Keputusan agen:* sasaran 111a ialah menurunkan median biaya encode pada
   profil sintetis 5.000 baris di kontainer 4 CPU dan mempertahankan byte
@@ -2454,7 +2536,7 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   kasus muat ulang dan Back antarhalaman, butir b kasus Back dengan dialog
   berisi, dan butir c kasus peringatan saat form berisi.
 
-- [ ] **MW-114 — Aplikasi bisa dibuka tanpa internet** (M) — **butuh keputusan**
+- [x] **MW-114 — Aplikasi bisa dibuka tanpa internet** (M) — **butuh keputusan**
   Tidak ada service worker dan tidak ada cache: muat ulang, atau membuka lagi
   aplikasi yang sudah ditutup, tanpa jaringan gagal
   (`ERR_INTERNET_DISCONNECTED`), walau manifestnya membuat aplikasi bisa
@@ -2584,7 +2666,38 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     tes unit. HP fisik dan aplikasi Layar Utama tidak diuji. "Buka lagi
     setelah ditutup" menutup tab di profil browser yang sama, bukan mematikan
     browser. Jaringan yang menggantung tetap tanpa batas waktu sendiri.
-  - [ ] **c.** Satu kalimat di Privasi dan README.
+  - [x] **c.** Satu kalimat di Privasi dan README.
+    *Selesai 2 Des 2026:* **Privasi dan cadangan** mendapat satu kalimat di
+    bawah "Di mana catatanmu disimpan": di situs terbit (https), setelah pernah
+    dibuka dengan internet, Uangku bisa dibuka lagi tanpa internet; yang
+    disimpan browser adalah salinan halaman aplikasi, bukan catatan; salinan
+    hanya dipakai saat jaringan tidak terjangkau; yang terbuka adalah versi
+    terakhir yang pernah dimuat perangkat itu
+    (`src/components/PrivacyNotice.tsx`). README bagian "Penyimpanan dan
+    cadangan" mendapat kalimat yang sama isinya, ditambah manifest, ikon, dan
+    tulisan footer "Offline · versi `<commit>`". Tidak ada kode penyimpanan,
+    `sw.js`, atau saklar yang diubah.
+    *Keputusan agen (2 Des 2026, mudah dibatalkan):* kalimatnya menyebut
+    "situs terbitnya (alamat https)" karena alamat lokal (`127.0.0.1`,
+    `Jalankan-Uangku.cmd`) memang tidak mendaftarkan service worker; tanpa
+    batasan itu kalimatnya keliru bagi pemakai lokal. Kalimat Privasi tidak
+    menyebut footer, karena dialog itu dibaca orang awam dan footer hanya
+    tampil di tata letak tertentu; README menyebutnya. `STATUS.md` dan baris
+    MW-114 di tabel keputusan tidak disentuh (di luar entri ini; tabel masih
+    menulis "114c belum").
+    *Tes:* `npm test` 111 file / 2.278 tes (sebelumnya 110 / 2.276) dan build
+    produksi lulus. Dua tes baru di `src/components/PrivacyNotice.test.tsx`
+    gagal sebelum perubahan dan lulus sesudahnya: kalimatnya muncul tepat
+    sekali di antara "Di mana catatanmu disimpan" dan "Supaya tidak hilang",
+    dan bagian penyimpanan README memuatnya. `tests/ux_browser.py`
+    (`storage_case`, desktop dan HP) sekarang memeriksa kalimat itu terlihat
+    di dialog.
+    *Belum terbukti:* `tests/ux_browser.py` tidak dijalankan lokal (Playwright
+    Python tidak terpasang); buktinya hanya CI PR ini. Tampilan kalimat di
+    tema gelap dan di HP tidak diperiksa dengan mata; ia memakai gaya paragraf
+    yang sama dengan kalimat di sebelahnya. Kebenaran kalimat di situs terbit
+    bersandar pada bukti butir a dan b, yang juga belum membuka situs terbit,
+    Safari, HP fisik, atau aplikasi Layar Utama.
 
   Butir a–c dikerjakan dalam satu PR (pengecualian dari aturan sub-huruf):
   service worker tidak boleh terbit ke situs sebelum tes butir b lulus di CI.
@@ -2840,7 +2953,7 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   1440 px di kedua mesin. Dua kasus UX Chromium, 2.051 tes unit dan build lulus.
   *Belum terbukti:* isi catatan pemilik dan tampilan pada tablet fisik.
 
-- [ ] **MW-120 — Konflik dua tab saat form terbuka**
+- [x] **MW-120 — Konflik dua tab saat form terbuka**
   Form yang dibuka di tab B sebelum tab A menyimpan selalu gagal disimpan; kotak
   pemulihan dulu berada di bawah latar dialog (diperbaiki pada a); setelah dialog
   ditutup, tombol **Coba simpan lagi** dulu tidak menindaklanjuti konflik
@@ -2861,9 +2974,40 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     hilang. Kedua kasus Chromium (konflik dua tab dan coba ulang kuota) lulus
     sesudah perubahan. Lokal: 2.008 tes unit dan build produksi lulus.
     *Belum terbukti:* pembaca layar dan HP fisik.
-  - [ ] **c.** (M) — **butuh keputusan** Untuk entri baru, terapkan ulang perintah
+  - [x] **c.** (M) — **butuh keputusan** Untuk entri baru, terapkan ulang perintah
     tambah ke data terbaru lewat Web Lock dan validasi yang sama. Perilaku sekarang
     (berhenti dan simpan draft) mengikuti aturan token di `AGENTS.md`.
+    *Keputusan agen (3 Des 2026, atas keputusan pemilik 2 Des 2026):* ya, hanya
+    untuk pengeluaran, pemasukan dan transfer baru tanpa baris bank dan tanpa
+    pencocokan. Ubah transaksi, pencocokan yang mengganti baris, baris bersumber
+    bank dan penyesuaian saldo (dihitung dari saldo yang terlihat) tetap berhenti
+    di konflik dengan draft seperti sebelumnya. Menambah entri tidak menimpa
+    perubahan tab lain, format data tidak berubah, dan cukup di-revert bila ingin
+    kembali ke perilaku lama.
+    *Selesai:* `CandidateOptions.reapply` di `src/lib/persistence.ts:51–58`.
+    Bila form dibuat dari catatan lama, perintahnya dijalankan ulang pada catatan
+    yang tampil (`:304–315`). Bila tab lain menang di dalam kunci, catatan terbaru
+    dibaca lalu perintahnya dijalankan ulang, paling banyak dua kali
+    (`:501–513`). Setiap tulisan ulang tetap lewat Web Lock, klaim dasar dan
+    perbandingan token yang sama. Pembacaan yang masih tertinggal (token sama),
+    tidak terbaca, atau dari versi lebih baru berhenti di konflik dan draft tetap
+    tersimpan. `src/App.tsx:709–728` memberi perintah itu hanya untuk entri baru dan
+    menolak bila ID sudah ada atau dompetnya diarsipkan di tab lain.
+    *Tes:* enam kasus baru di `src/lib/persistence.test.ts:1661`. Sebelum
+    perubahan tiga gagal (form usang, dua simpanan antre, tampilan tertinggal
+    lalu menyusul). Tiga lainnya menjaga perilaku lama: tanpa perintah tetap
+    konflik, perintah yang tidak cocok tetap draft, catatan tak terbaca tidak
+    disentuh. Sesudahnya 2.302 tes unit dalam 110 berkas dan build produksi lulus.
+    Tinjauan menambah dua kasus: catatan dari versi lebih baru tidak disentuh dan
+    perintahnya tidak dijalankan, dan batas dua kali terbukti (tab lain terus
+    menyimpan: tidak ada tulisan, draft tetap ada). Lokal: 2.304 tes unit lulus.
+    `tests/recovery_browser.py` diperbarui: kasus baru `stale-new-entry-reapplied`.
+    `stale-form-conflict` dan `newer-ledger-preserves-draft` kini memakai form
+    ubah agar tetap menguji panel konflik. `queued-saves-one-winner` menerima
+    satu atau dua simpanan sukses asalkan semuanya tersimpan.
+    *Belum terbukti:* tes browser hanya jalan di CI (Playwright tidak terpasang
+    lokal). Varian HP dan tema gelap tidak ditambah karena tidak ada tampilan
+    baru. HP fisik dan pembaca layar juga belum dicoba.
 
 - [x] **MW-121 — Pilihan jenis dan nama kolom terbaca oleh pembaca layar** (S)
   *Selesai:* lima jenis transaksi dan dua cara mengisi kurs menggunakan grup
@@ -3268,7 +3412,7 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     *Belum terbukti:* HP fisik dan pembaca layar belum diuji. Tanggal akhir
     periode tersimpan tidak membuktikan kelengkapan mutasi bank.
 
-- [ ] **MW-130 — Anggaran memberi peringatan**
+- [x] **MW-130 — Anggaran memberi peringatan**
   Status anggaran hanya terlihat di panel kategori Ringkasan (terakhir di HP)
   dan hilang saat satu dompet dipilih. Anggaran hanya menghitung pengeluaran
   terkonfirmasi, jadi tepat setelah impor angkanya terlalu rendah sampai baris
@@ -3328,9 +3472,54 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     dihitung, jadi sisa bisa terlalu besar tepat setelah impor. Pengeluaran
     baru bertanggal sesudah hari ini (masih di bulan yang sama) tetap diberi
     perkiraan, walau baru masuk total ketika tanggalnya tiba.
-  - [ ] **d.** (M, opsional) — **butuh keputusan** Batas bulanan keseluruhan atau
+  - [x] **d.** (M, opsional) — **butuh keputusan** Batas bulanan keseluruhan atau
     sisa yang dibawa ke bulan berikutnya; butuh entri baru di format anggaran
     yang ditolak versi aplikasi lama.
+    *Selesai 2 Des 2026:* yang dibuat adalah batas bulanan keseluruhan. Di
+    Kelola kategori → Anggaran ada kolom opsional “Batas seluruh pengeluaran”
+    per mata uang. Bila diisi, panel kategori Ringkasan (periode bulanan,
+    semua rekening) menampilkan baris “Batas seluruh pengeluaran” dengan
+    batang, sisa atau kelebihannya, dan peringatan 130b ikut memeriksanya
+    mulai 80%. Angkanya adalah total pengeluaran terkonfirmasi bulan itu,
+    sama dengan “Total pengeluaran” di panel, termasuk kategori tanpa
+    anggaran sendiri. Logikanya di `src/lib/budgets.ts`
+    (`validateTotalBudgets`, `budgetAlert`); penyimpanannya di
+    `src/hooks/useCategorySettings.tsx`.
+    *Keputusan agen (mudah dibatalkan), atas keputusan pemilik 2 Des 2026
+    agar butir yang menunggu dikerjakan dengan opsi paling aman:* dipilih
+    batas keseluruhan, bukan sisa yang dibawa. Batas keseluruhan cukup satu
+    angka dan tidak bergantung pada riwayat; sisa yang dibawa harus
+    menghitung ulang bulan-bulan lalu dan hasilnya berubah setiap kali
+    catatan lama dikoreksi. Format `uangku:budgets:v1` tidak diubah sama
+    sekali, justru karena entri baru di sana akan ditolak versi lama dan
+    mengunci bagian anggaran. Batas ini disimpan di kunci tersendiri
+    `uangku:budget-total:v1` (pola MW-116b): kuncinya baru ada setelah batas
+    pertama disimpan dan dihapus lagi saat batas terakhir dikosongkan, versi
+    lama aplikasi tidak membaca maupun menulisnya, dan file cadangan tidak
+    berubah. Penulisan lewat simpan pengaturan kategori yang sudah ada: Web
+    Locks, klaim teks lama per kunci, ditolak saat pemulihan berjalan, dan
+    dikembalikan bila penulisan pengaturan sesudahnya gagal. Nilai tersimpan
+    yang tidak terbaca mengunci kolomnya dan tidak ditimpa. Urutan
+    peringatan: yang lewat lebih dulu; pada tingkat yang sama batas
+    keseluruhan mendahului kategori. Membatalkan: kosongkan kolomnya.
+    *Tes:* 9 kasus unit baru di `src/lib/budgets.test.ts` (6 gagal sebelum
+    kode ada) dan 3 kasus `CategoryManager.test.tsx`; `npm test` 110 berkas /
+    2.288 tes (sebelumnya 2.276) dan build produksi lulus. Format anggaran
+    kategori lama diuji tetap terbaca dan tertulis sama persis, dan kedua
+    format saling menolak. Tiga mutan gagal (batas keseluruhan diabaikan,
+    urutan “lewat dulu” dilepas, peta kosong tetap ditulis). Kasus Chromium
+    `budget-total` (desktop terang dan HP gelap 390 px) ditambahkan di
+    `tests/category_browser.py` dan hanya dijalankan CI.
+    *Belum terbukti:* kasus `budget-total` belum pernah dijalankan di mesin
+    ini; perangkat fisik dan pembaca layar belum diuji. Penyimpanan di hook
+    tidak punya tes unit, hanya kasus browser (tab usang, nilai rusak, kunci
+    dihapus). Batas ini tidak ikut “Cadangkan semuanya” dan tidak berubah
+    saat cadangan dipulihkan; kalimat di kolomnya menyebut hal itu. Form
+    pengeluaran (130c) belum menyebut sisa batas keseluruhan. Sisa yang
+    dibawa ke bulan berikutnya tidak dibuat. Baris “Perlu dicek” dan dompet
+    tunai tetap tidak dihitung, sama seperti anggaran kategori. Baris tabel
+    “Keputusan yang perlu diambil” untuk MW-130d sengaja tidak disentuh di PR
+    ini.
 
 - [x] **MW-131 — Tren 6 bulan**
   Tidak ada grafik atau tampilan multi-bulan; satu-satunya pembanding adalah
@@ -3441,7 +3630,7 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     fisik dan pembacaan oleh pembaca layar belum diperiksa. Nama kategori
     yang sangat panjang di dalam pilihan belum punya kasus browser.
 
-- [ ] **MW-132 — Saldo semua mata uang berdampingan**
+- [x] **MW-132 — Saldo semua mata uang berdampingan**
   Laporan per mata uang tetap dapat dipilih lewat tab.
   - [x] **a.** *Selesai:* strip “Semua mata uang” di Ringkasan dan Dompet
     menunjukkan saldo rekening dan e-wallet per tanggal perangkat, termasuk
@@ -3458,13 +3647,67 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     dua tanggal transfer, dan saldo hari ini setelah memilih bulan lampau
     (`src/lib/finance.test.ts:40`, `tests/cashflow_browser.py:595`).
     *Belum terbukti:* tata letak pada HP fisik dan pembacaan oleh pembaca layar.
-  - [ ] **b.** (L) — **butuh keputusan** Perkiraan total memakai kurs acuan yang
+  - [x] **b.** (L) — **butuh keputusan** Perkiraan total memakai kurs acuan yang
     diketik pemilik, berlabel jelas "perkiraan". `README.md:27` menyatakan
     nominal berbeda mata uang tidak dijumlahkan langsung, jadi aturan itu harus
     dilonggarkan dulu. Bagian opsional baru di cadangan lengkap ditolak versi
     aplikasi lama.
+    *Selesai 3 Des 2026:* bila ada lebih dari satu mata uang, strip “Semua mata
+    uang” (Ringkasan dan Dompet) punya bagian lipat “Perkiraan total dengan kurs
+    acuan”: pilih mata uang dasar, ketik “1 TRY = … IDR” per mata uang lain,
+    **Simpan kurs**. Sesudah tersimpan tampil “Perkiraan total dalam IDR ≈ …”
+    dengan kalimat “Hanya perkiraan dengan kurs acuan yang Anda isi, bukan
+    saldo.” Kurs yang belum diisi, saldo yang belum dapat dipastikan, atau
+    hasil di luar batas angka tepat tidak menghasilkan total sebagian;
+    yang tampil hanya alasannya. Hitungan BigInt tepat, dibulatkan sekali
+    di akhir ke satuan terkecil mata uang dasar
+    (`src/lib/referenceRates.ts`, `src/components/CurrencyBalances.tsx`,
+    `src/hooks/useReferenceRates.ts`). README ikut menyebut perkiraan ini.
+    *Keputusan agen (mudah dibatalkan), atas keputusan pemilik 2 Des 2026
+    agar butir yang menunggu dikerjakan dengan opsi paling aman:* dikerjakan
+    dengan kurs yang diketik sendiri, tanpa kurs dari internet. Kurs disimpan
+    di kunci tersendiri `uangku:reference-rates:v1` (pola MW-116b/130d), bukan
+    di buku atau cadangan lengkap, karena bagian baru di cadangan ditolak
+    versi lama. Kuncinya baru ada setelah kurs pertama disimpan dan dihapus
+    lagi oleh **Hapus semua kurs** atau saat semua kurs dikosongkan; versi
+    lama aplikasi tidak membacanya, dan buku serta file cadangan tidak
+    berubah. Penulisan lewat Web Locks (kunci pemulihan), klaim teks lama,
+    ditolak saat pemulihan berjalan, dan ditolak bila tab lain sudah
+    mengubah kurs sejak form dibaca (form lalu diisi kurs terbaru). Nilai
+    tersimpan yang tidak terbaca mengunci form dan tidak ditimpa. Ganti mata
+    uang dasar mengosongkan isian karena kurs lama tidak berlaku untuk dasar
+    baru. Mode contoh tidak menampilkan bagian ini supaya tidak menulis kurs.
+    Membatalkan: hapus bagian ini dan kuncinya; tidak ada data lain yang
+    bergantung padanya.
+    *Tes:* 7 tes unit baru di `src/lib/referenceRates.test.ts` (gagal tanpa
+    modul; mutan pembulatan tanpa setengah juga gagal): pembacaan kurs,
+    validasi, pembulatan sekali dan tanda negatif, total tidak lengkap,
+    buat/ganti/hapus kunci, penolakan form usang, pemulihan berjalan, tanpa
+    Web Locks, dan nilai tidak valid tanpa penulisan. `npm test` 111 berkas /
+    2.301 tes (sebelumnya 110 / 2.294) dan build produksi lulus. Kasus
+    Chromium `reference-total-desktop` dan `reference-total-phone-320-dark`
+    di `tests/cashflow_browser.py` memeriksa total
+    (Rp934 + 128,71 TRY × 470,5 + 21,25 USD × 16.000 = Rp401.492,06), teks
+    tersimpan persis, byte buku tetap, muat ulang, halaman Dompet, kurs
+    kosong, kurs tidak valid, tab lain, hapus kunci, nilai rusak, lebar 320
+    px tanpa geser mendatar, dan kontras. Data sintetis saja.
+    *Belum terbukti:* kasus browser baru belum pernah dijalankan di mesin ini
+    (Playwright tidak terpasang); buktinya baru dari CI. Hook penyimpanan
+    tidak punya tes unit, hanya kasus browser. Kurs tidak ikut “Cadangkan
+    semuanya” dan tidak berubah saat cadangan dipulihkan; kalimat di form
+    menyebutnya. HP fisik dan pembaca layar belum diperiksa. Baris tabel
+    “Keputusan yang perlu diambil” untuk MW-132b sengaja tidak disentuh.
+    *Perbaikan tinjauan:* mata uang yang muncul sesudah form terisi (misalnya
+    dompet baru) tampil kosong padahal kursnya tersimpan, lalu **Simpan kurs**
+    menghapus kurs itu diam-diam. Sekarang isian yang belum disentuh
+    menampilkan dan mempertahankan kurs tersimpan; hitungan form dipindah ke
+    `ratesFromForm` dengan tes unit ke-8 (mutan perilaku lama gagal).
+    `npm test` 111 berkas / 2.302 tes dan build lulus.
+    CI pertama gagal di ketiga browser: pilihan “Mata uang dasar” tidak
+    ditemukan lewat labelnya karena nama aksesibelnya ikut memuat opsi
+    terpilih; pilihan itu kini punya `aria-label` sendiri.
 
-- [ ] **MW-133 — Rutin bulanan** (L) — **butuh keputusan**
+- [x] **MW-133 — Rutin bulanan** (L) — **butuh keputusan**
   Template tidak punya tanggal jatuh tempo, hanya untuk pengeluaran/pemasukan,
   dan tidak ada daftar "belum dicatat bulan ini".
   - [x] **a.** `dueDay` opsional dan `lastRecordedOn` pada template
@@ -3548,7 +3791,61 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     rutin" lalu memasang tanggalnya lagi. Versi aplikasi lama menolak daftar
     template begitu satu template diberi tanggal jatuh tempo (terbaca "tidak
     dapat dibaca", tidak ditimpa).
-  - [ ] **c.** Template untuk transfer.
+  - [x] **c.** Template untuk transfer.
+    *Selesai:* form **Pindah uang** (dan transfer baru dari **Catat
+    transaksi**) kini punya **Simpan sebagai template**. Template transfer
+    menyimpan dompet asal, dompet tujuan, nominal yang keluar, biaya tambahan,
+    dan keterangan; tidak punya kategori. Daftar **Isi cepat dari template**
+    juga tampil di form Pindah uang; mengisi dari template transfer membuka
+    jenis Transfer dengan kedua dompet, nominal, biaya, dan tanggal hari ini.
+    Di Kelola template dan judul tombol tertulis "Transfer ke (dompet
+    tujuan)". Template transfer bisa diberi tanggal jatuh tempo dan tampil di
+    **Rutin bulan ini** sebagai "Transfer"; **Catat** lalu simpan menandainya
+    sudah dicatat seperti rutin lain (`toWalletId` dan `fee` opsional di
+    `src/lib/transactionTemplates.ts`, `src/components/TransactionModal.tsx`,
+    `src/components/MonthlyRoutines.tsx`).
+    *Keputusan agen (3 Desember 2026, atas keputusan pemilik mengerjakan semua
+    MW tanpa menunggu):* (1) disimpan di daftar template yang sama
+    (`uangku:templates:v1`) dengan `type: "transfer"`, bukan tempat simpan
+    baru, supaya cadangan lengkap, kunci Web Locks, dan klaim isi yang sudah
+    ada langsung berlaku. Opt-in: tidak ada yang ditulis sebelum pengguna
+    sendiri menyimpan template transfer, dan template pengeluaran/pemasukan
+    tetap sama byte demi byte (diuji). (2) `toWalletId` wajib dan hanya ada
+    pada transfer, harus beda dari dompet asal; `fee` hanya pada transfer dan
+    hanya ditulis bila di atas nol; `category` transfer selalu kosong. Nilai
+    tidak valid ditolak, tidak dibuang diam-diam. (3) Kurs dan nominal
+    diterima tidak pernah disimpan, sama seperti MW-133d: kurs milik satu
+    transaksi. Untuk dompet beda mata uang form meminta kurs dan
+    konfirmasinya seperti biasa, dengan peringatan. (4) Dompet tujuan yang
+    sudah tidak aktif, atau kini sama dengan dompet asal, tidak ditebak:
+    pilihan dompet tujuan dikosongkan ("Pilih dompet tujuan") dan form tidak
+    bisa disimpan sebelum pengguna memilih. Biaya ikut aturan nominal:
+    dikosongkan bila dompet asal tidak aktif atau mata uangnya berubah. (5)
+    Tidak ada tombol **Simpan & catat lagi** untuk transfer (tetap seperti
+    sebelumnya).
+    *Tes:* 6 tes baru di `src/lib/transactionTemplates.test.ts` (validasi
+    dan urutan byte, penolakan field yang salah, byte template lama tetap,
+    isi form, dompet tujuan hilang/beda mata uang/dompet asal hilang, rutin
+    transfer); 5 di antaranya gagal sebelum perubahan dan lulus sesudahnya
+    (tes penolakan sudah lulus karena kode lama menolak semua transfer). 1
+    pemeriksaan roundtrip cadangan lengkap untuk template transfer di
+    `src/lib/fullBackup.test.ts`. 2.294 tes unit di 110 berkas dan build
+    produksi lulus. Kasus browser baru `transfer_template` di
+    `tests/category_browser.py` (desktop terang dan HP 390 px gelap):
+    simpan template dari form transfer → byte data keuangan tetap → isi cepat
+    → simpan transfer → atur jatuh tempo → panel Rutin → Catat → tanda sudah
+    dicatat → dompet tujuan hilang tidak ditebak. Kasus
+    `transaction_templates` diperbarui: transfer baru kini menawarkan tombol
+    template. Dijalankan lokal terhadap `vite preview` build produksi
+    (Chromium, Playwright dari `.venv-browser` klon lain): seluruh
+    `category_browser.py` 56 lulus, 0 gagal; `ux_browser.py` 31 lulus.
+    Data sintetis saja.
+    *Belum terbukti:* Firefox dan WebKit belum dijalankan lokal (hanya CI).
+    Belum dilihat di HP fisik dan pembaca layar. Transfer beda mata uang dari
+    template hanya diuji di tingkat unit. Versi aplikasi lama menolak daftar
+    template begitu ada satu template transfer (terbaca "tidak dapat dibaca",
+    tidak ditimpa) dan menolak cadangan lengkap yang memuatnya; menghapus
+    template transfer mengembalikan daftar ke bentuk lama.
   - [x] **d.** "Catat lagi seperti ini" di rincian transaksi.
     *Selesai:* **Rincian transaksi** punya tombol **Catat lagi seperti ini**
     di antara **Tutup rincian** dan **Ubah**. Tombol itu menutup rincian dan
@@ -3610,7 +3907,7 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   "belum dicatat", karena tautannya hanya dibuat saat isi cepat dari template.
   Field template baru ditolak versi aplikasi lama saat pemulihan.
 
-- [ ] **MW-134 — Gabungkan catatan manual dari file cadangan** (L) *(sebagian)* — **butuh keputusan**
+- [x] **MW-134 — Gabungkan catatan manual dari file cadangan** (L) *(sebagian)* — **butuh keputusan**
   Pemulihan selalu mengganti seluruh catatan; catatan yang hanya ada di
   perangkat lain hilang. Dialognya memang menyebut "akan menggantikan" dan
   menawarkan **Cadangkan dulu**, dan `README.md:193-194` menyarankan mencatat di
@@ -3620,13 +3917,125 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   pemasukan/pengeluaran/perpindahan ketikan tangan yang id-nya belum ada, dengan
   daftar centang; data bank dan metadata di file tidak pernah digabung; satu
   penulisan lewat controller.
+  *Selesai 3 Desember 2026* (keputusan pemilik 2 Desember: MW dikerjakan tanpa
+  menunggu; diambil usul di atas). Dialog **Pulihkan cadangan?** dan **Pulihkan
+  cadangan lengkap?** kini memuat, di bawah kotak perbandingan MW-93, kalimat
+  "Mencatat di dua perangkat? …" dengan tombol **Gabungkan catatan manual…**.
+  Tombol itu membuka daftar centang berisi pemasukan, pengeluaran, dan transfer
+  dari file yang id-nya belum ada di browser ini (terbaru di atas), dengan
+  tanggal, jenis, dompet, nominal (disamarkan bila mode privasi aktif), dan
+  catatan. **Tambahkan N catatan** menulis sekali lewat controller (Web Locks +
+  token), dijaga terhadap data yang sama yang dibandingkan saat file dipilih;
+  catatan ditambahkan lewat perintah yang sama dengan form transaksi
+  (`applySourcedEntryEdit` / `saveTransferEntry`), semua-atau-tidak-sama-sekali.
+  Di bawah daftar tertulis berapa catatan file yang tidak ditawarkan dan
+  alasannya. Pembantu murni `src/lib/manualMerge.ts`, dialog
+  `src/components/ManualMergeModal.tsx`. Format file dan format simpan tidak
+  berubah; pulihkan biasa tidak berubah.
+  *Keputusan agen (mudah dibatalkan):*
+  - Tidak ada yang dicentang di awal (ada "Pilih semua"): catatan manual yang
+    dihapus di browser tidak meninggalkan jejak, dan catatan yang sama yang
+    diketik di dua perangkat punya id berbeda, jadi keduanya bisa muncul di
+    daftar. Dialog mengatakan itu.
+  - Tidak ditawarkan: id yang sudah ada; transfer yang di browser ini sudah
+    dihapus/dipisah dan meninggalkan jejak; apa pun yang terkait data bank
+    (sourceKey/toSourceKey/importBatch, tautan, asal `bank`, pasangan sisi
+    bank); jenis lain (cek saldo, perlu dicek, perpindahan dana); dompet yang
+    tidak ada, diarsipkan, cash, atau mata uangnya beda di browser; transfer
+    dengan tanggal sisi yang belum diketahui; catatan yang ditolak
+    `validateEntry`; seluruh isi file data contoh.
+  - Tanggal posting kedua sisi transfer diambil dari file apa adanya.
+  - Tombolnya ada di badan dialog, bukan di kaki, supaya kaki tetap tiga tombol
+    di HP. Tidak muncul bila browser hanya berisi data contoh atau data
+    tersimpannya tidak terbaca.
+  - Kategori disalin apa adanya, walau belum ada di pengaturan kategori browser
+    (sama seperti pulihkan transaksi saja).
+  *Tes:* 6 tes baru di `src/lib/manualMerge.test.ts` (yang ditawarkan dan
+  ditambahkan, data bank/cek saldo tidak pernah ikut, dompet hilang/arsip/cash/
+  mata uang lain, tanggal dua sisi transfer, jejak hapus dan file contoh, kedua
+  jenis file + roundtrip cadangan sesudah digabung); berkas itu gagal sebelum
+  `manualMerge.ts` ada dan lulus sesudahnya. 2.284 tes unit di 112 berkas dan
+  build produksi lulus. `tests/full_backup_browser.py` (kasus `full-backup-desktop`
+  terang dan `full-backup-mobile` 390 px gelap di `category_browser.py`)
+  memeriksa: tombol di dialog pulihkan → daftar satu baris belum dicentang,
+  alasan "9 sudah ada … 1 bukan pemasukan …", tombol tambah nonaktif → Batal
+  tanpa perubahan byte → centang dan tambah: satu catatan baru, catatan lama,
+  dompet, dan pengaturan kategori tetap → file yang sama lagi: daftar kosong
+  tanpa penulisan. Data sintetis saja.
+  *Belum terbukti:* kasus browser itu belum pernah dijalankan saat commit ini
+  dibuat (Playwright tidak terpasang lokal; hanya CI yang menjalankannya), jadi
+  dialognya belum dilihat di browser mana pun, termasuk HP fisik dan pembaca
+  layar. Bahwa pemilik memang mencatat di dua perangkat tetap belum terbukti.
+  Penggabungan transfer dan penolakan token basi hanya diuji di tingkat unit /
+  lewat jalur penyimpanan yang sudah ada, bukan di browser. Waktu proses untuk
+  ratusan catatan terpilih di data besar belum diukur (tiap catatan divalidasi
+  ulang satu per satu). Versi aplikasi lama tidak terpengaruh: yang ditulis
+  hanya catatan biasa dalam format yang sama.
+  *Tinjauan 3 Desember 2026:* pemasukan/pengeluaran ketikan yang di browser ini
+  sudah dipasangkan menjadi satu transfer masih ditawarkan (id sisi kredit
+  hilang dari daftar catatan dan hanya tersimpan di konteks pasangan), sehingga
+  bisa dicentang dan uangnya terhitung dua kali atau satu simpanan gagal utuh.
+  Kini id pasangan dari transfer aktif, tautan, transfer terhapus, dan
+  pemisahan ikut dianggap "sudah dihapus, dipisah, atau dipasangkan menjadi
+  transfer". Tes ke-7 di `manualMerge.test.ts` gagal sebelum perbaikan dan
+  lulus sesudahnya; 2.285 tes di 112 berkas dan build lulus. Jarak baris daftar
+  centang dirapatkan (`.checkbox-row` di dalam daftar tanpa margin 14 px).
+  CI pertama merah di `full-backup-desktop`/`-mobile` ("Opening the merge list
+  wrote data"): kesalahan tes, bukan aplikasi — pembukaan ketiga (sesudah
+  penggabungan) masih dibandingkan dengan isi sebelum digabung. `open_merge`
+  kini menerima isi yang diharapkan. Kedua kasus itu lulus di Chromium lokal
+  (Playwright Python di venv sementara); Firefox/WebKit hanya di CI.
 
-- [ ] **MW-135 — Impor file tanpa kolom saldo** (L) *(sebagian)* — **butuh keputusan**
+- [x] **MW-135 — Impor file tanpa kolom saldo** (L) *(sebagian)* — **butuh keputusan**
   Impor umum mewajibkan kolom saldo berjalan (`README.md:104-105`); ini batasan
   yang didokumentasikan, bukan kelalaian. Belum terbukti bahwa ekspor yang
   dipakai pemilik tidak punya kolom saldo. Mode tanpa saldo hanya aman bila
   barisnya disimpan sebagai catatan biasa, **bukan** fakta bank, dan tidak ada
   saldo awal yang diturunkan. Tunggu contoh file (MW-19) sebelum membangunnya.
+  **Keputusan agen (3 Desember 2026, mengikuti keputusan pemilik 2 Desember
+  untuk tidak menunggu).** Dibangun tanpa contoh file, dengan syarat aman entri
+  ini: mode tanpa saldo adalah centang opt-in per file di impor umum, dan
+  barisnya menjadi catatan biasa. Jalur bank tidak berubah: tanpa centang, kolom
+  saldo tetap wajib. Mudah dibatalkan: catatan biasa bisa dihapus seperti
+  catatan ketikan, dan tidak ada format simpanan baru.
+  **Selesai.** `parseGenericWithoutBalance` (`genericImport.ts`) memakai
+  pembacaan baris yang sama dengan jalur bank (`readGenericRows`, kini dipakai
+  bersama), tetapi tidak membaca saldo, tidak menurunkan saldo awal atau akhir,
+  dan tidak membuat `sourceKey`. `appendPlainEntries` menambah catatan
+  pemasukan/pengeluaran/Perlu dicek berkategori kosong tanpa `sourceKey`,
+  `toSourceKey`, atau `importBatch`; saldo awal dompet dan catatan lama tidak
+  disentuh. Simpan lewat `onImport` → `update` di `App.tsx` (controller + token
+  yang sama). Baris dengan tanggal, efek uang, dan keterangan yang sama dengan
+  catatan dompet itu ditandai "tampak sudah tercatat" (sekali per catatan) dan
+  tidak ikut disimpan kecuali dicentang. Referensi ikut ke keterangan
+  (`… · Ref X`). Pratinjau ringkas di dalam panel impor umum memberi peringatan
+  "bukan data bank", jumlah baris, periode, total masuk/keluar (disamarkan di
+  mode privasi), dan 50 baris pertama; kolom saldo dan urutan mutasi
+  disembunyikan. `README.md` menjelaskan mode ini.
+  **Tes.** `genericImportWithoutBalance.test.ts` (8 tes; 7 gagal sebelum
+  perubahan karena fungsinya belum ada): pembacaan tanpa saldo, jalur bank tetap
+  menolak tanpa saldo, debit/kredit + referensi, penolakan baris dengan nomor
+  baris, penanda sudah tercatat, simpan tanpa identitas bank dan saldo awal
+  tetap, roundtrip cadangan, penolakan dompet berubah/ID dipakai. 2.293 tes di
+  113 berkas dan build lulus. Kasus browser baru di
+  `currency_import_browser.py` (desktop terang dan 320 px gelap, dengan cek
+  kontras dan tanpa geser horizontal).
+  **Tinjauan (3 Desember 2026).** Penanda "tampak sudah tercatat" dihitung saat
+  pratinjau, tetapi penyimpanan tidak memeriksanya lagi: catatan yang disimpan
+  dari tab lain atau lewat catat cepat sesudah pratinjau bisa membuat baris
+  ganda tersimpan tanpa peringatan (jalur bank memeriksa ulang saat simpan).
+  Kini `plainPreviewStillCurrent` menghitung ulang penanda terhadap catatan
+  terbaru saat simpan; bila berbeda, penyimpanan ditolak dan pengguna diminta
+  membuat pratinjau lagi. Tes unit baru untuk catatan yang ditambah atau
+  dihapus sesudah pratinjau (9 tes di berkas itu; 2.294 tes di 113 berkas dan
+  build lulus). Dua kasus browser baru gagal di CI pertama (ketiga browser):
+  cek kontras kontrol hanya mengambil select/isian yang terlihat, sedangkan
+  layar sudah digulir ke pratinjau yang tidak punya select. Cek kontrol kini
+  dijalankan setelah "Pemisah desimal" digulir ke tengah.
+  **Belum terbukti.** Kasus browser baru hanya jalan di CI (Playwright tidak
+  terpasang lokal). Belum ada ekspor asli pemilik tanpa kolom saldo (MW-19),
+  jadi nama kolom dan format tanggalnya belum dicoba. Penolakan karena catatan
+  berubah sesudah pratinjau hanya diuji di tingkat fungsi, belum di browser.
 
 ### F6. CI, alat, dan dokumen
 
@@ -4629,7 +5038,7 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     menjadi 122); peta dibuat ulang di branch yang sama. Sesudah penggabungan:
     2.128 tes unit di 94 file dan build lulus.
 
-- [ ] **MW-157 — Perkiraan saldo akhir bulan (Balance Forecast)**
+- [x] **MW-157 — Perkiraan saldo akhir bulan (Balance Forecast)**
   Laporan Balance Forecast di Actual
   (`packages/desktop-client/src/components/reports/reports/BalanceForecast.tsx`)
   memproyeksikan saldo dari transaksi tercatat ditambah transaksi terjadwal.
@@ -4742,27 +5151,184 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     yang sudah lewat. Sekarang tertulis “yang berikutnya belum (biasanya …)”;
     statusnya tetap “Sudah tercatat bulan ini”. Satu kasus panel ditambah
     (gagal tanpa perbaikan ini), jadi `npm test` 100 berkas / 2.187 tes.
-  - [ ] **c.** (M) `src/lib/balanceForecast.ts` + tes dan kartu "Perkiraan saldo
+  - [x] **c.** (M) `src/lib/balanceForecast.ts` + tes dan kartu "Perkiraan saldo
     akhir bulan" per mata uang: saldo aktual hari ini (`actualWalletBalance`)
     ditambah pola rutin yang belum lewat bulan ini, dengan daftar penyumbangnya
     dan label "perkiraan".
-  - [ ] **d.** (S, opsional) Baris terpisah "pengeluaran harian biasa": median
+    *Selesai 2 Des 2026:* kartu lipat “Perkiraan saldo akhir bulan” di
+    Ringkasan, di bawah “Kelihatannya rutin”, untuk mata uang yang dipilih.
+    Isinya: angka perkiraan berlabel “Perkiraan” dengan tanggal akhir bulan,
+    hitungannya (saldo hari ini, pemasukan rutin yang ditunggu, pengeluaran
+    rutin yang ditunggu), dan daftar “Yang ikut dihitung”: kunci merchant,
+    nominal bertanda (“sekitar” bila nominalnya tidak selalu sama), pemasukan
+    atau pengeluaran, tiap minggu atau tiap bulan, nama dompet, dan perkiraan
+    tanggalnya. Hitungannya ada di `src/lib/balanceForecast.ts`
+    (`balanceForecast`); tampilannya `src/components/BalanceForecastCard.tsx`.
+    Kartu hanya membaca: tidak ada tombol selain pelipatnya, tidak ada catatan
+    yang dibuat, dan tidak ada yang ditulis ke penyimpanan.
+    *Keputusan agen (mudah dibatalkan):* “belum lewat bulan ini” berarti
+    perkiraan tanggalnya dari hari ini sampai hari terakhir bulan; yang jatuh
+    tepat hari ini masih dihitung. Pola yang tanggal biasanya sudah lewat dan
+    belum tercatat tidak dihitung, tetapi jumlah polanya disebut di bawah
+    daftar supaya tidak hilang diam-diam; akibatnya perkiraan bisa terlalu
+    tinggi bila tagihan itu hanya terlambat. Pola mingguan dihitung sekali
+    untuk tiap minggu yang tersisa. Pola bulanan yang terlambat sampai
+    berganti bulan (misalnya biasanya tanggal 25, bulan lalu tidak tercatat)
+    juga hanya disebut sebagai terlambat: tanggalnya di bulan ini tidak
+    ditebak, sampai polanya hilang sendiri dari daftar; ini ditemukan saat
+    tinjauan dan dikunci dengan satu pemeriksaan (jadi 2.289 tes, jumlah kasus
+    tetap). Saldo hari ini diambil dari
+    `currentCurrencyBalances` (jumlah `actualWalletBalance` semua rekening dan
+    e-wallet mata uang itu, sama dengan kartu “Saldo per mata uang”), bukan
+    dijumlah sendiri, supaya saldo yang belum dapat dipastikan (tanggal
+    transfer tidak diketahui) tidak diam-diam dianggap pasti: saat itu kartu
+    menulis “Belum dapat diperkirakan” dan tetap menampilkan daftarnya. Dompet
+    tunai tidak ikut, sama dengan panel Ringkasan lain. Kartu mulai terlipat
+    dan riwayat baru dicari saat dibuka, seperti “Kelihatannya rutin”. Biaya
+    admin tidak ikut nominal (aturan MW-157a). Kartunya satu, mengikuti mata
+    uang yang dipilih di Ringkasan, bukan satu kartu per mata uang sekaligus.
+    *Tes:* dua suite baru gagal sebelum modul ada. Tujuh kasus
+    `balanceForecast` (jumlah saldo dan penyumbang yang dihitung tangan, batas
+    hari ini dan terlambat, batas akhir bulan termasuk Februari kabisat, pola
+    mingguan beberapa kali dan bulanan sekali, cakupan dompet dan mata uang,
+    saldo tidak diketahui, tanggal tidak valid dan data tidak berubah) dan
+    enam kasus kartu (terlipat tanpa menghitung, isi dan hitungan, pola
+    terlambat, keadaan kosong dan tanpa kontrol, saldo tidak diketahui, mode
+    sembunyikan nominal), semuanya data sintetis. Sepuluh mutan gagal (hari
+    ini tidak dihitung, lewat akhir bulan ikut, dompet tunai ikut, mata uang
+    lain ikut, pola bulanan diulang tiap minggu, batas terlambat, hitungan
+    terlambat dibuang, tanda terbalik, kartu mulai terbuka, nominal bocor
+    saat disembunyikan); mutan “bulanan diulang tiap minggu” semula lolos
+    dan satu pemeriksaan ditambah untuknya. `npm test` 112 berkas / 2.289 tes
+    (sebelumnya 110 / 2.276) dan build produksi lulus.
+    `tests/cashflow_browser.py` mendapat lima kasus baru (1440 terang dan
+    gelap, 390 terang, 320 gelap, dan mata uang tanpa pola): isi dan urutan
+    penyumbang, perkiraan = saldo + pemasukan − pengeluaran, catatan pola
+    terlambat, lebar halaman, byte data tidak berubah.
+    *Belum terbukti:* tes browser tidak dijalankan di mesin pengembang
+    (Playwright tidak terpasang); hanya CI yang menjalankannya. Kontras warna
+    kartu tidak diukur terpisah; kartu memakai warna teks yang sudah ada.
+    Belum dicoba pada riwayat bank sungguhan, jadi belum diketahui seberapa
+    dekat perkiraan ini dengan saldo akhir bulan yang sebenarnya; belanja
+    harian tidak ikut sampai MW-157d. Bila “Kelihatannya rutin” dan kartu ini
+    sama-sama terbuka, riwayat dicari dua kali; waktunya belum diukur di HP.
+    `docs/PETA_KODE.md` tidak dibuat ulang di sini supaya tidak bertabrakan
+    dengan PR lain.
+  - [x] **d.** (S, opsional) Baris terpisah "pengeluaran harian biasa": median
     pengeluaran tidak rutin per hari (90 hari terakhir) × sisa hari, ditampilkan
     terpisah supaya jelas itu tebakan statistik.
+    *Selesai 3 Des 2026:* bagian “Pengeluaran harian biasa” berlabel “Tebakan”
+    di kartu “Perkiraan saldo akhir bulan”, di bawah keterangan perkiraannya.
+    Isinya: “Sekitar … per hari × N hari lagi” dengan jumlahnya, saldo akhir
+    bulan bila tebakan ini ikut dihitung, dan keterangan cara menebaknya
+    beserta rentang 90 harinya. Angka “Perkiraan” di atasnya tidak berubah.
+    Hitungannya ada di `balanceForecast` (`daily`, `src/lib/balanceForecast.ts`);
+    tampilannya di `src/components/BalanceForecastCard.tsx`. Tetap baca-saja:
+    tidak ada kontrol baru, catatan, atau penulisan ke penyimpanan.
+    *Keputusan agen (mudah dibatalkan):* 90 hari terakhir berarti 90 hari
+    sebelum hari ini; hari ini tidak ikut karena belanjanya sudah masuk saldo
+    dan hari itu belum selesai. Sisa hari dihitung dari besok sampai akhir
+    bulan, jadi pada hari terakhir bulan nilainya nol. Yang dihitung hanya
+    pengeluaran terkonfirmasi di rekening dan e-wallet mata uang itu (dompet
+    tunai tidak, sama dengan saldo kartu ini) yang bukan anggota pola rutin
+    dari `detectRecurring`; pemasukan, transfer, penyesuaian, “Perlu dicek”,
+    dan biaya admin tidak. Belanja satu hari dijumlah dulu, hari tanpa belanja
+    dihitung nol, lalu diambil median dari 90 angka harian (yang lebih kecil
+    dari dua angka tengah, seperti nominal khas MW-157a), sehingga pembelian
+    besar sesekali tidak menaikkan tebakan; akibatnya orang yang belanja
+    kurang dari separuh hari mendapat nol. Bila riwayat rekening dan e-wallet
+    mata uang itu belum sampai 90 hari (tidak ada catatan pada atau sebelum
+    hari pertama rentangnya), tebakan tidak dibuat dan kartu menulis
+    alasannya, supaya hari sebelum riwayat dimulai tidak dianggap hari tanpa
+    belanja. Tebakan tidak digabung ke angka “Perkiraan”; saldo bila ikut
+    dihitung ditulis di baris tersendiri.
+    *Tes:* tujuh kasus baru, gagal sebelum perubahan (9 tes gagal). Empat
+    kasus `balanceForecast` (median dengan hari kosong dan dua belanja dalam
+    sehari, batas separuh hari, pola rutin dan jenis catatan atau dompet yang
+    tidak dihitung, hari ini dan sesudahnya, riwayat kurang dari 90 hari
+    termasuk catatan mata uang lain dan tunai, hari terakhir bulan, saldo
+    tidak diketahui) dan tiga kasus kartu (isi dan letak di bawah perkiraan,
+    riwayat pendek, mode sembunyikan nominal), semuanya data sintetis.
+    Sembilan mutan gagal (hari kosong tidak dihitung, pola rutin ikut, riwayat
+    pendek diterima, hari ini ikut sisa hari, median atas, jenis lain ikut,
+    belanja hari ini ikut, batas riwayat, tebakan tidak dikurangkan).
+    `npm test` 112 berkas / 2.296 tes (sebelumnya 2.289) dan build produksi
+    lulus. `tests/cashflow_browser.py`: kasus kartu perkiraan (1440 terang dan
+    gelap, 390 terang, 320 gelap) kini memeriksa judul, “× 0 hari lagi”,
+    rentang tanggal, jumlah nol, saldo yang sama dengan perkiraan, dan letak
+    di bawah keterangan; kasus mata uang tanpa riwayat memeriksa pesan
+    “belum sampai 90 hari”.
+    *Belum terbukti:* tes browser tidak dijalankan di mesin pengembang
+    (Playwright tidak terpasang); hanya CI yang menjalankannya. Fixture
+    browser jatuh pada hari terakhir bulan, jadi di browser jumlahnya selalu
+    nol; hitungan bukan nol hanya diuji di tes unit. Kontras warna bagian
+    baru tidak diukur terpisah; warnanya warna kartu yang sudah ada. Belum
+    dicoba pada riwayat bank sungguhan, jadi belum diketahui seberapa dekat
+    tebakan ini dengan belanja sebenarnya; pola rutin yang sudah dibuang
+    MW-157a (terlewat satu periode penuh) dihitung sebagai belanja biasa.
+    Pada data yang sangat banyak waktunya belum diukur di HP.
 
-- [ ] **MW-158 — Tanya Claude soal data Uangku**
+- [x] **MW-158 — Tanya Claude soal data Uangku**
   Untuk Actual ada beberapa server MCP buatan komunitas (mis.
   `s-stefanov/actual-mcp`) yang membuat Claude bisa membaca anggaran dan
   ditanyai dengan bahasa biasa. Data Uangku hanya ada di browser; salinannya
   di luar browser adalah cadangan lengkap `uangku-lengkap-YYYY-MM-DD-HHmm.json`
   (tanggal dan jam lokal dari `downloadBackup` di `src/App.tsx:76`, dipanggil
   dengan jenis `lengkap` di `src/App.tsx:295`; isi dari `src/lib/fullBackup.ts`).
-  - [ ] **a.** (S) Tombol "Salin ringkasan untuk AI" di Ringkasan: teks ringkas
+  - [x] **a.** (S) Tombol "Salin ringkasan untuk AI" di Ringkasan: teks ringkas
     satu bulan per mata uang (pemasukan, pengeluaran per kategori, selisih,
     status anggaran, dan merchant teratas bila MW-147a sudah ada), dengan
     pratinjau sebelum disalin. Tanpa nomor rekening atau kartu dan tanpa nama
     orang: transfer dari atau ke orang lain ditulis "orang lain". Tidak ada
     permintaan jaringan.
+    *Selesai:* `src/lib/aiSummaryText.ts` menyusun teks dari
+    `buildCashflowReport` (pemasukan, pengeluaran, selisih, total per
+    kategori), `categoryBudgetRows` + `budgetProgress` (anggaran: sisa, hampir
+    habis, lewat), dan `merchantKey` (lima merchant teratas). Tombolnya ada di
+    samping "Salin untuk SankeyMATIC" (`src/components/AiSummaryExport.tsx`,
+    lewat prop `exportActions` di `CashflowOverview`) dan membuka pratinjau
+    dulu; clipboard baru ditulis sesudah "Salin teks" ditekan. Saat nominal
+    disamarkan, teks tidak tampil sampai diminta, tetapi tetap bisa disalin.
+    Bila clipboard ditolak, teks dibuka untuk disalin manual. Hanya membaca
+    data; tidak ada `fetch` atau permintaan lain.
+    *Keputusan agen:* cakupannya bulan dan mata uang yang sedang dipilih,
+    selalu untuk semua rekening dan e-wallet mata uang itu (tanpa dompet tunai)
+    walau satu dompet sedang dilihat, sama dengan cakupan anggaran; nama
+    dompet tidak ditulis karena bisa memuat nomor rekening. Merchant hanya
+    diambil dari keterangan bank yang tertaut; catatan yang diketik sendiri
+    tidak pernah dibaca, karena bisa berisi nama orang. Keterangan transfer
+    (jenis `bank-transfer`, atau memuat kata seperti transfer, trsf, trf, tf,
+    kirim, BI-FAST, havale, EFT, FAST, virman, gelen, giden) ditulis "orang
+    lain"; tarik/setor tunai, biaya, dan cashback tidak dianggap merchant.
+    Keterangan yang jenisnya tidak dikenali hanya dipakai sebagai merchant bila
+    bentuknya memang keterangan toko (`Transaksi POS`, `Pembayaran dengan Jago
+    Pay`, atau `İŞYERİ:`); keterangan lain seperti "Pembayaran ke ..." atau
+    "ŞAHSA ÖDEME ..." bisa memuat nama orang, jadi tidak ditulis (tambahan
+    tinjauan PR #222).
+    Label dibersihkan dari karakter kontrol dan pemisah baris, paling panjang
+    60 karakter. Tombol hanya muncul pada periode bulanan yang sudah dimulai,
+    sama dengan tombol SankeyMATIC.
+    *Tes:* modul belum ada pada uji awal. `src/lib/aiSummaryText.test.ts` (5
+    tes): angka dan status anggaran yang dihitung tangan, bulan berjalan dan
+    bulan kosong, penolakan bulan yang belum mulai, peringkat merchant dari
+    POS Jago, Ziraat İŞYERİ, dan GoFood, transfer Jago dan BCA sintetis yang
+    menjadi "orang lain", keterangan tak dikenali berisi nama orang yang tidak
+    ikut, catatan manual berisi nama dan nomor HP yang tidak ikut, label panjang dengan baris baru, dan data yang tidak berubah.
+    Menghapus saringan kata transfer, saringan keterangan tak dikenali, atau
+    membaca catatan manual membuat tes merchant gagal. `npm test`: 2.301 tes di 113 file lulus (sebelumnya
+    2.296 di 112); `npm run build` lulus. `tests/cashflow_browser.py` mendapat
+    kasus `ai-summary-copy` (1440 terang, 390 gelap, 320 terang): isi
+    pratinjau, clipboard kosong sebelum "Salin teks", teks yang disalin sama
+    dengan pratinjau, tidak ada permintaan ke luar, tidak ada geser
+    horizontal, mode nominal tersamar, dan tombol hilang pada "Seluruh
+    catatan"; di layar lebar juga bulan lain dalam USD dengan satu dompet
+    dipilih.
+    *Belum terbukti:* tes browser tidak dijalankan di mesin pengembang
+    (Playwright tidak terpasang); hanya CI yang menjalankannya. Belum dicoba
+    dengan riwayat bank sungguhan, jadi pola transfer bank lain yang tidak
+    memakai kata di atas bisa lolos sebagai merchant; nama merchant QRIS
+    perorangan tetap tertulis karena memang nama tokonya. Belum dicoba
+    menempelkan teksnya ke AI mana pun.
   - [x] **b.** (M) `tools/uangku-mcp/`, paket Node terpisah dari build, `tsconfig`,
     dan Vitest aplikasi: server MCP stdio dengan SDK MCP TypeScript resmi yang
     membaca cadangan `uangku-lengkap-*.json` terbaru dari folder yang diatur
@@ -4815,12 +5381,49 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
   dan persentase tarik aman (bawaan 4%), sampai menutup proyeksi pengeluaran
   yang diambil dari median atau rata-rata pengeluaran historis. Actual juga
   punya laporan Monte Carlo (folder `reports/monte-carlo/` di tempat yang sama).
-  - [ ] **a.** (S–M) `src/lib/financialIndependence.ts` + tes dan satu kartu di
+  - [x] **a.** (S–M) `src/lib/financialIndependence.ts` + tes dan satu kartu di
     Ringkasan per mata uang: angka target = median pengeluaran bulanan
     terkonfirmasi dari 12 bulan penuh terakhir × 12 ÷ 4%. Kategori Investasi
     (mis. pembelian reksa dana Bibit, `src/lib/jagoStatement.ts`) tidak dihitung
     sebagai biaya hidup. Bila datanya kurang dari 3 bulan: "belum cukup data".
     Labelnya jelas: patokan kasar, bukan saran keuangan.
+    *Selesai:* `src/lib/financialIndependence.ts` memakai `buildMonthlyTrend`
+    (13 bulan, bulan berjalan dibuang), jadi angkanya sama dengan baris
+    "Pengeluaran" di Ringkasan: rekening dan e-wallet mata uang itu, hanya
+    catatan terkonfirmasi, biaya transfer ikut, dompet tunai tidak. Pengeluaran
+    berkategori "Investasi" (huruf besar/kecil dan spasi tepi diabaikan)
+    dikurangkan per bulan. Target = median × 12 × 25 (sama dengan ÷ 4%),
+    dihitung dengan `bigint` dan ditolak bila melewati batas aman. Kartu
+    "Angka kebebasan finansial" (`src/components/FinancialIndependenceCard.tsx`)
+    ada di bawah "Umur uang", mengikuti mata uang yang dipilih, bukan bulan atau
+    dompet laporan. Kartu menulis median dan rentang bulannya, catatan
+    "Patokan kasar, bukan saran keuangan", dan ikut tersamar saat nominal
+    disembunyikan. Hanya membaca data; format data dan penyimpanan tidak
+    berubah.
+    *Keputusan agen (mudah dibatalkan):* bulan dihitung mulai bulan pertama
+    dalam jendela 12 bulan yang punya pemasukan atau pengeluaran terkonfirmasi;
+    bulan sesudahnya yang kosong tetap dihitung sebagai 0. Tanpa itu, pemakai
+    baru yang mulai mencatat 4 bulan lalu mendapat median 0 dari 8 bulan
+    kosong. "Kurang dari 3 bulan" berarti kurang dari 3 bulan penuh seperti itu.
+    Median jumlah bulan genap = rata-rata dua bulan tengah, dibulatkan setengah
+    ke atas. Bulan berjalan tidak dihitung walau hari ini tanggal terakhirnya.
+    *Tes:* modul belum ada pada uji awal (2.301 tes di 113 file).
+    `src/lib/financialIndependence.test.ts` (7 tes): median × 300 dengan bulan
+    berjalan diabaikan, kurang dari 3 bulan, awal catatan dan bulan kosong,
+    batas 12 bulan, kategori Investasi dengan huruf kecil dan spasi tetapi
+    biaya transfer tetap ikut, dompet tunai/mata uang lain/"Perlu dicek"/pindah
+    uang tidak ikut, median genap, dan data tidak berubah. Mematikan saringan
+    Investasi, awal catatan, atau batas jendela masing-masing membuat 1, 6, dan
+    5 tes gagal. `npm test`: 2.308 tes di 114 file lulus; `npm run build`
+    lulus. `tests/cashflow_browser.py` mendapat kasus `fi-target` (1440 terang
+    dan gelap, 390 terang, 320 gelap): angka dan dasar hitungan, pembelian
+    reksa dana dan bulan berjalan tidak ikut, tetap sama saat bulan laporan
+    diganti, tidak ada geser horizontal, nominal tersamar, dan di layar lebar
+    USD dengan 2 bulan menjadi "Belum cukup data".
+    *Belum terbukti:* tes browser tidak dijalankan di mesin pengembang
+    (Playwright tidak terpasang); hanya CI yang menjalankannya. Belum dicoba
+    dengan riwayat sungguhan; pengeluaran investasi yang tidak diberi kategori
+    persis "Investasi" (mis. "Reksa dana") tetap terhitung sebagai biaya hidup.
   - [ ] **b.** (L) — **butuh keputusan** pemilik: mencatat nilai investasi. Jenis
     dompet sekarang hanya bank, e-wallet, dan cash (`WalletKind` di
     `src/lib/finance.ts`), jadi ini perubahan format data. Sesudahnya: grafik
