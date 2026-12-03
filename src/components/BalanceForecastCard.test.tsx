@@ -1,0 +1,163 @@
+import { describe, expect, it, vi } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import * as forecastModule from '../lib/balanceForecast';
+import type { Entry } from '../lib/finance';
+import type { SourceDocument } from '../lib/sourceModel';
+import type { PostingContext } from '../lib/transferPostings';
+
+const privacy = vi.hoisted(() => ({ hidden: false }));
+vi.mock('./PrivacyAmounts', async () => {
+  const { formatMoney } = await import('../lib/finance');
+  return {
+    usePrivacyAmounts: () => ({ hidden: privacy.hidden }),
+    PrivateAmount: ({ value, currency }: { value: number; currency: import('../lib/finance').Currency }) => privacy.hidden ? `${currency} •••••` : formatMoney(value, currency),
+  };
+});
+vi.mock('../lib/balanceForecast', async importOriginal => {
+  const actual = await importOriginal<typeof import('../lib/balanceForecast')>();
+  return { ...actual, balanceForecast: vi.fn(actual.balanceForecast) };
+});
+const { default: BalanceForecastCard, BalanceForecastView } = await import('./BalanceForecastCard');
+
+let serial = 0;
+function entry(date: string, amount: number, note: string, extra: Partial<Entry> = {}): Entry {
+  return { id: `e${String(++serial).padStart(4, '0')}`, date, amount, type: 'expense', walletId: 'a', note, category: 'Tagihan', ...extra };
+}
+function data(...entries: Entry[]): SourceDocument {
+  return { app: 'uangku', version: 1, demo: false, state: { version: 1, entries, wallets: [
+    { id: 'a', name: 'Bank A', kind: 'bank', currency: 'IDR', openingBalance: 1_000_000 },
+    { id: 'b', name: 'Dompet B', kind: 'ewallet', currency: 'IDR', openingBalance: 0 },
+  ] } };
+}
+// On 20 June: balance 1.000.000 - 150.000 - 61.000 + 27.000 = 816.000.
+const source = () => data(
+  entry('2026-04-05', 50_000, 'Sewa Contoh'), entry('2026-05-05', 50_000, 'Sewa Contoh'), entry('2026-06-05', 50_000, 'Sewa Contoh'),
+  entry('2026-03-25', 20_000, 'Musik Contoh'), entry('2026-04-26', 21_000, 'Musik Contoh'), entry('2026-05-24', 20_000, 'Musik Contoh'),
+  entry('2026-06-04', 9_000, 'Saku Contoh', { type: 'income' }), entry('2026-06-11', 9_000, 'Saku Contoh', { type: 'income' }),
+  entry('2026-06-18', 9_000, 'Saku Contoh', { type: 'income' }),
+);
+const view = (today: string, input = source(), postings?: PostingContext) =>
+  renderToStaticMarkup(<BalanceForecastView forecast={forecastModule.balanceForecast(input, 'IDR', today, postings)} currency="IDR" today={today} />);
+const rows = (html: string) => [...html.matchAll(/<li[^>]*>.*?<\/li>/g)].map(match => match[0]);
+
+describe('MW-157c balance forecast card', () => {
+  it('starts folded and does not search the history until it is opened', () => {
+    vi.mocked(forecastModule.balanceForecast).mockClear();
+    const html = renderToStaticMarkup(<BalanceForecastCard data={source()} currency="IDR" today="2026-06-20" />);
+    expect(forecastModule.balanceForecast).not.toHaveBeenCalled();
+    expect(html).toContain('Perkiraan saldo akhir bulan');
+    expect(html).toContain('semua rekening IDR');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('data-forecast-fold="true"');
+    expect(html).not.toContain('forecast-total');
+  });
+
+  it('shows the estimate, how it adds up, and what feeds it', () => {
+    const html = view('2026-06-20');
+    // 816.000 + 9.000 (25 June) - 20.000 (25 June) = 805.000.
+    expect(html).toMatch(/data-testid="forecast-total" data-amount="805000">.*<span class="forecast-badge">Perkiraan<\/span> Saldo 30 Jun 2026<\/span><strong>Rp/);
+    expect(html).toMatch(/Saldo hari ini · 20 Jun 2026<\/dt><dd data-testid="forecast-balance" data-amount="816000">Rp/);
+    expect(html).toMatch(/\+ Pemasukan rutin yang ditunggu<\/dt><dd data-testid="forecast-income" data-amount="9000">/);
+    expect(html).toMatch(/− Pengeluaran rutin yang ditunggu<\/dt><dd data-testid="forecast-expense" data-amount="20000">/);
+    const [music, pocket, ...rest] = rows(html);
+    expect(rest).toEqual([]);
+    expect(music).toContain('data-type="expense" data-date="2026-06-25"');
+    expect(music).toContain('<strong class="recurring-name">musik contoh</strong>');
+    expect(music).toContain('data-amount="-20000">− sekitar Rp');
+    expect(music).toContain('Pengeluaran tiap bulan · Bank A · perkiraan sekitar 25 Jun 2026');
+    expect(pocket).toContain('data-type="income" data-date="2026-06-25"');
+    expect(pocket).toContain('data-amount="9000">+ Rp');
+    expect(pocket).toContain('Pemasukan tiap minggu · Bank A · perkiraan 25 Jun 2026');
+    expect(html).not.toContain('forecast-overdue');
+    expect(html).not.toContain('forecast-empty');
+  });
+
+  it('says how many patterns are overdue and left out', () => {
+    const html = view('2026-06-27');
+    expect(html).toContain('data-testid="forecast-overdue">2 pola rutin sudah lewat tanggal biasanya dan belum tercatat.');
+    // Both expected days (25 June) passed; nothing else is due before July.
+    expect(html).toContain('data-testid="forecast-empty"');
+    expect(html).toContain('data-testid="forecast-total" data-amount="816000"');
+  });
+
+  it('says so when nothing is expected, and always says that it is an estimate and records nothing', () => {
+    const empty = view('2026-06-20', data(entry('2026-06-05', 50_000, 'Sekali Contoh')));
+    expect(empty).toContain('data-testid="forecast-empty"');
+    expect(empty).toContain('data-testid="forecast-total" data-amount="950000"');
+    expect(empty).not.toContain('<ul');
+    for (const html of [empty, view('2026-06-20')]) {
+      expect(html).toContain('<span class="forecast-badge">Perkiraan</span>');
+      expect(html).toContain('Ini perkiraan, bukan saldo bank');
+      expect(html).toContain('rekening dan e-wallet IDR');
+      expect(html).toContain('tidak ada catatan yang dibuat atau diubah');
+      // Read-only: no control that could record anything.
+      expect(html).not.toMatch(/<button|<input|<a /);
+    }
+  });
+
+  it('shows no number when the balance of today is unknown', () => {
+    const transfer = entry('2026-06-02', 5_000, 'Pindah Contoh', { type: 'transfer', toWalletId: 'b', toAmount: 5_000, category: '' });
+    const input = source();
+    input.state.entries.push(transfer);
+    const html = view('2026-06-20', input, { transfers: [{ entryId: transfer.id, sourceDate: null, destinationDate: '2026-06-02' }] });
+    expect(html).toContain('<strong>Belum dapat diperkirakan</strong>');
+    expect(html).toContain('data-testid="forecast-balance">Belum dapat dipastikan');
+    expect(html).not.toMatch(/data-testid="forecast-total" data-amount/);
+    expect(html).toContain('role="status"');
+    expect(rows(html)).toHaveLength(2);
+  });
+
+  it('hides every amount with the privacy switch but keeps names and dates', () => {
+    privacy.hidden = true;
+    try {
+      const html = view('2026-06-20');
+      expect(html).not.toContain('data-amount');
+      expect(html).not.toMatch(/Rp\s?\d/);
+      expect(html).toContain('IDR •••••');
+      expect(html).toContain('musik contoh');
+      expect(html).toContain('perkiraan sekitar 25 Jun 2026');
+    } finally { privacy.hidden = false; }
+  });
+});
+
+describe('MW-157d ordinary daily spending in the forecast card', () => {
+  // 90 days before 20 June: 22 March to 19 June. 50 of them with 4.000 of one-off spending, 40 without.
+  const daily = () => {
+    const input = source();
+    input.state.entries.push(entry('2026-03-01', 500_000, 'Awal Contoh', { type: 'income' }),
+      ...Array.from({ length: 50 }, (_, i) => entry(new Date(Date.UTC(2026, 2, 22 + i)).toISOString().slice(0, 10), 4_000, `Belanja Contoh ${i}`)));
+    return input;
+  };
+
+  it('shows the guess apart from the estimate, with how it is made', () => {
+    const html = view('2026-06-20', daily());
+    // 816.000 + 500.000 - 200.000 = 1.116.000 today; + 9.000 - 20.000 still expected = 1.105.000.
+    expect(html).toContain('data-testid="forecast-total" data-amount="1105000"');
+    expect(html).toMatch(/<span class="forecast-badge">Tebakan<\/span> Pengeluaran harian biasa/);
+    // The lower middle of 40 × 0 and 50 × 4.000 is 4.000 (minor units, so Rp 40); 21 to 30 June are 10 days.
+    expect(html).toMatch(/− Sekitar Rp\s?40 per hari × 10 hari lagi<\/dt><dd data-testid="forecast-daily-total" data-amount="40000">/);
+    expect(html).toMatch(/Saldo 30 Jun 2026 bila ini ikut dihitung<\/dt><dd data-testid="forecast-daily-balance" data-amount="1065000">/);
+    expect(html).toContain('Tebakan statistik, terpisah dari perkiraan di atas');
+    expect(html).toContain('90 hari terakhir (22 Mar 2026–19 Jun 2026)');
+    // The guess comes after the estimate's own caption, and the list of patterns does not change.
+    expect(html.indexOf('forecast-daily')).toBeGreaterThan(html.indexOf('forecast-caption'));
+    expect(rows(html)).toHaveLength(2);
+    expect(html).not.toMatch(/<button|<input|<a /);
+  });
+
+  it('says so while the history is shorter than 90 days', () => {
+    const html = view('2026-06-20');
+    expect(html).toContain('data-testid="forecast-daily-none">Riwayat rekening dan e-wallet IDR belum sampai 90 hari');
+    expect(html).not.toContain('forecast-daily-total');
+  });
+
+  it('hides its amounts with the privacy switch', () => {
+    privacy.hidden = true;
+    try {
+      const html = view('2026-06-20', daily());
+      expect(html).not.toContain('data-amount');
+      expect(html).not.toMatch(/Rp\s?\d/);
+      expect(html).toContain('× 10 hari lagi');
+    } finally { privacy.hidden = false; }
+  });
+});

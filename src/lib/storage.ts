@@ -9,7 +9,7 @@ export const MAX_BACKUP_BYTES = 8 * 1024 * 1024;
 export const MAX_RESTORE_BYTES = 32 * 1024 * 1024;
 
 import { sourceDocumentUsesMovement, sourceDocumentUsesCurrencyFeatures, sourceKeys, validateSourceDocument, type SourceDocument } from './sourceModel';
-import { decodeSourceWire, MULTICURRENCY_SOURCE_CODEC, prepareSourceBackup } from './sourceCodec';
+import { decodeSourceText, decodeSourceWire, MULTICURRENCY_SOURCE_CODEC, prepareSourceBackup } from './sourceCodec';
 import { NewerVersionError, rejectNewerVersion } from './newerVersion';
 import { utf8Bytes } from './jsonBudget';
 export type StoredData = SourceDocument;
@@ -23,6 +23,11 @@ export interface StoredRead {
   /** A blocked read must never trigger an automatic persistence write. */
   blocked: boolean;
   newerVersion?: true;
+  /**
+   * MW-111c: `token` is exactly the text serializeBackup(data) gives, so whoever holds this read may use the token
+   * as that text instead of validating and packing the document again. Never set on a blocked read.
+   */
+  exact?: true;
 }
 
 export function createEmptyState(): State {
@@ -59,7 +64,11 @@ export function prepareBackup(value: unknown): {data:StoredData;raw:string} {
   if(value&&typeof value==='object'&&Object.hasOwn(value,'metadata'))return prepareSourceBackup(value);
   const data=validateSourceDocument(value);
   if (sourceDocumentUsesCurrencyFeatures(data)) return prepareSourceBackup({ ...data, metadata: { policy: 'unverified-unless-linked', facts: [], links: [], statements: [] } });
-  return{data,raw:JSON.stringify(sourceDocumentUsesMovement(data)?{...data,version:3}:data)};
+  return{data,raw:plainLedgerText(data)};
+}
+/** The stored text of a validated ledger without metadata or currency features. */
+function plainLedgerText(data: StoredData): string {
+  return JSON.stringify(sourceDocumentUsesMovement(data)?{...data,version:3}:data);
 }
 /** Version 3 is a plain ledger feature gate; semantic state remains version 1. */
 function decodePlainMovement(value: unknown): StoredData {
@@ -95,6 +104,20 @@ function assertLedgerVersion(value: unknown): void {
 export function readLedgerEnvelope(value: unknown): StoredData {
   assertLedgerVersion(value);
   return validateBackup(value);
+}
+
+/**
+ * MW-111c: readLedgerEnvelope(JSON.parse(text)), and whether `text` is exactly what serializeBackup gives for the result.
+ * Version 2 gets the answer from the decoder at no extra cost; a plain ledger costs one JSON.stringify, far less than
+ * the validation it can later save. Anything else, such as pretty-printed or reordered text, is not exact.
+ */
+export function readLedgerText(text: string): { data: StoredData; exact: boolean } {
+  const value: unknown = JSON.parse(text);
+  assertLedgerVersion(value);
+  const version = value && typeof value === 'object' ? Object.getOwnPropertyDescriptor(value, 'version')?.value : undefined;
+  if (version === 2) return decodeSourceText(value, text);
+  const data = validateBackup(value);
+  return { data, exact: !data.metadata && !sourceDocumentUsesCurrencyFeatures(data) && plainLedgerText(data) === text };
 }
 
 function rawByteLength(raw: string): number {
@@ -139,7 +162,8 @@ export function readStored(): StoredRead {
       protectNewerLedger(text, bytes);
       throw new Error('Ukuran data tersimpan melebihi 8 MB.');
     }
-    return { data: readLedgerEnvelope(JSON.parse(text)), error: null, blocked: false, token: text, persisted: true };
+    const { data, exact } = readLedgerText(text);
+    return { data, error: null, blocked: false, token: text, persisted: true, ...(exact ? { exact: true as const } : {}) };
   } catch (error) {
     if (error instanceof NewerVersionError) {
       return { data: makeDemoData(), blocked: true, newerVersion: true, token: text, persisted: false, error: error.message };
