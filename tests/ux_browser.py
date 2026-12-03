@@ -629,6 +629,9 @@ def storage_case(browser, args, output, mobile):
         dialog = open_privacy(page)
         expect(dialog.get_by_text('Nyalakan mode privasi sebelum meninggalkan Uangku di sebuah tab, karena tab yang tersimpan di riwayat bisa sempat menampilkan layar lamanya saat kamu menekan Kembali.', exact=True)).to_be_visible()
         expect(dialog).to_contain_text('Safari dapat menghapus catatan setelah 7 hari penggunaan Safari tanpa interaksi dengan Uangku.')
+        # MW-114c: offline opening is disclosed in one sentence, and it says the copy is the page, not the records.
+        expect(dialog.get_by_test_id('offline-help')).to_have_text('Di situs terbitnya (alamat https), setelah pernah dibuka dengan internet, Uangku bisa dibuka lagi tanpa internet: browser menyimpan salinan halaman aplikasi, bukan catatanmu, dan memakainya hanya saat jaringan tidak terjangkau, jadi yang terbuka adalah versi terakhir yang pernah dimuat di perangkat ini.', use_inner_text=True)
+        expect(dialog.get_by_test_id('offline-help')).to_be_visible()
         used = page.evaluate(STORAGE_SUM_JS)
         assert len(raw) < used < 100_000, used
         usage = dialog.get_by_test_id('storage-usage')

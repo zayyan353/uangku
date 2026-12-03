@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { commitCandidate, isQuotaError, LEDGER_LOCK, LedgerPersistenceController, prepareCandidate, STORAGE_FULL_MESSAGE, type PersistenceLocks, type PersistencePorts, type PersistenceStorage } from './persistence';
-import { STORAGE_KEY, makeDemoData, readStored, serializeBackup, validateBackup, type StoredData, type StoredRead } from './storage';
+import { STORAGE_KEY, makeDemoData, readLedgerText, readStored, serializeBackup, validateBackup, type StoredData, type StoredRead } from './storage';
+import { MULTICURRENCY_SOURCE_CODEC } from './sourceCodec';
 import { CATEGORY_LOCK, finishInterruptedRestore, RESTORE_JOURNAL, setAsideKey, writeRestoredProfile } from './fullRestoreStorage';
 import { CATEGORY_SETTINGS_KEY, type CategorySettings } from './categorySettings';
 import { newerVersionMessage } from './newerVersion';
@@ -1403,5 +1404,381 @@ describe('MW-126b: Urungkan writes the previous document back only over the text
     expect(origin.ledger).toBe(text(['keep']));
     expect(origin.ledgerWriters).toEqual([]);
     expect(controller.getSnapshot().dirty).toBe(false);
+  });
+});
+
+describe('MW-111b: a document already validated, packed and frozen is not validated and packed again', () => {
+  const sourced = (ids: string[]): StoredData => ({ ...data(ids), metadata: {
+    policy: 'unverified-unless-linked', facts: [], links: [], statements: [],
+    creationOrigins: ids.map(entryId => ({ entryId, origin: 'manual' as const })),
+  } });
+  const movement = (): StoredData => ({ ...data(), state: { ...data().state,
+    entries: [{ id: 'move', date: '2026-10-30', type: 'movement', walletId: 'bank', amount: -100, category: '', note: 'pindah' }] } });
+  /** JSON.stringify runs for every packing and for the byte budget of every validation. */
+  function stringifyCalls<T>(task: () => T): { result: T; calls: number } {
+    const spy = vi.spyOn(JSON, 'stringify');
+    try { const result = task(); return { result, calls: spy.mock.calls.length }; }
+    finally { spy.mockRestore(); }
+  }
+
+  it.each([
+    ['version 1', () => data(['one', 'two'])],
+    ['version 3 (movement)', movement],
+    ['version 2 (metadata)', () => sourced(['one', 'two'])],
+  ])('returns the same document and the same bytes for %s without walking it again', (_label, make) => {
+    const first = prepareCandidate(make());
+    const full = stringifyCalls(() => prepareCandidate(structuredClone(first.data)));
+    const again = stringifyCalls(() => prepareCandidate(first.data));
+    expect(full.calls).toBeGreaterThan(0);
+    expect(again.calls).toBe(0);
+    expect(again.result.data).toBe(first.data);
+    expect(again.result.raw).toBe(first.raw);
+    // The shortcut gives exactly what the full path gives for an equal document that it has not seen.
+    expect(full.result.raw).toBe(first.raw);
+    expect(full.result.data).toEqual(first.data);
+    expect(full.result.data).not.toBe(first.data);
+    expect(serializeBackup(structuredClone(first.data))).toBe(first.raw);
+  });
+
+  it('keeps validating a caller object, an equal copy, and a frozen document it did not prepare', () => {
+    const candidate = sourced(['one']);
+    const first = prepareCandidate(candidate);
+    // The caller's object is never remembered: it can still change.
+    candidate.state.entries[0].note = 'changed';
+    expect(JSON.parse(prepareCandidate(candidate).raw)).not.toEqual(JSON.parse(first.raw));
+    candidate.state.entries[0].amount = 0.5;
+    expect(() => prepareCandidate(candidate)).toThrow();
+    const foreign = Object.freeze({ ...first.data, state: Object.freeze({ ...first.data.state, entries: [{ ...first.data.state.entries[0], amount: 0.5 }] }) });
+    expect(() => prepareCandidate(foreign)).toThrow();
+    // The remembered document itself cannot be altered into something that was never validated.
+    expect(() => { (first.data.state.entries[0] as { amount: number }).amount = 0.5; }).toThrow();
+    expect(() => { (first.data.state.entries as unknown[]).push({}); }).toThrow();
+    expect(() => { (first.data as { demo: boolean }).demo = true; }).toThrow();
+    expect(prepareCandidate(first.data).raw).toBe(first.raw);
+  });
+
+  it('still refuses a candidate above 8 MiB and leaves the stored ledger alone', async () => {
+    const env = environment(text(['kept'])); const controller = env.controller();
+    const large = data(Array.from({ length: 2_200 }, (_, index) => `e${index}`));
+    for (const entry of large.state.entries) entry.note = 'x'.repeat(4_000);
+    expect(() => prepareCandidate(large)).toThrow(/8 M/);
+    expect(await controller.setCandidate(large)).toBe(false);
+    expect(env.storage.raw).toBe(text(['kept']));
+    expect(env.storage.writes).toBe(0);
+  });
+
+  it('reports the stored text of a successful save, and nothing for a save that did not happen', async () => {
+    const env = environment(text([])); const controller = env.controller();
+    const tokens: string[] = [];
+    const onSaved = (token: string) => { tokens.push(token); };
+    const next = sourced(['one']);
+    expect(await controller.setCandidate(next, '', { onSaved })).toBe(true);
+    expect(tokens).toEqual([env.storage.raw]);
+    expect(tokens[0]).toBe(serializeBackup(next));
+    expect(controller.getSnapshot().revisionToken).toBe(tokens[0]);
+
+    env.storage.failWrites = true;
+    expect(await controller.setCandidate(sourced(['one', 'two']), '', { onSaved })).toBe(false);
+    env.storage.failWrites = false;
+    // The retry is a different call: the caller that asked was already told the save failed.
+    expect(await controller.retry()).toBe(true);
+    expect(tokens).toHaveLength(1);
+
+    const other = env.controller();
+    env.storage.raw = text(['elsewhere']);
+    expect(await other.setCandidate(sourced(['one', 'three']), '', { onSaved })).toBe(false);
+    expect(other.getSnapshot().status).toBe('conflict');
+    expect(tokens).toHaveLength(1);
+  });
+
+  it('reports the saved text even when another tab writes right after the save', async () => {
+    const env = environment(text([])); const controller = env.controller();
+    const next = data(['mine']);
+    let token = '';
+    // checkRemote runs inside the save, after the write: by then the stored text is someone else's.
+    const runExclusive = env.locks.runExclusive.bind(env.locks);
+    env.locks.runExclusive = async <T>(name: string, task: () => T | Promise<T>): Promise<T> => {
+      const result = await runExclusive(name, task); env.storage.raw = text(['theirs']); return result;
+    };
+    expect(await controller.setCandidate(next, '', { onSaved: saved => { token = saved; } })).toBe(true);
+    expect(token).toBe(serializeBackup(next));
+    expect(controller.getSnapshot().revisionToken).toBe(text(['theirs']));
+  });
+
+  it('Urungkan with the snapshot object itself stores the bytes a full validation would store', async () => {
+    const env = environment(text([])); const controller = env.controller();
+    expect(await controller.setCandidate(sourced(['keep', 'gone']))).toBe(true);
+    const before = controller.getSnapshot().data, beforeText = env.storage.raw!;
+    let deleted = '';
+    expect(await controller.setCandidate(sourced(['keep']), '', { onSaved: token => { deleted = token; } })).toBe(true);
+    const undo = stringifyCalls(() => controller.restorePrevious(before, deleted));
+    expect(await undo.result).toEqual({ status: 'saved' });
+    expect(undo.calls).toBe(0);
+    expect(env.storage.raw).toBe(beforeText);
+    expect(env.storage.raw).toBe(serializeBackup(structuredClone(before)));
+    expect(controller.getSnapshot()).toMatchObject({ dirty: false, status: 'saved', revisionToken: beforeText });
+    expect(controller.getSnapshot().data).toBe(before);
+    // The record goes on from there as from any other save.
+    expect(await controller.setCandidate(sourced(['keep', 'gone', 'later']))).toBe(true);
+    expect(validateBackup(JSON.parse(env.storage.raw!)).state.entries.map(entry => entry.id)).toEqual(['keep', 'gone', 'later']);
+  });
+
+  it('gives the recovery download of a saved snapshot without packing it again', async () => {
+    const env = environment(text([])); const controller = env.controller();
+    expect(await controller.setCandidate(sourced(['one']))).toBe(true);
+    const recovery = stringifyCalls(() => controller.recoveryText());
+    expect(recovery.calls).toBe(0);
+    expect(recovery.result).toBe(env.storage.raw);
+    expect(recovery.result).toBe(serializeBackup(structuredClone(controller.getSnapshot().data)));
+    // A snapshot read from storage was not prepared here, so it is still packed in full; legacy bytes stay as they are.
+    const legacy = JSON.stringify(data(['old']), null, 2);
+    const loaded = environment(legacy).controller();
+    expect(loaded.recoveryText()).toBe(serializeBackup(data(['old'])));
+    expect(loaded.getSnapshot().revisionToken).toBe(legacy);
+  });
+});
+
+describe('MW-111c: a ledger read from storage gets the same shortcut as one prepared for a save', () => {
+  const sourced = (ids: string[]): StoredData => ({ ...data(ids), metadata: {
+    policy: 'unverified-unless-linked', facts: [], links: [], statements: [],
+    creationOrigins: ids.map(entryId => ({ entryId, origin: 'manual' as const })),
+  } });
+  const movement = (): StoredData => ({ ...data(), state: { ...data().state,
+    entries: [{ id: 'move', date: '2026-10-30', type: 'movement', walletId: 'bank', amount: -100, category: '', note: 'pindah' }] } });
+  function stringifyCalls<T>(task: () => T): { result: T; calls: number } {
+    const spy = vi.spyOn(JSON, 'stringify');
+    try { const result = task(); return { result, calls: spy.mock.calls.length }; }
+    finally { spy.mockRestore(); }
+  }
+  /** The browser's read path (readLedgerText, as readStored uses it), over the in-memory storage. */
+  function browserLike(raw: string | null) {
+    const env = environment(raw);
+    let reads = 0;
+    const read = (): StoredRead => {
+      reads++;
+      const token = env.storage.getItem(STORAGE_KEY);
+      if (token === null) return { data: data(), token, persisted: false, blocked: false, error: null };
+      try {
+        const { data: loaded, exact } = readLedgerText(token);
+        return { data: loaded, token, persisted: true, blocked: false, error: null, ...(exact ? { exact: true as const } : {}) };
+      } catch { return { data: data(), token, persisted: false, blocked: true, error: 'Data lama tidak terbaca.' }; }
+    };
+    const ports: PersistencePorts = { read, storage: () => env.storage, locks: () => env.locks };
+    return { ...env, ports, reads: () => reads, controller: () => new LedgerPersistenceController(read(), ports) };
+  }
+
+  it.each([
+    ['version 1', () => data(['one', 'two'])],
+    ['version 3 (movement)', movement],
+    ['version 2 (metadata)', () => sourced(['one', 'two'])],
+  ])('marks the text a save of %s writes as exact, and only that text', (_label, make) => {
+    const stored = serializeBackup(make());
+    const read = readLedgerText(stored);
+    expect(read.exact).toBe(true);
+    expect(serializeBackup(structuredClone(read.data))).toBe(stored);
+    expect(read.data).toEqual(validateBackup(JSON.parse(stored)));
+    // Same document, other bytes: still readable, never exact.
+    const pretty = JSON.stringify(JSON.parse(stored), null, 2);
+    expect(readLedgerText(pretty)).toEqual({ data: read.data, exact: false });
+  });
+
+  it('does not mark a version 2 text written with a newer codec than a save would pick', () => {
+    const stored = serializeBackup(sourced(['one']));
+    const wire = JSON.parse(stored) as { codec: string };
+    expect(wire.codec).not.toBe(MULTICURRENCY_SOURCE_CODEC);
+    const newer = JSON.stringify({ ...wire, codec: MULTICURRENCY_SOURCE_CODEC });
+    const read = readLedgerText(newer);
+    expect(read.data).toEqual(readLedgerText(stored).data);
+    expect(read.exact).toBe(false);
+    expect(serializeBackup(read.data)).toBe(stored);
+  });
+
+  it('marks a plain ledger with its keys in another order as not exact', () => {
+    const ledger = data(['one']);
+    const reordered = JSON.stringify({ state: ledger.state, demo: ledger.demo, version: 1, app: 'uangku' });
+    expect(readLedgerText(reordered)).toEqual({ data: ledger, exact: false });
+  });
+
+  it('gives the recovery download of a freshly loaded ledger without packing it again', () => {
+    const stored = serializeBackup(sourced(['one', 'two']));
+    const controller = browserLike(stored).controller();
+    const recovery = stringifyCalls(() => controller.recoveryText());
+    expect(recovery.calls).toBe(0);
+    expect(recovery.result).toBe(stored);
+  });
+
+  it('Urungkan right after loading writes the loaded bytes back without validating them again', async () => {
+    const stored = serializeBackup(sourced(['keep', 'gone']));
+    const env = browserLike(stored); const controller = env.controller();
+    const before = controller.getSnapshot().data;
+    let deleted = '';
+    expect(await controller.setCandidate(sourced(['keep']), '', { onSaved: token => { deleted = token; } })).toBe(true);
+    const undo = stringifyCalls(() => controller.restorePrevious(before, deleted));
+    expect(await undo.result).toEqual({ status: 'saved' });
+    expect(undo.calls).toBe(0);
+    expect(env.storage.raw).toBe(stored);
+    expect(controller.getSnapshot()).toMatchObject({ dirty: false, status: 'saved', revisionToken: stored });
+  });
+
+  it('keeps packing a loaded ledger whose stored bytes differ from a save, so legacy bytes are never handed out as the packed text', () => {
+    const legacy = JSON.stringify(data(['old']), null, 2);
+    const controller = browserLike(legacy).controller();
+    expect(controller.recoveryText()).toBe(serializeBackup(data(['old'])));
+    expect(prepareCandidate(controller.getSnapshot().data).raw).toBe(serializeBackup(data(['old'])));
+    expect(controller.getSnapshot().revisionToken).toBe(legacy);
+  });
+
+  it('never pairs placeholder data of a blocked read with the stored text', () => {
+    const stored = serializeBackup(data(['real']));
+    const env = environment(stored);
+    // As the browser hook does while a restore journal is pending: placeholder data, the real token, the flag kept.
+    const read = (): StoredRead => ({ data: makeDemoData(), token: stored, persisted: true, blocked: true, error: 'Pemulihan belum selesai.', exact: true });
+    const controller = new LedgerPersistenceController(read(), { ...env.ports, read });
+    const shown = controller.getSnapshot().data;
+    expect(prepareCandidate(shown).raw).toBe(serializeBackup(makeDemoData()));
+    expect(prepareCandidate(shown).raw).not.toBe(stored);
+    expect(controller.recoveryText()).toBe(stored);
+  });
+
+  it('reads and validates a change from another tab once, and remembers it like a loaded ledger', () => {
+    const env = browserLike(serializeBackup(data(['one']))); const controller = env.controller();
+    expect(env.reads()).toBe(1);
+    const theirs = serializeBackup(sourced(['one', 'theirs']));
+    env.storage.raw = theirs;
+    controller.checkRemote();
+    expect(env.reads()).toBe(2);
+    expect(controller.getSnapshot()).toMatchObject({ revisionToken: theirs, dirty: false, status: 'saved' });
+    expect(controller.getSnapshot().data.state.entries.map(entry => entry.id)).toEqual(['one', 'theirs']);
+    expect(stringifyCalls(() => controller.recoveryText()).calls).toBe(0);
+    // Unchanged storage needs no read at all; an explicit reload still reads.
+    controller.checkRemote();
+    expect(env.reads()).toBe(2);
+    expect(controller.reloadLatest()).toBe(true);
+    expect(env.reads()).toBe(3);
+  });
+});
+
+describe('MW-120c: a new entry is applied again to the latest ledger after a conflict', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  /** The add command of one new entry, as the transaction form gives it: run on whatever ledger it is handed. */
+  const add = (id: string) => (latest: StoredData): StoredData => {
+    if (latest.state.entries.some(entry => entry.id === id)) throw new Error('Transaksi ini sudah ada.');
+    return { ...latest, state: { ...latest.state, entries: [...latest.state.entries, data([id]).state.entries[0]] } };
+  };
+
+  it('saves on top of a save the form had not seen when it was opened', async () => {
+    const origin = new Origin(text());
+    const a = origin.tab('A'), b = origin.tab('B');
+    const opened = b.controller.getSnapshot().revisionToken;       // B's form opens here.
+    expect(await a.controller.setCandidate(data(['a']))).toBe(true);
+    origin.deliver(); b.controller.checkRemote();                   // B's list now shows A's save; the form is still open.
+    const shown = b.controller.getSnapshot().data;
+    expect(await b.controller.setCandidate(add('b')(shown), '', { expectedData: shown, expectedToken: opened, reapply: add('b') })).toBe(true);
+    expect(notes(origin.ledger)).toEqual(['a', 'b']);
+    expect(origin.ledgerWriters).toEqual(['A', 'B']);
+    expect(b.controller.getSnapshot()).toMatchObject({ dirty: false, pending: false, status: 'saved', remoteChanged: false });
+  });
+
+  it('without the command the same save still stops at a conflict', async () => {
+    const origin = new Origin(text());
+    const a = origin.tab('A'), b = origin.tab('B');
+    const opened = b.controller.getSnapshot().revisionToken;
+    expect(await a.controller.setCandidate(data(['a']))).toBe(true);
+    origin.deliver(); b.controller.checkRemote();
+    const shown = b.controller.getSnapshot().data;
+    expect(await b.controller.setCandidate(add('b')(shown), '', { expectedData: shown, expectedToken: opened })).toBe(false);
+    expect(b.controller.getSnapshot().status).toBe('conflict');
+    expect(notes(origin.ledger)).toEqual(['a']);
+  });
+
+  it('keeps both of two new entries that queue behind the ledger lock', async () => {
+    const env = environment(JSON.stringify(data()));
+    const a = env.controller(), b = env.controller();
+    const outcomes = await Promise.all([
+      a.setCandidate(add('a')(a.getSnapshot().data), '', { reapply: add('a') }),
+      b.setCandidate(add('b')(b.getSnapshot().data), '', { reapply: add('b') }),
+    ]);
+    expect(outcomes).toEqual([true, true]);
+    expect(notes(env.storage.raw)).toEqual(['a', 'b']);
+    expect(env.storage.writes).toBe(2);
+    expect(b.getSnapshot()).toMatchObject({ dirty: false, status: 'saved' });
+    expect(notes(b.recoveryText())).toEqual(['a', 'b']);
+  });
+
+  it('does not write from a view that still trails, and saves once that view has caught up', async () => {
+    const origin = new Origin(text());
+    const a = origin.tab('A'), b = origin.tab('B');
+    expect(await a.controller.setCandidate(data(['a']))).toBe(true);
+    const reapply = vi.fn(add('b'));
+    // B reads the old text, also inside the lock: its claim is refused and the latest read is that same old text.
+    expect(await b.controller.setCandidate(add('b')(b.controller.getSnapshot().data), '', { reapply })).toBe(false);
+    expect(reapply).not.toHaveBeenCalled();
+    expect(notes(origin.ledger)).toEqual(['a']);
+    expect(origin.ledgerWriters).toEqual(['A']);
+    expect(b.controller.getSnapshot()).toMatchObject({ dirty: true, status: 'conflict' });
+    expect(notes(b.controller.recoveryText())).toEqual(['b']);
+    origin.deliver();
+    expect(await b.controller.retry()).toBe(true);
+    expect(reapply).toHaveBeenCalledTimes(1);
+    expect(notes(origin.ledger)).toEqual(['a', 'b']);
+    expect(origin.ledgerWriters).toEqual(['A', 'B']);
+  });
+
+  it('keeps the draft and writes nothing when the command no longer fits the latest ledger', async () => {
+    const env = environment(JSON.stringify(data()));
+    const a = env.controller(), b = env.controller();
+    const draft = add('b')(b.getSnapshot().data);
+    expect(await a.setCandidate(data(['b']))).toBe(true);           // The same id is already stored.
+    const durable = env.storage.raw;
+    expect(await b.setCandidate(draft, '', { reapply: add('b') })).toBe(false);
+    expect(env.storage.raw).toBe(durable);
+    expect(b.getSnapshot()).toMatchObject({ dirty: true, status: 'conflict' });
+    expect(b.recoveryText()).toBe(serializeBackup(draft));
+  });
+
+  it('does not apply the command to a ledger this version cannot read', async () => {
+    const env = environment(JSON.stringify(data()));
+    const b = env.controller();
+    env.storage.raw = '{not json';
+    const reapply = vi.fn(add('b'));
+    expect(await b.setCandidate(add('b')(b.getSnapshot().data), '', { reapply })).toBe(false);
+    expect(reapply).not.toHaveBeenCalled();
+    expect(env.storage.raw).toBe('{not json');
+    expect(b.getSnapshot()).toMatchObject({ dirty: true, status: 'conflict' });
+  });
+
+  it('does not apply the command to a ledger written by a newer version', async () => {
+    const raw = '{ "app": "uangku", "version": 4 }';
+    const env = environment(JSON.stringify(data()));
+    vi.stubGlobal('localStorage', env.storage);
+    try {
+      const b = new LedgerPersistenceController(readStored(), { ...env.ports, read: readStored });
+      env.storage.raw = raw;
+      const reapply = vi.fn(add('b'));
+      expect(await b.setCandidate(add('b')(b.getSnapshot().data), '', { reapply })).toBe(false);
+      expect(reapply).not.toHaveBeenCalled();
+      expect(env.storage.raw).toBe(raw);
+      expect(env.storage.writes).toBe(0);
+      expect(notes(b.recoveryText())).toEqual(['b']);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it('stops at a conflict after two attempts while other saves keep arriving', async () => {
+    const env = environment(JSON.stringify(data()));
+    const b = env.controller();
+    let peer = 0;
+    const arrive = () => { peer += 1; env.storage.raw = JSON.stringify(data([`peer${peer}`])); };
+    // Each time the command has read the latest ledger, another tab saves again before this write enters the lock.
+    const reapply = vi.fn((latest: StoredData) => { const next = add('b')(latest); arrive(); return next; });
+    const draft = add('b')(b.getSnapshot().data);
+    arrive();
+    expect(await b.setCandidate(draft, '', { reapply })).toBe(false);
+    expect(reapply).toHaveBeenCalledTimes(2);
+    expect(env.storage.writes).toBe(0);
+    expect(notes(env.storage.raw)).toEqual(['peer3']);
+    expect(b.getSnapshot()).toMatchObject({ dirty: true, pending: false, status: 'conflict' });
+    expect(notes(b.recoveryText())).toEqual(['peer2', 'b']);
   });
 });
