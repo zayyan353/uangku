@@ -9,7 +9,7 @@ import { browserLocks, CATEGORY_LOCK, finishInterruptedRestore, PROFILE_CHANGED,
 import { withMetadataClaims } from '../lib/metadataClaims';
 
 export const CategorySettingsContext = createContext<CategorySettings>(defaultCategorySettings());
-export const unreadableBudgets = 'Anggaran tersimpan tidak dapat dibaca. Bagian anggaran dikunci agar anggaran lama tidak tertimpa.';
+const unreadableBudgets = 'Anggaran tersimpan tidak dapat dibaca. Bagian anggaran dikunci agar anggaran lama tidak tertimpa.';
 /** A budget change saved together with category settings, guarded by its own raw token. */
 export interface BudgetChange { budgets: BudgetMap; expectedRaw: string | null }
 function loadBudgets(): { budgetsRaw: string | null; budgets: BudgetMap; budgetsError: string } {

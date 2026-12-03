@@ -4,7 +4,7 @@ import { appendTemplate, markRoutineRecorded, parseStoredTemplates, removeTempla
 import { renameCategoryInTemplates } from '../lib/categoryRename';
 import { browserLocks, CATEGORY_LOCK, finishInterruptedRestore, PROFILE_CHANGED, RESTORE_JOURNAL, restorePending } from '../lib/fullRestoreStorage';
 
-export const unreadableTemplates = 'Template tersimpan tidak dapat dibaca. Template baru belum dapat disimpan agar daftar lama tidak tertimpa.';
+const unreadableTemplates = 'Template tersimpan tidak dapat dibaca. Template baru belum dapat disimpan agar daftar lama tidak tertimpa.';
 
 function load(): { raw: string | null; templates: TransactionTemplate[]; error: string } {
   let raw: string | null = null;

@@ -17,7 +17,7 @@ export interface ReferenceRates {
 }
 
 export const REFERENCE_RATES_KEY = 'uangku:reference-rates:v1';
-export const REFERENCE_RATES_LIMIT = 16 * 1024;
+const REFERENCE_RATES_LIMIT = 16 * 1024;
 export const MAX_REFERENCE_RATES = 200;
 
 const STORED_RATE = /^(?:0|[1-9]\d{0,14})(?:\.\d{0,11}[1-9])?$/;
