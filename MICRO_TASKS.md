@@ -5253,12 +5253,49 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
   dan persentase tarik aman (bawaan 4%), sampai menutup proyeksi pengeluaran
   yang diambil dari median atau rata-rata pengeluaran historis. Actual juga
   punya laporan Monte Carlo (folder `reports/monte-carlo/` di tempat yang sama).
-  - [ ] **a.** (S–M) `src/lib/financialIndependence.ts` + tes dan satu kartu di
+  - [x] **a.** (S–M) `src/lib/financialIndependence.ts` + tes dan satu kartu di
     Ringkasan per mata uang: angka target = median pengeluaran bulanan
     terkonfirmasi dari 12 bulan penuh terakhir × 12 ÷ 4%. Kategori Investasi
     (mis. pembelian reksa dana Bibit, `src/lib/jagoStatement.ts`) tidak dihitung
     sebagai biaya hidup. Bila datanya kurang dari 3 bulan: "belum cukup data".
     Labelnya jelas: patokan kasar, bukan saran keuangan.
+    *Selesai:* `src/lib/financialIndependence.ts` memakai `buildMonthlyTrend`
+    (13 bulan, bulan berjalan dibuang), jadi angkanya sama dengan baris
+    "Pengeluaran" di Ringkasan: rekening dan e-wallet mata uang itu, hanya
+    catatan terkonfirmasi, biaya transfer ikut, dompet tunai tidak. Pengeluaran
+    berkategori "Investasi" (huruf besar/kecil dan spasi tepi diabaikan)
+    dikurangkan per bulan. Target = median × 12 × 25 (sama dengan ÷ 4%),
+    dihitung dengan `bigint` dan ditolak bila melewati batas aman. Kartu
+    "Angka kebebasan finansial" (`src/components/FinancialIndependenceCard.tsx`)
+    ada di bawah "Umur uang", mengikuti mata uang yang dipilih, bukan bulan atau
+    dompet laporan. Kartu menulis median dan rentang bulannya, catatan
+    "Patokan kasar, bukan saran keuangan", dan ikut tersamar saat nominal
+    disembunyikan. Hanya membaca data; format data dan penyimpanan tidak
+    berubah.
+    *Keputusan agen (mudah dibatalkan):* bulan dihitung mulai bulan pertama
+    dalam jendela 12 bulan yang punya pemasukan atau pengeluaran terkonfirmasi;
+    bulan sesudahnya yang kosong tetap dihitung sebagai 0. Tanpa itu, pemakai
+    baru yang mulai mencatat 4 bulan lalu mendapat median 0 dari 8 bulan
+    kosong. "Kurang dari 3 bulan" berarti kurang dari 3 bulan penuh seperti itu.
+    Median jumlah bulan genap = rata-rata dua bulan tengah, dibulatkan setengah
+    ke atas. Bulan berjalan tidak dihitung walau hari ini tanggal terakhirnya.
+    *Tes:* modul belum ada pada uji awal (2.301 tes di 113 file).
+    `src/lib/financialIndependence.test.ts` (7 tes): median × 300 dengan bulan
+    berjalan diabaikan, kurang dari 3 bulan, awal catatan dan bulan kosong,
+    batas 12 bulan, kategori Investasi dengan huruf kecil dan spasi tetapi
+    biaya transfer tetap ikut, dompet tunai/mata uang lain/"Perlu dicek"/pindah
+    uang tidak ikut, median genap, dan data tidak berubah. Mematikan saringan
+    Investasi, awal catatan, atau batas jendela masing-masing membuat 1, 6, dan
+    5 tes gagal. `npm test`: 2.308 tes di 114 file lulus; `npm run build`
+    lulus. `tests/cashflow_browser.py` mendapat kasus `fi-target` (1440 terang
+    dan gelap, 390 terang, 320 gelap): angka dan dasar hitungan, pembelian
+    reksa dana dan bulan berjalan tidak ikut, tetap sama saat bulan laporan
+    diganti, tidak ada geser horizontal, nominal tersamar, dan di layar lebar
+    USD dengan 2 bulan menjadi "Belum cukup data".
+    *Belum terbukti:* tes browser tidak dijalankan di mesin pengembang
+    (Playwright tidak terpasang); hanya CI yang menjalankannya. Belum dicoba
+    dengan riwayat sungguhan; pengeluaran investasi yang tidak diberi kategori
+    persis "Investasi" (mis. "Reksa dana") tetap terhitung sebagai biaya hidup.
   - [ ] **b.** (L) — **butuh keputusan** pemilik: mencatat nilai investasi. Jenis
     dompet sekarang hanya bank, e-wallet, dan cash (`WalletKind` di
     `src/lib/finance.ts`), jadi ini perubahan format data. Sesudahnya: grafik
