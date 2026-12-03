@@ -37,9 +37,9 @@ import { useBalanceChecks } from './hooks/useBalanceChecks';
 import { balanceCheckedOn } from './lib/balanceChecks';
 import RecoveryImportView from './components/RecoveryImportView';
 import { preferredWallet, readPreferences, writePreferences } from './lib/preferences';
-import { canCategorize } from './lib/review';
 import BulkReviewPanel from './components/BulkReviewPanel';
-import { createHistoryIndex, queryHistory, otherCurrencyMatches, paginateHistory, pageOfEntry, monthLabel, previousMonth, type HistoryPeriod, type HistoryQuery } from './lib/historyView';
+import { monthLabel, previousMonth, type HistoryPeriod } from './lib/historyView';
+import { useHistoryView } from './hooks/useHistoryView';
 import { createPostingDateIndex, entryPostings } from './lib/transferPostings';
 import { applySourcedEntryEdit, applySourcedBulkCategory, deleteSourcedEntry, saveTransferEntry } from './lib/sourceCommands';
 import { executeTransferCommand } from './lib/transferCommands';
@@ -63,7 +63,7 @@ import { visibleCurrencyCodes, setVisibleCurrencies } from './lib/currencySettin
 import { archiveWallet, restoreWallet, createWallet, editWallet, deleteUnusedWallet, walletUsage, isWalletArchived, archivedReadOnlyEntryIds, assertArchivedWalletsUnchanged } from './lib/walletLifecycle';
 import { PrivacyNotice } from './components/PrivacyNotice';
 import { AccountMenu, AppSidebar, MobileFooter, MobileNav, NAVIGATION, type Page } from './components/AppNavigation';
-import { HistoryFilters, type HistorySort } from './components/HistoryFilters';
+import { HistoryFilters } from './components/HistoryFilters';
 import TransactionTable from './components/TransactionTable';
 import AmountDetailModal from './components/AmountDetailModal';
 import WalletsPage, { WalletSymbol, kindLabel } from './components/WalletsPage';
@@ -85,8 +85,8 @@ import type { CategorySettings } from './lib/categorySettings';
 import { applyBankDecisions, type BankCategoryAssignment as CategoryAssignment } from './lib/bankDecisions';
 import { activeAccountState, isCashLinkedEntry, removeUnusedCashWallets } from './lib/cashScope';
 import CashArchive from './components/CashArchive';
-import { createBankEntryPresentationLookup, createBankEntryTitleLookup } from './lib/bankEntryHints';
-import { reviewCounts, type ReviewReason } from './lib/reviewStatus';
+import { createBankEntryPresentationLookup } from './lib/bankEntryHints';
+import { reviewCounts } from './lib/reviewStatus';
 import { categoryColorIndex, categoryFoldSummary } from './lib/dashboardView';
 import { deviceDay } from './lib/today';
 import { downloadText } from './lib/downloadText';
@@ -165,19 +165,6 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const [month, setMonth] = useState(today().slice(0, 7));
   const [cashflowWallet, setCashflowWallet] = useState('all');
   const [cashflowPeriod, setCashflowPeriod] = useState<'month' | 'all'>('month');
-  const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState('all');
-  const [reviewQueueOpen, setReviewQueueOpen] = useState(false);
-  const [reviewReason, setReviewReason] = useState<ReviewReason>('all');
-  const [historyWallet, setHistoryWallet] = useState('all');
-  const [historyPeriod, setHistoryPeriod] = useState<HistoryPeriod>('month');
-  const [historyCategory, setHistoryCategory] = useState('all');
-  const [historySort, setHistorySort] = useState<HistorySort>('newest');
-  /** The period in use before a search widened it to all periods; restored when the search box is emptied. */
-  const periodBeforeSearch = useRef<HistoryPeriod | null>(null);
-  const [historyPage, setHistoryPage] = useState(1);
-  /** Set by Lihat on a saved transaction: the list opens the page that holds this entry. A new object each time, so every press counts. */
-  const [entryToShow, setEntryToShow] = useState<{ id: string } | null>(null);
   const [lastHistoryScope, setLastHistoryScope] = useState<{ currency: Currency; month: string } | null>(null);
   const historyScrollY = useRef(0);
   const historyCurrency = page === 'transactions' ? currency : lastHistoryScope?.currency ?? currency;
@@ -198,7 +185,6 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   }, [data.demo]);
   const [cashArchiveOpen, setCashArchiveOpen] = useState(false);
   const cashCleanupAttempt = useRef<StoredData | null>(null);
-  const [selectedEntryIds, setSelectedEntryIds] = useState<string[]>([]);
   const [walletModal, setWalletModal] = useState<Wallet | 'new' | null>(null);
   const [walletPrompt, setWalletPrompt] = useState('');
   const [demoReview, setDemoReview] = useState<{ data: StoredData; token: string | null } | null>(null);
@@ -240,9 +226,6 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   // A toast that offers an action stays longer, so there is time to reach its button.
   useEffect(() => { if (toast && !toast.error) { const id = setTimeout(dismissToast, toast.action ? 10000 : 5500); return () => clearTimeout(id); } }, [toast, dismissToast]);
   useEffect(() => { writePreferences({ ...preferences, currency }); }, [preferences, currency]);
-  // A change in the filters resets these controls. Selecting rows or paging alone must still work.
-  useEffect(() => { if (selectedEntryIds.length) setSelectedEntryIds([]); }, [state, page, currency, month, query, filter, reviewQueueOpen, historyPeriod, historyPage, reviewReason, historyWallet, historyCategory, historySort]);
-  useEffect(() => { if (historyPage !== 1) setHistoryPage(1); }, [query, filter, reviewQueueOpen, historyPeriod, historyCurrency, historyMonth, reviewReason, historyWallet, historyCategory, historySort]);
   useEffect(() => { setAmountDetail(null); }, [state]);
   async function persistCandidate(next: StoredData, options?: CandidateOptions & { replaceLedger?: boolean }): Promise<boolean> {
     if (mutationInFlight.current) return false;
@@ -502,68 +485,16 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const archivedCurrencyWallets = currencyWallets.filter(wallet => isWalletArchived(data, wallet.id));
   const displayedWallets = walletView === 'active' ? availableCurrencyWallets : archivedCurrencyWallets;
   const overviewWallets = availableCurrencyWallets.slice(0, 4);
-  const archivedWalletIds = useMemo(() => new Set(data.metadata?.walletArchives?.map(row => row.walletId) ?? []), [data.metadata]);
   const pendingReview = useMemo(() => reviewCounts(activeState.entries.filter(entry => !readOnlyEntryIds.has(entry.id))), [activeState.entries, data.metadata, readOnlyEntryIds]);
   const pendingCount = pendingReview.total;
-  const isReviewQueue = page === 'transactions' && reviewQueueOpen;
-  const validHistoryWallet = activeState.wallets.find(wallet => wallet.id === historyWallet && (reviewQueueOpen ? !isWalletArchived(data, wallet.id) : wallet.currency === historyCurrency))?.id;
-  useEffect(() => { if (historyWallet !== 'all' && !validHistoryWallet) setHistoryWallet('all'); }, [historyWallet, validHistoryWallet]);
-  const historyIndex = useMemo(() => createHistoryIndex(activeState, postingContext), [activeState, postingContext]);
-  const activityWalletId = page === 'overview' ? dashboardWallet?.id : page === 'transactions' ? validHistoryWallet : undefined;
-  const activityPeriod = page === 'overview' ? cashflowPeriod : historyPeriod;
-  const activityQuery = page === 'transactions' ? query : '';
-  const searching = !!activityQuery.trim();
-  // Built only once a search is typed; titles are cached, so a save re-derives only the entry that changed.
-  const historyTitles = useMemo(() => searching ? createBankEntryTitleLookup(data) : undefined,
-    // The wording index reads metadata only (as in TransactionTable), so a saved edit does not rebuild it.
-    [data.metadata, searching]);
-  const activityType = page === 'transactions' ? filter : 'all';
-  const activityFilters = useMemo<HistoryQuery>(() => ({
-    currency, month, query: activityQuery, type: activityType, period: activityPeriod, walletId: activityWalletId, category: page === 'transactions' && historyCategory !== 'all' ? historyCategory : undefined,
-    reviewQueue: isReviewQueue, reviewReason, reviewExcludedWalletIds: archivedWalletIds, reviewExcludedEntryIds: readOnlyEntryIds,
-    shownText: historyTitles,
-  }), [historyTitles, currency, month, activityQuery, activityType, activityPeriod, activityWalletId, isReviewQueue, reviewReason, archivedWalletIds, readOnlyEntryIds, page, historyCategory]);
-  const allTransactions = useMemo(() => queryHistory(historyIndex, activityFilters), [historyIndex, activityFilters]);
-  const matchesElsewhere = useMemo(() => allTransactions.length ? [] : otherCurrencyMatches(historyIndex, activityFilters),
-    [allTransactions, historyIndex, activityFilters]);
-  // The index hands rows over newest first; the other orders are a copy, the entries themselves are untouched.
-  const orderedTransactions = useMemo(() => page !== 'transactions' || historySort === 'newest' ? allTransactions
-    : historySort === 'oldest' ? [...allTransactions].reverse()
-    : [...allTransactions].sort((a, b) => (Math.abs(a.amount) - Math.abs(b.amount)) * (historySort === 'largest' ? -1 : 1)), [allTransactions, historySort, page]);
-  const historySlice = paginateHistory(orderedTransactions, historyPage);
-  // Lihat: the page that holds the saved row, in the order the list is in now. This effect must stay below the one
-  // that returns the list to page 1 when its month or filters change: Lihat triggers both in one commit, and the
-  // later one decides the page. Once that page is on screen, its row is brought to the middle of the window,
-  // clear of the fixed navigation. An entry that is not in the list leaves page 1 as it is.
-  useEffect(() => {
-    if (!entryToShow) return;
-    const wanted = pageOfEntry(orderedTransactions, entryToShow.id);
-    if (historySlice.page !== wanted) { setHistoryPage(wanted); return; }
-    setEntryToShow(null);
-    const rows = document.querySelectorAll<HTMLTableRowElement>('.transactions-panel tr[data-entry-id]');
-    Array.from(rows).find(row => row.dataset.entryId === entryToShow.id)?.scrollIntoView({ block: 'center' });
-  }, [entryToShow, historySlice.page, orderedTransactions]);
-  // Rows exist but the filters hide them all, as opposed to a ledger with nothing in this currency yet.
-  const historyFiltered = (isReviewQueue ? historyIndex.rows.length : historyIndex.rowsByCurrency.get(currency)?.length ?? 0) > 0;
+  const {
+    query, setQuery, filter, setFilter, setReviewQueueOpen, reviewReason, setReviewReason,
+    setHistoryWallet, historyPeriod, setHistoryPeriod, historyCategory, setHistoryCategory, historySort, setHistorySort,
+    periodBeforeSearch, setEntryToShow, setSelectedEntryIds,
+    isReviewQueue, validHistoryWallet, activityWalletId, allTransactions, matchesElsewhere, historySlice, historyFiltered,
+    turnHistoryPage, resetHistoryFilters, historyTotals, selectedEntries, selectableIds, selection,
+  } = useHistoryView({ page, data, activeState, postingContext, currency, month, historyCurrency, historyMonth, readOnlyEntryIds, dashboardWalletId: dashboardWallet?.id, cashflowPeriod });
   function resetHistory() { openHistory('all', 'month'); setMonth(clockDay.slice(0, 7)); }
-  function turnHistoryPage(next: number) {
-    setHistoryPage(next);
-    requestAnimationFrame(() => document.querySelector('.history-scope')?.scrollIntoView({ block: 'start' }));
-  }
-  // Money in and out across every row the filters match, in the selected wallet or currency. Transfers between
-  // wallets and balance adjustments are neither; the review queue mixes currencies, so it gets no total.
-  const historyTotals = useMemo(() => {
-    if (page !== 'transactions' || isReviewQueue || !allTransactions.length) return undefined;
-    // The stored amounts are exact minor units. Their sum can exceed the safe Number range.
-    let inflow = 0n, outflow = 0n;
-    for (const entry of allTransactions) {
-      if (entry.type === 'transfer' || entry.type === 'adjustment') continue;
-      const amount = BigInt(Math.abs(entry.amount));
-      if (entry.type === 'income' || entry.type !== 'expense' && entry.amount > 0) inflow += amount;
-      else outflow += amount;
-    }
-    return { inflow, outflow };
-  }, [allTransactions, page, isReviewQueue]);
   function downloadHistoryCsv() {
     // Every row matching the current filters, not only the visible page.
     const presentation = createBankEntryPresentationLookup(data);
@@ -576,17 +507,6 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     downloadText(`\ufeff${historyCsv(rows)}`, `uangku-riwayat-${scope}-${today()}.csv`, 'text/csv;charset=utf-8');
     notify(`${allTransactions.length} transaksi diunduh sebagai CSV.`);
   }
-  const selectedSet = useMemo(() => new Set(selectedEntryIds), [selectedEntryIds]);
-  const selectedEntries = allTransactions.filter(e => selectedSet.has(e.id) && canCategorize(e) && !isCashLinkedEntry(state, e) && !readOnlyEntryIds.has(e.id));
-  const selectableIds = useMemo(() => page === 'transactions' ? allTransactions.filter(e => canCategorize(e) && !isCashLinkedEntry(state, e) && !readOnlyEntryIds.has(e.id)).map(e => e.id) : [], [allTransactions, state, readOnlyEntryIds, page]);
-  const selection = {
-    ids: selectedSet,
-    toggle: (id: string) => setSelectedEntryIds(ids => ids.includes(id) ? ids.filter(value => value !== id) : [...ids, id]),
-    toggleAll: () => {
-      const eligible = historySlice.entries.filter(entry => canCategorize(entry) && !isCashLinkedEntry(state, entry) && !readOnlyEntryIds.has(entry.id)).map(e => e.id);
-      setSelectedEntryIds(eligible.every(id => selectedSet.has(id)) ? [] : eligible);
-    },
-  };
   const reportMonth = monthLabel(month);
   async function applyBulkCategory(category: string, confirmUnreviewed: boolean) {
     try {
@@ -1063,8 +983,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   function openHistory(walletId: string, period: HistoryPeriod, scope: 'history' | 'review' = 'history') {
     if (mutationInFlight.current) return;
     historyScrollY.current = 0;
-    setPage('transactions'); setQuery(''); setHistoryWallet(walletId); setFilter('all'); setReviewQueueOpen(scope === 'review'); setReviewReason('all');
-    setHistoryPeriod(period); setHistoryPage(1); setSelectedEntryIds([]); setHistoryCategory('all'); setHistorySort('newest'); periodBeforeSearch.current = null;
+    setPage('transactions'); resetHistoryFilters(walletId, period, scope);
   }
   // A ledger without a single entry gets a way in instead of panels of Rp 0.
   const startGuide = !data.demo && activeState.entries.length === 0 ? <section className="panel start-guide" data-testid="start-guide" aria-labelledby="start-guide-title"><div className="panel-header"><div><h2 id="start-guide-title">Mulai dari sini</h2><p>Hitungan saldo dan rincian arus muncul setelah ada catatan pertama.</p></div></div><ol className="start-steps">
