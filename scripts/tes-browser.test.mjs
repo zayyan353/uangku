@@ -6,6 +6,7 @@ import {
   FOLDER_VENV, VERSI_PLAYWRIGHT, VERSI_PYTHON, argumenUntukSuite, bacaArgumen, daftarSuite,
   lingkungan, mesinBrowser, namaSuite, portTes, pythonVenv, rencanaSiapkan,
 } from './tes-browser.mjs';
+import { daftarRepo } from './suite-browser.mjs';
 
 const AKAR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const baca = (...bagian) => readFileSync(join(AKAR, ...bagian), 'utf8');
@@ -26,9 +27,9 @@ describe('selaras dengan repo', () => {
     expect(baca('.gitignore').split(/\r?\n/)).toContain(`${FOLDER_VENV}/`);
   });
 
-  it('mengenali setiap suite yang dijalankan CI', () => {
+  it('mengenali setiap suite yang dijalankan CI (daftar tests/daftar-suite.json)', () => {
     const suite = daftarSuite(readdirSync(join(AKAR, 'tests')));
-    const diCi = new Set([...baca('.github', 'workflows', 'ci.yml').matchAll(/python tests\/(\w+\.py)/g)].map((m) => m[1]));
+    const diCi = new Set(daftarRepo().kelompok.flatMap((k) => k.suite.map((s) => s.berkas)));
     expect(diCi.size).toBeGreaterThan(10);
     for (const nama of diCi) expect(suite).toContain(nama);
     expect(suite).not.toContain('browser_support.py');
@@ -61,6 +62,14 @@ describe('bacaArgumen', () => {
       { perintah: 'jalankan', tanpaBuild: false, suite: 'source_browser.py', argumenSuite: ['--mobile'] });
     expect(bacaArgumen(['--tanpa-build', 'ux'])).toEqual(
       { perintah: 'jalankan', tanpaBuild: true, suite: 'ux', argumenSuite: [] });
+  });
+
+  it('mengenali satu kelompok CI, dengan atau tanpa build', () => {
+    expect(bacaArgumen(['--kelompok', '3'])).toEqual({ perintah: 'kelompok', tanpaBuild: false, kelompok: '3' });
+    expect(bacaArgumen(['--tanpa-build', '--kelompok', '1'])).toEqual({ perintah: 'kelompok', tanpaBuild: true, kelompok: '1' });
+    expect(() => bacaArgumen(['--kelompok'])).toThrow(/butuh nomor kelompok/);
+    expect(() => bacaArgumen(['--kelompok', '--tanpa-build'])).toThrow(/butuh nomor kelompok/);
+    expect(() => bacaArgumen(['--kelompok', '1', 'ux'])).toThrow(/jangan tambahkan nama suite/);
   });
 
   it('mengenali siapkan dengan dan tanpa paket sistem', () => {

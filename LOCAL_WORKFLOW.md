@@ -63,20 +63,14 @@ context sintetis baru; tidak memakai profil browser atau rekening pribadi.
 Untuk Firefox atau WebKit (mesin Safari), pasang dulu
 `python -m playwright install --with-deps firefox webkit` lalu jalankan harness
 yang sama dengan `UANGKU_BROWSER=firefox` atau `UANGKU_BROWSER=webkit`.
-Jalankan preview produksi sebelum harness, kemudian:
+Daftar suite yang dijalankan CI, berikut pembagian kelompok dan argumennya, ada di
+satu file: `tests/daftar-suite.json`. Ubah daftarnya di sana saja; job browser
+`ci.yml` dan `npm run tes-browser -- --kelompok <n>` membacanya, dan tes unit gagal
+bila ada suite di `tests/` yang tidak masuk daftar. Untuk menjalankan satu suite
+dengan tangan, nyalakan preview produksi lalu misalnya:
 
 ```sh
-python tests/browser_smoke.py
-python tests/recovery_browser.py
-python tests/ux_browser.py
-python tests/theme_browser.py --output ../work/theme-browser
-python tests/category_browser.py --output ../work/category-browser
-python tests/keyword_pack_browser.py --output ../work/keyword-pack-browser
-python tests/confirmed_mapping_browser.py --output ../work/confirmed-mapping-browser
-python tests/bank_description_browser.py --output ../work/bank-description-browser
-python tests/source_browser.py
-python tests/source_browser.py --mobile
-python tests/performance_browser.py
+python tests/source_browser.py --mobile --output ../work/source-browser-mobile
 ```
 
 Cara singkat, juga untuk sesi agen yang belum punya Python Playwright:
@@ -85,6 +79,7 @@ Cara singkat, juga untuk sesi agen yang belum punya Python Playwright:
 npm run tes-browser:siapkan
 npm run tes-browser -- source_browser.py --mobile
 npm run tes-browser -- ux
+npm run tes-browser -- --kelompok 3
 ```
 
 Perintah pertama cukup sekali. Ia memasang Python Playwright 1.64.1 dan browser
@@ -93,8 +88,10 @@ membatalkannya). Bila `uv` ada, Python 3.12 diunduh sendiri seperti di CI; bila
 tidak, dipakai Python yang terpasang. Di Linux yang belum punya pustaka sistem
 browser, tambahkan `-- --paket-sistem`. Perintah kedua membuat build produksi,
 menyalakan preview di port 4173 (bukan 4180), menjalankan satu suite, lalu
-mematikan preview; bukti tersimpan di `test-results/`. `--tanpa-build` sebelum
-nama suite memakai `dist/` yang sudah ada. Mesin lain dipilih dengan
+mematikan preview; bukti tersimpan di `test-results/`. `--kelompok <n>` menggantikan
+nama suite dan menjalankan satu kelompok CI dari `tests/daftar-suite.json`, berurutan
+seperti di CI, dan berhenti di suite pertama yang gagal. `--tanpa-build` sebelum
+nama suite atau `--kelompok` memakai `dist/` yang sudah ada. Mesin lain dipilih dengan
 `UANGKU_BROWSER` pada kedua perintah.
 
 Di PC ini, runtime Python dan dependency Playwright juga tersedia dari task induk;
