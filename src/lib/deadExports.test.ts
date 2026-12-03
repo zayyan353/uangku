@@ -5,6 +5,7 @@ const read = (file: string) => readFileSync(new URL(file, import.meta.url), 'utf
 
 // MW-152b kelompok 1: nama-nama ini hanya dipakai di berkasnya sendiri.
 // Tidak diekspor lagi supaya knip tidak melaporkannya dan API modul tetap sempit.
+// MW-174: REFERENCE_RATES_LIMIT diekspor lagi karena pembaca cadangan lengkap memakainya.
 const internalOnly: Record<string, string[]> = {
   '../hooks/useCategorySettings.tsx': ['unreadableBudgets'],
   '../hooks/useLedgerStorage.ts': ['PERSISTENCE_LABELS'],
@@ -12,7 +13,6 @@ const internalOnly: Record<string, string[]> = {
   './aiSummaryText.ts': ['OTHER_PERSON'],
   './backupReminder.ts': ['BACKUP_REMINDER_DAYS'],
   './persistence.ts': ['PERSISTENCE_BYTES'],
-  './referenceRates.ts': ['REFERENCE_RATES_LIMIT'],
   './sourceCommands.ts': ['chronologicalSourceRows'],
   './sourceModel.ts': ['SOURCE_TABLE_LIMIT', 'SOURCE_STATEMENT_LIMIT', 'SOURCE_STATEMENT_ROWS', 'sourceError', 'validateSourceMetadata'],
   './transactionTemplates.ts': ['validateTemplate'],

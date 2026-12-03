@@ -2,6 +2,9 @@ import { CATEGORY_SETTINGS_LIMIT, readCategorySettings, validateCategorySettings
 import { assertJsonBudget, utf8Bytes } from './jsonBudget';
 import { BUDGETS_LIMIT, isEmptyBudgets, validateBudgets, type BudgetMap } from './budgets';
 import { TEMPLATES_LIMIT, validateTemplates, type TransactionTemplate } from './transactionTemplates';
+import { serializeTotalBudgets, TOTAL_BUDGETS_LIMIT, validateTotalBudgets, type TotalBudgets } from './budgets';
+import { REFERENCE_RATES_LIMIT, serializeReferenceRates, validateReferenceRates, type ReferenceRates } from './referenceRates';
+import { INVESTMENT_VALUES_LIMIT, serializeInvestmentValues, validateInvestmentValues, type InvestmentValues } from './investmentValues';
 import { NewerVersionError, rejectNewerVersion } from './newerVersion';
 import { sourceKeys } from './sourceModel';
 import { MAX_RESTORE_BYTES, serializeBackup, readLedgerEnvelope, type StoredData } from './storage';
@@ -10,22 +13,54 @@ const FULL_BACKUP_APP = 'uangku-full-backup';
 const FULL_BACKUP_FIELDS = ['app', 'version', 'ledger', 'categorySettings'] as const;
 // Optional and written only when non-empty, so files without budgets or
 // templates stay byte-identical to earlier backups.
-const FULL_BACKUP_OPTIONAL = ['budgets', 'templates'] as const;
+// MW-174: the overall spending limit, the reference rates and the investment values follow the same rule.
+const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues'] as const;
+
+/**
+ * MW-174: values kept under their own keys beside the ledger. Each is undefined when the file has no such section
+ * (older backups, or nothing stored); a restore then keeps what the browser has, as for budgets and templates.
+ */
+export interface FullBackupExtras {
+  totalBudgets?: TotalBudgets;
+  referenceRates?: ReferenceRates;
+  investmentValues?: InvestmentValues;
+}
 
 export type RestoreFile =
   | { kind: 'ledger'; ledger: StoredData }
   /** budgets/templates are undefined when the file has no such section (older backups). */
-  | { kind: 'full'; ledger: StoredData; categorySettings: CategorySettings; budgets?: BudgetMap; templates?: TransactionTemplate[] };
+  | ({ kind: 'full'; ledger: StoredData; categorySettings: CategorySettings; budgets?: BudgetMap; templates?: TransactionTemplate[] } & FullBackupExtras);
+
+/** "a", "a dan b", "a, b, dan c". */
+export function listWords(words: readonly string[]): string {
+  return words.length < 3 ? words.join(' dan ') : `${words.slice(0, -1).join(', ')}, dan ${words[words.length - 1]}`;
+}
+
+/** MW-174: names of the extra sections a full backup holds, in file order, for the restore and check dialogs. */
+export function fullBackupExtraLabels(file: FullBackupExtras): string[] {
+  return [
+    ...(file.totalBudgets ? ['batas seluruh pengeluaran'] : []),
+    ...(file.referenceRates ? ['kurs acuan'] : []),
+    ...(file.investmentValues ? ['nilai investasi'] : []),
+  ];
+}
+
+/** A section written only when it holds something, so a file without it is byte-identical to the earlier format. */
+const section = (name: string, raw: string | null) => raw === null ? '' : `,"${name}":${raw}`;
 
 export function serializeFullBackup(ledger: StoredData, categorySettings: CategorySettings, budgets: BudgetMap = {},
-  templates: readonly TransactionTemplate[] = []): string {
+  templates: readonly TransactionTemplate[] = [], extras: FullBackupExtras = {}): string {
   const settings = validateCategorySettings(categorySettings);
   const validBudgets = validateBudgets(budgets);
   const budgetSection = isEmptyBudgets(validBudgets) ? '' : `,"budgets":${JSON.stringify(validBudgets)}`;
   const validTemplates = validateTemplates(templates);
   const templateSection = validTemplates.length ? `,"templates":${JSON.stringify(validTemplates)}` : '';
+  // The same canonical text each value is stored with; an empty value has no stored key and no section.
+  const extraSections = section('totalBudgets', serializeTotalBudgets(extras.totalBudgets ?? {}))
+    + section('referenceRates', serializeReferenceRates(extras.referenceRates ?? null))
+    + section('investmentValues', serializeInvestmentValues(extras.investmentValues ?? {}));
   // Embed the existing financial wire JSON directly, including its codec version.
-  return `{"app":"${FULL_BACKUP_APP}","version":1,"ledger":${serializeBackup(ledger)},"categorySettings":${JSON.stringify(settings)}${budgetSection}${templateSection}}`;
+  return `{"app":"${FULL_BACKUP_APP}","version":1,"ledger":${serializeBackup(ledger)},"categorySettings":${JSON.stringify(settings)}${budgetSection}${templateSection}${extraSections}}`;
 }
 
 /** A refusal whose own text already tells the user what is wrong; it is shown as it is. */
@@ -67,5 +102,22 @@ export function parseRestoreFile(text: string): RestoreFile {
     assertJsonBudget(full.templates, TEMPLATES_LIMIT, 'template cadangan');
     templates = validateTemplates(full.templates);
   }
-  return { kind: 'full', ledger: readLedgerEnvelope(full.ledger), categorySettings, ...(budgets ? { budgets } : {}), ...(templates ? { templates } : {}) };
+  // MW-174: each checked with the validator its own save uses. A damaged section refuses the whole file before anything is written.
+  const extras: FullBackupExtras = {};
+  const extra = <T>(name: keyof FullBackupExtras, limit: number, label: string, validate: (value: unknown) => T): T | undefined => {
+    if (!Object.hasOwn(full, name)) return undefined;
+    try {
+      assertJsonBudget(full[name], limit, label);
+      return validate(full[name]);
+    } catch {
+      throw new RestoreRefusal(`Bagian ${label} di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.`);
+    }
+  };
+  const totalBudgets = extra('totalBudgets', TOTAL_BUDGETS_LIMIT, 'batas seluruh pengeluaran', validateTotalBudgets);
+  if (totalBudgets) extras.totalBudgets = totalBudgets;
+  const referenceRates = extra('referenceRates', REFERENCE_RATES_LIMIT, 'kurs acuan', validateReferenceRates);
+  if (referenceRates) extras.referenceRates = referenceRates;
+  const investmentValues = extra('investmentValues', INVESTMENT_VALUES_LIMIT, 'nilai investasi', validateInvestmentValues);
+  if (investmentValues) extras.investmentValues = investmentValues;
+  return { kind: 'full', ledger: readLedgerEnvelope(full.ledger), categorySettings, ...(budgets ? { budgets } : {}), ...(templates ? { templates } : {}), ...extras };
 }

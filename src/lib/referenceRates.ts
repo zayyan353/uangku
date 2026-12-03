@@ -1,15 +1,12 @@
 import { currencyDigits, isCurrencyCode, type Currency } from './currencyCatalog';
-import { CATEGORY_LOCK, RESTORE_JOURNAL, restorePending } from './fullRestoreStorage';
-import { withMetadataClaims } from './metadataClaims';
-import type { PersistenceLocks, PersistenceStorage } from './persistence';
 
 /**
  * MW-132b: reference rates the owner types to see an ESTIMATED total across currencies.
  * `rates[code]` is how many base MAJOR units one MAJOR unit of `code` is worth, as a decimal string.
  *
- * Kept under its own key, outside the ledger format and outside backups, so neither older app versions
- * nor backup files see it. The key does not exist until the first rate is saved and is removed again
- * when the last rate is cleared. Ledger amounts are never converted or changed by it.
+ * Kept under its own key, outside the ledger format, so older app versions do not see it. MW-174: full
+ * backups carry it as their optional `referenceRates` section. The key does not exist until the first rate
+ * is saved and is removed again when the last rate is cleared. Ledger amounts are never converted or changed by it.
  */
 export interface ReferenceRates {
   base: Currency;
@@ -17,7 +14,7 @@ export interface ReferenceRates {
 }
 
 export const REFERENCE_RATES_KEY = 'uangku:reference-rates:v1';
-const REFERENCE_RATES_LIMIT = 16 * 1024;
+export const REFERENCE_RATES_LIMIT = 16 * 1024;
 export const MAX_REFERENCE_RATES = 200;
 
 const STORED_RATE = /^(?:0|[1-9]\d{0,14})(?:\.\d{0,11}[1-9])?$/;
@@ -130,27 +127,4 @@ export function estimateReferenceTotal(balances: ReadonlyMap<Currency, number | 
   const magnitude = (2n * (sum < 0n ? -sum : sum) + scale) / (2n * scale);
   if (magnitude > BigInt(Number.MAX_SAFE_INTEGER)) return { kind: 'too-large' };
   return { kind: 'ok', total: Number(sum < 0n ? -magnitude : magnitude) };
-}
-
-/**
- * Replaces the stored settings, or removes the key when `next` has no rate. `expectedRaw` is the stored
- * text the form was built from: if another tab changed it since, nothing is written. The write holds
- * the lock a full restore holds, claims the exact text it replaces, and is refused while a restore is
- * being checked. A refusal throws and leaves storage as it was.
- */
-export async function saveReferenceRates(storage: PersistenceStorage, locks: PersistenceLocks | undefined,
-  expectedRaw: string | null, next: ReferenceRates | null): Promise<{ raw: string | null; settings: ReferenceRates | null }> {
-  if (!locks) throw new Error('Browser ini belum mendukung koordinasi penyimpanan. Coba browser yang mendukung Web Locks.');
-  const raw = serializeReferenceRates(next);
-  return locks.runExclusive(CATEGORY_LOCK, async () => {
-    const message = 'Kurs acuan berubah di tab lain. Isian diganti dengan kurs terbaru; periksa lalu simpan lagi.';
-    return withMetadataClaims(storage, locks, [{ key: REFERENCE_RATES_KEY, raw: expectedRaw, message }], guarded => {
-      if (guarded.getItem(RESTORE_JOURNAL) !== null) throw new Error(restorePending);
-      if (raw !== expectedRaw) {
-        if (raw === null) guarded.removeItem(REFERENCE_RATES_KEY);
-        else guarded.setItem(REFERENCE_RATES_KEY, raw);
-      }
-      return { raw, settings: parseStoredReferenceRates(raw) };
-    });
-  });
 }

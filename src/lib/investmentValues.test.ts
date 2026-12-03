@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { CATEGORY_LOCK, RESTORE_JOURNAL } from './fullRestoreStorage';
 import {
   applyInvestmentInput, crossoverProjection, INVESTMENT_VALUES_KEY, investmentInput, parseReturnPercent, parseStoredInvestmentValues,
-  saveInvestmentValues, serializeInvestmentValues, validateInvestmentValues, type InvestmentValues,
+  serializeInvestmentValues, validateInvestmentValues, type InvestmentValues,
 } from './investmentValues';
+import { saveInvestmentValues } from './backupExtrasStore';
 import { storageClaimName } from './metadataClaims';
 import type { PersistenceLocks } from './persistence';
 import { STORAGE_KEY } from './storage';

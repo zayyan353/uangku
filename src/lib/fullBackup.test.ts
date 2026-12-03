@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { CATEGORY_SETTINGS_LIMIT, UNCATEGORIZED, validateCategorySettings, type CategorySettings } from './categorySettings';
-import { parseRestoreFile, restoreFailure, RestoreRefusal, serializeFullBackup, UNREADABLE_RESTORE_FILE } from './fullBackup';
-import { BUDGETS_LIMIT } from './budgets';
+import { fullBackupExtraLabels, parseRestoreFile, restoreFailure, RestoreRefusal, serializeFullBackup, UNREADABLE_RESTORE_FILE } from './fullBackup';
+import { BUDGETS_LIMIT, serializeTotalBudgets } from './budgets';
+import { REFERENCE_RATES_LIMIT, serializeReferenceRates } from './referenceRates';
+import { serializeInvestmentValues } from './investmentValues';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -232,5 +234,89 @@ describe('optional templates in full backups (MW-13a)', () => {
     const huge = Array.from({ length: 40 }, (_, i) => ({ ...templates[0], id: `t${i}`, name: `T${i}`, note: 'x'.repeat(2000) }));
     expect(JSON.stringify(huge).length).toBeGreaterThan(TEMPLATES_LIMIT);
     expect(() => parseRestoreFile(JSON.stringify({ ...base, templates: huge }))).toThrow();
+  });
+});
+
+describe('MW-174: overall limit, reference rates and investment values in full backups', () => {
+  const extras = {
+    totalBudgets: { IDR: 500000000, TRY: 2500000 },
+    referenceRates: { base: 'IDR' as const, rates: { TRY: '470', USD: '16250.5' } },
+    investmentValues: { IDR: { value: 5000000000, returnBp: 300, asOf: '2026-12-03' } },
+  };
+  const budgets = { IDR: { 'Makan & minum': 150000000 } };
+  const templates = [{ id: 't1', name: 'Kopi pagi', type: 'expense' as const, walletId: 'w1', currency: 'TRY' as const, category: 'Makan & minum', amount: 4500, note: 'Kopi' }];
+
+  it('keeps files without these values byte-identical to the earlier format', () => {
+    const earlier = serializeFullBackup(ledger(), categories, budgets, templates);
+    expect(serializeFullBackup(ledger(), categories, budgets, templates, {})).toBe(earlier);
+    // Empty values have no stored key, so they have no section either.
+    expect(serializeFullBackup(ledger(), categories, budgets, templates, { totalBudgets: {}, referenceRates: { base: 'IDR', rates: {} }, investmentValues: {} })).toBe(earlier);
+  });
+
+  it('round-trips the three sections after the others, in the text each value is stored with', () => {
+    const text = serializeFullBackup(ledger(), categories, budgets, templates, extras);
+    const file = JSON.parse(text);
+    expect(Object.keys(file)).toEqual(['app', 'version', 'ledger', 'categorySettings', 'budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues']);
+    expect(file.version).toBe(1);
+    expect(text).toContain(`"totalBudgets":${serializeTotalBudgets(extras.totalBudgets)}`);
+    expect(text).toContain(`"referenceRates":${serializeReferenceRates(extras.referenceRates)}`);
+    expect(text).toContain(`"investmentValues":${serializeInvestmentValues(extras.investmentValues)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.totalBudgets).toEqual(extras.totalBudgets);
+    expect(restored.referenceRates).toEqual(extras.referenceRates);
+    expect(restored.investmentValues).toEqual(extras.investmentValues);
+    expect(restored.budgets).toEqual(budgets);
+    expect(restored.templates).toEqual(templates);
+    expect(serializeFullBackup(restored.ledger, restored.categorySettings, restored.budgets, restored.templates, restored)).toBe(text);
+    expect(fullBackupExtraLabels(restored)).toEqual(['batas seluruh pengeluaran', 'kurs acuan', 'nilai investasi']);
+  });
+
+  it('writes each section on its own', () => {
+    for (const name of ['totalBudgets', 'referenceRates', 'investmentValues'] as const) {
+      const text = serializeFullBackup(ledger(), categories, {}, [], { [name]: extras[name] });
+      expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', name]);
+      const restored = parseRestoreFile(text);
+      if (restored.kind !== 'full') throw new Error('expected full backup');
+      expect(restored[name]).toEqual(extras[name]);
+    }
+  });
+
+  it('reads an older file without the sections and leaves them undefined', () => {
+    const restored = parseRestoreFile(serializeFullBackup(ledger(), categories, budgets, templates));
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    for (const name of ['totalBudgets', 'referenceRates', 'investmentValues']) expect(name in restored).toBe(false);
+    expect(fullBackupExtraLabels(restored)).toEqual([]);
+  });
+
+  it('refuses the whole file, in words, when a section is damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    const bad: Array<[string, unknown, string]> = [
+      ['totalBudgets', { IDR: -1 }, 'batas seluruh pengeluaran'],
+      ['totalBudgets', [], 'batas seluruh pengeluaran'],
+      ['referenceRates', { base: 'IDR', rates: { TRY: '0' } }, 'kurs acuan'],
+      ['referenceRates', { base: 'IDR', rates: { IDR: '1' } }, 'kurs acuan'],
+      ['referenceRates', null, 'kurs acuan'],
+      ['investmentValues', { IDR: { value: 1, returnBp: 3000, asOf: '2026-12-03' } }, 'nilai investasi'],
+      ['investmentValues', { IDR: { value: 1, returnBp: 300, asOf: '2026-12-03', extra: 1 } }, 'nilai investasi'],
+      ['investmentValues', { IDR: { value: 1, returnBp: 300, asOf: '2026-02-30' } }, 'nilai investasi'],
+    ];
+    for (const [name, value, label] of bad) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, [name]: value })); } catch (error) { reason = error; }
+      expect(reason, `${name} ${JSON.stringify(value)}`).toBeInstanceOf(RestoreRefusal);
+      expect(restoreFailure(reason).message).toBe(`Bagian ${label} di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.`);
+    }
+    const huge = { base: 'IDR', rates: Object.fromEntries(Array.from({ length: 150 }, (_, i) => [`X${i}`, '9'.repeat(120)])) };
+    expect(JSON.stringify(huge).length).toBeGreaterThan(REFERENCE_RATES_LIMIT);
+    expect(() => parseRestoreFile(JSON.stringify({ ...base, referenceRates: huge }))).toThrow(RestoreRefusal);
+  });
+
+  it('reads an empty section as a value with nothing in it', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    const restored = parseRestoreFile(JSON.stringify({ ...base, totalBudgets: {}, investmentValues: {} }));
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.totalBudgets).toEqual({});
+    expect(restored.investmentValues).toEqual({});
   });
 });

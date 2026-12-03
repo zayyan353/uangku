@@ -24,7 +24,8 @@ describe('MW-130d overall monthly limit in the budget tab', () => {
     const html = manager({});
     expect(field(html)).toContain('value=""');
     expect(field(html)).toContain('placeholder="Tanpa batas"');
-    expect(html).toContain('belum ikut file cadangan');
+    expect(html).toContain('ikut file “Cadangkan semuanya”');
+    expect(html).not.toContain('belum ikut file cadangan');
   });
   it('shows the stored limit of the selected currency', () => {
     expect(field(manager({ totals: { IDR: 500000000 } }))).toContain('value="5000000"');

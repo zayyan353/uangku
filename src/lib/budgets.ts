@@ -226,9 +226,10 @@ export function countedInBudget(entry: { type: string; category: string; date: s
  * One optional monthly limit per currency for all confirmed spending together,
  * in minor units. Example: { IDR: 500000000 } = Rp5.000.000 per month.
  *
- * Kept under its own key, outside the ledger, the category limits and backups.
- * The key does not exist until a limit is saved and is removed with the last
- * one, so an app version that does not know it never reads or rewrites it.
+ * Kept under its own key, outside the ledger and the category limits. MW-174:
+ * full backups carry it as their optional `totalBudgets` section. The key does
+ * not exist until a limit is saved and is removed with the last one, so an app
+ * version that does not know it never reads or rewrites it.
  */
 export type TotalBudgets = Partial<Record<Currency, number>>;
 
