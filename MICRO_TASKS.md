@@ -1866,7 +1866,7 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   *File:* langkah pasca-build di `vite.config.ts`, tes browser (tidak ada
   pelanggaran selama alur dasar; `fetch` ke host lain diblokir).
 
-- [ ] **MW-108 — Cadangan berfrasa sandi** (M, opsional) — **butuh keputusan**
+- [x] **MW-108 — Cadangan berfrasa sandi** (M, opsional) — **butuh keputusan**
   Cadangan lengkap adalah JSON yang bisa dibaca siapa pun yang memegang filenya
   (sudah disebut di Privasi). Enkripsi dengan WebCrypto murah (PBKDF2 600.000
   putaran 119–176 ms; AES-GCM 17–24 ms pada catatan ±3,5 juta karakter, dua
@@ -1874,6 +1874,49 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   dependensi baru. Risikonya: frasa sandi yang terlupa membuat cadangan tidak
   bisa dibuka. Ekspor polos tetap bawaan; versi aplikasi lama menolak amplop
   terenkripsi.
+  *Selesai (3 Desember 2026).* Menu akun punya tombol baru **Cadangkan dengan
+  frasa sandi**. Dialognya meminta frasa sandi dua kali (minimal 8 karakter,
+  tanpa spasi di awal/akhir) dan memperingatkan bahwa frasa sandi yang
+  terlupa tidak bisa dipulihkan. Isinya cadangan lengkap yang sama dengan
+  “Cadangkan semuanya”, dibungkus amplop JSON
+  `{"app":"uangku-cadangan-terenkripsi","version":1,"kdf":"PBKDF2-SHA-256","iterations":600000,"salt","iv","data"}`
+  (`src/lib/backupPassphrase.ts`): PBKDF2-SHA-256 600.000 putaran ke kunci
+  AES-GCM 256 bit, salt 16 byte dan IV 12 byte baru per file. Filenya
+  `uangku-lengkap-berfrasa-sandi-….json` dan dihitung sebagai “Cadangan
+  terakhir” seperti unduhan polos. **Pulihkan cadangan** dan **Uji file
+  cadangan** mengenali amplop ini, menanyakan frasa sandinya, lalu meneruskan
+  teks yang terbuka ke jalur yang sama dengan file polos (pratinjau,
+  perbandingan, `persistCandidate` lewat controller dengan Web Locks dan
+  token). Frasa sandi salah: dialog tetap terbuka dengan pesan, tidak ada yang
+  ditulis. Batas ukuran file amplop ±42,7 MiB (base64 dari 32 MiB); isi yang
+  terbuka tetap dibatasi 32 MiB oleh parser lama.
+  *Keputusan agen (keputusan pemilik 2 Desember 2026: kerjakan tanpa
+  menunggu).* Opsi yang diambil sesuai entri: ekspor polos tetap bawaan dan
+  tidak berubah satu byte pun; enkripsi hanya bila dipilih per cadangan.
+  Tidak ada tempat simpan baru dan frasa sandi tidak disimpan di mana pun.
+  Cadangan otomatis ke file (MW-100d) tetap polos karena menulis tanpa
+  interaksi. Versi lama aplikasi membaca amplop sebagai file tak dikenal dan
+  menolaknya (`readLedgerEnvelope` melempar), jadi tidak bisa menerapkannya;
+  parser versi ini juga menolak amplop yang belum dibuka dengan kalimatnya
+  sendiri. Header yang diubah (putaran di luar 100.000–10.000.000, salt/IV
+  bukan 16/12 byte, kolom asing) ditolak sebelum menurunkan kunci. Amplop
+  versi lebih baru mendapat pesan “versi lebih baru”. Privasi menyebut tombol
+  ini.
+  *Tes.* `src/lib/backupPassphrase.test.ts` (9 tes): roundtrip byte-identik
+  dan hasil `parseRestoreFile` sama dengan file polos; 600.000 putaran serta
+  salt/IV berbeda per file; frasa salah, ciphertext/header diubah, kolom
+  asing, putaran di luar batas, base64 rusak ditolak; versi lebih baru;
+  parser sekarang dan pembaca ledger lama menolak amplop; aturan frasa sandi.
+  `npm test` 113 file / 2306 tes lulus, `npm run build` lulus.
+  `tests/full_backup_browser.py` (lewat `category_suite_case`) menambah:
+  frasa tidak sama ditolak, unduhan amplop tanpa teks catatan yang terbaca,
+  frasa salah tidak membuka dan tidak menulis, frasa benar membuka pratinjau
+  “Pulihkan cadangan lengkap?” dengan perbandingan yang sama, Batal tidak
+  menulis. Tes browser hanya dijalankan CI.
+  *Belum terbukti.* Waktu PBKDF2 di HP lambat dan Safari iPhone sungguhan.
+  “Uji file cadangan” untuk file berfrasa sandi hanya diuji lewat kode
+  bersama, belum lewat tes browser. Kekuatan perlindungan bergantung pada
+  frasa sandi yang dipilih pengguna; tidak ada pengukur kekuatan.
 
 - [ ] **MW-109 — Kapasitas jangka panjang** — **butuh keputusan**
   30,7% karakter catatan 10.000 baris adalah id entri dan fakta yang membawa
