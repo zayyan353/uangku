@@ -33,12 +33,12 @@ jobs:
       dist_sha256: ${{ steps.digest.outputs.dist_sha256 }}
     steps:
       - name: Ambil kode
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Tidak ada langkah yang memakai git ke GitHub; token tidak ditinggal di .git (zizmor: artipacked).
           persist-credentials: false
       - name: Siapkan Node.js
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           cache: npm
@@ -95,7 +95,7 @@ jobs:
       hanya_dokumen: ${{ steps.jenis.outputs.hanya_dokumen }}
     steps:
       - name: Ambil kode
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Pada pull_request, HEAD adalah commit gabungan PR ke main; induk pertamanya adalah main.
           fetch-depth: 2
@@ -135,7 +135,7 @@ jobs:
         kelompok: [1, 2, 3]
     steps:
       - name: Ambil kode
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Unduh build yang sudah dibuat
@@ -149,7 +149,7 @@ jobs:
           DIUJI: ${{ needs.test-and-build.outputs.dist_sha256 }}
         run: bash .github/scripts/dist-digest.sh dist "$DIUJI"
       - name: Siapkan Node.js
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           cache: npm
@@ -158,7 +158,7 @@ jobs:
         # Hanya untuk `vite preview`, server yang menyajikan dist apa adanya. Job ini tidak membangun apa pun.
         run: npm ci
       - name: Siapkan Python untuk regresi browser
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - name: Pasang browser pengujian (Chromium)
@@ -297,7 +297,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Ambil kode
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Periksa workflow dengan zizmor
