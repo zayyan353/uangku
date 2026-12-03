@@ -180,7 +180,8 @@ describe('reading browser storage is non-destructive', () => {
     const data = empty();
     const setItem = vi.fn();
     vi.stubGlobal('localStorage', { getItem: vi.fn(() => JSON.stringify(data)), setItem });
-    expect(readStored()).toEqual({ data, error: null, blocked: false, token: JSON.stringify(data), persisted: true });
+    // MW-111c: the stored text is exactly what a save of this ledger writes.
+    expect(readStored()).toEqual({ data, error: null, blocked: false, token: JSON.stringify(data), persisted: true, exact: true });
     expect(setItem).not.toHaveBeenCalled();
   });
 

@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { commitCandidate, isQuotaError, LEDGER_LOCK, LedgerPersistenceController, prepareCandidate, STORAGE_FULL_MESSAGE, type PersistenceLocks, type PersistencePorts, type PersistenceStorage } from './persistence';
-import { STORAGE_KEY, makeDemoData, readStored, serializeBackup, validateBackup, type StoredData, type StoredRead } from './storage';
+import { STORAGE_KEY, makeDemoData, readLedgerText, readStored, serializeBackup, validateBackup, type StoredData, type StoredRead } from './storage';
+import { MULTICURRENCY_SOURCE_CODEC } from './sourceCodec';
 import { CATEGORY_LOCK, finishInterruptedRestore, RESTORE_JOURNAL, setAsideKey, writeRestoredProfile } from './fullRestoreStorage';
 import { CATEGORY_SETTINGS_KEY, type CategorySettings } from './categorySettings';
 import { newerVersionMessage } from './newerVersion';
@@ -1534,5 +1535,125 @@ describe('MW-111b: a document already validated, packed and frozen is not valida
     const loaded = environment(legacy).controller();
     expect(loaded.recoveryText()).toBe(serializeBackup(data(['old'])));
     expect(loaded.getSnapshot().revisionToken).toBe(legacy);
+  });
+});
+
+describe('MW-111c: a ledger read from storage gets the same shortcut as one prepared for a save', () => {
+  const sourced = (ids: string[]): StoredData => ({ ...data(ids), metadata: {
+    policy: 'unverified-unless-linked', facts: [], links: [], statements: [],
+    creationOrigins: ids.map(entryId => ({ entryId, origin: 'manual' as const })),
+  } });
+  const movement = (): StoredData => ({ ...data(), state: { ...data().state,
+    entries: [{ id: 'move', date: '2026-10-30', type: 'movement', walletId: 'bank', amount: -100, category: '', note: 'pindah' }] } });
+  function stringifyCalls<T>(task: () => T): { result: T; calls: number } {
+    const spy = vi.spyOn(JSON, 'stringify');
+    try { const result = task(); return { result, calls: spy.mock.calls.length }; }
+    finally { spy.mockRestore(); }
+  }
+  /** The browser's read path (readLedgerText, as readStored uses it), over the in-memory storage. */
+  function browserLike(raw: string | null) {
+    const env = environment(raw);
+    let reads = 0;
+    const read = (): StoredRead => {
+      reads++;
+      const token = env.storage.getItem(STORAGE_KEY);
+      if (token === null) return { data: data(), token, persisted: false, blocked: false, error: null };
+      try {
+        const { data: loaded, exact } = readLedgerText(token);
+        return { data: loaded, token, persisted: true, blocked: false, error: null, ...(exact ? { exact: true as const } : {}) };
+      } catch { return { data: data(), token, persisted: false, blocked: true, error: 'Data lama tidak terbaca.' }; }
+    };
+    const ports: PersistencePorts = { read, storage: () => env.storage, locks: () => env.locks };
+    return { ...env, ports, reads: () => reads, controller: () => new LedgerPersistenceController(read(), ports) };
+  }
+
+  it.each([
+    ['version 1', () => data(['one', 'two'])],
+    ['version 3 (movement)', movement],
+    ['version 2 (metadata)', () => sourced(['one', 'two'])],
+  ])('marks the text a save of %s writes as exact, and only that text', (_label, make) => {
+    const stored = serializeBackup(make());
+    const read = readLedgerText(stored);
+    expect(read.exact).toBe(true);
+    expect(serializeBackup(structuredClone(read.data))).toBe(stored);
+    expect(read.data).toEqual(validateBackup(JSON.parse(stored)));
+    // Same document, other bytes: still readable, never exact.
+    const pretty = JSON.stringify(JSON.parse(stored), null, 2);
+    expect(readLedgerText(pretty)).toEqual({ data: read.data, exact: false });
+  });
+
+  it('does not mark a version 2 text written with a newer codec than a save would pick', () => {
+    const stored = serializeBackup(sourced(['one']));
+    const wire = JSON.parse(stored) as { codec: string };
+    expect(wire.codec).not.toBe(MULTICURRENCY_SOURCE_CODEC);
+    const newer = JSON.stringify({ ...wire, codec: MULTICURRENCY_SOURCE_CODEC });
+    const read = readLedgerText(newer);
+    expect(read.data).toEqual(readLedgerText(stored).data);
+    expect(read.exact).toBe(false);
+    expect(serializeBackup(read.data)).toBe(stored);
+  });
+
+  it('marks a plain ledger with its keys in another order as not exact', () => {
+    const ledger = data(['one']);
+    const reordered = JSON.stringify({ state: ledger.state, demo: ledger.demo, version: 1, app: 'uangku' });
+    expect(readLedgerText(reordered)).toEqual({ data: ledger, exact: false });
+  });
+
+  it('gives the recovery download of a freshly loaded ledger without packing it again', () => {
+    const stored = serializeBackup(sourced(['one', 'two']));
+    const controller = browserLike(stored).controller();
+    const recovery = stringifyCalls(() => controller.recoveryText());
+    expect(recovery.calls).toBe(0);
+    expect(recovery.result).toBe(stored);
+  });
+
+  it('Urungkan right after loading writes the loaded bytes back without validating them again', async () => {
+    const stored = serializeBackup(sourced(['keep', 'gone']));
+    const env = browserLike(stored); const controller = env.controller();
+    const before = controller.getSnapshot().data;
+    let deleted = '';
+    expect(await controller.setCandidate(sourced(['keep']), '', { onSaved: token => { deleted = token; } })).toBe(true);
+    const undo = stringifyCalls(() => controller.restorePrevious(before, deleted));
+    expect(await undo.result).toEqual({ status: 'saved' });
+    expect(undo.calls).toBe(0);
+    expect(env.storage.raw).toBe(stored);
+    expect(controller.getSnapshot()).toMatchObject({ dirty: false, status: 'saved', revisionToken: stored });
+  });
+
+  it('keeps packing a loaded ledger whose stored bytes differ from a save, so legacy bytes are never handed out as the packed text', () => {
+    const legacy = JSON.stringify(data(['old']), null, 2);
+    const controller = browserLike(legacy).controller();
+    expect(controller.recoveryText()).toBe(serializeBackup(data(['old'])));
+    expect(prepareCandidate(controller.getSnapshot().data).raw).toBe(serializeBackup(data(['old'])));
+    expect(controller.getSnapshot().revisionToken).toBe(legacy);
+  });
+
+  it('never pairs placeholder data of a blocked read with the stored text', () => {
+    const stored = serializeBackup(data(['real']));
+    const env = environment(stored);
+    // As the browser hook does while a restore journal is pending: placeholder data, the real token, the flag kept.
+    const read = (): StoredRead => ({ data: makeDemoData(), token: stored, persisted: true, blocked: true, error: 'Pemulihan belum selesai.', exact: true });
+    const controller = new LedgerPersistenceController(read(), { ...env.ports, read });
+    const shown = controller.getSnapshot().data;
+    expect(prepareCandidate(shown).raw).toBe(serializeBackup(makeDemoData()));
+    expect(prepareCandidate(shown).raw).not.toBe(stored);
+    expect(controller.recoveryText()).toBe(stored);
+  });
+
+  it('reads and validates a change from another tab once, and remembers it like a loaded ledger', () => {
+    const env = browserLike(serializeBackup(data(['one']))); const controller = env.controller();
+    expect(env.reads()).toBe(1);
+    const theirs = serializeBackup(sourced(['one', 'theirs']));
+    env.storage.raw = theirs;
+    controller.checkRemote();
+    expect(env.reads()).toBe(2);
+    expect(controller.getSnapshot()).toMatchObject({ revisionToken: theirs, dirty: false, status: 'saved' });
+    expect(controller.getSnapshot().data.state.entries.map(entry => entry.id)).toEqual(['one', 'theirs']);
+    expect(stringifyCalls(() => controller.recoveryText()).calls).toBe(0);
+    // Unchanged storage needs no read at all; an explicit reload still reads.
+    controller.checkRemote();
+    expect(env.reads()).toBe(2);
+    expect(controller.reloadLatest()).toBe(true);
+    expect(env.reads()).toBe(3);
   });
 });
