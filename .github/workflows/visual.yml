@@ -1,0 +1,129 @@
+name: Bandingkan tampilan
+
+# MW-155c: memotret build `main` dan build pull request di mesin yang sama (tests/visual_browser.py, aturan D6)
+# lalu melaporkan jumlah piksel beda. LAPORAN SAJA: workflow ini tidak dipanggil pages.yml, tidak ikut
+# gerbang publikasi, dan tidak pernah menggagalkan pull request karena tampilan berubah. Hasilnya ada di
+# ringkasan run dan artefak `perbandingan-tampilan`.
+on:
+  pull_request:
+    branches: [main]
+
+# Hanya membaca kode. Pull request dari fork juga hanya mendapat token baca dan tanpa secret.
+permissions:
+  contents: read
+
+concurrency:
+  group: uangku-visual-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  bandingkan:
+    name: Bandingkan tangkapan layar main dan PR (laporan saja)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # Kegagalan infrastruktur (mirror lambat, browser gagal dipasang) juga tidak menahan pull request.
+    continue-on-error: true
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          # HEAD adalah commit gabungan PR ke main; induk pertamanya (HEAD^1) adalah main yang jadi acuan.
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Periksa apakah perlu dibandingkan
+        id: jenis
+        run: |
+          lewati=false
+          if [ "$(git rev-list --parents -n 1 HEAD | wc -w)" -ne 3 ]; then
+            echo "::warning::HEAD bukan commit gabungan pull request; perbandingan tampilan dilewati."
+            lewati=true
+          else
+            git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/berubah.txt"
+            if [ "$(node .github/scripts/hanya-dokumen.mjs < "$RUNNER_TEMP/berubah.txt")" = true ]; then
+              echo "::notice::Pull request ini hanya mengubah dokumen; tampilan tidak berubah, perbandingan dilewati."
+              lewati=true
+            fi
+          fi
+          echo "lewati=$lewati" >> "$GITHUB_OUTPUT"
+      - name: Siapkan Node.js
+        if: steps.jenis.outputs.lewati != 'true'
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Bangun main (acuan)
+        if: steps.jenis.outputs.lewati != 'true'
+        run: |
+          MAIN="$RUNNER_TEMP/main"
+          git worktree add --detach "$MAIN" HEAD^1
+          (cd "$MAIN" && npm ci && npm run build)
+          # Skrip pemotret dari pull request dipakai untuk kedua build, jadi caranya sama persis. Skrip itu
+          # memeriksa dist/index.html di folder induknya, jadi salinannya memotret dist milik main.
+          rm -rf "$MAIN/tests"
+          cp -R tests "$MAIN/tests"
+      - name: Bangun pull request (kandidat)
+        if: steps.jenis.outputs.lewati != 'true'
+        run: |
+          npm ci
+          npm run build
+      - name: Siapkan Python
+        if: steps.jenis.outputs.lewati != 'true'
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Pasang Chromium dan pembanding gambar
+        if: steps.jenis.outputs.lewati != 'true'
+        timeout-minutes: 10
+        run: |
+          python -m pip install playwright==1.64.1 pixelmatch==0.4.0 Pillow==12.3.0
+          python -m playwright install chromium
+          # Kedua build dipotret di mesin ini dengan font yang sama, jadi paket font tambahan tidak wajib.
+          if ! timeout 240 python -m playwright install-deps chromium; then
+            echo "::warning::Paket sistem/font tambahan untuk Chromium tidak terpasang (mirror Ubuntu tidak terjangkau)."
+          fi
+      - name: Potret dan bandingkan
+        if: steps.jenis.outputs.lewati != 'true'
+        run: |
+          MAIN="$RUNNER_TEMP/main"
+          HASIL="$RUNNER_TEMP/perbandingan-tampilan"
+          mkdir -p "$HASIL"
+          # ambil <folder build> <port> <nama> [folder acuan]: sajikan dist folder itu, potret, catat kode keluar.
+          ambil() {
+            (cd "$1" && npm run preview -- --host 127.0.0.1 --port "$2" --strictPort) > "$HASIL/preview-$3.log" 2>&1 &
+            for _ in $(seq 120); do
+              curl -fsS -o /dev/null "http://127.0.0.1:$2" && break
+              sleep 0.5
+            done
+            set +e
+            if [ -n "$4" ]; then
+              python "$1/tests/visual_browser.py" --url "http://127.0.0.1:$2" --output "$HASIL/$3" --baseline "$4" > "$HASIL/hasil.json"
+            else
+              python "$1/tests/visual_browser.py" --url "http://127.0.0.1:$2" --output "$HASIL/$3"
+            fi
+            echo "$?" > "$HASIL/status-$3"
+            set -e
+            echo "Kode keluar $3: $(cat "$HASIL/status-$3")"
+          }
+          ambil "$MAIN" 4174 acuan
+          if [ "$(cat "$HASIL/status-acuan")" = 0 ]; then
+            ambil . 4175 kandidat "$HASIL/acuan"
+            cat "$HASIL/hasil.json"
+          fi
+          # Server pratinjau dihentikan supaya tidak tertinggal sampai akhir job.
+          pkill -f "vite preview" || true
+      - name: Tulis laporan
+        if: always() && steps.jenis.outputs.lewati != 'true'
+        env:
+          HASIL: ${{ runner.temp }}/perbandingan-tampilan
+        run: node .github/scripts/laporan-visual.mjs "$HASIL"
+      - name: Simpan gambar acuan, kandidat, dan beda
+        if: always() && steps.jenis.outputs.lewati != 'true'
+        timeout-minutes: 5
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: perbandingan-tampilan
+          path: ${{ runner.temp }}/perbandingan-tampilan
+          if-no-files-found: warn
+          retention-days: 14

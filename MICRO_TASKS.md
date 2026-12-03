@@ -5506,7 +5506,7 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
   Aturan transfer lintas mata uang di butir a boleh diubah agen bila hasil tes
   janggal (mudah dibatalkan); catat alasannya di entri ini.
 
-- [ ] **MW-155 — pixelmatch: bandingkan tangkapan layar otomatis**
+- [x] **MW-155 — pixelmatch: bandingkan tangkapan layar otomatis**
   Aturan D6 meminta MW "fondasi" membandingkan tangkapan layar 1440px dan
   390px, terang dan gelap, sebelum dan sesudah. Belum ada alat pembandingnya,
   padahal masih ada 19 MW CSS terbuka dan `src/styles.css` sekitar 143 KB.
@@ -5542,8 +5542,44 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     tangkapan viewport cocok dengan build pendahulu (0 piksel berbeda).
     2.051 tes unit di 88 file dan build lulus.
     *Belum terbukti:* area di luar viewport dan perbandingan lintas mesin.
-  - [ ] **c.** (M, opsional) Job CI yang membangun `main` dan branch PR lalu
+  - [x] **c.** (M, opsional) Job CI yang membangun `main` dan branch PR lalu
     membandingkan keduanya; gambar beda menjadi artefak.
+    *Selesai 3 Des 2026:* workflow baru `.github/workflows/visual.yml`
+    ("Bandingkan tampilan") jalan pada setiap pull request ke `main`. Job
+    membangun induk `main` dari commit gabungan PR (`HEAD^1`, di worktree
+    terpisah) dan build PR, lalu memotret keduanya di mesin yang sama dengan
+    `tests/visual_browser.py` milik PR (Chromium, 16 tangkapan). Jumlah piksel
+    beda per gambar ditulis di ringkasan run oleh
+    `.github/scripts/laporan-visual.mjs`. Gambar acuan, kandidat, dan
+    `*.diff.png` diunggah sebagai artefak `perbandingan-tampilan` (14 hari).
+    PR yang hanya mengubah dokumen dilewati (`hanya-dokumen.mjs`).
+    *Keputusan agen (mudah dibatalkan, cukup hapus `visual.yml`):* laporan
+    saja, bukan pemblokir. Perbedaan memberi `::warning::`, kegagalan pasang
+    atau potret juga hanya peringatan, dan job memakai `continue-on-error`.
+    Workflow terpisah dari `ci.yml`, jadi `pages.yml` tidak memanggilnya dan
+    gerbang publikasi tidak berubah. Izin hanya `contents: read`, pemicu
+    hanya `pull_request` (bukan `pull_request_target`), tanpa secret, dan
+    token tidak ditinggal di checkout, sehingga PR dari fork tidak mendapat
+    izin tulis. Satu skrip pemotret dipakai untuk kedua build supaya caranya
+    sama.
+    *Tes:* 10 tes baru (5 di `src/lib/ciWorkflow.test.ts` untuk pemicu, izin,
+    jarak dari publikasi, sifat laporan, dan pin SHA; 5 di
+    `scripts/laporan-visual.test.mjs` untuk isi laporan) semula gagal karena
+    berkasnya belum ada, dan lulus sesudahnya. zizmor 1.33.1 tanpa temuan
+    untuk keempat berkas `.github`. 2.580 tes unit di 133 file, knip,
+    arsitektur, dan build lulus.
+    Run CI 47060232215 di PR-nya sendiri: job benar-benar jalan (1 menit 18
+    detik), worktree acuan di induk `main` 5ac0599, kedua `dist_sha256`
+    berbeda (dua build sungguhan), kode keluar acuan dan kandidat 0, hasil
+    16/16 tangkapan 0 piksel beda, artefak 3,6 MB terunggah.
+    *Tinjauan:* cek "tanpa `${{ }}` di dalam `run`" semula hanya melihat
+    baris `run:` itu sendiri, jadi blok `run: |` berbaris banyak lolos.
+    Tes kini mendaftar setiap ekspresi `${{ }}` di berkas (tiga, semuanya di
+    luar skrip shell).
+    *Belum terbukti:* jalur "ada piksel beda" dan "potret gagal" belum
+    pernah terjadi di CI sungguhan, baru diuji lewat tes unit laporan. Font
+    runner bisa berbeda dari PC, jadi angka di CI hanya berlaku untuk
+    pasangan yang dipotret di run yang sama.
 
 - [x] **MW-156 — dependency-cruiser: aturan arsitektur dan peta kode**
   MW-144 akan memecah `src/App.tsx`, dan semua MW dikerjakan agen. Saat dicek

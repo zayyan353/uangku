@@ -253,3 +253,60 @@ describe('MW-156b dependency-cruiser blocks new architecture violations', () => 
     expect(build).toContain('::warning::');
   });
 });
+
+describe('MW-155c screenshot comparison of main and the pull request, as a report only', () => {
+  const url = new URL('../../.github/workflows/visual.yml', import.meta.url);
+  const visual = () => readFileSync(url, 'utf8');
+
+  it('runs only on pull requests, with a read-only token and no fork-writable trigger', () => {
+    const text = visual();
+    expect(text).toMatch(/^on:\n {2}pull_request:\n {4}branches: \[main\]\n\n/m);
+    expect(text).not.toMatch(/pull_request_target|workflow_run|workflow_call|push:|secrets\./);
+    expect(text).toMatch(/^permissions:\n {2}contents: read\n\n/m);
+    expect(text).not.toMatch(/: write/);
+    expect(count(text, 'permissions:')).toBe(1);
+    expect(text).toMatch(/cancel-in-progress: true/);
+  });
+
+  it('stays off the publication path: pages.yml and ci.yml never run it', () => {
+    expect(pages).not.toContain('visual.yml');
+    expect(ci).not.toContain('visual.yml');
+    expect(ci).not.toContain('visual_browser.py');
+  });
+
+  it('never fails the pull request because pixels changed', () => {
+    const text = visual();
+    expect(text).toContain('continue-on-error: true');
+    expect(text).not.toMatch(/exit 1/);
+    expect(text).toContain('node .github/scripts/laporan-visual.mjs "$HASIL"');
+    expect(text).toMatch(/actions\/upload-artifact@[0-9a-f]{40}/);
+  });
+
+  it('compares the merge result with its own main parent, using the same script for both', () => {
+    const text = visual();
+    expect(text).toContain('fetch-depth: 2');
+    expect(text).toContain('git worktree add --detach "$MAIN" HEAD^1');
+    expect(text).toContain('cp -R tests "$MAIN/tests"');
+    const order = ['ambil "$MAIN" 4174 acuan', 'ambil . 4175 kandidat "$HASIL/acuan"'].map(step => text.indexOf(step));
+    expect(order.every(index => index > -1)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(text).toContain('node .github/scripts/hanya-dokumen.mjs');
+  });
+
+  it('pins every action by commit and keeps the token out of the checkout', () => {
+    const text = visual();
+    const uses = [...text.matchAll(/uses: (\S+)/g)].map(match => match[1]);
+    expect(uses.length).toBeGreaterThan(3);
+    for (const reference of uses) expect(reference).toMatch(/^[\w-]+\/[\w-]+@[0-9a-f]{40}$/);
+    expect(text).toContain('persist-credentials: false');
+    expect(text).not.toMatch(/run:[^\n]*\$\{\{/);
+    // Multi-line run blocks are not caught by the line check above, so list every expression in the file:
+    // none of them may sit inside a shell script, and none may read pull request text such as the title.
+    const expressions = text.split('\n').filter(line => line.includes('${{')).map(line => line.trim());
+    expect(expressions).toEqual([
+      'group: uangku-visual-pr-${{ github.event.pull_request.number }}',
+      'HASIL: ${{ runner.temp }}/perbandingan-tampilan',
+      'path: ${{ runner.temp }}/perbandingan-tampilan',
+    ]);
+  });
+});
