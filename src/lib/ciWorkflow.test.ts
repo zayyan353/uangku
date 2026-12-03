@@ -300,5 +300,13 @@ describe('MW-155c screenshot comparison of main and the pull request, as a repor
     for (const reference of uses) expect(reference).toMatch(/^[\w-]+\/[\w-]+@[0-9a-f]{40}$/);
     expect(text).toContain('persist-credentials: false');
     expect(text).not.toMatch(/run:[^\n]*\$\{\{/);
+    // Multi-line run blocks are not caught by the line check above, so list every expression in the file:
+    // none of them may sit inside a shell script, and none may read pull request text such as the title.
+    const expressions = text.split('\n').filter(line => line.includes('${{')).map(line => line.trim());
+    expect(expressions).toEqual([
+      'group: uangku-visual-pr-${{ github.event.pull_request.number }}',
+      'HASIL: ${{ runner.temp }}/perbandingan-tampilan',
+      'path: ${{ runner.temp }}/perbandingan-tampilan',
+    ]);
   });
 });

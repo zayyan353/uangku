@@ -5568,9 +5568,18 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     berkasnya belum ada, dan lulus sesudahnya. zizmor 1.33.1 tanpa temuan
     untuk keempat berkas `.github`. 2.580 tes unit di 133 file, knip,
     arsitektur, dan build lulus.
-    *Belum terbukti:* run pertama job ini di PR-nya sendiri (hanya CI yang
-    punya Playwright). Font runner bisa berbeda dari PC, jadi angka di CI
-    hanya berlaku untuk pasangan yang dipotret di run yang sama.
+    Run CI 47060232215 di PR-nya sendiri: job benar-benar jalan (1 menit 18
+    detik), worktree acuan di induk `main` 5ac0599, kedua `dist_sha256`
+    berbeda (dua build sungguhan), kode keluar acuan dan kandidat 0, hasil
+    16/16 tangkapan 0 piksel beda, artefak 3,6 MB terunggah.
+    *Tinjauan:* cek "tanpa `${{ }}` di dalam `run`" semula hanya melihat
+    baris `run:` itu sendiri, jadi blok `run: |` berbaris banyak lolos.
+    Tes kini mendaftar setiap ekspresi `${{ }}` di berkas (tiga, semuanya di
+    luar skrip shell).
+    *Belum terbukti:* jalur "ada piksel beda" dan "potret gagal" belum
+    pernah terjadi di CI sungguhan, baru diuji lewat tes unit laporan. Font
+    runner bisa berbeda dari PC, jadi angka di CI hanya berlaku untuk
+    pasangan yang dipotret di run yang sama.
 
 - [x] **MW-156 — dependency-cruiser: aturan arsitektur dan peta kode**
   MW-144 akan memecah `src/App.tsx`, dan semua MW dikerjakan agen. Saat dicek
