@@ -3209,7 +3209,7 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     *Belum terbukti:* HP fisik dan pembaca layar belum diuji. Tanggal akhir
     periode tersimpan tidak membuktikan kelengkapan mutasi bank.
 
-- [ ] **MW-130 — Anggaran memberi peringatan**
+- [x] **MW-130 — Anggaran memberi peringatan**
   Status anggaran hanya terlihat di panel kategori Ringkasan (terakhir di HP)
   dan hilang saat satu dompet dipilih. Anggaran hanya menghitung pengeluaran
   terkonfirmasi, jadi tepat setelah impor angkanya terlalu rendah sampai baris
@@ -3269,9 +3269,54 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     dihitung, jadi sisa bisa terlalu besar tepat setelah impor. Pengeluaran
     baru bertanggal sesudah hari ini (masih di bulan yang sama) tetap diberi
     perkiraan, walau baru masuk total ketika tanggalnya tiba.
-  - [ ] **d.** (M, opsional) — **butuh keputusan** Batas bulanan keseluruhan atau
+  - [x] **d.** (M, opsional) — **butuh keputusan** Batas bulanan keseluruhan atau
     sisa yang dibawa ke bulan berikutnya; butuh entri baru di format anggaran
     yang ditolak versi aplikasi lama.
+    *Selesai 2 Des 2026:* yang dibuat adalah batas bulanan keseluruhan. Di
+    Kelola kategori → Anggaran ada kolom opsional “Batas seluruh pengeluaran”
+    per mata uang. Bila diisi, panel kategori Ringkasan (periode bulanan,
+    semua rekening) menampilkan baris “Batas seluruh pengeluaran” dengan
+    batang, sisa atau kelebihannya, dan peringatan 130b ikut memeriksanya
+    mulai 80%. Angkanya adalah total pengeluaran terkonfirmasi bulan itu,
+    sama dengan “Total pengeluaran” di panel, termasuk kategori tanpa
+    anggaran sendiri. Logikanya di `src/lib/budgets.ts`
+    (`validateTotalBudgets`, `budgetAlert`); penyimpanannya di
+    `src/hooks/useCategorySettings.tsx`.
+    *Keputusan agen (mudah dibatalkan), atas keputusan pemilik 2 Des 2026
+    agar butir yang menunggu dikerjakan dengan opsi paling aman:* dipilih
+    batas keseluruhan, bukan sisa yang dibawa. Batas keseluruhan cukup satu
+    angka dan tidak bergantung pada riwayat; sisa yang dibawa harus
+    menghitung ulang bulan-bulan lalu dan hasilnya berubah setiap kali
+    catatan lama dikoreksi. Format `uangku:budgets:v1` tidak diubah sama
+    sekali, justru karena entri baru di sana akan ditolak versi lama dan
+    mengunci bagian anggaran. Batas ini disimpan di kunci tersendiri
+    `uangku:budget-total:v1` (pola MW-116b): kuncinya baru ada setelah batas
+    pertama disimpan dan dihapus lagi saat batas terakhir dikosongkan, versi
+    lama aplikasi tidak membaca maupun menulisnya, dan file cadangan tidak
+    berubah. Penulisan lewat simpan pengaturan kategori yang sudah ada: Web
+    Locks, klaim teks lama per kunci, ditolak saat pemulihan berjalan, dan
+    dikembalikan bila penulisan pengaturan sesudahnya gagal. Nilai tersimpan
+    yang tidak terbaca mengunci kolomnya dan tidak ditimpa. Urutan
+    peringatan: yang lewat lebih dulu; pada tingkat yang sama batas
+    keseluruhan mendahului kategori. Membatalkan: kosongkan kolomnya.
+    *Tes:* 9 kasus unit baru di `src/lib/budgets.test.ts` (6 gagal sebelum
+    kode ada) dan 3 kasus `CategoryManager.test.tsx`; `npm test` 110 berkas /
+    2.288 tes (sebelumnya 2.276) dan build produksi lulus. Format anggaran
+    kategori lama diuji tetap terbaca dan tertulis sama persis, dan kedua
+    format saling menolak. Tiga mutan gagal (batas keseluruhan diabaikan,
+    urutan “lewat dulu” dilepas, peta kosong tetap ditulis). Kasus Chromium
+    `budget-total` (desktop terang dan HP gelap 390 px) ditambahkan di
+    `tests/category_browser.py` dan hanya dijalankan CI.
+    *Belum terbukti:* kasus `budget-total` belum pernah dijalankan di mesin
+    ini; perangkat fisik dan pembaca layar belum diuji. Penyimpanan di hook
+    tidak punya tes unit, hanya kasus browser (tab usang, nilai rusak, kunci
+    dihapus). Batas ini tidak ikut “Cadangkan semuanya” dan tidak berubah
+    saat cadangan dipulihkan; kalimat di kolomnya menyebut hal itu. Form
+    pengeluaran (130c) belum menyebut sisa batas keseluruhan. Sisa yang
+    dibawa ke bulan berikutnya tidak dibuat. Baris “Perlu dicek” dan dompet
+    tunai tetap tidak dihitung, sama seperti anggaran kategori. Baris tabel
+    “Keputusan yang perlu diambil” untuk MW-130d sengaja tidak disentuh di PR
+    ini.
 
 - [x] **MW-131 — Tren 6 bulan**
   Tidak ada grafik atau tampilan multi-bulan; satu-satunya pembanding adalah

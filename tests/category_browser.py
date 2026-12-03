@@ -27,6 +27,7 @@ from theme_browser import TEXT_CONTRAST_JS, CONTROL_CONTRAST_JS
 FINANCE = 'uangku:v1'
 SETTINGS = 'uangku:categories:v1'
 BUDGETS = 'uangku:budgets:v1'
+TOTALS = 'uangku:budget-total:v1'
 UNCAT = 'Belum dikategorikan'
 
 
@@ -684,6 +685,115 @@ def budget_warning(case):
         assert p.evaluate('(key) => localStorage.getItem(key)', BUDGETS) == value
     warning.get_by_role('button', name='Nanti saja').click()
     expect(warning).to_have_count(0)
+    case.unchanged()
+
+
+def budget_total(case):
+    """MW-130d: one optional monthly limit for all confirmed spending, kept under its own key."""
+    p = case.page
+    put = '([key,value])=>localStorage.setItem(key,value)'
+    stored = lambda: p.evaluate('(key)=>localStorage.getItem(key)', TOTALS)
+    assert stored() is None
+    nav(p, 'Ringkasan')
+    panel = p.locator('.category-panel')
+    row = panel.get_by_test_id('total-budget')
+    bar = panel.get_by_role('progressbar', name='Batas seluruh pengeluaran', exact=True)
+    spent = int(panel.get_by_test_id('category-total').get_attribute('data-amount'))
+    assert spent > 100 and spent % 100 == 0, spent
+    # Nothing is shown and no key exists until a limit is saved.
+    expect(row).to_have_count(0)
+    nav(p, 'Transaksi')
+    dialog = case.manager()
+    dialog.get_by_role('tab', name=re.compile('^Anggaran')).click()
+    field = dialog.get_by_label('Batas seluruh pengeluaran (TRY)', exact=True)
+    expect(field).to_have_value('')
+    field.fill('-5')
+    dialog.get_by_role('button', name='Simpan pengaturan', exact=True).click()
+    expect(dialog.get_by_role('alert')).to_contain_text('nominal positif')
+    assert stored() is None, 'Rejected overall limit was written'
+    # Exactly the month's spending: used up, not passed.
+    field.fill(str(spent // 100))
+    case.capture('budget-total')
+    case.save_manager(dialog)
+    expect(p.get_by_text('anggaran berhasil disimpan', exact=False)).to_be_visible()
+    assert stored() == compact({'TRY': spent})
+    assert p.evaluate('(key)=>localStorage.getItem(key)', BUDGETS) is None, 'The overall limit leaked into category limits'
+    case.unchanged()
+    p.reload(wait_until='networkidle')
+    nav(p, 'Ringkasan')
+    expect(row).to_contain_text('Sisa')
+    expect(row).not_to_have_class(re.compile('over-budget'))
+    expect(bar).to_have_attribute('aria-valuenow', '100')
+    warning = p.get_by_test_id('budget-warning')
+    backup = p.get_by_test_id('backup-reminder')
+    expect(backup).to_be_visible()
+    expect(warning).to_have_count(0)
+    with p.expect_download():
+        backup.get_by_role('button', name='Cadangkan sekarang').click()
+    expect(warning.locator('strong')).to_have_text('Batas seluruh pengeluaran habis.')
+    expect(warning).to_contain_text('semua rekening TRY')
+    # One minor unit below the spending is passed; a category at 80% is counted beside it.
+    p.evaluate(put, [TOTALS, compact({'TRY': spent - 1})])
+    p.evaluate(put, [BUDGETS, compact({'TRY': {'Pendidikan': 2500}})])
+    p.reload(wait_until='networkidle')
+    expect(warning.locator('strong')).to_have_text('Batas seluruh pengeluaran melewati batas.')
+    expect(warning).to_contain_text('Ada 1 anggaran kategori yang juga')
+    expect(row).to_have_class(re.compile('over-budget'))
+    expect(row).to_contain_text('Lewat')
+    expect(bar).to_have_attribute('aria-valuenow', '100')
+    expect(panel.get_by_role('progressbar', name='Anggaran Pendidikan', exact=True)).to_have_count(1)
+    for kind, script in [('text', TEXT_CONTRAST_JS), ('controls', CONTROL_CONTRAST_JS)]:
+        report = p.evaluate(script)
+        report.update({'state': 'budget-total', 'kind': kind})
+        case.contrasts.append(report)
+        assert not report['failures'], report['failures'][:10]
+    assert not p.evaluate('document.documentElement.scrollWidth>innerWidth+1'), 'page overflow'
+    panel.screenshot(path=str(case.args.output / f'{case.name}-panel.png'))
+    # A monthly limit is not compared with all-time totals.
+    p.get_by_label('Periode arus rekening', exact=True).select_option('all')
+    expect(row).to_have_count(0)
+    expect(panel.get_by_text('Anggaran bulanan tampil saat periode bulanan', exact=False)).to_be_visible()
+    p.evaluate('(key)=>localStorage.removeItem(key)', BUDGETS)
+    # A stale form must not overwrite a limit saved elsewhere.
+    p.reload(wait_until='networkidle')
+    nav(p, 'Transaksi')
+    dialog = case.manager()
+    dialog.get_by_role('tab', name=re.compile('^Anggaran')).click()
+    field = dialog.get_by_label('Batas seluruh pengeluaran (TRY)', exact=True)
+    expect(field).not_to_have_value('')
+    field.fill('999')
+    other = compact({'TRY': 4200})
+    p.evaluate(put, [TOTALS, other])
+    dialog.get_by_role('button', name='Simpan pengaturan', exact=True).click()
+    expect(dialog.get_by_role('alert')).to_be_visible()
+    expect(p.get_by_text('Batas seluruh pengeluaran berubah di tab lain', exact=False)).to_be_visible()
+    expect(field).to_have_value('999')
+    assert stored() == other
+    dialog.get_by_role('button', name='Batal', exact=True).click()
+    # Clearing the field removes the key instead of storing an empty map.
+    p.reload(wait_until='networkidle')
+    nav(p, 'Transaksi')
+    dialog = case.manager()
+    dialog.get_by_role('tab', name=re.compile('^Anggaran')).click()
+    field = dialog.get_by_label('Batas seluruh pengeluaran (TRY)', exact=True)
+    expect(field).to_have_value('42')
+    field.fill('')
+    case.save_manager(dialog)
+    assert stored() is None, 'Clearing the overall limit should remove the key'
+    # An unreadable value locks the field and survives a settings save untouched.
+    p.evaluate('(key)=>localStorage.setItem(key,"{broken")', TOTALS)
+    p.reload(wait_until='networkidle')
+    nav(p, 'Transaksi')
+    dialog = case.manager()
+    dialog.get_by_role('tab', name=re.compile('^Anggaran')).click()
+    expect(dialog.get_by_text('Batas seluruh pengeluaran tersimpan tidak dapat dibaca', exact=False)).to_be_visible()
+    expect(dialog.get_by_label('Batas seluruh pengeluaran (TRY)', exact=True)).to_have_count(0)
+    case.add_name(dialog, 'Kopi batas')
+    case.save_manager(dialog)
+    assert stored() == '{broken'
+    nav(p, 'Ringkasan')
+    expect(panel.get_by_test_id('category-total')).to_be_visible()
+    expect(row).to_have_count(0)
     case.unchanged()
 
 
@@ -1617,6 +1727,8 @@ def main():
              ('budget-form-mobile-dark', {'width': 390, 'theme': 'dark'}, budget_form),
              ('budget-progress-desktop', {}, budget_progress),
              ('budget-progress-mobile-dark', {'width': 390, 'theme': 'dark'}, budget_progress),
+             ('budget-total-desktop', {}, budget_total),
+             ('budget-total-mobile-dark', {'width': 390, 'theme': 'dark'}, budget_total),
              ('history-auto-suggest-conflict-pending', {}, history_automation),
              ('merchant-history-suggestions', {'initial': merchant_history_fixture()}, merchant_history),
              ('merchant-rule-simple', {'initial': merchant_history_fixture()}, merchant_rule),

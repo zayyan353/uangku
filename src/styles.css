@@ -411,8 +411,10 @@ button.category-heading-icon::after { content: ""; position: absolute; inset: -8
 .category-track { height: 5px; margin-left: 15px; }
 .category-fill { display: block; }
 .category-budget-note { display: block; margin: 6px 0 0 15px; color: var(--text-muted); font-size: 12px; }
-.category-row.over-budget .category-fill { background: #b4583f; }
-.category-row.over-budget :is(.category-value, .category-budget-note) { color: #a24c35; }
+:is(.category-row, .total-budget).over-budget .category-fill { background: #b4583f; }
+:is(.category-row, .total-budget).over-budget :is(.category-value, .category-budget-note) { color: #a24c35; }
+.total-budget :is(.category-track, .category-budget-note) { margin-left: 0; }
+.category-budget-total { max-width: 320px; margin-bottom: 14px; }
 .category-budget-hint { margin: 12px 0 0; }
 .category-legend { line-height: 1.7; }
 .pending-banner { width: 100%; text-align: left; border-color: var(--pending-border, #e8e5c8); }
@@ -1083,8 +1085,8 @@ html[data-theme="dark"] :is(.field-input, .select-input, .search-input input)[ar
 
 html[data-theme="dark"] :is(.transactions-table th, .import-table th, .transactions-table td, .import-table td) { color: var(--text-muted); }
 html[data-theme="dark"] .category-budget-note { color: var(--text-muted); }
-html[data-theme="dark"] .category-row.over-budget .category-fill { background: var(--error-text); }
-html[data-theme="dark"] .category-row.over-budget :is(.category-value, .category-budget-note) { color: var(--error-text); }
+html[data-theme="dark"] :is(.category-row, .total-budget).over-budget .category-fill { background: var(--error-text); }
+html[data-theme="dark"] :is(.category-row, .total-budget).over-budget :is(.category-value, .category-budget-note) { color: var(--error-text); }
 html[data-theme="dark"] .currency-tab.active { color: var(--text); background: var(--surface-raised); border-color: var(--control-border); }
 html[data-theme="dark"] .add-wallet-card { color: var(--text-muted); }
 html[data-theme="dark"] .add-wallet-card > strong { color: var(--text); }
