@@ -76,7 +76,7 @@ def nav(page, label):
     # MW-176: right after page.reload() neither navigation exists yet, and a bare is_visible() then picked the
     # mobile one on a desktop viewport (local WebKit, merchant-rule-capacity/-protected). Wait for one first.
     expect(page.locator('.sidebar:visible, .mobile-nav:visible').first).to_be_visible()
-    scope =page.locator('.sidebar' if page.locator('.sidebar').is_visible() else '.mobile-nav')
+    scope = page.locator('.sidebar' if page.locator('.sidebar').is_visible() else '.mobile-nav')
     scope.get_by_role('button', name=re.compile('^' + re.escape(label) + r'(?:\s+\d+)?$')).click()
 
 
