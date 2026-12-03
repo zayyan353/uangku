@@ -48,6 +48,14 @@ export interface CandidateOptions {
    * a full restore (restoreCategories).
    */
   onSaved?: (token: string) => void;
+  /**
+   * MW-120c: the command that produced this candidate, for a new entry only. When the ledger it was built on has
+   * been replaced (a stale form, or a save of another tab that got the ledger lock first), the command is run again
+   * on the latest readable ledger and that result is saved, through the same lock, claim and token comparison as
+   * any write. It must throw when it no longer fits that ledger; the candidate then stays a draft, as without it.
+   * Not used with automaticCashCleanup or restoreCategories.
+   */
+  reapply?: (latest: StoredData) => StoredData;
 }
 export interface PersistenceSnapshot {
   data: StoredData;
@@ -62,6 +70,8 @@ export interface PersistenceSnapshot {
   revisionToken: string | null;
 }
 interface PreparedCandidate { data: StoredData; raw: string }
+/** MW-120c: how often one save may run its command again on a newer ledger before it stops at a conflict. */
+const REAPPLY_LIMIT = 2;
 export type CommitResult =
   | { status: 'saved'; data: StoredData; token: string }
   | { status: 'failed' | 'conflict' | 'unsupported'; message: string };
@@ -238,7 +248,7 @@ export class LedgerPersistenceController {
   private baseToken: string | null;
   private blockedRaw: string | null;
   // Only the effect that removes empty cash wallets can abandon its candidate on conflict.
-  private draft: (PreparedCandidate & { cleanupBase?: PersistenceSnapshot }) | null = null;
+  private draft: (PreparedCandidate & { cleanupBase?: PersistenceSnapshot; reapply?: CandidateOptions['reapply'] }) | null = null;
   private draftToken: string | null = null;
   private draftRetryBlocked = false;
   private readonly knownTokens = new WeakMap<StoredData, string | null>();
@@ -291,20 +301,44 @@ export class LedgerPersistenceController {
       this.checkRemote();
       return false;
     }
-    this.draft = options.automaticCashCleanup ? { ...prepared, cleanupBase: this.snapshot } : prepared;
+    const reapply = options.automaticCashCleanup ? undefined : options.reapply;
+    if ((staleToken || staleData) && reapply) {
+      // MW-120c: the form was built on an older ledger. Its command runs again on the one this tab shows now;
+      // if it no longer fits, the original candidate is kept as a conflicting draft below.
+      try { prepared = prepareCandidate(reapply(this.snapshot.data)); }
+      catch { return this.keepStaleDraft(prepared, options); }
+      this.draft = { ...prepared, reapply };
+      this.draftToken = this.baseToken;
+      this.draftRetryBlocked = false;
+      this.update({ data: prepared.data, dirty: true });
+      return this.finishWrite(options);
+    }
+    if (staleToken || staleData) return this.keepStaleDraft(prepared, options);
+    this.draft = options.automaticCashCleanup ? { ...prepared, cleanupBase: this.snapshot } : reapply ? { ...prepared, reapply } : prepared;
     this.draftToken = this.baseToken;
     this.draftRetryBlocked = false;
-    if (staleToken || staleData) {
-      if (hasExpectedToken && options.expectedToken !== undefined) this.draftToken = options.expectedToken;
-      else if (options.expectedData && this.knownTokens.has(options.expectedData)) this.draftToken = this.knownTokens.get(options.expectedData)!;
-      else this.draftRetryBlocked = true;
-      this.update({ data: prepared.data, dirty: true, status: 'conflict', error: conflictMessage, remoteChanged: true });
-      return false;
-    }
     if (!options.automaticCashCleanup) this.update({ data: prepared.data, dirty: true });
+    return this.finishWrite(options);
+  }
+
+  private async finishWrite(options: CandidateOptions): Promise<boolean> {
+    // The text stored may be that of the command run again on a newer ledger, so it is taken from the write.
     const saved = await this.writeDraft();
-    if (saved) options.onSaved?.(prepared.raw);
-    return saved;
+    if (saved === false) return false;
+    options.onSaved?.(saved);
+    return true;
+  }
+
+  /** A candidate built on a ledger this tab no longer shows stays a draft, tied to the token it was built on. */
+  private keepStaleDraft(prepared: PreparedCandidate, options: CandidateOptions): false {
+    this.draft = prepared;
+    this.draftToken = this.baseToken;
+    this.draftRetryBlocked = false;
+    if (options.expectedToken !== undefined) this.draftToken = options.expectedToken;
+    else if (options.expectedData && this.knownTokens.has(options.expectedData)) this.draftToken = this.knownTokens.get(options.expectedData)!;
+    else this.draftRetryBlocked = true;
+    this.update({ data: prepared.data, dirty: true, status: 'conflict', error: conflictMessage, remoteChanged: true });
+    return false;
   }
 
   private async restoreProfile(candidate: PreparedCandidate, categories: NonNullable<CandidateOptions['restoreCategories']>,
@@ -456,13 +490,28 @@ export class LedgerPersistenceController {
     return true;
   }
 
-  private async writeDraft(): Promise<boolean> {
-    const draft = this.draft;
+  /** The text stored, or false when nothing was written. */
+  private async writeDraft(): Promise<string | false> {
+    let draft = this.draft;
     if (!draft || this.snapshot.pending || this.snapshot.newerLedger !== null || this.draftRetryBlocked) return false;
     const locks = this.ports.locks();
     this.update({ pending: true, status: 'saving', error: '', supported: Boolean(locks) });
     const tokenWasValidated = !this.snapshot.blocked && this.draftToken === this.baseToken;
-    const result = await commitPrepared(draft, this.draftToken, this.ports.storage(), locks, tokenWasValidated);
+    let result = await commitPrepared(draft, this.draftToken, this.ports.storage(), locks, tokenWasValidated);
+    // MW-120c: a new entry is added again to the ledger that replaced its base. The new write takes the same lock,
+    // claim and comparison, so it cannot replace a save it has not read either. A read that still shows the base
+    // (a view that trails), or that this version cannot read, stops here with the draft kept.
+    for (let attempt = 0; result.status === 'conflict' && draft.reapply && attempt < REAPPLY_LIMIT; attempt++) {
+      const latest = this.ports.read();
+      if (latest.blocked || latest.newerVersion || latest.token === this.draftToken) break;
+      let next: PreparedCandidate;
+      try { next = prepareCandidate(draft.reapply(loadedData(latest))); }
+      catch { break; }
+      draft = { ...next, reapply: draft.reapply };
+      this.draft = draft;
+      this.draftToken = latest.token;
+      result = await commitPrepared(draft, latest.token, this.ports.storage(), locks);
+    }
     if (result.status === 'saved') {
       this.baseToken = result.token;
       this.blockedRaw = null;
@@ -472,7 +521,7 @@ export class LedgerPersistenceController {
       // Another tab can acquire the lock immediately after us. This read only
       // synchronizes a clean view; it never writes a now-obsolete snapshot.
       this.checkRemote();
-      return true;
+      return result.token;
     }
     if (result.status === 'conflict' && this.discardConflictingCleanup()) return false;
     this.update({ data: draft.data, pending: false, dirty: true, status: result.status, error: result.message, remoteChanged: result.status === 'conflict' || this.snapshot.remoteChanged });
@@ -508,7 +557,7 @@ export class LedgerPersistenceController {
     return result.status === 'conflict' ? { status: 'changed' } : { status: 'failed', message: result.message };
   };
 
-  retry = async (): Promise<boolean> => this.writeDraft();
+  retry = async (): Promise<boolean> => (await this.writeDraft()) !== false;
 
   recoveryText = (): string => {
     if (this.draft) return this.draft.raw;

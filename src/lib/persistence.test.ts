@@ -1657,3 +1657,128 @@ describe('MW-111c: a ledger read from storage gets the same shortcut as one prep
     expect(env.reads()).toBe(3);
   });
 });
+
+describe('MW-120c: a new entry is applied again to the latest ledger after a conflict', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  /** The add command of one new entry, as the transaction form gives it: run on whatever ledger it is handed. */
+  const add = (id: string) => (latest: StoredData): StoredData => {
+    if (latest.state.entries.some(entry => entry.id === id)) throw new Error('Transaksi ini sudah ada.');
+    return { ...latest, state: { ...latest.state, entries: [...latest.state.entries, data([id]).state.entries[0]] } };
+  };
+
+  it('saves on top of a save the form had not seen when it was opened', async () => {
+    const origin = new Origin(text());
+    const a = origin.tab('A'), b = origin.tab('B');
+    const opened = b.controller.getSnapshot().revisionToken;       // B's form opens here.
+    expect(await a.controller.setCandidate(data(['a']))).toBe(true);
+    origin.deliver(); b.controller.checkRemote();                   // B's list now shows A's save; the form is still open.
+    const shown = b.controller.getSnapshot().data;
+    expect(await b.controller.setCandidate(add('b')(shown), '', { expectedData: shown, expectedToken: opened, reapply: add('b') })).toBe(true);
+    expect(notes(origin.ledger)).toEqual(['a', 'b']);
+    expect(origin.ledgerWriters).toEqual(['A', 'B']);
+    expect(b.controller.getSnapshot()).toMatchObject({ dirty: false, pending: false, status: 'saved', remoteChanged: false });
+  });
+
+  it('without the command the same save still stops at a conflict', async () => {
+    const origin = new Origin(text());
+    const a = origin.tab('A'), b = origin.tab('B');
+    const opened = b.controller.getSnapshot().revisionToken;
+    expect(await a.controller.setCandidate(data(['a']))).toBe(true);
+    origin.deliver(); b.controller.checkRemote();
+    const shown = b.controller.getSnapshot().data;
+    expect(await b.controller.setCandidate(add('b')(shown), '', { expectedData: shown, expectedToken: opened })).toBe(false);
+    expect(b.controller.getSnapshot().status).toBe('conflict');
+    expect(notes(origin.ledger)).toEqual(['a']);
+  });
+
+  it('keeps both of two new entries that queue behind the ledger lock', async () => {
+    const env = environment(JSON.stringify(data()));
+    const a = env.controller(), b = env.controller();
+    const outcomes = await Promise.all([
+      a.setCandidate(add('a')(a.getSnapshot().data), '', { reapply: add('a') }),
+      b.setCandidate(add('b')(b.getSnapshot().data), '', { reapply: add('b') }),
+    ]);
+    expect(outcomes).toEqual([true, true]);
+    expect(notes(env.storage.raw)).toEqual(['a', 'b']);
+    expect(env.storage.writes).toBe(2);
+    expect(b.getSnapshot()).toMatchObject({ dirty: false, status: 'saved' });
+    expect(notes(b.recoveryText())).toEqual(['a', 'b']);
+  });
+
+  it('does not write from a view that still trails, and saves once that view has caught up', async () => {
+    const origin = new Origin(text());
+    const a = origin.tab('A'), b = origin.tab('B');
+    expect(await a.controller.setCandidate(data(['a']))).toBe(true);
+    const reapply = vi.fn(add('b'));
+    // B reads the old text, also inside the lock: its claim is refused and the latest read is that same old text.
+    expect(await b.controller.setCandidate(add('b')(b.controller.getSnapshot().data), '', { reapply })).toBe(false);
+    expect(reapply).not.toHaveBeenCalled();
+    expect(notes(origin.ledger)).toEqual(['a']);
+    expect(origin.ledgerWriters).toEqual(['A']);
+    expect(b.controller.getSnapshot()).toMatchObject({ dirty: true, status: 'conflict' });
+    expect(notes(b.controller.recoveryText())).toEqual(['b']);
+    origin.deliver();
+    expect(await b.controller.retry()).toBe(true);
+    expect(reapply).toHaveBeenCalledTimes(1);
+    expect(notes(origin.ledger)).toEqual(['a', 'b']);
+    expect(origin.ledgerWriters).toEqual(['A', 'B']);
+  });
+
+  it('keeps the draft and writes nothing when the command no longer fits the latest ledger', async () => {
+    const env = environment(JSON.stringify(data()));
+    const a = env.controller(), b = env.controller();
+    const draft = add('b')(b.getSnapshot().data);
+    expect(await a.setCandidate(data(['b']))).toBe(true);           // The same id is already stored.
+    const durable = env.storage.raw;
+    expect(await b.setCandidate(draft, '', { reapply: add('b') })).toBe(false);
+    expect(env.storage.raw).toBe(durable);
+    expect(b.getSnapshot()).toMatchObject({ dirty: true, status: 'conflict' });
+    expect(b.recoveryText()).toBe(serializeBackup(draft));
+  });
+
+  it('does not apply the command to a ledger this version cannot read', async () => {
+    const env = environment(JSON.stringify(data()));
+    const b = env.controller();
+    env.storage.raw = '{not json';
+    const reapply = vi.fn(add('b'));
+    expect(await b.setCandidate(add('b')(b.getSnapshot().data), '', { reapply })).toBe(false);
+    expect(reapply).not.toHaveBeenCalled();
+    expect(env.storage.raw).toBe('{not json');
+    expect(b.getSnapshot()).toMatchObject({ dirty: true, status: 'conflict' });
+  });
+
+  it('does not apply the command to a ledger written by a newer version', async () => {
+    const raw = '{ "app": "uangku", "version": 4 }';
+    const env = environment(JSON.stringify(data()));
+    vi.stubGlobal('localStorage', env.storage);
+    try {
+      const b = new LedgerPersistenceController(readStored(), { ...env.ports, read: readStored });
+      env.storage.raw = raw;
+      const reapply = vi.fn(add('b'));
+      expect(await b.setCandidate(add('b')(b.getSnapshot().data), '', { reapply })).toBe(false);
+      expect(reapply).not.toHaveBeenCalled();
+      expect(env.storage.raw).toBe(raw);
+      expect(env.storage.writes).toBe(0);
+      expect(notes(b.recoveryText())).toEqual(['b']);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it('stops at a conflict after two attempts while other saves keep arriving', async () => {
+    const env = environment(JSON.stringify(data()));
+    const b = env.controller();
+    let peer = 0;
+    const arrive = () => { peer += 1; env.storage.raw = JSON.stringify(data([`peer${peer}`])); };
+    // Each time the command has read the latest ledger, another tab saves again before this write enters the lock.
+    const reapply = vi.fn((latest: StoredData) => { const next = add('b')(latest); arrive(); return next; });
+    const draft = add('b')(b.getSnapshot().data);
+    arrive();
+    expect(await b.setCandidate(draft, '', { reapply })).toBe(false);
+    expect(reapply).toHaveBeenCalledTimes(2);
+    expect(env.storage.writes).toBe(0);
+    expect(notes(env.storage.raw)).toEqual(['peer3']);
+    expect(b.getSnapshot()).toMatchObject({ dirty: true, pending: false, status: 'conflict' });
+    expect(notes(b.recoveryText())).toEqual(['peer2', 'b']);
+  });
+});
