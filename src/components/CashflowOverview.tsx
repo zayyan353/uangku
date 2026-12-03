@@ -25,6 +25,8 @@ interface Props {
   /** Phone layout: the month field sits with scope and period, and banners follow the cards. */
   monthControl?: ReactNode;
   afterCards?: ReactNode;
+  /** More monthly export actions, shown beside the SankeyMATIC button. */
+  exportActions?: ReactNode;
 }
 
 const phoneLayout = '(max-width: 760px)';
@@ -44,7 +46,7 @@ let rememberedFolds: Folds = {};
 /** Panel header that folds its body; on phones the body starts folded. */
 export function FoldHeader({ title, description, summary, open, controls, onToggle, mark = 'cashflow' }: { title: string; description: string; summary?: string; open: boolean; controls: string; onToggle: () => void;
   /** Which group of folding panels this header belongs to; the cashflow pair is addressed together by tests. */
-  mark?: 'cashflow' | 'category' | 'calendar' | 'trend' | 'recurring' }) {
+  mark?: 'cashflow' | 'category' | 'calendar' | 'trend' | 'recurring' | 'forecast' }) {
   return <h2 className="fold-header"><button type="button" className="fold-toggle" aria-expanded={open} aria-controls={controls} {...({ [`data-${mark}-fold`]: true })} onClick={onToggle}><span className="fold-text"><span className="fold-title">{title}</span><span className="fold-desc">{open || !summary ? description : summary}</span></span><ChevronDown className="fold-chevron" size={18} aria-hidden="true" /></button></h2>;
 }
 
@@ -73,7 +75,7 @@ export function CashflowBalance({ report, currency, month, period, scope, mobile
   </section>;
 }
 
-export default function CashflowOverview({ report, error, currency, month, period, walletId, wallets, archivedWalletIds, onPeriodChange, onWalletChange, balanceCard, startGuide, monthControl, afterCards, previous }: Props) {
+export default function CashflowOverview({ report, error, currency, month, period, walletId, wallets, archivedWalletIds, onPeriodChange, onWalletChange, balanceCard, startGuide, monthControl, afterCards, previous, exportActions }: Props) {
   'use memo';
   const { hidden } = usePrivacyAmounts();
   const displayMoney = (value: number) => hidden ? maskedMoney(currency) : formatMoney(value, currency);
@@ -146,6 +148,6 @@ export default function CashflowOverview({ report, error, currency, month, perio
     </section>
     <section className="panel cashflow-breakdown-panel"><FoldHeader title="Rincian arus rekening" description="Jenis operasi mengikuti keterangan mutasi; tujuan belanjanya bisa tetap belum diketahui." summary={!report ? 'Rincian arus belum dapat dihitung · ketuk untuk melihat' : breakdownCount ? `${breakdownCount} jenis operasi · ketuk untuk melihat` : 'Belum ada arus · ketuk untuk melihat'} open={breakdownOpen} controls={breakdownId} onToggle={() => setFolds(f => ({ ...f, breakdown: !breakdownOpen }))} /><div className="cashflow-table-wrap fold-body" id={breakdownId} hidden={!breakdownOpen}><table className="cashflow-table" data-testid="cashflow-breakdown"><thead><tr><th>Jenis operasi</th><th>Uang masuk</th><th>Uang keluar</th></tr></thead><tbody>{report?.breakdown.map(row => <tr key={row.id}><th scope="row">{row.label}</th><td>{flow(row.inflow)}</td><td>{flow(row.outflow)}</td></tr>)}{!breakdownCount && <tr className="cashflow-empty"><td colSpan={3}>{report ? 'Belum ada arus pada periode ini.' : 'Rincian arus belum dapat dihitung.'}</td></tr>}</tbody>{breakdownCount > 0 && <tfoot><tr data-testid="cashflow-breakdown-total"><th scope="row">Jumlah</th><td>{amount(report?.inflow)}</td><td>{amount(report?.outflow)}</td></tr></tfoot>}</table></div></section>
     </>}
-    {report && period === 'month' && !report.notStarted && <div className="cashflow-export"><SankeyExport report={report} currency={currency} month={month} /></div>}
+    {report && period === 'month' && !report.notStarted && <div className="cashflow-export"><SankeyExport report={report} currency={currency} month={month} />{exportActions}</div>}
   </div>;
 }
