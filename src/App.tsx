@@ -396,7 +396,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     }
     setPassphraseBusy(false); setPassphrasePrompt(null);
     if (then === 'check') await checkBackupText(name, opened);
-    else offerRestore(opened);
+    else offerRestore(opened, name);
   }
   // MW-100d: after a successful save the picked file is rewritten with the same full backup. It runs after the save and
   // apart from it, so a file problem is only reported. Sample data, an empty or unreadable profile and unsaved work never
@@ -909,11 +909,11 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       const text = await file.text();
       // MW-108: a locked backup asks for its passphrase first; the rest of the restore is the same as for a plain file.
       if (isEncryptedBackup(text)) { setPassphraseError(null); setPassphrasePrompt({ mode: 'open', name: file.name, text, then: 'restore' }); return; }
-      offerRestore(text);
+      offerRestore(text, file.name);
     } catch (err) { const failure = restoreFailure(err); notifyError(failure.message, failure.detail); }
     finally { if (restoreRef.current) restoreRef.current.value = ''; }
   }
-  function offerRestore(text: string) {
+  function offerRestore(text: string, fileName: string) {
     try {
       if (ledger.pending || ledger.dirty || mutationInFlight.current) {
         throw new RestoreRefusal('Selesaikan penyimpanan atau unduh pekerjaan yang belum tersimpan sebelum memulihkan cadangan.');
@@ -928,7 +928,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       // What would be lost comes first: on a short phone screen the end of this box is below the fold.
       const comparisonBox = <p className={`notice${backupForward ? ' warning' : ''}`} role={backupForward ? 'note' : undefined} data-testid="restore-comparison"><span>{backupForward ? <><strong>{comparisonCopy.difference}</strong> {comparisonCopy.counts}</> : <>{comparisonCopy.counts}{comparisonCopy.difference && <> {comparisonCopy.difference}</>}</>}</span></p>;
       // MW-134: the third way out adds the file's typed records instead of replacing anything. Only for the user's own readable records.
-      const mergeBase = { file: restored, fileName: file.name, base: data, token: ledger.revisionToken };
+      const mergeBase = { file: restored, fileName, base: data, token: ledger.revisionToken };
       const detail = blocked || data.demo ? comparisonBox : <>{comparisonBox}<div className="manual-merge-offer"><p className="confirm-copy">Mencatat di dua perangkat? Kamu bisa hanya menambahkan catatan manual dari file ini tanpa mengganti isi browser.</p><button type="button" className="button secondary" disabled={ledger.pending} onClick={() => { if (mutationInFlight.current) return; setConfirm(null); setManualMerge(mergeBase); }}>Gabungkan catatan manual…</button></div></>;
       // The dialog stays open: the download only reads, so the restore can still be confirmed or cancelled afterwards.
       const backupFirst = { label: 'Cadangkan dulu', primary: backupForward, run: () => { if (blocked || data.demo) backupCurrent(); else void backupAll(); } };
