@@ -611,6 +611,58 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
   `.theme-picker`, `.transactions-table:not(.import-table) …`). Gabungkan jadi
   satu definisi akhir per selektor dan satu blok per breakpoint. Pecah per area
   (topbar, ringkasan, tabel, impor) bila diff terlalu besar.
+  *Keputusan agen (3 Desember 2026, keputusan pemilik 2 Desember: kerjakan
+  tanpa menunggu):* dipecah menurut risiko, bukan per area. Yang digabung hanya
+  aturan yang urutan cascade-nya terbukti tidak berubah; sisanya dicatat di
+  bawah. Satu PR, karena diff tetap kecil (±130 baris) dan mudah di-revert.
+  - [x] **a.** Gabungkan selektor tunggal yang aman.
+    *Selesai:* 69 selektor (51 di luar media query, 18 di dalamnya) kini punya
+    satu aturan per konteks, termasuk semua contoh di atas: `.breadcrumb`,
+    `.button` (`src/styles.css:310`), `.stat-label`, `.category-row`,
+    `.wallet-row` (`:337`), `.search-input input`, `.notice` (`:420`),
+    `.bottom-note` (`:709` versi HP), `.theme-picker`, dan lima aturan HP
+    `.transactions-table:not(.import-table) …`. Isi aturan digabung sesuai urutan
+    sumber; deklarasi yang selalu tertimpa dibuang (mis. `padding-left: 35px`
+    di bawah `padding` pada `.search-input input`). Biasanya digabung ke posisi
+    terakhir, atau ke posisi pertama bila arah itu yang aman (`.sidebar`,
+    `.page-title`, `.field-help`, `.theme-picker`, `.theme-picker select`, dll.).
+    Satu komentar yatim ("6: sidebar bisa digulir") ikut dihapus.
+    Cara memilih: sebuah gabungan dianggap aman hanya bila deklarasi yang
+    dipindah tidak melewati aturan lain berbobot (specificity) sama yang
+    mengatur properti sekeluarga dan bisa mengenai elemen yang sama (dicek
+    dari kombinasi kelas di TSX). Empat kasus dicek manual: `.button` tidak
+    pernah dipasang bersama `.icon-button` atau `.text-link` (hanya alternatif
+    dalam satu ekspresi), input
+    `.search-input` bukan `.amount-input` atau checkbox, dan select tema tidak
+    pernah nonaktif.
+    *Tes:* tes baru di `src/styles.test.ts:79` gagal pada basis (69 selektor
+    ganda di luar daftar pengecualian) dan lulus sesudahnya; tes ini juga
+    menolak selektor ganda baru. Pembanding gaya terhitung di Chrome headless
+    lokal (build produksi basis vs kandidat): 4 halaman + modal tambah transaksi,
+    lebar 320/390/600/760/761/1000/1440, tema terang dan gelap = 70 keadaan,
+    33.732 elemen; semua properti terhitung termasuk `::before`, `::after`,
+    `::placeholder` sama persis (0 beda). Kontrol negatif (satu deklarasi
+    diubah) terdeteksi. 2.432 tes unit di 124 berkas dan build lulus.
+    *Belum terbukti:* keadaan hover/fokus, dialog lain, halaman impor saat
+    meninjau file, dan perangkat fisik tidak ada di sampel pembanding (cek
+    statis cascade tetap mencakupnya). Tes browser Python hanya jalan di CI.
+  - [ ] **b.** 14 selektor sisa: `:root`, `body`, `.topbar-tools`,
+    `.button.small`, `.demo-banner-copy strong`,
+    `:is(.demo-banner, .backup-reminder) .button`, `.dashboard-columns`,
+    `.panel-header p`, `.filter-fields > .select-input`, `.review-scope strong`,
+    `.rate-preview strong`, `.breadcrumb strong`, `.currency-toolbar`,
+    `.bulk-review-summary strong`, serta `.currency-toolbar .date-pill` dan
+    `… input` versi HP. Daftarnya ada di `ALLOWED_DUPLICATE_SELECTORS`
+    (`src/styles.test.ts:59`). Menggabungkannya memindah deklarasi melewati
+    aturan berbobot sama yang bisa mengenai elemen yang sama (contoh:
+    `.review-scope strong` versi HP di 760px, `.button.small` di dalam banner),
+    jadi aturan lain itu harus dipindah dulu. `:root` dan `body` sengaja
+    dibiarkan: token dikelompokkan per tema/area dan beberapa tes membaca blok
+    token itu.
+  - [ ] **c.** Satu blok per breakpoint. Belum dikerjakan: masih ada 14 blok
+    `@media (max-width: 760px)` dan beberapa blok ganda lain. Menyatukannya
+    memindah banyak aturan sekaligus melewati aturan dasar di antaranya; lebih
+    aman bersama MW-71 (pecah file) atau per area.
 
 - [x] **MW-65 — Buang CSS mati**
   Kandidat yang hanya ditemukan di CSS pada `f847251`; periksa lagi
