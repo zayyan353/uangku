@@ -2114,6 +2114,52 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     di atas sintetis); tes browser belum dijalankan lokal.
   - [ ] **b.** (L) Pindah ke IndexedDB atau simpan terkompresi, dengan migrasi dan
     aturan Web Locks serta token yang sama.
+    - [x] **b1.** Kerangka migrasi ke IndexedDB, **mati secara bawaan**.
+      *Selesai 3 Des 2026:* `src/lib/ledgerCopyMigration.ts` (belum dipakai
+      aplikasi; tidak ada kode produksi yang mengimpornya). `copyLedger`
+      menyalin teks `uangku:v1` apa adanya ke IndexedDB (`uangku-ledger`),
+      membaca ulang salinannya, dan baru menyatakan berhasil bila sama byte demi
+      byte dan sama sebagai catatan tervalidasi. `localStorage` hanya dibaca:
+      `uangku:v1` tidak ditulis, diubah, atau dihapus, jadi tetap jadi salinan
+      yang bisa dibaca versi lama. Penyalinan dan saklar berjalan di dalam
+      `LEDGER_LOCK` dengan klaim teks dasar MW-162; klaim yang ditolak, jurnal
+      pemulihan lengkap yang tertunda, data yang tidak terbaca atau dari versi
+      lebih baru, dan browser tanpa klaim Web Locks semuanya menolak tanpa
+      menulis. Salinan menyimpan SHA-256 teks sumbernya:
+      `chooseLedgerSource` melapor `diverged` (bukan memilih diam-diam) bila
+      `uangku:v1` berubah sesudah dipindah, misalnya oleh tab versi lama.
+      Saklar `uangku:ledger-source:v1` hanya dinyalakan `switchToCopy` bila
+      salinan cocok dengan teks sekarang; tanpa saklar aplikasi selalu membaca
+      `localStorage`. Jalan balik: `switchToLocalStorage` menghapus saklar,
+      tetapi menolak (`needs-write-back`) bila salinan berisi perubahan yang
+      belum ada di `uangku:v1`.
+      *Keputusan agen (keputusan pemilik 2 Des 2026; opsi paling aman dan
+      mudah dibatalkan):* IndexedDB, bukan kompresi di `localStorage`, karena
+      kompresi di kunci yang sama membuat versi lama tidak bisa membaca catatan.
+      Seluruh penyimpanan sekarang membaca `localStorage` secara sinkron
+      (`readStored`, `checkRemote`, `recoverProfile`, ekspor cadangan), jadi
+      menyalakan IndexedDB menyentuh semua jalur itu; itu tidak dikerjakan
+      dalam PR ini supaya data asli tidak dipertaruhkan. Membatalkan PR ini
+      cukup menghapus dua file baru.
+      *Tes:* `src/lib/ledgerCopyMigration.test.ts` (16 kasus: salinan byte
+      demi byte tanpa satu pun tulisan ke `localStorage`, format v1 lama yang
+      diberi spasi tetap persis, browser kosong, data rusak/versi lebih baru
+      tidak disalin, salinan yang berbeda saat dibaca ulang, gagal tulis,
+      klaim MW-162 dipegang tab lain, jurnal pemulihan (saat menyalin dan
+      saat menyalakan saklar), tanpa klaim, saklar
+      mati mengabaikan salinan, nyala lalu kembali, tab versi lama menyimpan
+      lewat `commitCandidate` sesudah dipindah → `diverged`, salinan basi
+      ditolak, jalan balik ditolak bila salinan lebih baru, validasi rekaman).
+      `npm test` 127 file / 2.458 tes lulus; `npm run build` lulus.
+      *Belum terbukti:* adaptor IndexedDB (`indexedDbLedgerCopyStore`) belum
+      diuji di browser sungguhan (Node tidak punya IndexedDB; belum ada tes
+      browser karena modul belum masuk bundle); belum ada penghematan ruang
+      apa pun bagi pemilik sampai b2.
+    - [ ] **b2.** Menyalakan: aplikasi membaca dan menulis lewat salinan saat
+      saklar menyala (cache di memori + tulisan IndexedDB di dalam kunci dan
+      klaim yang sama), menulis balik ke `uangku:v1` sebelum mematikan saklar,
+      tombol/menu untuk memindah dan kembali, dan tes browser dua tab dengan
+      versi lama.
 
   Keduanya menyentuh aturan "pertahankan format v1 dan roundtrip metadata".
   *Keputusan:* cukup `localStorage` dengan meter (MW-96), atau investasi
