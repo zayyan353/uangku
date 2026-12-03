@@ -51,6 +51,18 @@ jobs:
       # publikasi (pages.yml menjalankan seluruh ci.yml sebagai gerbang). Pengaturannya di knip.json.
       - name: Periksa kode yang tidak terpakai (knip)
         run: npm run knip
+      # MW-156b: pelanggaran aturan arsitektur yang baru menggagalkan job ini (dan menahan publikasi). Siklus
+      # lama yang sudah dicatat di .dependency-cruiser-known-violations.json diabaikan; alasannya di
+      # .dependency-cruiser.cjs.
+      - name: Periksa aturan arsitektur (dependency-cruiser)
+        run: npm run arsitektur
+      # Peta kode (docs/PETA_KODE.md) hanya diperingatkan bila usang, tidak menggagalkan job: angkanya berubah
+      # setiap ada berkas baru, sehingga dua PR yang masing-masing benar bisa membuat main usang sesudah digabung.
+      - name: Periksa peta kode (peringatan saja)
+        run: |
+          if ! npm run peta-kode -- --periksa; then
+            echo "::warning::docs/PETA_KODE.md tidak cocok dengan kode. Jalankan: npm run peta-kode"
+          fi
       - name: Buat build produksi
         run: npm run build
       - name: Catat sidik jari build

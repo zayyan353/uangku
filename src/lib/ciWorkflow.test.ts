@@ -217,3 +217,39 @@ describe('MW-152c knip blocks unused files, exports and dependencies', () => {
     expect(config).toEqual({ project: ['src/**/*.{ts,tsx}'] });
   });
 });
+
+describe('MW-156b dependency-cruiser blocks new architecture violations', () => {
+  const scripts = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).scripts as Record<string, string>;
+  const known = JSON.parse(
+    readFileSync(new URL('../../.dependency-cruiser-known-violations.json', import.meta.url), 'utf8'),
+  ) as { type: string; rule: { name: string } }[];
+
+  it('runs the architecture check in the build job, before the build, without letting a finding through', () => {
+    const build = job(ci, 'test-and-build');
+    expect(build).toMatch(/- name: Periksa aturan arsitektur \(dependency-cruiser\)\n\s+run: npm run arsitektur\n/);
+    expect(build.indexOf('run: npm run arsitektur')).toBeGreaterThan(build.indexOf('run: npm ci'));
+    expect(build.indexOf('run: npm run arsitektur')).toBeLessThan(build.indexOf('run: npm run build'));
+    expect(build).not.toContain('continue-on-error');
+  });
+
+  it('ignores only the recorded baseline, not every violation', () => {
+    expect(scripts.arsitektur).toBe(
+      'depcruise --config .dependency-cruiser.cjs --ignore-known .dependency-cruiser-known-violations.json src',
+    );
+    expect(scripts['arsitektur:susutkan']).toContain('--baseline-mode shrink-only');
+  });
+
+  it('keeps the baseline to the 19 cycles that existed before the gate', () => {
+    expect(known.length).toBeLessThanOrEqual(19);
+    for (const violation of known) {
+      expect(violation.type).toBe('cycle');
+      expect(violation.rule.name).toBe('tanpa-siklus');
+    }
+  });
+
+  it('only warns when the code map is stale', () => {
+    const build = job(ci, 'test-and-build');
+    expect(build).toContain('if ! npm run peta-kode -- --periksa; then');
+    expect(build).toContain('::warning::');
+  });
+});
