@@ -643,10 +643,15 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
     33.732 elemen; semua properti terhitung termasuk `::before`, `::after`,
     `::placeholder` sama persis (0 beda). Kontrol negatif (satu deklarasi
     diubah) terdeteksi. 2.432 tes unit di 124 berkas dan build lulus.
+    Tinjauan independen: pembanding statis (postcss) basis vs kandidat — nilai
+    akhir tiap (konteks, selektor, properti) sama kecuali `padding-left` yang
+    memang tertimpa; 52 pasangan berbobot sama yang urutannya berbalik semuanya
+    ternyata tidak pernah mengenai elemen yang sama (kelas di TSX hanya
+    alternatif atau elemen berbeda) atau propertinya tidak saling menimpa.
     *Belum terbukti:* keadaan hover/fokus, dialog lain, halaman impor saat
     meninjau file, dan perangkat fisik tidak ada di sampel pembanding (cek
     statis cascade tetap mencakupnya). Tes browser Python hanya jalan di CI.
-  - [ ] **b.** 14 selektor sisa: `:root`, `body`, `.topbar-tools`,
+  - [ ] **b.** 16 selektor sisa (14 di luar media query, 2 versi HP): `:root`, `body`, `.topbar-tools`,
     `.button.small`, `.demo-banner-copy strong`,
     `:is(.demo-banner, .backup-reminder) .button`, `.dashboard-columns`,
     `.panel-header p`, `.filter-fields > .select-input`, `.review-scope strong`,
@@ -659,7 +664,7 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
     jadi aturan lain itu harus dipindah dulu. `:root` dan `body` sengaja
     dibiarkan: token dikelompokkan per tema/area dan beberapa tes membaca blok
     token itu.
-  - [ ] **c.** Satu blok per breakpoint. Belum dikerjakan: masih ada 14 blok
+  - [ ] **c.** Satu blok per breakpoint. Belum dikerjakan: masih ada 17 blok
     `@media (max-width: 760px)` dan beberapa blok ganda lain. Menyatukannya
     memindah banyak aturan sekaligus melewati aturan dasar di antaranya; lebih
     aman bersama MW-71 (pecah file) atau per area.
