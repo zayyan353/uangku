@@ -3,8 +3,10 @@ import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { Entry } from '../lib/finance';
 import type { StoredData } from '../lib/storage';
+import { createHistoryIndex } from '../lib/historyView';
 import { createPostingDateIndex } from '../lib/transferPostings';
-import { useHistoryView } from './useHistoryView';
+import { createHistoryStore } from './historyStore';
+import { useHistoryView, useRecentEntries } from './useHistoryView';
 
 let serial = 0;
 function entry(date: string, amount: number, walletId: string, extra: Partial<Entry> = {}): Entry {
@@ -21,15 +23,16 @@ const sample = (): StoredData => ({ app: 'uangku', version: 1, demo: false, stat
   entry('2026-05-20', 7_000, 'a'),
   entry('2026-06-05', 15, 'u'),
 ] } });
+const indexOf = (data: StoredData) => createHistoryIndex(data.state, createPostingDateIndex(data.metadata));
 
 type View = ReturnType<typeof useHistoryView>;
-/** Renders the hook once on the server: state starts fresh, the memos run, effects do not. */
-function viewOf(page: 'overview' | 'transactions', dashboardWalletId?: string, data = sample()): View {
+/** Renders the hook once on the server: the memos run, effects do not. */
+function viewOf(store = createHistoryStore(), data = sample()): View {
   let view: View | undefined;
   function Probe() {
     view = useHistoryView({
-      page, data, activeState: data.state, postingContext: createPostingDateIndex(data.metadata), currency: 'IDR', month: '2026-06',
-      historyCurrency: 'IDR', historyMonth: '2026-06', readOnlyEntryIds: new Set(), dashboardWalletId, cashflowPeriod: 'month',
+      store, data, activeState: data.state, historyIndex: indexOf(data), currency: 'IDR', month: '2026-06',
+      historyCurrency: 'IDR', historyMonth: '2026-06', readOnlyEntryIds: new Set(),
     });
     return null;
   }
@@ -38,9 +41,9 @@ function viewOf(page: 'overview' | 'transactions', dashboardWalletId?: string, d
   return view;
 }
 
-describe('useHistoryView (MW-144a)', () => {
+describe('useHistoryView (MW-144a, MW-144b)', () => {
   it('starts Transaksi on the month and currency on screen, newest first, page 1', () => {
-    const view = viewOf('transactions');
+    const view = viewOf();
     expect(view.query).toBe('');
     expect(view.filter).toBe('all');
     expect(view.historyPeriod).toBe('month');
@@ -54,22 +57,83 @@ describe('useHistoryView (MW-144a)', () => {
     expect(view.selection.ids.size).toBe(0);
   });
 
-  it('gives Ringkasan the rows of its own wallet and no Transaksi totals', () => {
-    const view = viewOf('overview', 'a');
-    expect(view.activityWalletId).toBe('a');
-    expect(view.allTransactions.map(row => row.walletId)).toEqual(['a', 'a']);
-    expect(view.historyTotals).toBeUndefined();
-    expect(view.selectableIds).toEqual([]);
+  it('reads the list state from the store, which outlives the page', () => {
+    const store = createHistoryStore();
+    store.setQuery('contoh');
+    store.setHistoryWallet('b');
+    const view = viewOf(store);
+    expect(view.query).toBe('contoh');
+    expect(view.validHistoryWallet).toBe('b');
+    expect(view.allTransactions.map(row => row.walletId)).toEqual(['b']);
+  });
+
+  it('gives Ringkasan the rows of its own wallet, and nothing on other pages', () => {
+    let rows: Entry[] = [], hidden: Entry[] = [];
+    function Probe() {
+      const index = indexOf(sample());
+      rows = useRecentEntries(index, true, 'IDR', '2026-06', 'a', 'month');
+      hidden = useRecentEntries(index, false, 'IDR', '2026-06', 'a', 'month');
+      return null;
+    }
+    renderToStaticMarkup(<Probe />);
+    expect(rows.map(row => [row.walletId, row.date])).toEqual([['a', '2026-06-10'], ['a', '2026-06-03']]);
+    expect(hidden).toEqual([]);
   });
 });
 
-describe('App.tsx after MW-144a', () => {
+describe('createHistoryStore (MW-144b)', () => {
+  it('tells listeners about a change only, and keeps the values App reads when the search word changes', () => {
+    const store = createHistoryStore();
+    let calls = 0;
+    const stop = store.subscribe(() => { calls++; });
+    const before = store.get();
+    store.setQuery('kopi');
+    expect(calls).toBe(1);
+    // App reads these three; useSyncExternalStore re-renders it only when one of them changes.
+    expect([store.get().historyPeriod, store.get().reviewQueueOpen, store.get().historyWallet]).toEqual([before.historyPeriod, before.reviewQueueOpen, before.historyWallet]);
+    store.setQuery('kopi');
+    expect(calls).toBe(1);
+    store.setSelectedEntryIds(ids => [...ids, 'e1']);
+    expect(store.get().selectedEntryIds).toEqual(['e1']);
+    stop();
+    store.setQuery('teh');
+    expect(calls).toBe(2);
+  });
+
+  it('opens Transaksi with every filter at its start, as openHistory did', () => {
+    const store = createHistoryStore();
+    store.setQuery('kopi'); store.setFilter('expense'); store.setHistoryCategory('Makan'); store.setHistorySort('largest');
+    store.setHistoryPage(3); store.setSelectedEntryIds(['e1']); store.periodBeforeSearch.current = 'month';
+    store.resetHistoryFilters('a', 'all', 'review');
+    expect(store.get()).toMatchObject({ query: '', historyWallet: 'a', filter: 'all', reviewQueueOpen: true, reviewReason: 'all',
+      historyPeriod: 'all', historyPage: 1, selectedEntryIds: [], historyCategory: 'all', historySort: 'newest' });
+    expect(store.periodBeforeSearch.current).toBeNull();
+  });
+
+  it('returns to page 1 only when the filters differ from the ones seen last, also across a page change', () => {
+    const store = createHistoryStore();
+    expect(store.filtersChanged(['', 'all', 'IDR', '2026-06'])).toBe(true);
+    // Leaving Transaksi and coming back with the same filters mounts the page again: its page number stays.
+    expect(store.filtersChanged(['', 'all', 'IDR', '2026-06'])).toBe(false);
+    expect(store.filtersChanged(['', 'all', 'IDR', '2026-05'])).toBe(true);
+  });
+});
+
+describe('App.tsx after MW-144b', () => {
   const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
-  it('reads the list state from useHistoryView instead of keeping its own', () => {
-    expect(app).toContain('useHistoryView({');
+  const page = readFileSync(new URL('../components/TransactionsPage.tsx', import.meta.url), 'utf8');
+  it('leaves the list state and the Transaksi markup to TransactionsPage', () => {
     for (const name of ['setQuery', 'setFilter', 'setHistoryWallet', 'setHistoryPeriod', 'setHistoryCategory', 'setHistorySort', 'setHistoryPage', 'setSelectedEntryIds', 'setEntryToShow']) {
       expect(app, name).not.toMatch(new RegExp(`\\b${name}\\] = useState`));
     }
     expect(app).not.toContain('queryHistory(');
+    expect(app).not.toContain('useHistoryView(');
+    expect(app).toContain('<TransactionsPage');
+    expect(page).toContain('useHistoryView({');
+    expect(page).toContain('data-testid="history-scope"');
+    // A keystroke must not reach App: it reads only the period, the review queue and the wallet from the store.
+    const read = [...app.matchAll(/useHistoryValue\(historyStore, current => current\.(\w+)\)/g)].map(match => match[1]).sort();
+    expect(read).toEqual(['historyPeriod', 'historyWallet', 'reviewQueueOpen']);
+    expect(app).not.toMatch(/useHistoryValue\(historyStore, current => current\)/);
   });
 });
