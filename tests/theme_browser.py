@@ -435,6 +435,14 @@ def visual_case(case, theme):
         nav(page, label)
         case.capture(state)
     nav(page, 'Ringkasan')
+    # MW-63c: the chosen currency tab stands out from the others in both themes.
+    tabs = page.get_by_role('group', name='Mata uang', exact=True)
+    expect(tabs.locator('button[aria-pressed="true"]')).to_have_count(1)
+    tab_colors = tabs.evaluate('''(group) => ({
+      chosen: getComputedStyle(group.querySelector('button[aria-pressed="true"]')).color,
+      others: [...group.querySelectorAll('button[aria-pressed="false"]')].map(button => getComputedStyle(button).color),
+    })''')
+    assert tab_colors['others'] and all(color != tab_colors['chosen'] for color in tab_colors['others']), tab_colors
     page.get_by_role('button', name='Catat transaksi', exact=True).click()
     dialog = page.get_by_role('dialog')
     expect(dialog.get_by_label('Dompet', exact=True)).to_have_value('cash')
