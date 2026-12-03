@@ -28,4 +28,17 @@ describe('styles.css', () => {
     const offenders = rest.split('\n').filter(line => line.includes('!important')).map(line => line.trim());
     expect(offenders).toEqual([]);
   });
+
+  it('uses only the 400, 500, 600 and 700 font weights', () => {
+    const weights = [...css.matchAll(/font-weight:\s*([^;}]+)/g)].map(match => match[1].trim());
+    expect(weights.length).toBeGreaterThan(0);
+    expect(weights.filter(weight => !['400', '500', '600', '700'].includes(weight))).toEqual([]);
+  });
+
+  it('keeps the system font stack and bundles no font file', () => {
+    // Inter stays first: devices that have it installed (including the CI browsers) render with it,
+    // and dropping it changes every text width there. No @font-face: the app never ships a font file.
+    expect(css).toContain('font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;');
+    expect(css).not.toContain('@font-face');
+  });
 });

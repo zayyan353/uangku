@@ -696,11 +696,37 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
 
 ### Polesan yang terlihat
 
-- [ ] **MW-72 — Putuskan font: muat Inter atau rapikan berat**
+- [x] **MW-72 — Putuskan font: muat Inter atau rapikan berat**
   `font-family: Inter` dideklarasikan tapi font tidak pernah dimuat, jadi yang
   tampil font sistem; berat seperti 550/560/590/620/630/670 dibulatkan beda-beda
   per OS. Pilih: (a) self-host Inter variable (woff2, tetap offline) atau
   (b) pakai 400/500/600/700 saja. *Keputusan agen saat butir ini dijadwalkan.*
+  *Keputusan agen:* opsi (b) (keputusan pemilik 2 Desember 2026: dikerjakan
+  tanpa menunggu). Alasannya: tanpa berkas font baru, tanpa tambahan ukuran
+  `dist/index.html` dan tanpa urusan cache offline, tidak menyentuh data, dan
+  mudah dibatalkan dengan me-revert satu commit. `Inter` tetap di urutan
+  pertama `font-family` (tanpa `@font-face`): aplikasi tidak memuatnya, tapi
+  perangkat yang sudah memasang Inter (termasuk browser CI, banyak Linux)
+  memakainya. Versi awal PR membuang `Inter`; di CI seluruh teks pindah ke
+  DejaVu Sans yang lebih lebar, halaman 320px memanjang ±139px dan angka
+  saldo turun ke bawah navigasi HP (`first-fold-320x568` gagal di Firefox
+  dan WebKit). Jadi `Inter` dikembalikan saat tinjauan.
+  *Selesai:* semua `font-weight` di `src/styles.css` dibulatkan ke ratusan
+  terdekat (tengah ke atas) lalu dibatasi 400–700: 450→500;
+  550/560/570/590→600; 620/630/640→600; 650/670/680→700; 720/740/800→700.
+  Berat 400/500/600/700 tetap. Tidak ada berat di komponen TSX.
+  *Tes:* dua kasus baru di `src/styles.test.ts`: hanya 400/500/600/700 (gagal
+  sebelum perubahan, lulus sesudahnya) dan urutan font tetap diawali `Inter`
+  tanpa `@font-face`. Tes browser CI `first-fold-320x568` menangkap regresi
+  saat `Inter` dibuang.
+  2.287 tes unit di 112 berkas dan build produksi lulus. Tes browser tidak
+  dijalankan lokal (Playwright tidak terpasang); CI yang menjalankannya.
+  *Belum terbukti:* tampilan di perangkat fisik. Di Windows (Segoe UI tanpa
+  berat 500) teks yang dulu 620–640 bisa tampak lebih tipis karena sebelumnya
+  dibulatkan ke tebal; di Mac/HP pergeserannya kecil. Perangkat yang memasang
+  Inter (font variabel) sekarang menampilkan berat bulat, jadi sedikit lebih
+  tebal/tipis dari sebelumnya. Tangkapan
+  `tests/visual_browser.py` tidak dibandingkan.
 
 - [x] **MW-73 — Warna semantik badge & ikon di tema terang**
   Sebelum MW-73, lima jenis transaksi memakai warna teks `#52634f` yang sama
