@@ -704,24 +704,28 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
   *Keputusan agen:* opsi (b) (keputusan pemilik 2 Desember 2026: dikerjakan
   tanpa menunggu). Alasannya: tanpa berkas font baru, tanpa tambahan ukuran
   `dist/index.html` dan tanpa urusan cache offline, tidak menyentuh data, dan
-  mudah dibatalkan dengan me-revert satu commit. `Inter` juga dibuang dari
-  `font-family` karena tidak pernah dimuat; yang tampil tetap font sistem.
+  mudah dibatalkan dengan me-revert satu commit. `Inter` tetap di urutan
+  pertama `font-family` (tanpa `@font-face`): aplikasi tidak memuatnya, tapi
+  perangkat yang sudah memasang Inter (termasuk browser CI, banyak Linux)
+  memakainya. Versi awal PR membuang `Inter`; di CI seluruh teks pindah ke
+  DejaVu Sans yang lebih lebar, halaman 320px memanjang ±139px dan angka
+  saldo turun ke bawah navigasi HP (`first-fold-320x568` gagal di Firefox
+  dan WebKit). Jadi `Inter` dikembalikan saat tinjauan.
   *Selesai:* semua `font-weight` di `src/styles.css` dibulatkan ke ratusan
   terdekat (tengah ke atas) lalu dibatasi 400–700: 450→500;
   550/560/570/590→600; 620/630/640→600; 650/670/680→700; 720/740/800→700.
   Berat 400/500/600/700 tetap. Tidak ada berat di komponen TSX.
-  Pengecualian (tinjauan): baris atas kartu saldo HP dibulatkan ke bawah,
-  `.balance-label` 450→400 dan `.balance-demo` 650→600, karena dengan
-  pembulatan ke atas label + badge "Data contoh" tidak muat satu baris di
-  320×568 dan angka saldo turun ke bawah navigasi HP (`first-fold-320x568`
-  gagal di Firefox dan WebKit CI).
-  *Tes:* dua kasus baru di `src/styles.test.ts` (hanya 400/500/600/700; tidak
-  ada `Inter` atau `@font-face`) gagal sebelum perubahan dan lulus sesudahnya.
+  *Tes:* dua kasus baru di `src/styles.test.ts`: hanya 400/500/600/700 (gagal
+  sebelum perubahan, lulus sesudahnya) dan urutan font tetap diawali `Inter`
+  tanpa `@font-face`. Tes browser CI `first-fold-320x568` menangkap regresi
+  saat `Inter` dibuang.
   2.287 tes unit di 112 berkas dan build produksi lulus. Tes browser tidak
   dijalankan lokal (Playwright tidak terpasang); CI yang menjalankannya.
   *Belum terbukti:* tampilan di perangkat fisik. Di Windows (Segoe UI tanpa
   berat 500) teks yang dulu 620–640 bisa tampak lebih tipis karena sebelumnya
-  dibulatkan ke tebal; di Mac/HP pergeserannya kecil. Tangkapan
+  dibulatkan ke tebal; di Mac/HP pergeserannya kecil. Perangkat yang memasang
+  Inter (font variabel) sekarang menampilkan berat bulat, jadi sedikit lebih
+  tebal/tipis dari sebelumnya. Tangkapan
   `tests/visual_browser.py` tidak dibandingkan.
 
 - [x] **MW-73 — Warna semantik badge & ikon di tema terang**
