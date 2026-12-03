@@ -4591,7 +4591,9 @@ run tersusul push yang lebih baru di branch yang sama.
     suite; ia memanggil `node scripts/suite-browser.mjs "$KELOMPOK" "$BROWSER"
     "$out"`, yang memeriksa daftar, menjalankan suite kelompok itu berurutan
     dengan `python`, dan berhenti di suite pertama yang gagal (seperti skrip bash
-    sebelumnya). Kelompok yang tidak ada di daftar tetap gagal.
+    sebelumnya). Kelompok yang tidak ada di daftar tetap gagal, begitu pula
+    kelompok yang tidak punya satu suite pun untuk mesin job itu (ditambahkan
+    saat tinjauan: tanpa itu job gerbang bisa lulus tanpa menguji apa-apa).
     `npm run tes-browser -- --kelompok <n>` (MW-142c) membaca file yang sama.
     `LOCAL_WORKFLOW.md` tidak lagi menyalin daftar, tetapi merujuk ke file itu;
     satu kalimat di `STATUS.md` ikut dirujukkan ke sana.
@@ -4606,13 +4608,13 @@ run tersusul push yang lebih baru di branch yang sama.
     jalan tepat sekali per mesin (kini juga untuk Firefox dan WebKit), urutannya
     sama dengan sebelum MW-138, kelompok matriks sama dengan id di daftar, dan
     tes performa hanya Chromium dengan anggaran CI; tes baru gagal dengan
-    `ci.yml` lama karena masih ada `python tests/` di sana. 6 tes unit baru di
+    `ci.yml` lama karena masih ada `python tests/` di sana. 7 tes unit baru di
     `scripts/suite-browser.test.mjs` (penolakan daftar ganjil, kelompok/browser
-    tak dikenal, berhenti di kegagalan pertama) dan tes `--kelompok` di
+    tak dikenal, kelompok kosong untuk satu mesin, berhenti di kegagalan pertama) dan tes `--kelompok` di
     `scripts/tes-browser.test.mjs`. Dicoba lokal: kelompok 4 dan pemanggilan
     tanpa argumen keluar dengan kode 1; rencana ketiga kelompok untuk Chromium
     dan WebKit sama dengan baris `case` lama. zizmor 1.33.1 memberi temuan yang
-    sama sebelum dan sesudah perubahan. 2.556 tes unit di 132 berkas dan build
+    sama sebelum dan sesudah perubahan. 2.557 tes unit di 132 berkas dan build
     produksi lulus.
     *Belum terbukti:* tes browser sungguhan dengan pelaksana baru hanya terbukti
     lewat run CI PR ini; `--kelompok` lewat `npm run tes-browser` belum dijalankan

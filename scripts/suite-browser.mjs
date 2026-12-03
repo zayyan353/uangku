@@ -53,9 +53,12 @@ export function rencanaKelompok(daftar, kelompok, browser, folderBukti) {
   if (!BROWSER.includes(browser)) throw new Error(`Browser "${browser}" tidak dikenal. Pilihan: ${BROWSER.join(', ')}`);
   const satu = daftar.kelompok.find(k => String(k.id) === String(kelompok));
   if (!satu) throw new Error(`Kelompok tes '${kelompok}' tidak dikenal. Pilihan: ${idKelompok(daftar).join(', ')}`);
-  return satu.suite
+  const rencana = satu.suite
     .filter(suite => (suite.browser ?? BROWSER).includes(browser))
     .map(suite => [`tests/${suite.berkas}`, ...(suite.argumen ?? []), '--output', `${folderBukti}/${suite.bukti}`]);
+  // Job tanpa satu suite pun akan lulus tanpa menguji apa-apa, padahal job ini gerbang publikasi.
+  if (rencana.length === 0) throw new Error(`Kelompok ${satu.id} tidak punya suite untuk ${browser}.`);
+  return rencana;
 }
 
 const AKAR = resolve(dirname(fileURLToPath(import.meta.url)), '..');

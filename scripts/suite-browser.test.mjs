@@ -34,6 +34,12 @@ describe('rencanaKelompok', () => {
     expect(() => rencanaKelompok(daftar, '', 'chromium', 'b')).toThrow(/tidak dikenal/);
     expect(() => rencanaKelompok(daftar, '1', 'safari', 'b')).toThrow(/Browser "safari" tidak dikenal/);
   });
+
+  it('menolak kelompok yang tidak punya suite untuk mesin itu, alih-alih lulus tanpa tes', () => {
+    const hanyaChromium = bacaDaftar(contoh([{ id: 1, suite: [{ berkas: 'performance_browser.py', bukti: 'p', browser: ['chromium'] }] }]));
+    expect(rencanaKelompok(hanyaChromium, 1, 'chromium', 'b')).toHaveLength(1);
+    expect(() => rencanaKelompok(hanyaChromium, 1, 'firefox', 'b')).toThrow(/Kelompok 1 tidak punya suite untuk firefox/);
+  });
 });
 
 describe('bacaDaftar', () => {
