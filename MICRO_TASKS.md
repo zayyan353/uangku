@@ -4572,7 +4572,7 @@ run tersusul push yang lebih baru di branch yang sama.
     *Belum terbukti:* tidak ada tes otomatis yang menjaga kedua skrip tetap ada.
     Hanya dicoba di Windows dengan Node 24.
 
-- [ ] **MW-142 — Tes: varian HP `source_browser.py` dan satu daftar suite**
+- [x] **MW-142 — Tes: varian HP `source_browser.py` dan satu daftar suite**
   - [x] **a.** (S) Jalankan `python tests/source_browser.py --mobile` di CI.
     *Selesai:* seperti di `LOCAL_WORKFLOW.md:75`, kedua job tes browser
     menjalankan varian HP dan menyimpan buktinya di direktori tersendiri
@@ -4583,8 +4583,40 @@ run tersusul push yang lebih baru di branch yang sama.
     di 88 berkas serta build produksi lulus.
     *Belum terbukti:* Firefox dan WebKit diperiksa pada CI. Emulasi ukuran
     ponsel tidak menguji perangkat fisik.
-  - [ ] **b.** (S) Satu file daftar suite yang dibaca CI dan `LOCAL_WORKFLOW.md`
+  - [x] **b.** (S) Satu file daftar suite yang dibaca CI dan `LOCAL_WORKFLOW.md`
     (sekarang `LOCAL_WORKFLOW.md` mendaftar 10 dari 18 suite CI).
+    *Selesai:* daftar suite, pembagian tiga kelompok matriks MW-138, argumen
+    (`--mobile`, anggaran performa), dan batas "hanya Chromium" kini ada di satu
+    file, `tests/daftar-suite.json`. Job browser `ci.yml` tidak lagi menyebut
+    suite; ia memanggil `node scripts/suite-browser.mjs "$KELOMPOK" "$BROWSER"
+    "$out"`, yang memeriksa daftar, menjalankan suite kelompok itu berurutan
+    dengan `python`, dan berhenti di suite pertama yang gagal (seperti skrip bash
+    sebelumnya). Kelompok yang tidak ada di daftar tetap gagal.
+    `npm run tes-browser -- --kelompok <n>` (MW-142c) membaca file yang sama.
+    `LOCAL_WORKFLOW.md` tidak lagi menyalin daftar, tetapi merujuk ke file itu;
+    satu kalimat di `STATUS.md` ikut dirujukkan ke sana.
+    *Keputusan agen:* JSON, bukan YAML atau teks, karena Node membacanya tanpa
+    dependensi. Pelaksananya Node, bukan Python atau `jq`, supaya CI dan
+    `tes-browser.mjs` memakai fungsi yang sama dan bisa diuji `npm test`. Nama
+    berkas, folder bukti, dan argumen dibatasi pola ketat sehingga isi daftar
+    tidak bisa menyisipkan perintah; `--output` hanya dari kolom `bukti`. Urutan
+    argumen performa kini sebelum `--output` (argparse tidak peduli urutan).
+    Mudah dibatalkan: kembalikan blok `case` di `ci.yml`.
+    *Tes:* `src/lib/ciWorkflow.test.ts` tetap memastikan setiap suite `tests/`
+    jalan tepat sekali per mesin (kini juga untuk Firefox dan WebKit), urutannya
+    sama dengan sebelum MW-138, kelompok matriks sama dengan id di daftar, dan
+    tes performa hanya Chromium dengan anggaran CI; tes baru gagal dengan
+    `ci.yml` lama karena masih ada `python tests/` di sana. 6 tes unit baru di
+    `scripts/suite-browser.test.mjs` (penolakan daftar ganjil, kelompok/browser
+    tak dikenal, berhenti di kegagalan pertama) dan tes `--kelompok` di
+    `scripts/tes-browser.test.mjs`. Dicoba lokal: kelompok 4 dan pemanggilan
+    tanpa argumen keluar dengan kode 1; rencana ketiga kelompok untuk Chromium
+    dan WebKit sama dengan baris `case` lama. zizmor 1.33.1 memberi temuan yang
+    sama sebelum dan sesudah perubahan. 2.556 tes unit di 132 berkas dan build
+    produksi lulus.
+    *Belum terbukti:* tes browser sungguhan dengan pelaksana baru hanya terbukti
+    lewat run CI PR ini; `--kelompok` lewat `npm run tes-browser` belum dijalankan
+    di PC karena Python Playwright tidak terpasang di sesi ini.
   - [x] **c.** (S–M) — **butuh keputusan** Tes browser bisa dijalankan di sesi agen:
     penyiapan lingkungan yang memasang Python Playwright 1.64.1, atau satu tes
     asap Node Playwright (muat, tambah, ubah, cadangkan).

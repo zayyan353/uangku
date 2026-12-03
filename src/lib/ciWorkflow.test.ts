@@ -33,7 +33,7 @@ describe('MW-138 one tested build is the published build', () => {
     const browser = job(ci, 'browser');
     expect(browser).toMatch(/needs: \[test-and-build, perubahan\]/);
     expect(browser).not.toContain('npm run build');
-    const order = ['actions/download-artifact@', 'dist-digest.sh dist "$DIUJI"', 'npm run preview', 'python tests/'].map(step => browser.indexOf(step));
+    const order = ['actions/download-artifact@', 'dist-digest.sh dist "$DIUJI"', 'npm run preview', 'node scripts/suite-browser.mjs'].map(step => browser.indexOf(step));
     expect(order.every(index => index > -1)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(browser).toContain('DIUJI: ${{ needs.test-and-build.outputs.dist_sha256 }}');
@@ -52,16 +52,30 @@ describe('MW-138 one tested build is the published build', () => {
 
 describe('MW-138 browser tests split into a matrix', () => {
   const browser = job(ci, 'browser');
-  const groups = [...browser.matchAll(/\n {12}(\d+)\)\n([\s\S]*?)\n {14};;/g)].map(match => ({ id: Number(match[1]), body: match[2] }));
-  const runs = groups.flatMap(group => [...group.body.matchAll(/python tests\/(\w+\.py)( --mobile)?/g)].map(match => match[1] + (match[2] ?? '')));
+  const list = JSON.parse(readFileSync(new URL('../../tests/daftar-suite.json', import.meta.url), 'utf8')) as {
+    kelompok: { id: number; suite: { berkas: string; argumen?: string[]; browser?: string[] }[] }[];
+  };
+  const groups = list.kelompok;
+  const engines = ['chromium', 'firefox', 'webkit'];
+  /** What one engine runs across all groups, in order: file name plus `--mobile` when given. */
+  const runsOn = (engine: string) => groups.flatMap(group => group.suite
+    .filter(suite => (suite.browser ?? engines).includes(engine))
+    .map(suite => suite.berkas + (suite.argumen?.includes('--mobile') ? ' --mobile' : '')));
+  const runs = runsOn('chromium');
 
   it('runs every engine against every group', () => {
     expect(browser).toMatch(/browser: \[chromium, firefox, webkit\]/);
     const listed = /kelompok: \[([\d, ]+)\]/.exec(browser)?.[1].split(',').map(Number);
     expect(listed).toEqual(groups.map(group => group.id));
     expect(groups.length).toBeGreaterThan(1);
-    expect(browser).toMatch(/\n {12}\*\)\n\s+echo "::error::[^\n]*\n\s+exit 1/);
     expect(browser).toContain('fail-fast: false');
+  });
+
+  it('MW-142b reads the suites from the one list instead of naming them in ci.yml', () => {
+    expect(browser).toContain('KELOMPOK: ${{ matrix.kelompok }}');
+    expect(browser).toContain('BROWSER: ${{ matrix.browser }}');
+    expect(count(browser, 'node scripts/suite-browser.mjs "$KELOMPOK" "$BROWSER" "$out"')).toBe(1);
+    expect(ci).not.toMatch(/python tests\//);
   });
 
   it('runs each suite exactly once per engine; none is lost between groups', () => {
@@ -69,7 +83,9 @@ describe('MW-138 browser tests split into a matrix', () => {
     const notInCi = ['browser_support.py', 'full_backup_browser.py', 'offline_browser.py', 'visual_browser.py'];
     const suites = readdirSync(new URL('../../tests', import.meta.url)).filter(name => /browser.*\.py$/.test(name) && !notInCi.includes(name));
     expect([...runs].sort()).toEqual([...suites, 'source_browser.py --mobile'].sort());
-    expect(count(browser, 'python tests/')).toBe(runs.length);
+    for (const engine of ['firefox', 'webkit']) {
+      expect([...runsOn(engine)].sort()).toEqual([...suites, 'source_browser.py --mobile'].filter(name => name !== 'performance_browser.py').sort());
+    }
   });
 
   it('still runs the modules without a line of their own, through the suites that import them', () => {
@@ -89,10 +105,15 @@ describe('MW-138 browser tests split into a matrix', () => {
       'source_browser.py', 'source_browser.py --mobile', 'backfill_browser.py', 'kerangka_browser.py', 'performance_browser.py',
     ];
     expect(runs).toEqual(before);
+    expect(runsOn('webkit')).toEqual(before.slice(0, -1));
   });
 
   it('keeps the timing test on Chromium only, with the CI budgets', () => {
-    expect(browser).toMatch(/if \[ "\$BROWSER" = chromium \]; then\n\s+python tests\/performance_browser\.py [^\n]*--median-budget-ms 7000 --frame-budget-ms 350\n/);
+    const timing = groups.flatMap(group => group.suite).filter(suite => suite.berkas === 'performance_browser.py');
+    expect(timing).toEqual([expect.objectContaining({
+      browser: ['chromium'],
+      argumen: ['--median-budget-ms', '7000', '--frame-budget-ms', '350'],
+    })]);
   });
 });
 
