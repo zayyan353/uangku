@@ -4505,8 +4505,29 @@ run tersusul push yang lebih baru di branch yang sama.
   Pada `f847251`, `src/App.tsx` berisi 911 baris (597 saat pemecahan di bagian
   D). Ada 9 baris di atas 1.000 karakter; terpanjang 2.276 di baris 888. Hanya
   memindahkan kode; perilaku tidak berubah.
-  - [ ] **a.** (M) Hook `useHistoryView`: kata cari, filter, periode, dompet,
+  - [x] **a.** (M) Hook `useHistoryView`: kata cari, filter, periode, dompet,
     kategori, urutan, halaman, dan pilihan beserta memo-nya.
+    *Selesai:* pada basis `4652520` (`src/App.tsx` 1.669 baris), state daftar
+    Transaksi (kata cari, jenis, antrean rapikan beserta alasannya, dompet,
+    periode, kategori, urutan, halaman, baris pilihan, sasaran Lihat) dan
+    turunannya (indeks, kueri, urutan, potongan halaman, total masuk/keluar,
+    pilihan) pindah apa adanya ke `src/hooks/useHistoryView.ts`. Empat efeknya
+    tetap berurutan sama (kosongkan pilihan, kembali ke halaman 1, dompet tidak
+    sah jadi "semua", lalu Lihat). `openHistory` di App memanggil
+    `resetHistoryFilters` dengan setelan yang sama. `App.tsx` kini 1.588 baris.
+    *Keputusan agen:* posisi halaman, cakupan terakhir Transaksi, dan gulir
+    tetap di App karena milik navigasi antarhalaman; kueri Ringkasan ("Transaksi
+    terbaru") ikut di hook karena memakai kueri yang sama, dengan dompet dan
+    periode Ringkasan sebagai masukan. Efek kosongkan-pilihan dan
+    kembali-ke-halaman-1 kini berjalan sesudah efek lain di App, bukan sebelum;
+    tidak ada di antaranya yang membaca atau mengubah state daftar.
+    *Tes:* `src/hooks/useHistoryView.test.tsx` (3 tes: keadaan awal Transaksi,
+    kueri Ringkasan per dompet, dan App tidak lagi memegang state itu) gagal
+    sebelum perubahan (modul belum ada) dan lulus sesudahnya. 2.434 tes di 125
+    file, `tsc -b`, dan build produksi lulus; `npm run arsitektur` tetap 19
+    pelanggaran lama, tidak ada yang baru.
+    *Belum terbukti:* tes browser hanya berjalan di CI; efek hook (reset
+    halaman, Lihat) tidak diuji unit karena tes memakai render server.
   - [ ] **b.** (M) Komponen `TransactionsPage` yang memiliki hook itu, sehingga
     mengetik hanya me-render ulang bagian tersebut. Ini melengkapi MW-112;
     MW-112a–c tetap dikerjakan di sana.
