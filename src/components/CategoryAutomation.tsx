@@ -1,4 +1,4 @@
-import { useContext, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { FailureText } from './FailureText';
 import { CheckCheck } from 'lucide-react';
 import Modal from './Modal';
@@ -29,6 +29,14 @@ export default function CategoryAutomation({ data, settingsRaw, settingsError, o
   const [ruleSource, setRuleSource] = useState<HistoryRuleSource | null>(null);
   const [ruleNotice, setRuleNotice] = useState('');
   const ruleReturnFocus = useRef<HTMLSelectElement | null>(null);
+  const focusAfterRule = useRef(false);
+  // MW-176: the closed rule dialog first returns focus to whatever was focused when it opened (Modal cleanup).
+  // A requestAnimationFrame could run before that cleanup in WebKit; this effect runs after it in the same commit.
+  useEffect(() => {
+    if (ruleSource || !focusAfterRule.current) return;
+    focusAfterRule.current = false;
+    ruleReturnFocus.current?.focus();
+  }, [ruleSource]);
   const presentation = useMemo(() => createBankEntryPresentationLookup(data), [data]);
   const [choices, setChoices] = useState(() => Object.fromEntries(rows.map(row => [row.entry.id,
     !isUncategorized(row.entry.category) ? row.entry.category : row.match.kind === 'auto' ? row.match.suggestions[0]?.category ?? '' : ''])));
@@ -88,7 +96,7 @@ export default function CategoryAutomation({ data, settingsRaw, settingsError, o
       setBasis({ ...saved, error: '' });
       setRuleSource(null);
       setRuleNotice('Aturan saran tersimpan.');
-      requestAnimationFrame(() => ruleReturnFocus.current?.focus());
+      focusAfterRule.current = true;
     }} />}
   </>;
 }

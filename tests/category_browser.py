@@ -73,7 +73,10 @@ def fixture(empty=False):
 
 
 def nav(page, label):
-    scope = page.locator('.sidebar' if page.locator('.sidebar').is_visible() else '.mobile-nav')
+    # MW-176: right after page.reload() neither navigation exists yet, and a bare is_visible() then picked the
+    # mobile one on a desktop viewport (local WebKit, merchant-rule-capacity/-protected). Wait for one first.
+    expect(page.locator('.sidebar:visible, .mobile-nav:visible').first).to_be_visible()
+    scope =page.locator('.sidebar' if page.locator('.sidebar').is_visible() else '.mobile-nav')
     scope.get_by_role('button', name=re.compile('^' + re.escape(label) + r'(?:\s+\d+)?$')).click()
 
 
@@ -948,6 +951,25 @@ def merchant_rule_quota(case):
     case.unchanged()
 
 
+# MW-176: the peer below writes the way every app writer of the settings key does (useCategorySettings.save,
+# a restore, the rollback of an interrupted restore): under the category lock, claiming the bytes it displaces
+# (metadataClaims.ts, storageClaimName) and keeping that claim. A bare setItem without the claim is not an app
+# write. After one, WebKit can let this tab read the old bytes for a moment even inside the lock, and the old
+# test then saw "Aturan saran tersimpan" (run 47136750754): a race in the test, not in the app.
+PEER_CLAIMED_WRITE = """async ([key, value]) => {
+  const hex = async text => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))),
+    byte => byte.toString(16).padStart(2, '0')).join('');
+  const claim = `${key}:base:${await hex(localStorage.getItem(key))}`;
+  navigator.locks.request('uangku:category-settings', async () => {
+    const held = await new Promise(resolve => navigator.locks.request(claim, { ifAvailable: true }, lock =>
+      lock ? new Promise(free => { window.releaseClaim = free; resolve(true); }) : resolve(false)));
+    window.lockReady = held;
+    await new Promise(resolve => window.releaseLock = resolve);
+    localStorage.setItem(key, value);
+  });
+}"""
+
+
 def merchant_rule_conflict(case):
     page = case.page
     _, source, other = open_merchant_preview(page)
@@ -957,16 +979,53 @@ def merchant_rule_conflict(case):
     changed = settings_fixture()
     changed['names'].append('Kategori tab kedua')
     changed_raw = compact(changed)
-    peer.evaluate("""([key,value])=>{navigator.locks.request('uangku:category-settings',async()=>{
-        window.lockReady=true;await new Promise(resolve=>window.releaseLock=resolve);localStorage.setItem(key,value);
-    })}""", [SETTINGS, changed_raw])
-    peer.wait_for_function('window.lockReady')
+    peer.evaluate(PEER_CLAIMED_WRITE, [SETTINGS, changed_raw])
+    peer.wait_for_function('window.lockReady !== undefined')
+    assert peer.evaluate('window.lockReady'), 'Peer could not claim the settings it replaces'
     save.click()
     expect(save).to_be_disabled()
     peer.evaluate('window.releaseLock()')
     expect(editor.get_by_role('alert')).to_contain_text('berubah')
     expect(keyword).to_have_value(selected_keyword)
-    assert page.evaluate('(key)=>localStorage.getItem(key)', SETTINGS) == changed_raw
+    assert peer.evaluate('(key)=>localStorage.getItem(key)', SETTINGS) == changed_raw
+    # This tab's own view may trail the peer's write for a moment in WebKit: wait for that condition, no sleep.
+    page.wait_for_function('([k,v])=>localStorage.getItem(k)===v', arg=[SETTINGS, changed_raw])
+    editor.get_by_role('button', name='Batal', exact=True).click()
+    expect(other.get_by_role('combobox')).to_have_value('Pendidikan')
+    case.unchanged()
+
+
+def merchant_rule_conflict_stale_view(case):
+    """MW-176: a real second tab saves the settings while this tab keeps reading the text it opened the rule with.
+
+    The trailing view is forced (STALE_VIEW), so the outcome does not depend on how fast WebKit delivers the other
+    tab's write: the read comparison under the lock passes, and only the peer's claim on the displaced bytes stops
+    the save. Without that claim the rule would be stored over the peer's new category.
+    """
+    from recovery_browser import STALE_VIEW
+    page = case.page
+    _, source, other = open_merchant_preview(page)
+    editor, keyword, selected_keyword, save = open_merchant_rule(page, source)
+    page.evaluate(STALE_VIEW, SETTINGS)
+    peer = case.new_page()
+    peer.goto(case.args.url, wait_until='networkidle')
+    nav(peer, 'Transaksi')
+    manager = case.manager(peer)
+    case.add_name(manager, 'Kategori tab kedua')
+    case.save_manager(manager)
+    peer_raw = peer.evaluate('(key)=>localStorage.getItem(key)', SETTINGS)
+    assert peer_raw != case.settings_raw and 'Kategori tab kedua' in json.loads(peer_raw)['names']
+    page.bring_to_front()
+    save.click()
+    expect(editor.get_by_role('alert')).to_contain_text('Pengaturan berubah di tab lain')
+    expect(keyword).to_have_value(selected_keyword)
+    assert page.evaluate('window.__staleReads') > 0, 'The forced trailing view was not used'
+    assert peer.evaluate('(key)=>localStorage.getItem(key)', SETTINGS) == peer_raw, "The rule replaced the other tab's settings"
+    page.evaluate("""(key) => { window.__catchUpLedger(); window.dispatchEvent(new StorageEvent('storage', { key })); }""", SETTINGS)
+    expect(editor.get_by_role('button', name='Simpan aturan saran', exact=True)).to_be_disabled()
+    expect(page.get_by_role('dialog', name='Isi kategori otomatis', exact=True)
+           .get_by_text('Pengaturan kategori berubah.', exact=False)).to_be_visible()
+    page.wait_for_function('([k,v])=>localStorage.getItem(k)===v', arg=[SETTINGS, peer_raw])
     editor.get_by_role('button', name='Batal', exact=True).click()
     expect(other.get_by_role('combobox')).to_have_value('Pendidikan')
     case.unchanged()
@@ -1847,6 +1906,7 @@ def main():
                  'Pembayaran dengan Jago Pay · GoPay · 004 - GO-FOODWarung Contoh, Malang')}, merchant_rule),
              ('merchant-rule-quota', {'initial': merchant_history_fixture()}, merchant_rule_quota),
              ('merchant-rule-conflict', {'initial': merchant_history_fixture()}, merchant_rule_conflict),
+             ('merchant-rule-conflict-stale-view', {'initial': merchant_history_fixture()}, merchant_rule_conflict_stale_view),
              ('merchant-rule-recovery', {'initial': merchant_history_fixture()}, merchant_rule_recovery),
              ('merchant-rule-capacity', {'initial': merchant_history_fixture()}, merchant_rule_capacity),
              ('merchant-rule-protected', {'initial': merchant_history_fixture()}, protected_merchant_rule),
