@@ -162,3 +162,37 @@ describe('MW-140b actions stay pinned', () => {
     for (const reference of uses) expect(reference).toMatch(/^(\.\/\.github\/workflows\/[\w-]+\.yml|[\w-]+\/[\w-]+@[0-9a-f]{40})$/);
   });
 });
+
+describe('MW-151b zizmor blocks a workflow with security findings', () => {
+  const config = new URL('../../.github/zizmor.yml', import.meta.url);
+
+  it('fails the run on a finding instead of only warning', () => {
+    const audit = job(ci, 'zizmor');
+    expect(audit).not.toContain('continue-on-error');
+    expect(audit).not.toContain('::warning::');
+    expect(audit).toContain('zizmor==1.33.1');
+    expect(audit).toMatch(/zizmor" --offline --config \.github\/zizmor\.yml \.github\//);
+    expect(audit).toContain('persist-credentials: false');
+  });
+
+  it('keeps the publication behind the same check, since pages.yml runs all of ci.yml first', () => {
+    expect(pages).toMatch(/verify:\n[\s\S]*?uses: \.\/\.github\/workflows\/ci\.yml/);
+    expect(job(pages, 'build')).toContain('needs: verify');
+  });
+
+  it('does not leave the GitHub token in the checked-out repository', () => {
+    const checkouts = [...(ci + pages).matchAll(/uses: actions\/checkout@\S+[^\n]*\n((?:\s+(?:with:|[\w-]+: [^\n]*|#[^\n]*)\n)*)/g)];
+    expect(checkouts.length).toBe(5);
+    for (const [, options] of checkouts) expect(options).toContain('persist-credentials: false');
+  });
+
+  it('gives a written reason for every finding it ignores', () => {
+    const text = readFileSync(config, 'utf8');
+    const ignored = [...text.matchAll(/^ {2}([\w-]+):\n/gm)].map(match => match[1]);
+    expect(ignored).toEqual(['self-repository']);
+    for (const rule of ignored) {
+      const block = text.slice(text.indexOf(`  ${rule}:\n`));
+      expect(block.split('\n').slice(1, 4).join('\n')).toMatch(/#\s*Alasan:/);
+    }
+  });
+});

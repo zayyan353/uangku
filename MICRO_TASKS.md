@@ -5175,7 +5175,7 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
   Jumlah percobaan bawaan (100) dipertahankan supaya `npm test` tidak melambat;
   seed kegagalan ditulis di laporan.
 
-- [ ] **MW-151 — zizmor: pemeriksa keamanan workflow**
+- [x] **MW-151 — zizmor: pemeriksa keamanan workflow**
   Saat tinjauan awal `ci.yml` dan `pages.yml` merujuk 13 action lewat tag (mis.
   `actions/checkout@v6`), dan MW-140 berencana mempersempit izin serta mem-pin
   SHA. zizmor (`zizmorcore/zizmor`) memeriksa workflow GitHub Actions secara
@@ -5193,8 +5193,36 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     2 `excessive-permissions`, 3 `artipacked`, 1 `self-repository`.
     Seluruh 2.051 tes unit dan build produksi lulus.
     *Belum terbukti:* anotasi GitHub pada PR dan publikasi diperiksa saat rilis.
-  - [ ] **b.** (S) Sesudah MW-140, jadikan pemblokir. Pengecualian yang disengaja
+  - [x] **b.** (S) Sesudah MW-140, jadikan pemblokir. Pengecualian yang disengaja
     ditulis di `zizmor.yml` beserta alasannya.
+    *Selesai:* job **Keamanan workflow** di `ci.yml` tidak lagi memakai
+    `continue-on-error`; zizmor 1.33.1 dijalankan dengan
+    `--offline --config .github/zizmor.yml`, jadi temuan menggagalkan PR dan,
+    karena `pages.yml` menjalankan seluruh `ci.yml` sebagai gerbang, juga
+    menahan publikasi. Tiga temuan `artipacked` dibereskan dengan
+    `persist-credentials: false` pada checkout job build, job browser, dan job
+    "Siapkan situs" di `pages.yml` (tidak ada langkah yang memakai git ke GitHub;
+    `git rev-parse` di `vite.config.ts` tetap jalan tanpa token).
+    *Keputusan agen:* temuan `self-repository` (saran mengganti
+    `./.github/workflows/ci.yml` dengan awalan `$/`) dikecualikan untuk
+    `pages.yml` di `.github/zizmor.yml` dengan alasan tertulis: tingkatnya hanya
+    "help", sintaks `./` didokumentasikan GitHub, dan `pages.yml` hanya jalan
+    sesudah merge sehingga mengubah pemanggilan gerbang publikasi tidak bisa
+    dibuktikan di PR. Konfigurasi ditaruh di `.github/` dan dipanggil eksplisit
+    lewat `--config` supaya tidak diam-diam tidak terbaca. Tiga temuan persona
+    pedantic (2 `template-injection` tingkat help, 1
+    `undocumented-permissions`) di luar persona bawaan dan tidak diubah.
+    *Tes:* empat tes baru di `src/lib/ciWorkflow.test.ts` (job tanpa
+    `continue-on-error`, kelima checkout memakai `persist-credentials: false`,
+    publikasi tetap di belakang `ci.yml`, setiap pengecualian punya "Alasan:")
+    gagal 3 dari 4 sebelum perubahan dan lulus sesudahnya. zizmor 1.33.1 lokal:
+    sebelum 4 temuan tampil (keluar 13), sesudah "No findings" (keluar 0);
+    dengan `--no-config` temuan `self-repository` muncul lagi. Seluruh 2.561 tes
+    unit (132 berkas) dan build produksi lulus.
+    *Belum terbukti:* job ini lulus di run PR (dilihat di CI PR), publikasi
+    sesudah merge berjalan dengan checkout tanpa token, dan apakah ruleset
+    `main` mewajibkan pemeriksaan bernama "Keamanan workflow" (pengaturan
+    repo, bukan file).
 
 - [ ] **MW-152 — knip: file, export, dan dependensi yang tidak terpakai**
   MW-141b menyalakan `noUnusedLocals` dan `noUnusedParameters`, yang hanya
