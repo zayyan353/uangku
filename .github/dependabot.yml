@@ -11,6 +11,23 @@ updates:
     # Versi yang baru terbit ditunggu seminggu dulu sebelum diusulkan.
     cooldown:
       default-days: 7
+    # Versi mayor yang ditahan (MW-175, Dependabot #209). Hapus entrinya bila
+    # alasannya sudah tidak berlaku.
+    ignore:
+      # babel-plugin-react-compiler 1.0.0 masih memakai AST Babel 7; dengan
+      # @babel/core 8 ia gagal mengompilasi TransactionTable (nilai bawaan
+      # parameter) dan melewatinya tanpa pesan. Tunggu compiler yang mendukung 8.
+      - dependency-name: '@babel/core'
+        update-types: [version-update:semver-major]
+      # TypeScript 7.0 tidak punya API JavaScript yang dipakai dependency-cruiser
+      # (npm run arsitektur memeriksa 0 modul lalu lulus palsu); dependency-cruiser
+      # 18.9 baru mendukung lagi mulai 7.1. Versi 7.1 ke atas tetap diusulkan.
+      - dependency-name: typescript
+        versions: ['>=7.0.0 <7.1.0']
+      # Versi mayor @types/node mengikuti versi mayor Node yang menjalankan kode
+      # (node-version: 24 di workflow). Naikkan bersama node-version.
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
     groups:
       # Satu pull request untuk semua pembaruan kecil (minor dan patch).
       npm-minor-patch:
