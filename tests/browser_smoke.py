@@ -264,6 +264,13 @@ def check_mobile(browser, tmp):
     expect(dialog(page)).to_be_visible()
     assert not page.evaluate("document.documentElement.scrollWidth > innerWidth")
     expect(dialog(page).get_by_role("button", name="Simpan transaksi", exact=True)).to_be_visible()
+    # MW-81: on a phone the dialog is a full-width bottom sheet and its footer stays on screen.
+    page.evaluate("() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {})))")
+    sheet = dialog(page).bounding_box()
+    save = dialog(page).get_by_role("button", name="Simpan transaksi", exact=True).bounding_box()
+    assert sheet and abs(sheet["x"]) <= 1 and abs(sheet["width"] - 390) <= 1, sheet
+    assert sheet["y"] >= 0 and abs(sheet["y"] + sheet["height"] - 844) <= 1, sheet
+    assert save and save["y"] + save["height"] <= 844, save
     dialog(page).get_by_role("button", name="Tutup", exact=True).click()
     mobile_nav = page.locator(".mobile-nav")
     mobile_nav.get_by_role("button", name="Dompet", exact=True).click()
