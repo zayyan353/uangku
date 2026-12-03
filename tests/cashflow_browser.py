@@ -1122,6 +1122,83 @@ def sankey_copy(case):
     case.assert_unchanged()
 
 
+def ai_summary_copy(case):
+    """MW-158a: a preview first, then a copy; one month and one currency, every account, no request leaves the page."""
+    page = case.page
+    privacy = 'uangku:privacy:v1'
+    page.evaluate('(value) => localStorage.setItem("uangku:budgets:v1", value)', compact({'TRY': {'Pendidikan': 2500}}))
+    page.reload(wait_until='networkidle')
+    case.assert_unchanged()
+    origin = urlsplit(case.args.url).netloc
+    external = []
+    page.on('request', lambda request: external.append(request.url)
+            if urlsplit(request.url).netloc not in ('', origin) else None)
+    page.evaluate("""Object.defineProperty(navigator, 'clipboard', { configurable: true,
+      value: { writeText: async text => { window.copiedSummary = text; } } })""")
+    button = page.get_by_role('button', name='Salin ringkasan untuk AI', exact=True)
+    dialog = page.get_by_role('dialog', name='Ringkasan untuk AI', exact=True)
+    preview = dialog.get_by_role('textbox', name='Teks ringkasan', exact=True)
+    button.scroll_into_view_if_needed()
+    box = button.bounding_box()
+    assert box and box['x'] >= -1 and box['x'] + box['width'] <= case.width + 1, box
+    button.click()
+    expect(dialog.get_by_role('status')).to_contain_text('Uangku tidak mengirim teks ini ke mana pun')
+    text = preview.input_value()
+    lines = text.split('\n')
+    assert lines[:3] == ['Ringkasan keuangan dari Uangku',
+                         'Bulan: Oktober 2026 (1 Okt 2026 – 31 Okt 2026, bulan berjalan)',
+                         'Mata uang: TRY · semua rekening dan e-wallet, tanpa dompet tunai'], lines[:3]
+    for line in ['Pemasukan: ₺50', 'Pengeluaran: ₺21', 'Selisih: +₺29',
+                 '- Pendidikan: ₺21 dari anggaran ₺25 (sisa ₺4, hampir habis)',
+                 'Anggaran bulanan: 0 lewat batas, 1 hampir habis (80% atau lebih), 0 aman.']:
+        assert line in lines, (line, lines)
+    # Nothing reaches the clipboard before the owner has seen the text and pressed copy.
+    assert page.evaluate('window.copiedSummary') is None
+    expect(preview).to_have_attribute('readonly', '')
+    for target in [dialog, preview]:
+        area = target.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    page.screenshot(path=str(case.args.output / f'{case.name}-dialog.png'))
+    dialog.get_by_role('button', name='Salin teks', exact=True).click()
+    expect(dialog.get_by_role('status')).to_contain_text('Teks disalin')
+    assert page.evaluate('window.copiedSummary') == text
+    dialog.get_by_role('button', name='Tutup', exact=True).last.click()
+    expect(dialog).to_have_count(0)
+    if case.width > 760:
+        # Another month in another currency, while one wallet is in view: the summary still covers every account.
+        case.month('2026-09')
+        page.get_by_role('button', name=re.compile('USD.*Dolar AS')).click()
+        case.scope('usd')
+        button.click()
+        text = preview.input_value()
+        for line in ['Bulan: September 2026 (1 Sep 2026 – 30 Sep 2026)', 'Pemasukan: $8', 'Pengeluaran: $7,25',
+                     'Selisih: +$0,75', '- Tiket: $7,25', 'Anggaran bulanan: belum diatur.']:
+            assert line in text.split('\n'), (line, text)
+        assert 'Synthetic' not in text, text
+        dialog.get_by_role('button', name='Tutup', exact=True).last.click()
+    case.period('all')
+    expect(button).to_have_count(0)
+    assert external == [], external
+    case.assert_unchanged()
+    # With amounts hidden the preview stays folded until asked for; copying still works.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', privacy)
+    page.reload(wait_until='networkidle')
+    page.evaluate("""Object.defineProperty(navigator, 'clipboard', { configurable: true,
+      value: { writeText: async text => { window.copiedSummary = text; } } })""")
+    case.period('month')
+    button.click()
+    expect(dialog.get_by_role('status')).to_be_visible()
+    expect(preview).to_have_count(0)
+    dialog.get_by_role('button', name='Salin teks', exact=True).click()
+    expect(dialog.get_by_role('status')).to_contain_text('Teks disalin')
+    assert page.evaluate('window.copiedSummary').startswith('Ringkasan keuangan dari Uangku\n')
+    dialog.get_by_role('button', name='Tampilkan teks beserta nominal', exact=True).click()
+    expect(preview).to_be_visible()
+    dialog.get_by_role('button', name='Tutup', exact=True).last.click()
+    case.assert_unchanged()
+
+
 def age_of_money(case):
     page = case.page
     card = page.get_by_role('region', name='Umur uang', exact=True)
@@ -1440,6 +1517,8 @@ def cases():
         entry('sept-usd', 725, 'expense', wallet_id='usd', date='2026-09-01', category='Tiket'),
         entry('other-usd', 800, 'income', wallet_id='second-usd', date='2026-09-01')]
     result.append(('sankey-copy-monthly-scope', {'data': export}, sankey_copy))
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'ai-summary-copy-{width}-{theme}', {'data': export, 'width': width, 'theme': theme}, ai_summary_copy))
     aged = document([entry('income', 1_000, 'income', date='2026-09-25'),
         *[entry(f'buy-{i}', 100, 'expense', date='2026-10-09') for i in range(10)]],
         [wallet(opening=0), wallet('other', 'Synthetic second bank', opening=0),

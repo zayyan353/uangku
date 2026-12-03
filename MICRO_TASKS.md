@@ -5011,19 +5011,67 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     MW-157a (terlewat satu periode penuh) dihitung sebagai belanja biasa.
     Pada data yang sangat banyak waktunya belum diukur di HP.
 
-- [ ] **MW-158 — Tanya Claude soal data Uangku**
+- [x] **MW-158 — Tanya Claude soal data Uangku**
   Untuk Actual ada beberapa server MCP buatan komunitas (mis.
   `s-stefanov/actual-mcp`) yang membuat Claude bisa membaca anggaran dan
   ditanyai dengan bahasa biasa. Data Uangku hanya ada di browser; salinannya
   di luar browser adalah cadangan lengkap `uangku-lengkap-YYYY-MM-DD-HHmm.json`
   (tanggal dan jam lokal dari `downloadBackup` di `src/App.tsx:76`, dipanggil
   dengan jenis `lengkap` di `src/App.tsx:295`; isi dari `src/lib/fullBackup.ts`).
-  - [ ] **a.** (S) Tombol "Salin ringkasan untuk AI" di Ringkasan: teks ringkas
+  - [x] **a.** (S) Tombol "Salin ringkasan untuk AI" di Ringkasan: teks ringkas
     satu bulan per mata uang (pemasukan, pengeluaran per kategori, selisih,
     status anggaran, dan merchant teratas bila MW-147a sudah ada), dengan
     pratinjau sebelum disalin. Tanpa nomor rekening atau kartu dan tanpa nama
     orang: transfer dari atau ke orang lain ditulis "orang lain". Tidak ada
     permintaan jaringan.
+    *Selesai:* `src/lib/aiSummaryText.ts` menyusun teks dari
+    `buildCashflowReport` (pemasukan, pengeluaran, selisih, total per
+    kategori), `categoryBudgetRows` + `budgetProgress` (anggaran: sisa, hampir
+    habis, lewat), dan `merchantKey` (lima merchant teratas). Tombolnya ada di
+    samping "Salin untuk SankeyMATIC" (`src/components/AiSummaryExport.tsx`,
+    lewat prop `exportActions` di `CashflowOverview`) dan membuka pratinjau
+    dulu; clipboard baru ditulis sesudah "Salin teks" ditekan. Saat nominal
+    disamarkan, teks tidak tampil sampai diminta, tetapi tetap bisa disalin.
+    Bila clipboard ditolak, teks dibuka untuk disalin manual. Hanya membaca
+    data; tidak ada `fetch` atau permintaan lain.
+    *Keputusan agen:* cakupannya bulan dan mata uang yang sedang dipilih,
+    selalu untuk semua rekening dan e-wallet mata uang itu (tanpa dompet tunai)
+    walau satu dompet sedang dilihat, sama dengan cakupan anggaran; nama
+    dompet tidak ditulis karena bisa memuat nomor rekening. Merchant hanya
+    diambil dari keterangan bank yang tertaut; catatan yang diketik sendiri
+    tidak pernah dibaca, karena bisa berisi nama orang. Keterangan transfer
+    (jenis `bank-transfer`, atau memuat kata seperti transfer, trsf, trf, tf,
+    kirim, BI-FAST, havale, EFT, FAST, virman, gelen, giden) ditulis "orang
+    lain"; tarik/setor tunai, biaya, dan cashback tidak dianggap merchant.
+    Keterangan yang jenisnya tidak dikenali hanya dipakai sebagai merchant bila
+    bentuknya memang keterangan toko (`Transaksi POS`, `Pembayaran dengan Jago
+    Pay`, atau `İŞYERİ:`); keterangan lain seperti "Pembayaran ke ..." atau
+    "ŞAHSA ÖDEME ..." bisa memuat nama orang, jadi tidak ditulis (tambahan
+    tinjauan PR #222).
+    Label dibersihkan dari karakter kontrol dan pemisah baris, paling panjang
+    60 karakter. Tombol hanya muncul pada periode bulanan yang sudah dimulai,
+    sama dengan tombol SankeyMATIC.
+    *Tes:* modul belum ada pada uji awal. `src/lib/aiSummaryText.test.ts` (5
+    tes): angka dan status anggaran yang dihitung tangan, bulan berjalan dan
+    bulan kosong, penolakan bulan yang belum mulai, peringkat merchant dari
+    POS Jago, Ziraat İŞYERİ, dan GoFood, transfer Jago dan BCA sintetis yang
+    menjadi "orang lain", keterangan tak dikenali berisi nama orang yang tidak
+    ikut, catatan manual berisi nama dan nomor HP yang tidak ikut, label panjang dengan baris baru, dan data yang tidak berubah.
+    Menghapus saringan kata transfer, saringan keterangan tak dikenali, atau
+    membaca catatan manual membuat tes merchant gagal. `npm test`: 2.301 tes di 113 file lulus (sebelumnya
+    2.296 di 112); `npm run build` lulus. `tests/cashflow_browser.py` mendapat
+    kasus `ai-summary-copy` (1440 terang, 390 gelap, 320 terang): isi
+    pratinjau, clipboard kosong sebelum "Salin teks", teks yang disalin sama
+    dengan pratinjau, tidak ada permintaan ke luar, tidak ada geser
+    horizontal, mode nominal tersamar, dan tombol hilang pada "Seluruh
+    catatan"; di layar lebar juga bulan lain dalam USD dengan satu dompet
+    dipilih.
+    *Belum terbukti:* tes browser tidak dijalankan di mesin pengembang
+    (Playwright tidak terpasang); hanya CI yang menjalankannya. Belum dicoba
+    dengan riwayat bank sungguhan, jadi pola transfer bank lain yang tidak
+    memakai kata di atas bisa lolos sebagai merchant; nama merchant QRIS
+    perorangan tetap tertulis karena memang nama tokonya. Belum dicoba
+    menempelkan teksnya ke AI mana pun.
   - [x] **b.** (M) `tools/uangku-mcp/`, paket Node terpisah dari build, `tsconfig`,
     dan Vitest aplikasi: server MCP stdio dengan SDK MCP TypeScript resmi yang
     membaca cadangan `uangku-lengkap-*.json` terbaru dari folder yang diatur

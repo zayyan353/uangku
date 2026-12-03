@@ -1917,7 +1917,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: 120; }
 
 .age-of-money { margin-top: var(--block-gap); }
 
-.cashflow-export { margin-bottom: var(--block-gap); }
+.cashflow-export { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: var(--block-gap); }
 
 .spending-calendar {
   --day-size: 17px;
