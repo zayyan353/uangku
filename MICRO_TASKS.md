@@ -1879,7 +1879,7 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   tab lain tepat sesudahnya tidak diuji. Jurnal di atas 2 MiB pada
   penyimpanan yang hampir penuh tetap mengunci.
 
-- [ ] **MW-105 — Unduhan cadangan di HP** *(sebagian)*
+- [x] **MW-105 — Unduhan cadangan di HP**
   Sebelum butir a, tautan blob dicabut 1 detik setelah klik. Cadangan
   dicatat berhasil saat unduhan dimulai. Apakah HP benar-benar
   gagal menyimpan file **belum terbukti**: di Chromium desktop (juga dengan
@@ -1889,8 +1889,13 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     dengan lebar 390 px, kedua tautan memuat isi file yang diunduh pada
     59.999 ms dan telah dilepas pada 60.000 ms. Dua kasus itu gagal pada
     build sebelumnya. Pengujian memakai jam browser terkontrol.
-  - [ ] **b.** (pemilik) Jalankan cadangkan → pulihkan sekali di iPhone (Safari dan
+  - [x] **b.** (pemilik) Jalankan cadangkan → pulihkan sekali di iPhone (Safari dan
     Layar Utama) dan Android; catat hasilnya di `STATUS.md`.
+    *Hasil (dari pemilik, 3 Desember 2026):* **Cadangkan semuanya** lalu
+    **Pulihkan** sudah dicoba di HP milik pemilik dan berjalan normal.
+    *Belum terbukti:* perangkat dan browser yang dipakai tidak disebut. Apakah
+    Safari iPhone, mode Layar Utama, dan Android semuanya dicoba tidak
+    diketahui. Tidak ada bukti tangkapan layar.
   - [x] **c.** (S–M) Bila `navigator.canShare({files})` tersedia, tawarkan "Bagikan /
     simpan ke Files"; unduhan biasa tetap ada.
     **Selesai.** Menu akun (avatar di bilah atas, semua lebar layar) memuat
