@@ -90,3 +90,19 @@ describe('re-export ganda yang tidak dipakai', () => {
     });
   }
 });
+
+// MW-152c: satu nilai, satu nama export. knip melaporkan export ganda sebagai temuan, dan knip kini pemblokir CI.
+describe('tidak ada export ganda untuk nilai yang sama', () => {
+  it('Modal hanya diekspor sebagai default', () => {
+    const source = read('../components/Modal.tsx');
+    expect(source).toMatch(/^function Modal\(/m);
+    expect(source).not.toMatch(/^export function Modal\b/m);
+    expect(source).toMatch(/^export default Modal;$/m);
+  });
+
+  it('saldo dompet hanya diekspor sebagai walletBalanceAt, tanpa alias actualWalletBalance', () => {
+    const source = read('./finance.ts');
+    expect(source).toMatch(/^export function walletBalanceAt\b/m);
+    expect(source).not.toMatch(/\bactualWalletBalance\b/);
+  });
+});

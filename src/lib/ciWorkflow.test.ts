@@ -196,3 +196,24 @@ describe('MW-151b zizmor blocks a workflow with security findings', () => {
     }
   });
 });
+
+describe('MW-152c knip blocks unused files, exports and dependencies', () => {
+  const config = JSON.parse(readFileSync(new URL('../../knip.json', import.meta.url), 'utf8')) as Record<string, unknown>;
+
+  it('runs knip in the build job, before the build, without letting a finding through', () => {
+    const build = job(ci, 'test-and-build');
+    expect(build).toMatch(/- name: Periksa kode yang tidak terpakai \(knip\)\n\s+run: npm run knip\n/);
+    expect(build.indexOf('run: npm run knip')).toBeGreaterThan(build.indexOf('run: npm ci'));
+    expect(build.indexOf('run: npm run knip')).toBeLessThan(build.indexOf('run: npm run build'));
+    expect(build).not.toContain('continue-on-error');
+  });
+
+  it('exits non-zero on a finding: the npm script passes no flag that hides one', () => {
+    const scripts = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).scripts as Record<string, string>;
+    expect(scripts.knip).toBe('knip');
+  });
+
+  it('checks the app source without switching any rule off', () => {
+    expect(config).toEqual({ project: ['src/**/*.{ts,tsx}'] });
+  });
+});

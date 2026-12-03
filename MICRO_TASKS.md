@@ -5224,7 +5224,7 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     `main` mewajibkan pemeriksaan bernama "Keamanan workflow" (pengaturan
     repo, bukan file).
 
-- [ ] **MW-152 — knip: file, export, dan dependensi yang tidak terpakai**
+- [x] **MW-152 — knip: file, export, dan dependensi yang tidak terpakai**
   MW-141b menyalakan `noUnusedLocals` dan `noUnusedParameters`, yang hanya
   melihat isi satu file. knip (`webpro-nl/knip`, ISC) mencari file, export, dan
   dependensi yang tidak dipakai di seluruh proyek, dengan plugin untuk Vite dan
@@ -5296,7 +5296,34 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     menanganinya (atau mengecualikannya di `knip.json`) sebelum knip dijadikan
     pemblokir.
     *Belum terbukti:* tes browser di CI.
-  - [ ] **c.** (S) `npm run knip` di CI sebagai pemblokir sesudah bersih.
+  - [x] **c.** (S) `npm run knip` di CI sebagai pemblokir sesudah bersih.
+    *Selesai:* job "Tes dan build" di `ci.yml` menjalankan `npm run knip`
+    sesudah tes unit dan sebelum build. Temuan apa pun menggagalkan job itu,
+    jadi juga menahan publikasi karena `pages.yml` menjalankan seluruh
+    `ci.yml` sebagai gerbang. Tidak ada job, checkout, atau izin baru. Dua
+    export ganda dibereskan di kode, bukan dikecualikan: `Modal` kini hanya
+    diekspor sebagai default (dua komponen yang mengimpor `{ Modal }` diganti
+    ke impor default), dan alias `actualWalletBalance` dihapus;
+    `sourceIntegrityRegression.test.ts` kini memanggil `walletBalanceAt`
+    yang sama persis. `knip.json` dirampingkan sesuai configuration hints
+    knip menjadi `{"project": ["src/**/*.{ts,tsx}"]}`: entri `src/main.tsx`
+    dan `vite.config.ts` sudah ditemukan plugin Vite.
+    *Keputusan agen:* membereskan export ganda dipilih daripada mematikan
+    aturan `duplicates`, supaya aturan itu tetap menjaga kode baru. Tidak ada
+    perilaku, format data, atau penyimpanan yang berubah. Langkah knip
+    ditaruh di job yang sudah ada (bukan job baru) supaya tidak menambah
+    checkout dan waktu pasang dependensi.
+    *Tes:* `src/lib/deadExports.test.ts` (2 kasus) dan
+    `src/lib/ciWorkflow.test.ts` (3 kasus: langkah knip ada sebelum build
+    tanpa `continue-on-error`, skrip `knip` tanpa flag yang menyembunyikan
+    temuan, isi `knip.json`) gagal 4 dari 5 sebelum perubahan dan lulus
+    sesudahnya. `npx knip` keluar 0 tanpa temuan dan tanpa hints. Uji balik:
+    file baru tak terpakai di `src/lib` dan export baru tak terpakai di
+    `finance.ts` masing-masing membuat knip keluar 1. Seluruh 2.566 tes unit
+    (132 berkas), build produksi, dan zizmor 1.33.1 (`--offline`, tanpa
+    temuan) lulus.
+    *Belum terbukti:* langkah knip berjalan dan lulus di run CI PR (dilihat
+    di run PR), dan di gerbang publikasi sesudah merge.
 
 - [x] **MW-153 — Mode privasi (tombol mata)**
   Sebelum MW-153, nominal selalu terlihat, termasuk saat aplikasi dibuka di
