@@ -628,6 +628,90 @@ def all_currency_balances(case):
     case.assert_unchanged()
 
 
+def reference_total(case):
+    """MW-132b: an estimated total with typed reference rates, under its own key and never in the ledger."""
+    page, key = case.page, 'uangku:reference-rates:v1'
+    region = page.get_by_role('region', name='Semua mata uang', exact=True)
+    estimate = region.get_by_test_id('reference-estimate')
+    stored = lambda: page.evaluate('(key)=>localStorage.getItem(key)', key)
+    expect(region).to_be_visible()
+    assert stored() is None, 'The key must not exist before the first rate is saved'
+    expect(estimate).to_have_count(0)
+    region.get_by_text('Perkiraan total dengan kurs acuan', exact=True).click()
+    region.get_by_label('Mata uang dasar', exact=True).select_option('IDR')
+    region.get_by_label('Kurs 1 TRY dalam IDR', exact=True).fill('470,5')
+    region.get_by_label('Kurs 1 USD dalam IDR', exact=True).fill('16000')
+    region.get_by_role('button', name='Simpan kurs', exact=True).click()
+    expect(region.get_by_role('status')).to_have_text('Kurs acuan tersimpan.')
+    # Rp934 + 128,71 TRY * 470,5 (Rp60.558,0555) + 21,25 USD * 16.000 (Rp340.000) = Rp401.492,0555 → Rp401.492,06.
+    total = estimate.locator('[data-amount]')
+    expect(total).to_have_attribute('data-amount', '40149206')
+    expect(estimate).to_contain_text('Perkiraan total dalam IDR')
+    expect(estimate).to_contain_text('bukan saldo')
+    assert stored() == '{"base":"IDR","rates":{"TRY":"470.5","USD":"16000"}}', stored()
+    case.assert_unchanged()
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    for label in ['Kurs 1 TRY dalam IDR', 'Simpan kurs']:
+        node = region.get_by_label(label, exact=True) if label.startswith('Kurs') else region.get_by_role('button', name=label, exact=True)
+        box = node.bounding_box()
+        assert box and box['x'] >= -1 and box['x'] + box['width'] <= case.width + 1, (label, box)
+    for kind, target, script in [('reference-estimate', estimate, TEXT_CONTRAST_JS),
+                                 ('reference-rate', region.get_by_label('Kurs 1 TRY dalam IDR', exact=True), CONTROL_CONTRAST_JS)]:
+        target.scroll_into_view_if_needed()
+        result = page.evaluate(script)
+        result['kind'] = kind
+        case.contrasts.append(result)
+        assert result['samples'] > 0, 'No visible contrast samples'
+        assert not result['failures'], result['failures']
+    page.screenshot(path=str(case.args.output / f'{case.name}-reference.png'), full_page=True)
+
+    # Kept after a reload and on the wallets page; the ledger bytes never change.
+    page.reload(wait_until='networkidle')
+    expect(estimate.locator('[data-amount]')).to_have_attribute('data-amount', '40149206')
+    nav(page, 'Dompet')
+    expect(estimate.locator('[data-amount]')).to_have_attribute('data-amount', '40149206')
+    case.assert_unchanged()
+
+    # A rate left empty gives no total, only the missing currency.
+    region.get_by_text('Atur kurs acuan', exact=True).click()
+    region.get_by_label('Kurs 1 TRY dalam IDR', exact=True).fill('')
+    region.get_by_role('button', name='Simpan kurs', exact=True).click()
+    expect(region.get_by_role('status')).to_have_text('Kurs acuan tersimpan.')
+    expect(estimate).to_have_text('Perkiraan total belum lengkap: isi kurs TRY ke IDR.')
+    assert stored() == '{"base":"IDR","rates":{"USD":"16000"}}', stored()
+
+    # An invalid rate is refused before anything is written.
+    region.get_by_label('Kurs 1 TRY dalam IDR', exact=True).fill('1.000,5')
+    region.get_by_role('button', name='Simpan kurs', exact=True).click()
+    expect(region.get_by_role('alert')).to_contain_text('Kurs TRY belum valid')
+    assert stored() == '{"base":"IDR","rates":{"USD":"16000"}}', stored()
+
+    # Another tab changed the rates: the stale form is refused and shows the newer rates.
+    newer = '{"base":"IDR","rates":{"TRY":"480","USD":"16000"}}'
+    page.evaluate('([key, value])=>localStorage.setItem(key, value)', [key, newer])
+    region.get_by_label('Kurs 1 TRY dalam IDR', exact=True).fill('470')
+    region.get_by_role('button', name='Simpan kurs', exact=True).click()
+    expect(region.get_by_role('alert')).to_contain_text('berubah di tab lain')
+    assert stored() == newer, stored()
+    expect(region.get_by_label('Kurs 1 TRY dalam IDR', exact=True)).to_have_value('480')
+
+    # Removing every rate removes the key itself.
+    region.get_by_role('button', name='Hapus semua kurs', exact=True).click()
+    expect(region.get_by_role('status')).to_have_text('Kurs acuan dihapus.')
+    expect(estimate).to_have_count(0)
+    assert stored() is None, stored()
+
+    # An unreadable stored value is shown as such and never overwritten.
+    page.evaluate('([key])=>localStorage.setItem(key, "{rusak")', [key])
+    page.reload(wait_until='networkidle')
+    nav(page, 'Ringkasan')
+    expect(estimate).to_contain_text('tidak dapat dibaca')
+    region.get_by_text('Perkiraan total dengan kurs acuan', exact=True).click()
+    expect(region.get_by_role('button', name='Simpan kurs', exact=True)).to_be_disabled()
+    assert stored() == '{rusak', stored()
+    case.assert_unchanged()
+
+
 def source_read_and_backup(case):
     before = stored_document(case.page)
     assert before['metadata']['facts'] == case.data['metadata']['facts']
@@ -1453,6 +1537,8 @@ def cases():
         ('cash-archive-excluded-preserved', {'data': archived_cash}, cash_archive),
         ('all-currency-balances-desktop', {'data': multi_currency}, all_currency_balances),
         ('all-currency-balances-mobile', {'data': multi_currency, 'width': 390}, all_currency_balances),
+        ('reference-total-desktop', {'data': multi_currency}, reference_total),
+        ('reference-total-phone-320-dark', {'data': multi_currency, 'width': 320, 'theme': 'dark'}, reference_total),
         ('immutable-source-backup-read-filter', {'data': source_fixture()}, source_read_and_backup),
     ]
     calendar_data = document([

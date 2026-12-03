@@ -411,7 +411,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     return walletFreshness(data, clockDay);
   }, [page, ledger.dirty, blocked, data, clockDay]);
   const mobileOverview = useMobileOverview();
-  const currencyBalances = <CurrencyBalances state={state} day={clockDay} postings={postingContext} />;
+  const currencyBalances = <CurrencyBalances state={state} day={clockDay} postings={postingContext} demo={data.demo} />;
   const balanceCard = page === 'overview' && <CashflowBalance report={cashflowResult.report} currency={currency} month={month} period={cashflowPeriod}
     scope={dashboardWallet?.name ?? `Semua dompet ${currency}`} mobile={mobileOverview} demo={data.demo} />;
   const walletPageTotal = useMemo<number | string>(() => {

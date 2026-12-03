@@ -3502,7 +3502,7 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     fisik dan pembacaan oleh pembaca layar belum diperiksa. Nama kategori
     yang sangat panjang di dalam pilihan belum punya kasus browser.
 
-- [ ] **MW-132 — Saldo semua mata uang berdampingan**
+- [x] **MW-132 — Saldo semua mata uang berdampingan**
   Laporan per mata uang tetap dapat dipilih lewat tab.
   - [x] **a.** *Selesai:* strip “Semua mata uang” di Ringkasan dan Dompet
     menunjukkan saldo rekening dan e-wallet per tanggal perangkat, termasuk
@@ -3519,11 +3519,65 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     dua tanggal transfer, dan saldo hari ini setelah memilih bulan lampau
     (`src/lib/finance.test.ts:40`, `tests/cashflow_browser.py:595`).
     *Belum terbukti:* tata letak pada HP fisik dan pembacaan oleh pembaca layar.
-  - [ ] **b.** (L) — **butuh keputusan** Perkiraan total memakai kurs acuan yang
+  - [x] **b.** (L) — **butuh keputusan** Perkiraan total memakai kurs acuan yang
     diketik pemilik, berlabel jelas "perkiraan". `README.md:27` menyatakan
     nominal berbeda mata uang tidak dijumlahkan langsung, jadi aturan itu harus
     dilonggarkan dulu. Bagian opsional baru di cadangan lengkap ditolak versi
     aplikasi lama.
+    *Selesai 3 Des 2026:* bila ada lebih dari satu mata uang, strip “Semua mata
+    uang” (Ringkasan dan Dompet) punya bagian lipat “Perkiraan total dengan kurs
+    acuan”: pilih mata uang dasar, ketik “1 TRY = … IDR” per mata uang lain,
+    **Simpan kurs**. Sesudah tersimpan tampil “Perkiraan total dalam IDR ≈ …”
+    dengan kalimat “Hanya perkiraan dengan kurs acuan yang Anda isi, bukan
+    saldo.” Kurs yang belum diisi, saldo yang belum dapat dipastikan, atau
+    hasil di luar batas angka tepat tidak menghasilkan total sebagian;
+    yang tampil hanya alasannya. Hitungan BigInt tepat, dibulatkan sekali
+    di akhir ke satuan terkecil mata uang dasar
+    (`src/lib/referenceRates.ts`, `src/components/CurrencyBalances.tsx`,
+    `src/hooks/useReferenceRates.ts`). README ikut menyebut perkiraan ini.
+    *Keputusan agen (mudah dibatalkan), atas keputusan pemilik 2 Des 2026
+    agar butir yang menunggu dikerjakan dengan opsi paling aman:* dikerjakan
+    dengan kurs yang diketik sendiri, tanpa kurs dari internet. Kurs disimpan
+    di kunci tersendiri `uangku:reference-rates:v1` (pola MW-116b/130d), bukan
+    di buku atau cadangan lengkap, karena bagian baru di cadangan ditolak
+    versi lama. Kuncinya baru ada setelah kurs pertama disimpan dan dihapus
+    lagi oleh **Hapus semua kurs** atau saat semua kurs dikosongkan; versi
+    lama aplikasi tidak membacanya, dan buku serta file cadangan tidak
+    berubah. Penulisan lewat Web Locks (kunci pemulihan), klaim teks lama,
+    ditolak saat pemulihan berjalan, dan ditolak bila tab lain sudah
+    mengubah kurs sejak form dibaca (form lalu diisi kurs terbaru). Nilai
+    tersimpan yang tidak terbaca mengunci form dan tidak ditimpa. Ganti mata
+    uang dasar mengosongkan isian karena kurs lama tidak berlaku untuk dasar
+    baru. Mode contoh tidak menampilkan bagian ini supaya tidak menulis kurs.
+    Membatalkan: hapus bagian ini dan kuncinya; tidak ada data lain yang
+    bergantung padanya.
+    *Tes:* 7 tes unit baru di `src/lib/referenceRates.test.ts` (gagal tanpa
+    modul; mutan pembulatan tanpa setengah juga gagal): pembacaan kurs,
+    validasi, pembulatan sekali dan tanda negatif, total tidak lengkap,
+    buat/ganti/hapus kunci, penolakan form usang, pemulihan berjalan, tanpa
+    Web Locks, dan nilai tidak valid tanpa penulisan. `npm test` 111 berkas /
+    2.301 tes (sebelumnya 110 / 2.294) dan build produksi lulus. Kasus
+    Chromium `reference-total-desktop` dan `reference-total-phone-320-dark`
+    di `tests/cashflow_browser.py` memeriksa total
+    (Rp934 + 128,71 TRY × 470,5 + 21,25 USD × 16.000 = Rp401.492,06), teks
+    tersimpan persis, byte buku tetap, muat ulang, halaman Dompet, kurs
+    kosong, kurs tidak valid, tab lain, hapus kunci, nilai rusak, lebar 320
+    px tanpa geser mendatar, dan kontras. Data sintetis saja.
+    *Belum terbukti:* kasus browser baru belum pernah dijalankan di mesin ini
+    (Playwright tidak terpasang); buktinya baru dari CI. Hook penyimpanan
+    tidak punya tes unit, hanya kasus browser. Kurs tidak ikut “Cadangkan
+    semuanya” dan tidak berubah saat cadangan dipulihkan; kalimat di form
+    menyebutnya. HP fisik dan pembaca layar belum diperiksa. Baris tabel
+    “Keputusan yang perlu diambil” untuk MW-132b sengaja tidak disentuh.
+    *Perbaikan tinjauan:* mata uang yang muncul sesudah form terisi (misalnya
+    dompet baru) tampil kosong padahal kursnya tersimpan, lalu **Simpan kurs**
+    menghapus kurs itu diam-diam. Sekarang isian yang belum disentuh
+    menampilkan dan mempertahankan kurs tersimpan; hitungan form dipindah ke
+    `ratesFromForm` dengan tes unit ke-8 (mutan perilaku lama gagal).
+    `npm test` 111 berkas / 2.302 tes dan build lulus.
+    CI pertama gagal di ketiga browser: pilihan “Mata uang dasar” tidak
+    ditemukan lewat labelnya karena nama aksesibelnya ikut memuat opsi
+    terpilih; pilihan itu kini punya `aria-label` sendiri.
 
 - [x] **MW-133 — Rutin bulanan** (L) — **butuh keputusan**
   Template tidak punya tanggal jatuh tempo, hanya untuk pengeluaran/pemasukan,
