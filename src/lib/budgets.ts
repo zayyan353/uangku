@@ -221,3 +221,104 @@ export function countedInBudget(entry: { type: string; category: string; date: s
   return !!entry && !!wallet && entry.type === 'expense' && entry.category === category
     && entry.date.slice(0, 7) === month && entry.date <= today && wallet.kind !== 'cash' && wallet.currency === currency;
 }
+
+/**
+ * One optional monthly limit per currency for all confirmed spending together,
+ * in minor units. Example: { IDR: 500000000 } = Rp5.000.000 per month.
+ *
+ * Kept under its own key, outside the ledger, the category limits and backups.
+ * The key does not exist until a limit is saved and is removed with the last
+ * one, so an app version that does not know it never reads or rewrites it.
+ */
+export type TotalBudgets = Partial<Record<Currency, number>>;
+
+export const TOTAL_BUDGETS_KEY = 'uangku:budget-total:v1';
+export const TOTAL_BUDGETS_LIMIT = 8 * 1024;
+
+/** Validates and normalises the map. Currencies are sorted, so equal maps serialise identically. Throws on anything else. */
+export function validateTotalBudgets(value: unknown): TotalBudgets {
+  const source = plainRecord(value, 'Batas seluruh pengeluaran');
+  const result: TotalBudgets = {};
+  for (const code of Object.keys(source).sort()) {
+    if (!isCurrencyCode(code)) throw new Error(`Batas seluruh pengeluaran: mata uang ${code} belum didukung.`);
+    const limit = source[code];
+    if (typeof limit !== 'number' || !Number.isSafeInteger(limit) || limit <= 0) {
+      throw new Error(`Batas seluruh pengeluaran ${code}: batas harus bilangan bulat positif dalam satuan terkecil.`);
+    }
+    result[code] = limit;
+  }
+  if (new TextEncoder().encode(JSON.stringify(result)).byteLength > TOTAL_BUDGETS_LIMIT) {
+    throw new Error('Batas seluruh pengeluaran melewati batas 8 KiB.');
+  }
+  return result;
+}
+
+/** Canonical JSON for storage, or null for an empty map: the key is then removed instead of holding "{}". */
+export function serializeTotalBudgets(totals: TotalBudgets): string | null {
+  const checked = validateTotalBudgets(totals);
+  return Object.keys(checked).length ? JSON.stringify(checked) : null;
+}
+
+/** A missing key is an empty map; a corrupt or oversized value throws, so it is never overwritten unseen. */
+export function parseStoredTotalBudgets(raw: string | null): TotalBudgets {
+  if (raw === null) return {};
+  if (raw.length > TOTAL_BUDGETS_LIMIT) throw new Error('Batas seluruh pengeluaran tersimpan melewati batas 8 KiB.');
+  let value: unknown;
+  try { value = JSON.parse(raw); } catch { throw new Error('Batas seluruh pengeluaran tersimpan tidak dapat dibaca.'); }
+  return validateTotalBudgets(value);
+}
+
+/** Editable text for one currency; empty when it has no overall limit. */
+export function totalBudgetInput(totals: TotalBudgets, currency: Currency): string {
+  const limit = Object.hasOwn(totals, currency) ? totals[currency] : undefined;
+  return limit === undefined ? '' : formatMoneyInput(limit, currency);
+}
+
+/** Applies form text for one currency. Blank removes that currency's limit; other currencies keep theirs. */
+export function applyTotalBudgetInput(totals: TotalBudgets, currency: Currency, text: string): TotalBudgets {
+  const next: TotalBudgets = { ...totals };
+  if (!text.trim()) delete next[currency];
+  else {
+    const minor = parseMoney(text, currency);
+    if (minor === null || minor <= 0 || !Number.isSafeInteger(minor)) {
+      throw new Error(`Batas seluruh pengeluaran (${currency}): isi nominal positif, misalnya 5.000.000, atau kosongkan untuk tanpa batas.`);
+    }
+    next[currency] = minor;
+  }
+  return validateTotalBudgets(next);
+}
+
+export interface BudgetAlert {
+  /** Category name; absent for the overall limit. */
+  name?: string;
+  spent: number;
+  limit: number;
+  status: 'near' | 'over';
+  /** Other limits that also reached 80% or more. */
+  others: number;
+  /** True when the overall limit is this alert or one of the others. */
+  withTotal: boolean;
+}
+
+/**
+ * The one budget warning to show for a month, or null. A limit that is passed
+ * comes before one that is nearly used up; at the same level the overall limit
+ * comes before a category. `totalSpent` is all confirmed spending of the month.
+ * Throws when a number cannot be compared safely.
+ */
+export function budgetAlert(totals: ReadonlyArray<readonly [string, number]>, limits: Readonly<Record<string, number>> | undefined,
+  totalSpent: number, totalLimit: number | undefined, month: string, today: string): BudgetAlert | null {
+  const found: Array<Omit<BudgetAlert, 'others' | 'withTotal'>> = [];
+  if (totalLimit !== undefined) {
+    const { status } = budgetProgress(totalSpent, totalLimit, month, today);
+    if (status !== 'safe') found.push({ spent: totalSpent, limit: totalLimit, status });
+  }
+  const withTotal = found.length > 0;
+  for (const [name, spent] of totals) {
+    if (!limits || !Object.hasOwn(limits, name)) continue;
+    const { status } = budgetProgress(spent, limits[name], month, today);
+    if (status !== 'safe') found.push({ name, spent, limit: limits[name], status });
+  }
+  const first = found.find(item => item.status === 'over') ?? found[0];
+  return first ? { ...first, others: found.length - 1, withTotal } : null;
+}

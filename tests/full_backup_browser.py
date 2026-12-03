@@ -376,6 +376,61 @@ def round_trip(destination, url, width, *, route=None, verify=None):
     expect_comparison(dialog, (9, 31), (9, 31), 0, 'Pulihkan data')
     cancel(dialog, current)
 
+    # MW-134: the third way out adds only the file's typed records this browser lacks, through one guarded save.
+    # Nothing is ticked at first; Batal and an empty choice write nothing; bank data and balance checks are not offered.
+    merge_file = copy.deepcopy(legacy)
+    merge_file['state']['entries'] += [
+        {'id': 'merge-from-file', 'date': '2026-10-20', 'type': 'expense', 'walletId': 'bank', 'amount': 3300,
+         'category': 'Belum dikategorikan', 'note': 'Catatan perangkat lain sintetis'},
+        {'id': 'merge-check', 'date': '2026-10-21', 'type': 'adjustment', 'walletId': 'bank', 'amount': 10,
+         'category': '', 'note': 'Cek saldo perangkat lain sintetis'},
+    ]
+
+    def open_merge(unchanged):
+        dialog = ledger_preview('synthetic-merge.json', merge_file)
+        offer = dialog.locator('.manual-merge-offer')
+        expect(offer).to_contain_text('Mencatat di dua perangkat?')
+        offer.get_by_role('button', name='Gabungkan catatan manual…', exact=True).click()
+        merge = destination.get_by_role('dialog', name='Gabungkan catatan manual', exact=True)
+        expect(merge).to_be_visible()
+        expect(destination.get_by_role('dialog')).to_have_count(1)
+        assert raw_pair(destination) == unchanged, 'Opening the merge list wrote data'
+        return merge
+
+    merge = open_merge(current)
+    expect(merge).to_contain_text('synthetic-merge.json')
+    rows = merge.get_by_test_id('manual-merge-list').locator('input[type="checkbox"]')
+    expect(rows).to_have_count(1)
+    expect(rows.first).not_to_be_checked()
+    expect(merge.get_by_test_id('manual-merge-list')).to_contain_text('Pengeluaran')
+    expect(merge.get_by_test_id('manual-merge-skipped')).to_have_text(
+        'Tidak ditawarkan: 9 sudah ada di browser ini. 1 bukan pemasukan, pengeluaran, atau transfer (misalnya cek saldo).')
+    add = merge.get_by_role('button', name=re.compile(r'^Tambahkan'))
+    expect(add).to_be_disabled()
+    merge.get_by_role('button', name='Batal', exact=True).click()
+    expect(destination.get_by_role('dialog')).to_have_count(0)
+    assert raw_pair(destination) == current, 'Cancelled merge wrote data'
+
+    merge = open_merge(current)
+    merge.get_by_test_id('manual-merge-list').locator('input[type="checkbox"]').first.check()
+    merge.get_by_role('button', name='Tambahkan 1 catatan', exact=True).click()
+    expect(merge).to_have_count(0)
+    expect(destination.locator('.toast')).to_contain_text('1 catatan manual ditambahkan dari file.')
+    merged = stored_document(destination)
+    before_merge = semantic_document(legacy)
+    assert merged['state']['wallets'] == before_merge['state']['wallets']
+    assert merged['state']['entries'][:-1] == before_merge['state']['entries'], 'Merge changed a record already in the browser'
+    assert merged['state']['entries'][-1] == merge_file['state']['entries'][-2]
+    assert raw_pair(destination)[1] == current[1], 'Merge changed category settings'
+    close_toast(destination)
+    # The same file again: nothing left to add, and nothing written.
+    after_merge = raw_pair(destination)
+    merge = open_merge(after_merge)
+    expect(merge.get_by_test_id('manual-merge-empty')).to_be_visible()
+    expect(merge.get_by_role('button', name=re.compile(r'^Tambahkan'))).to_have_count(0)
+    merge.get_by_role('button', name='Batal', exact=True).click()
+    assert raw_pair(destination) == after_merge
+
     # MW-93: a profile with only the sample data, and one whose stored data cannot be read. Neither has
     # records of the user's to count. The sample profile keeps the usual buttons; for unreadable data the
     # loss cannot be told and the restore would replace the only copy, so the backup is put forward.
@@ -468,6 +523,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
                                     'bank_row_without_record_in_file': 1, 'legacy_file_missing_records': 2,
                                     'equal_counts_one_only_in_browser': 1, 'identical_file': 0},
             'backup_first_saved_browser_ledger_and_kept_dialog': True,
+            'manual_merge_added_one_typed_record_and_skipped_ten': True,
             'sample_only_and_unreadable_profiles_not_compared': 2, 'unreadable_profile_backup_put_forward_and_raw_saved': True}
 
 

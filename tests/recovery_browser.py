@@ -87,6 +87,13 @@ def open_expense(page, *, note, amount='1', wallet='bca-idr', date='2026-10-30')
     return dlg
 
 
+def open_edit(page, label, *, note):
+    page.get_by_role('button', name='Ubah ' + label, exact=True).click()
+    dlg = page.get_by_role('dialog')
+    dlg.get_by_label(re.compile('Keterangan')).fill(note)
+    return dlg
+
+
 def save_expense(page, **kwargs):
     dlg = open_expense(page, **kwargs)
     dlg.get_by_role('button', name='Simpan transaksi', exact=True).click()
@@ -132,16 +139,17 @@ def isolated(browser, initial, output, name, *, viewport=None, init_extra=None):
 
 
 def test_stale_form(browser, output):
-    with isolated(browser, fixture(), output, 'stale-form') as (_, new_page, _):
+    # MW-120c: only an edit still stops at a conflict; a new entry is added again (test_stale_new_entry).
+    with isolated(browser, fixture([expense('original', note='Original record')]), output, 'stale-form') as (_, new_page, _):
         a, b = new_page(), new_page()
         draft_a = open_expense(a, note='Tab A durable')
-        draft_b = open_expense(b, note='Tab B recoverable', amount='2')
+        draft_b = open_edit(b, 'Original record', note='Tab B recoverable')
         draft_a.get_by_role('button', name='Simpan transaksi', exact=True).click()
-        a.wait_for_function('(key) => JSON.parse(localStorage.getItem(key)).state.entries.length === 1', arg=KEY)
+        a.wait_for_function('(key) => JSON.parse(localStorage.getItem(key)).state.entries.length === 2', arg=KEY)
         draft_b.get_by_role('button', name='Simpan transaksi', exact=True).click()
         problem = draft_b.get_by_test_id('save-status')
         expect(problem).to_contain_text('konflik')
-        assert persisted_notes(a) == ['Tab A durable']
+        assert persisted_notes(a) == ['Original record', 'Tab A durable']
         with b.expect_download() as info:
             problem.get_by_role('button', name='Unduh pekerjaan yang belum tersimpan', exact=True).click()
         path = output / 'stale-form-recovery-synthetic.json'
@@ -155,9 +163,32 @@ def test_stale_form(browser, output):
         problem.get_by_role('button', name='Muat catatan terbaru', exact=True).click()
         confirmation.get_by_role('button', name='Muat catatan terbaru', exact=True).click()
         expect(draft_b).to_have_count(0)
-        assert persisted_notes(b) == ['Tab A durable']
+        assert persisted_notes(b) == ['Original record', 'Tab A durable']
         a.reload(wait_until='networkidle')
-        assert persisted_notes(a) == ['Tab A durable']
+        assert persisted_notes(a) == ['Original record', 'Tab A durable']
+
+
+def test_stale_new_entry(browser, output):
+    """MW-120c: a new transaction whose form was opened before another tab saved is added to the latest records."""
+    with isolated(browser, fixture(), output, 'stale-new-entry') as (_, new_page, _):
+        a, b = new_page(), new_page()
+        draft_b = open_expense(b, note='Tab B new entry', amount='2')
+        save_expense(a, note='Tab A durable')
+        b.wait_for_function('(key) => JSON.parse(localStorage.getItem(key)).state.entries.length === 1', arg=KEY)
+        b.bring_to_front()
+        draft_b.get_by_role('button', name='Simpan transaksi', exact=True).click()
+        expect(b.get_by_role('dialog')).to_have_count(0)
+        expect(b.get_by_test_id('save-status')).to_contain_text('Tersimpan di browser')
+        expect(b.get_by_test_id('save-status')).not_to_contain_text('konflik')
+        # Tab A's view of localStorage can trail B's write by milliseconds.
+        a.wait_for_function('(key) => JSON.parse(localStorage.getItem(key)).state.entries.length === 2', arg=KEY)
+        assert persisted_notes(a) == persisted_notes(b) == ['Tab A durable', 'Tab B new entry']
+        # Both records count in the balance: the opening 1.000,00 minus 1,00 and 2,00, in minor units.
+        assert saldo(stored(b), 'bca-idr') == 100_000 - 100 - 200
+        for tab in (a, b):
+            tab.reload(wait_until='networkidle')
+            assert persisted_notes(tab) == ['Tab A durable', 'Tab B new entry']
+            expect(tab.get_by_role('button', name='Ubah Tab B new entry', exact=True)).to_be_visible()
 
 
 def test_clean_sync_and_concurrent_forms(browser, output):
@@ -393,7 +424,8 @@ def test_queued_saves_one_winner(browser, output, rounds=QUEUED_SAVE_ROUNDS, see
     """MW-162: two tabs wait behind the ledger lock and then commit back to back, with no human-sized gap.
 
     A tab's view of localStorage can trail the other tab's write by milliseconds, also inside the lock. Each
-    round exactly one save may report success, the other must keep its form open with a conflict, and every
+    round the first save to enter the lock succeeds. Since MW-120c the second, a new entry, is added again on
+    top of it when its tab already reads that save, and otherwise keeps its form open with a conflict. Every
     save that reported success must still be stored at the end.
     """
     # A ledger of realistic size: in Chromium the other tab's view trails longer the larger the stored text is.
@@ -428,8 +460,8 @@ def test_queued_saves_one_winner(browser, output, rounds=QUEUED_SAVE_ROUNDS, see
                   || document.querySelector('[data-testid=save-status]')?.textContent.includes('konflik')""")
             # A form closes only after its save succeeded; which tab's record survives is not assumed.
             saved = [name for name in order if tabs[name].get_by_role('dialog').count() == 0]
-            assert len(saved) == 1, f'Round {index}: {len(saved)} of 2 queued saves reported success'
-            kept.append(notes[saved[0]])
+            assert saved, f'Round {index}: neither queued save reported success'
+            kept.extend(notes[name] for name in saved)
             for name, tab in tabs.items():
                 if name not in saved:
                     expect(tab.get_by_test_id('save-status')).to_contain_text('konflik')
@@ -838,9 +870,10 @@ def test_newer_stored_ledger(browser, output):
 
 def test_newer_ledger_preserves_draft(browser, output):
     raw = '{ "version": 4, "app": "uangku" }\n'
-    with isolated(browser, fixture(), output, 'newer-ledger-with-draft') as (_, new_page, _):
+    # An edit: since MW-120c a new entry would be added to the peer's save instead of staying a draft.
+    with isolated(browser, fixture([expense('original', note='Original record')]), output, 'newer-ledger-with-draft') as (_, new_page, _):
         page, other = new_page(), new_page()
-        form = open_expense(page, note='Unsaved synthetic draft')
+        form = open_edit(page, 'Original record', note='Unsaved synthetic draft')
         save_expense(other, note='Peer edit')
         form.get_by_role('button', name='Simpan transaksi', exact=True).click()
         conflict = form.get_by_test_id('save-status')
@@ -1283,6 +1316,7 @@ def main():
     executable = next((p for p in candidates if p and Path(p).is_file()), None)
     cases = [
         ('stale-form-conflict', test_stale_form),
+        ('stale-new-entry-reapplied', test_stale_new_entry),
         ('two-tabs-sync-and-concurrent', test_clean_sync_and_concurrent_forms),
         ('stale-view-save-conflicts', test_stale_view_save_conflicts),
         ('stale-budget-editor', test_stale_budget_editor),
