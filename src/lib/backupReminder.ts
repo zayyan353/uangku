@@ -96,7 +96,7 @@ export function lastBackupLabel(record: LastBackup | null, timeZone?: string): s
 
 /** Day (YYYY-MM-DD, device time zone) on which the reminder was closed "until tomorrow". */
 export const REMINDER_DISMISSED_KEY = 'uangku:backup-reminder-dismissed:v1';
-export const BACKUP_REMINDER_DAYS = 7;
+const BACKUP_REMINDER_DAYS = 7;
 const DAY_MS = 86_400_000;
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 

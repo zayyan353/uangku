@@ -45,7 +45,7 @@ export function walletFreshness(data: SourceDocument, today: string): Map<string
 }
 
 /** Per wallet that has a stored bank statement: the end of its latest period. Reads the statements only. */
-export function statementReach(data: SourceDocument): Map<string, string> {
+function statementReach(data: SourceDocument): Map<string, string> {
   const reach = new Map<string, string>();
   for (const statement of data.metadata?.statements ?? []) {
     const known = reach.get(statement.walletId);

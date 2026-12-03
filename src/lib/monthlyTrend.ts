@@ -14,7 +14,7 @@ export interface MonthlyTrendQuery {
   /** Number of calendar months, 1 to 24. Defaults to 6. */
   months?: number;
 }
-export interface MonthlyTrendMonth {
+interface MonthlyTrendMonth {
   /** YYYY-MM */
   month: string;
   /** Last day counted: the month's last day, or `today` in the current month. */

@@ -3,7 +3,7 @@ export * from './transferPostings';
 import { formatMinorMoney } from './moneyFormatting';
 import { currencyDigits, currencyScale, isCurrencyCode, isCurrencyConversionConsistent, type Currency } from './currencyCatalog';
 import { deviceDay } from './today';
-export { CURRENCY_CATALOG, LEGACY_CURRENCY_CODES, currencyInfo, currencyDigits, currencyScale, isCurrencyCode, convertMinorCurrency, deriveCurrencyRate, isCurrencyConversionConsistent } from './currencyCatalog';
+export { currencyInfo } from './currencyCatalog';
 export type { Currency } from './currencyCatalog';
 
 /** Money is an integer in the currency's catalog-defined smallest unit. */
@@ -44,8 +44,6 @@ export interface State {
   entries: Entry[];
 }
 
-export type AppState = State;
-export type FinanceState = State;
 
 export const CURRENCIES: ReadonlyArray<{ code: Currency; label: string; symbol: string }> = [
   { code: 'IDR', label: 'Rupiah', symbol: 'Rp' },
@@ -270,7 +268,6 @@ export function walletBalanceAt(state: State, walletId: string, cutoffISO: strin
   }
   return walletBalanceThrough(state, walletId, cutoffISO, context);
 }
-export const actualWalletBalance = walletBalanceAt;
 
 function walletBalanceThrough(state: State, walletId: string, cutoffISO?: string, context?: PostingContext): number {
   const wallet = state.wallets.find(item => item.id === walletId);

@@ -2,19 +2,25 @@ import { isCurrencyCode, type Currency } from './currencyCatalog';
 import { isValidDate } from './finance';
 
 /**
- * A reusable starting point for a new expense or income entry. A template
- * never creates a transaction by itself; it only fills the form. Amounts are
- * minor units of `currency`, the wallet's currency when the template was saved.
+ * A reusable starting point for a new expense, income or transfer entry. A
+ * template never creates a transaction by itself; it only fills the form.
+ * Amounts are minor units of `currency`, the (source) wallet's currency when
+ * the template was saved.
  */
 export interface TransactionTemplate {
   id: string;
   name: string;
-  type: 'expense' | 'income';
+  type: 'expense' | 'income' | 'transfer';
   walletId: string;
+  /** Transfers only (MW-133c): the destination wallet. Never equal to `walletId`. */
+  toWalletId?: string;
   currency: Currency;
+  /** Always '' for a transfer, which has no category. */
   category: string;
   /** Omitted when the amount varies each time. */
   amount?: number;
+  /** Transfers only: an extra fee in `currency`, above zero. Omitted when there is none. A rate is never stored. */
+  fee?: number;
   note: string;
   /**
    * Day of the month (1–31) this routine is due. Omitted for a template that
@@ -33,7 +39,7 @@ export const TEMPLATES_LIMIT = 64 * 1024;
 export const MAX_TEMPLATES = 50;
 const FIELDS = ['id', 'name', 'type', 'walletId', 'currency', 'category', 'note'];
 // Written only when set, so a list without them stays byte-identical to what earlier versions wrote and read.
-const OPTIONAL = ['amount', 'dueDay', 'lastRecordedOn'];
+const OPTIONAL = ['toWalletId', 'amount', 'fee', 'dueDay', 'lastRecordedOn'];
 
 function plainRecord(value: unknown, label: string): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value) || ![Object.prototype, null].includes(Object.getPrototypeOf(value))) {
@@ -56,7 +62,7 @@ function text(value: unknown, label: string, min: number, max: number): string {
 }
 
 /** Validates one template; unknown fields and invalid values throw. */
-export function validateTemplate(value: unknown, label = 'Template'): TransactionTemplate {
+function validateTemplate(value: unknown, label = 'Template'): TransactionTemplate {
   const source = plainRecord(value, label);
   const keys = Object.keys(source);
   const unknown = keys.find(key => !FIELDS.includes(key) && !OPTIONAL.includes(key));
@@ -64,15 +70,20 @@ export function validateTemplate(value: unknown, label = 'Template'): Transactio
   const missing = FIELDS.find(key => !Object.hasOwn(source, key));
   if (missing) throw new Error(`${label}: field ${missing} wajib ada.`);
   const name = text(source.name, `${label} · nama`, 1, 60);
-  if (source.type !== 'expense' && source.type !== 'income') throw new Error(`${name}: jenis template harus pengeluaran atau pemasukan.`);
+  if (source.type !== 'expense' && source.type !== 'income' && source.type !== 'transfer') throw new Error(`${name}: jenis template harus pengeluaran, pemasukan, atau transfer.`);
   if (!isCurrencyCode(source.currency)) throw new Error(`${name}: mata uang belum didukung.`);
+  const transfer = source.type === 'transfer';
+  if (transfer !== Object.hasOwn(source, 'toWalletId')) throw new Error(`${name}: dompet tujuan hanya ada, dan wajib ada, pada template transfer.`);
+  if (!transfer && Object.hasOwn(source, 'fee')) throw new Error(`${name}: biaya tambahan hanya untuk template transfer.`);
+  if (transfer && source.category !== '') throw new Error(`${name}: template transfer tidak memakai kategori.`);
+  const walletId = text(source.walletId, `${name} · dompet`, 1, 200);
+  // Fields are added in a fixed order, so a template without the newer ones keeps the bytes earlier versions wrote.
+  const id = text(source.id, `${name} · id`, 1, 64);
+  const toWalletId = transfer ? text(source.toWalletId, `${name} · dompet tujuan`, 1, 200) : '';
+  if (transfer && toWalletId === walletId) throw new Error(`${name}: dompet asal dan tujuan harus berbeda.`);
   const template: TransactionTemplate = {
-    id: text(source.id, `${name} · id`, 1, 64),
-    name,
-    type: source.type,
-    walletId: text(source.walletId, `${name} · dompet`, 1, 200),
-    currency: source.currency,
-    category: text(source.category, `${name} · kategori`, 1, 80),
+    id, name, type: source.type, walletId, ...(transfer ? { toWalletId } : {}), currency: source.currency,
+    category: transfer ? '' : text(source.category, `${name} · kategori`, 1, 80),
     note: text(source.note, `${name} · keterangan`, 0, 2000),
   };
   if (Object.hasOwn(source, 'amount')) {
@@ -80,6 +91,12 @@ export function validateTemplate(value: unknown, label = 'Template'): Transactio
       throw new Error(`${name}: nominal template harus bilangan bulat positif dalam satuan terkecil.`);
     }
     template.amount = source.amount;
+  }
+  if (Object.hasOwn(source, 'fee')) {
+    if (typeof source.fee !== 'number' || !Number.isSafeInteger(source.fee) || source.fee <= 0) {
+      throw new Error(`${name}: biaya template harus bilangan bulat positif dalam satuan terkecil.`);
+    }
+    template.fee = source.fee;
   }
   if (Object.hasOwn(source, 'dueDay')) {
     if (typeof source.dueDay !== 'number' || !Number.isInteger(source.dueDay) || source.dueDay < 1 || source.dueDay > 31) {
@@ -195,8 +212,15 @@ export interface TemplateFill {
   type: TransactionTemplate['type'];
   /** '' when the template's wallet is no longer active; the form keeps its own choice. */
   walletId: string;
+  /**
+   * Transfers only: the destination wallet, or '' when it is no longer active
+   * or is the source wallet; the user then picks one.
+   */
+  toWalletId?: string;
   /** Minor units, or null when the template has no amount or the currency no longer matches. */
   amount: number | null;
+  /** Transfers only: the fee in minor units, or null when there is none or the currency no longer matches. */
+  fee?: number | null;
   category: string;
   note: string;
   date: string;
@@ -219,6 +243,15 @@ export function templateFill(template: TransactionTemplate, wallets: ReadonlyArr
     warnings.push(`Mata uang dompet berubah dari ${template.currency} ke ${wallet.currency}. Isi nominal lagi.`);
   }
   if (amount !== null && !wallet) amount = null;
+  if (template.type === 'transfer') {
+    const destination = wallets.find(item => item.id === template.toWalletId && item.id !== wallet?.id);
+    if (!destination) warnings.push('Dompet tujuan template sudah tidak aktif. Pilih dompet tujuan sebelum menyimpan.');
+    const sameCurrency = !!wallet && wallet.currency === template.currency;
+    if (template.fee !== undefined && !sameCurrency) warnings.push('Biaya tambahan template tidak diisi karena dompet asalnya berubah. Isi biaya lagi bila ada.');
+    if (wallet && destination && wallet.currency !== destination.currency) warnings.push('Kurs tidak disimpan di template. Isi kurs atau jumlah yang diterima untuk transfer ini.');
+    return { type: 'transfer', walletId: wallet?.id ?? '', toWalletId: destination?.id ?? '', amount,
+      fee: sameCurrency ? template.fee ?? null : null, category: '', note: template.note, date: day, warnings };
+  }
   const category = categories.includes(template.category) ? template.category : uncategorized;
   if (category !== template.category) warnings.push(`Kategori “${template.category}” sudah tidak aktif, jadi kategori dikosongkan.`);
   return { type: template.type, walletId: wallet?.id ?? '', amount, category, note: template.note, date: day, warnings };

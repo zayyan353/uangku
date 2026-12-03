@@ -1,0 +1,728 @@
+[
+  {
+    "type": "cycle",
+    "from": "src/lib/bankAutoMappings.ts",
+    "to": "src/lib/categorization.ts",
+    "unresolvedTo": "./categorization",
+    "dependencyTypes": [
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "tanpa-siklus"
+    },
+    "cycle": [
+      {
+        "name": "src/lib/categorization.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/categoryBankMappings.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/categorySettings.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/bankAutoMappings.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "src/lib/bankAutoMappings.ts",
+    "to": "src/lib/categoryBankMappings.ts",
+    "unresolvedTo": "./categoryBankMappings",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "tanpa-siklus"
+    },
+    "cycle": [
+      {
+        "name": "src/lib/categoryBankMappings.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/categorySettings.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/bankAutoMappings.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "src/lib/bankAutoMappings.ts",
+    "to": "src/lib/categorySettings.ts",
+    "unresolvedTo": "./categorySettings",
+    "dependencyTypes": [
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "tanpa-siklus"
+    },
+    "cycle": [
+      {
+        "name": "src/lib/categorySettings.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/bankAutoMappings.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "src/lib/categorization.ts",
+    "to": "src/lib/categoryBankMappings.ts",
+    "unresolvedTo": "./categoryBankMappings",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "tanpa-siklus"
+    },
+    "cycle": [
+      {
+        "name": "src/lib/categoryBankMappings.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/categorization.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "src/lib/categorization.ts",
+    "to": "src/lib/categoryKeywordDefinitions.ts",
+    "unresolvedTo": "./categoryKeywordDefinitions",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "tanpa-siklus"
+    },
+    "cycle": [
+      {
+        "name": "src/lib/categoryKeywordDefinitions.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/categorization.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "src/lib/categoryBankMappings.ts",
+    "to": "src/lib/categoryKeywordDefinitions.ts",
+    "unresolvedTo": "./categoryKeywordDefinitions",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "tanpa-siklus"
+    },
+    "cycle": [
+      {
+        "name": "src/lib/categoryKeywordDefinitions.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/categorization.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/categoryBankMappings.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "src/lib/categoryBankMappings.ts",
+    "to": "src/lib/categorySettings.ts",
+    "unresolvedTo": "./categorySettings",
+    "dependencyTypes": [
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "tanpa-siklus"
+    },
+    "cycle": [
+      {
+        "name": "src/lib/categorySettings.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/categoryBankMappings.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "src/lib/categoryConfirmedMappings.ts",
+    "to": "src/lib/categorization.ts",
+    "unresolvedTo": "./categorization",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "tanpa-siklus"
+    },
+    "cycle": [
+      {
+        "name": "src/lib/categorization.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/categoryBankMappings.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/categorySettings.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/categoryConfirmedMappings.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "src/lib/categoryConfirmedMappings.ts",
+    "to": "src/lib/categoryKeywordDefinitions.ts",
+    "unresolvedTo": "./categoryKeywordDefinitions",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "tanpa-siklus"
+    },
+    "cycle": [
+      {
+        "name": "src/lib/categoryKeywordDefinitions.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/categorization.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/categoryBankMappings.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/categorySettings.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/categoryConfirmedMappings.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "src/lib/categoryConfirmedMappings.ts",
+    "to": "src/lib/categorySettings.ts",
+    "unresolvedTo": "./categorySettings",
+    "dependencyTypes": [
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "tanpa-siklus"
+    },
+    "cycle": [
+      {
+        "name": "src/lib/categorySettings.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/categoryConfirmedMappings.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "src/lib/categoryKeywordPack.ts",
+    "to": "src/lib/categorization.ts",
+    "unresolvedTo": "./categorization",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "tanpa-siklus"
+    },
+    "cycle": [
+      {
+        "name": "src/lib/categorization.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/categoryBankMappings.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/categorySettings.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/categoryKeywordPack.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "src/lib/categoryKeywordPack.ts",
+    "to": "src/lib/categoryKeywordDefinitions.ts",
+    "unresolvedTo": "./categoryKeywordDefinitions",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "tanpa-siklus"
+    },
+    "cycle": [
+      {
+        "name": "src/lib/categoryKeywordDefinitions.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/categorization.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/categoryBankMappings.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/categorySettings.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/categoryKeywordPack.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "src/lib/categoryKeywordPack.ts",
+    "to": "src/lib/categorySettings.ts",
+    "unresolvedTo": "./categorySettings",
+    "dependencyTypes": [
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "tanpa-siklus"
+    },
+    "cycle": [
+      {
+        "name": "src/lib/categorySettings.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/categoryKeywordPack.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "src/lib/categorySettings.ts",
+    "to": "src/lib/categorization.ts",
+    "unresolvedTo": "./categorization",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "tanpa-siklus"
+    },
+    "cycle": [
+      {
+        "name": "src/lib/categorization.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/categoryBankMappings.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/categorySettings.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "src/lib/categorySettings.ts",
+    "to": "src/lib/categoryKeywordDefinitions.ts",
+    "unresolvedTo": "./categoryKeywordDefinitions",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "tanpa-siklus"
+    },
+    "cycle": [
+      {
+        "name": "src/lib/categoryKeywordDefinitions.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/categorization.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/categoryBankMappings.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/categorySettings.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "src/lib/finance.ts",
+    "to": "src/lib/transferPostings.ts",
+    "unresolvedTo": "./transferPostings",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "tanpa-siklus"
+    },
+    "cycle": [
+      {
+        "name": "src/lib/transferPostings.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/finance.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "src/lib/fullRestoreStorage.ts",
+    "to": "src/lib/metadataClaims.ts",
+    "unresolvedTo": "./metadataClaims",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "tanpa-siklus"
+    },
+    "cycle": [
+      {
+        "name": "src/lib/metadataClaims.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/persistence.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/fullRestoreStorage.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "src/lib/fullRestoreStorage.ts",
+    "to": "src/lib/persistence.ts",
+    "unresolvedTo": "./persistence",
+    "dependencyTypes": [
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "tanpa-siklus"
+    },
+    "cycle": [
+      {
+        "name": "src/lib/persistence.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/fullRestoreStorage.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "src/lib/metadataClaims.ts",
+    "to": "src/lib/persistence.ts",
+    "unresolvedTo": "./persistence",
+    "dependencyTypes": [
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "tanpa-siklus"
+    },
+    "cycle": [
+      {
+        "name": "src/lib/persistence.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      },
+      {
+        "name": "src/lib/metadataClaims.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      }
+    ]
+  }
+]

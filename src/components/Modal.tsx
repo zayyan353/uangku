@@ -5,7 +5,7 @@ import { dialogHistory } from '../lib/dialogHistory';
 export const ModalConflictContext = createContext<ReactNode>(null);
 export const ModalOpenedContext = createContext<(() => void) | undefined>(undefined);
 
-export function Modal({ title, subtitle, children, onClose }: { title: string; subtitle?: string; children: ReactNode; onClose: () => void }) {
+function Modal({ title, subtitle, children, onClose }: { title: string; subtitle?: string; children: ReactNode; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const conflict = useContext(ModalConflictContext);
   const onOpened = useContext(ModalOpenedContext);

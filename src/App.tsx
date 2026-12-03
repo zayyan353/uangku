@@ -1,20 +1,22 @@
 import Modal, { ModalConflictContext, ModalOpenedContext } from './components/Modal';
 import StartOwnModal from './components/StartOwnModal';
+import ManualMergeModal from './components/ManualMergeModal';
 import TransactionModal, { type TxMode, type EntrySaveOptions } from './components/TransactionModal';
 import { Activity, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowLeftRight, ArrowRight, CheckCheck, CheckCircle2, ChevronLeft, ChevronRight, CircleHelp,
   AlertTriangle, Download, History, Leaf, Plus,
-  Sparkles, Tags, Wallet as WalletIcon, X, Search,
+  Sparkles, Tags, Wallet as WalletIcon, X,
 } from 'lucide-react';
 import {
   formatDate, formatMoney, makeId,
   walletBalanceAt,
   type Currency, type Entry, type State, type Wallet,
 } from './lib/finance';
-import { createEmptyState, MAX_RESTORE_BYTES, prepareBackup, serializeBackup, type StoredData } from './lib/storage';
+import { createEmptyState, prepareBackup, serializeBackup, type StoredData } from './lib/storage';
 import { parseRestoreFile, restoreFailure, RestoreRefusal } from './lib/fullBackup';
 import { compareRestore, restoreComparisonCopy, restoreNeedsBackupFirst } from './lib/restoreComparison';
+import { mergeManualEntries } from './lib/manualMerge';
 import { backupFileCheckCopy, checkBackupFile, type BackupFileCheck } from './lib/backupFileCheck';
 import { measureStorageUsage } from './lib/storageUsage';
 import { describeFailure, failureClause } from './lib/failureText';
@@ -24,7 +26,7 @@ import { dialogHistory } from './lib/dialogHistory';
 import { monthOutsideView } from './lib/savedPeriod';
 import { carryDemo } from './lib/demoTransition';
 import type { CandidateOptions } from './lib/persistence';
-import { budgetProgress, categoryBudgetRows, type BudgetMap } from './lib/budgets';
+import { budgetAlert, categoryBudgetRows, type BudgetMap, type TotalBudgets } from './lib/budgets';
 import { useBuildUpdate } from './hooks/useBuildUpdate';
 import { useLedgerStorage } from './hooks/useLedgerStorage';
 import { useTransactionTemplates } from './hooks/useTransactionTemplates';
@@ -35,17 +37,21 @@ import { useBalanceChecks } from './hooks/useBalanceChecks';
 import { balanceCheckedOn } from './lib/balanceChecks';
 import RecoveryImportView from './components/RecoveryImportView';
 import { preferredWallet, readPreferences, writePreferences } from './lib/preferences';
-import { canCategorize } from './lib/review';
-import BulkReviewPanel from './components/BulkReviewPanel';
-import { createHistoryIndex, queryHistory, otherCurrencyMatches, paginateHistory, pageOfEntry, monthLabel, previousMonth, type HistoryPeriod, type HistoryQuery } from './lib/historyView';
+import { createHistoryIndex, monthLabel, previousMonth, type HistoryPeriod } from './lib/historyView';
+import { useRecentEntries, validHistoryWalletId } from './hooks/useHistoryView';
+import { createHistoryStore, useHistoryValue } from './hooks/historyStore';
+import TransactionsPage from './components/TransactionsPage';
 import { createPostingDateIndex, entryPostings } from './lib/transferPostings';
 import { applySourcedEntryEdit, applySourcedBulkCategory, deleteSourcedEntry, saveTransferEntry } from './lib/sourceCommands';
 import { executeTransferCommand } from './lib/transferCommands';
 import StatementReview from './components/StatementReview';
 import YearRecap from './components/YearRecap';
+import AiSummaryExport from './components/AiSummaryExport';
 import AgeOfMoneyCard from './components/AgeOfMoneyCard';
+import FinancialIndependenceCard from './components/FinancialIndependenceCard';
 import MonthlyTrendPanel from './components/MonthlyTrendPanel';
 import RecurringPanel from './components/RecurringPanel';
+import BalanceForecastCard from './components/BalanceForecastCard';
 import SpendingCalendar from './components/SpendingCalendar';
 import { isYearRecapVisible } from './lib/yearRecap';
 import { buildCashflowReport, type CashflowReport } from './lib/cashflowReport';
@@ -58,13 +64,15 @@ import { visibleCurrencyCodes, setVisibleCurrencies } from './lib/currencySettin
 import { archiveWallet, restoreWallet, createWallet, editWallet, deleteUnusedWallet, walletUsage, isWalletArchived, archivedReadOnlyEntryIds, assertArchivedWalletsUnchanged } from './lib/walletLifecycle';
 import { PrivacyNotice } from './components/PrivacyNotice';
 import { AccountMenu, AppSidebar, MobileFooter, MobileNav, NAVIGATION, type Page } from './components/AppNavigation';
-import { HistoryFilters, type HistorySort } from './components/HistoryFilters';
 import TransactionTable from './components/TransactionTable';
 import AmountDetailModal from './components/AmountDetailModal';
 import WalletsPage, { WalletSymbol, kindLabel } from './components/WalletsPage';
-import { historyCsv, historyCsvRows } from './lib/csvExport';
 import { persistenceNotice, requestPersistentStorage, type PersistenceStatus } from './lib/storagePersistence';
 import { LAST_BACKUP_KEY, REMINDER_DISMISSED_KEY, backupReminderReason, dismissReminder, lastBackupLabel, ledgerFingerprint, readLastBackup, readReminderDismissed, recordBackup } from './lib/backupReminder';
+import { autoBackupNotice } from './lib/autoBackupFile';
+import { decryptBackup, encryptBackup, isEncryptedBackup, MAX_ENCRYPTED_BACKUP_BYTES, WRONG_PASSPHRASE } from './lib/backupPassphrase';
+import { PassphraseDialog } from './components/PassphraseDialog';
+import { useAutoBackupFile } from './hooks/useAutoBackupFile';
 import ThemePicker from './components/ThemePicker';
 import { maskedMoney, PrivateAmount, PrivacyToggle, usePrivacyAmounts } from './components/PrivacyAmounts';
 import CategoryManager from './components/CategoryManager';
@@ -76,8 +84,7 @@ import type { CategorySettings } from './lib/categorySettings';
 import { applyBankDecisions, type BankCategoryAssignment as CategoryAssignment } from './lib/bankDecisions';
 import { activeAccountState, isCashLinkedEntry, removeUnusedCashWallets } from './lib/cashScope';
 import CashArchive from './components/CashArchive';
-import { createBankEntryPresentationLookup, createBankEntryTitleLookup } from './lib/bankEntryHints';
-import { reviewCounts, type ReviewReason } from './lib/reviewStatus';
+import { reviewCounts } from './lib/reviewStatus';
 import { categoryColorIndex, categoryFoldSummary } from './lib/dashboardView';
 import { deviceDay } from './lib/today';
 import { downloadText } from './lib/downloadText';
@@ -127,9 +134,10 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const { hidden } = usePrivacyAmounts();
   const displayMoney = (amount: number | bigint, code: Currency) => hidden ? maskedMoney(code) : formatMoney(amount, code);
   const categoryPreferences = useCategorySettings();
-  const [categoryManager, setCategoryManager] = useState<{ settings: CategorySettings; budgets: BudgetMap; budgetsError: string; unreadableRaw?: string } | null>(null);
+  const [categoryManager, setCategoryManager] = useState<{ settings: CategorySettings; budgets: BudgetMap; budgetsError: string; totals: TotalBudgets; totalsError: string; unreadableRaw?: string } | null>(null);
   const categorySettingsBase = useRef<string | null>(null);
   const categoryBudgetsBase = useRef<string | null>(null);
+  const categoryTotalsBase = useRef<string | null>(null);
   const [categoryAutomation, setCategoryAutomation] = useState<{ data: StoredData; token: string | null } | null>(null);
   const [preferences, setPreferences] = useState(readPreferences);
   const data = ledger.data;
@@ -155,19 +163,6 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const [month, setMonth] = useState(today().slice(0, 7));
   const [cashflowWallet, setCashflowWallet] = useState('all');
   const [cashflowPeriod, setCashflowPeriod] = useState<'month' | 'all'>('month');
-  const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState('all');
-  const [reviewQueueOpen, setReviewQueueOpen] = useState(false);
-  const [reviewReason, setReviewReason] = useState<ReviewReason>('all');
-  const [historyWallet, setHistoryWallet] = useState('all');
-  const [historyPeriod, setHistoryPeriod] = useState<HistoryPeriod>('month');
-  const [historyCategory, setHistoryCategory] = useState('all');
-  const [historySort, setHistorySort] = useState<HistorySort>('newest');
-  /** The period in use before a search widened it to all periods; restored when the search box is emptied. */
-  const periodBeforeSearch = useRef<HistoryPeriod | null>(null);
-  const [historyPage, setHistoryPage] = useState(1);
-  /** Set by Lihat on a saved transaction: the list opens the page that holds this entry. A new object each time, so every press counts. */
-  const [entryToShow, setEntryToShow] = useState<{ id: string } | null>(null);
   const [lastHistoryScope, setLastHistoryScope] = useState<{ currency: Currency; month: string } | null>(null);
   const historyScrollY = useRef(0);
   const historyCurrency = page === 'transactions' ? currency : lastHistoryScope?.currency ?? currency;
@@ -188,10 +183,11 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   }, [data.demo]);
   const [cashArchiveOpen, setCashArchiveOpen] = useState(false);
   const cashCleanupAttempt = useRef<StoredData | null>(null);
-  const [selectedEntryIds, setSelectedEntryIds] = useState<string[]>([]);
   const [walletModal, setWalletModal] = useState<Wallet | 'new' | null>(null);
   const [walletPrompt, setWalletPrompt] = useState('');
   const [demoReview, setDemoReview] = useState<{ data: StoredData; token: string | null } | null>(null);
+  /** MW-134: a chosen backup file and the stored data the merge is guarded to add to. */
+  const [manualMerge, setManualMerge] = useState<{ file: StoredData; fileName: string; base: StoredData; token: string | null } | null>(null);
   const [walletView, setWalletView] = useState<'active' | 'archive'>('active');
   const walletEditorBase = useRef<{ data: StoredData; token: string | null; editingId?: string } | null>(null);
   const [txModal, setTxModal] = useState<{ type: TxMode; walletId?: string; existing?: Entry; template?: TransactionTemplate; repeat?: Entry } | null>(null);
@@ -210,6 +206,10 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const restoreRef = useRef<HTMLInputElement>(null);
   const checkBackupRef = useRef<HTMLInputElement>(null);
   const [backupCheck, setBackupCheck] = useState<{ name: string; check: BackupFileCheck } | null>(null);
+  // MW-108: the passphrase is asked for to lock a new full backup, or to open a chosen file before it is restored or checked.
+  const [passphrasePrompt, setPassphrasePrompt] = useState<{ mode: 'create' } | { mode: 'open'; name: string; text: string; then: 'restore' | 'check' } | null>(null);
+  const [passphraseBusy, setPassphraseBusy] = useState(false);
+  const [passphraseError, setPassphraseError] = useState<string | null>(null);
   const state = data.state;
   const activeState = useMemo(() => activeAccountState(state), [state]);
   const readOnlyEntryIds = useMemo(() => archivedReadOnlyEntryIds(data), [data]);
@@ -224,9 +224,6 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   // A toast that offers an action stays longer, so there is time to reach its button.
   useEffect(() => { if (toast && !toast.error) { const id = setTimeout(dismissToast, toast.action ? 10000 : 5500); return () => clearTimeout(id); } }, [toast, dismissToast]);
   useEffect(() => { writePreferences({ ...preferences, currency }); }, [preferences, currency]);
-  // A change in the filters resets these controls. Selecting rows or paging alone must still work.
-  useEffect(() => { if (selectedEntryIds.length) setSelectedEntryIds([]); }, [state, page, currency, month, query, filter, reviewQueueOpen, historyPeriod, historyPage, reviewReason, historyWallet, historyCategory, historySort]);
-  useEffect(() => { if (historyPage !== 1) setHistoryPage(1); }, [query, filter, reviewQueueOpen, historyPeriod, historyCurrency, historyMonth, reviewReason, historyWallet, historyCategory, historySort]);
   useEffect(() => { setAmountDetail(null); }, [state]);
   async function persistCandidate(next: StoredData, options?: CandidateOptions & { replaceLedger?: boolean }): Promise<boolean> {
     if (mutationInFlight.current) return false;
@@ -259,9 +256,10 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       return ok;
     } catch (reason) { notifyError(reason instanceof Error ? reason.message : 'Perubahan belum bisa disimpan.'); return false; }
   };
-  async function saveDocument(next: StoredData, expectedToken = ledger.revisionToken): Promise<boolean> {
+  /** `saved` receives the text of `next` exactly as this save stored it, so a caller needs no serializeBackup(next) of its own. */
+  async function saveDocument(next: StoredData, expectedToken = ledger.revisionToken, saved?: { token?: string }, reapply?: CandidateOptions['reapply']): Promise<boolean> {
     try {
-      const ok = await persistCandidate(next, { expectedData: data, expectedToken });
+      const ok = await persistCandidate(next, { expectedData: data, expectedToken, ...(saved ? { onSaved: (token: string) => { saved.token = token; } } : {}), ...(reapply ? { reapply } : {}) });
       if (!ok) notifyError('Perubahan belum tersimpan. Periksa pemberitahuan penyimpanan untuk melindungi pekerjaan lokal.');
       return ok;
     } catch (error) { notifyError(error instanceof Error ? error.message : 'Perubahan belum dapat disimpan.'); return false; }
@@ -347,6 +345,71 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       notifyError(reason instanceof Error ? reason.message : 'Cadangan lengkap belum dapat dibuat.');
     }
   }
+  /** MW-108: the same full backup as "Cadangkan semuanya", locked with a passphrase. The plain download stays the default. */
+  async function backupLocked(passphrase: string) {
+    const exportedToken = ledger.revisionToken;
+    setPassphraseBusy(true); setPassphraseError(null);
+    try {
+      const text = await encryptBackup(await ledger.exportFullBackup(categoryPreferences.raw), passphrase);
+      const filename = downloadBackup(text, 'lengkap-berfrasa-sandi');
+      if (exportedToken !== null && recordBackup(exportedToken)) setLastBackup(readLastBackup());
+      setPassphrasePrompt(null);
+      notify(`Cadangan berfrasa sandi diunduh sebagai ${filename}. Tanpa frasa sandinya, file ini tidak bisa dibuka.`);
+    } catch (reason) {
+      setPassphraseError(reason instanceof Error ? reason.message : 'Cadangan berfrasa sandi belum dapat dibuat.');
+    } finally { setPassphraseBusy(false); }
+  }
+  async function openLocked(passphrase: string) {
+    if (passphrasePrompt?.mode !== 'open') return;
+    const { name, text, then } = passphrasePrompt;
+    setPassphraseBusy(true); setPassphraseError(null);
+    let opened: string;
+    try { opened = await decryptBackup(text, passphrase); }
+    catch (reason) {
+      // A wrong passphrase leaves the dialog open for another try; any other refusal closes it and is shown like a restore refusal.
+      setPassphraseBusy(false);
+      const failure = restoreFailure(reason);
+      if (reason instanceof Error && reason.message === WRONG_PASSPHRASE) { setPassphraseError(failure.message); return; }
+      setPassphrasePrompt(null);
+      if (then === 'check') setBackupCheck({ name, check: { readable: false, ...failure } });
+      else notifyError(failure.message, failure.detail);
+      return;
+    }
+    setPassphraseBusy(false); setPassphrasePrompt(null);
+    if (then === 'check') await checkBackupText(name, opened);
+    else offerRestore(opened, name);
+  }
+  // MW-100d: after a successful save the picked file is rewritten with the same full backup. It runs after the save and
+  // apart from it, so a file problem is only reported. Sample data, an empty or unreadable profile and unsaved work never
+  // reach the file, and "Cadangan terakhir" is left to the backups the user makes by hand.
+  const autoBackup = useAutoBackupFile({
+    eligible: !data.demo && !blocked && ledger.supported && !ledger.dirty && !ledger.pending && ledger.revisionToken !== null && state.entries.length > 0,
+    ledgerRaw: ledger.revisionToken, settingsRaw: categoryPreferences.raw, budgetsRaw: categoryPreferences.budgetsRaw, templatesRaw: transactionTemplates.raw,
+    produce: () => ledger.exportFullBackup(categoryPreferences.raw),
+    onProblem: problem => { if (problem.kind === 'failed') notifyError(problem.message, problem.detail); },
+  });
+  const autoBackupNote = autoBackup && autoBackupNotice(autoBackup.state);
+  async function allowAutoBackup() {
+    if (!autoBackup) return;
+    if (await autoBackup.allow()) notify('Izin diberikan. Cadangan otomatis ke file berjalan lagi.');
+    else notifyError('Izin menulis ke file cadangan belum diberikan, jadi filenya belum diperbarui. Catatan di browser tetap tersimpan.', '');
+  }
+  async function chooseAutoBackup() {
+    if (!autoBackup) return;
+    try {
+      if (await autoBackup.choose()) notify('Cadangan otomatis aktif. File itu ditulis ulang setiap kali catatan berhasil disimpan.');
+    } catch (reason) { notifyError(reason instanceof Error ? reason.message : 'File cadangan otomatis belum dapat dipilih.', reason instanceof Error && reason.cause instanceof Error ? reason.cause.message : ''); }
+  }
+  async function stopAutoBackup() {
+    if (!autoBackup) return;
+    try { await autoBackup.stop(); notify('Cadangan otomatis dihentikan. File yang sudah ada tidak dihapus.'); }
+    catch { notifyError('Cadangan otomatis belum dapat dihentikan di browser ini. Coba lagi.', ''); }
+  }
+  const autoBackupWaiting = autoBackup?.state.status === 'needs-permission';
+  useEffect(() => {
+    // The browser may ask again after a restart, and only a click can answer it.
+    if (autoBackupWaiting) notify('Cadangan otomatis ke file menunggu izin browser.', { label: 'Izinkan', run: () => void allowAutoBackup() });
+  }, [autoBackupWaiting]);
   // MW-105c: offered only where the browser says it can share a JSON file; "Cadangkan semuanya" stays the download.
   const canShareBackup = useMemo(() => canShareBackupFiles(), []);
   async function sendBackupToShareSheet(file: File, exportedToken: string | null, freshTap = false) {
@@ -403,7 +466,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     return walletFreshness(data, clockDay);
   }, [page, ledger.dirty, blocked, data, clockDay]);
   const mobileOverview = useMobileOverview();
-  const currencyBalances = <CurrencyBalances state={state} day={clockDay} postings={postingContext} />;
+  const currencyBalances = <CurrencyBalances state={state} day={clockDay} postings={postingContext} demo={data.demo} />;
   const balanceCard = page === 'overview' && <CashflowBalance report={cashflowResult.report} currency={currency} month={month} period={cashflowPeriod}
     scope={dashboardWallet?.name ?? `Semua dompet ${currency}`} mobile={mobileOverview} demo={data.demo} />;
   const walletPageTotal = useMemo<number | string>(() => {
@@ -420,99 +483,27 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const archivedCurrencyWallets = currencyWallets.filter(wallet => isWalletArchived(data, wallet.id));
   const displayedWallets = walletView === 'active' ? availableCurrencyWallets : archivedCurrencyWallets;
   const overviewWallets = availableCurrencyWallets.slice(0, 4);
-  const archivedWalletIds = useMemo(() => new Set(data.metadata?.walletArchives?.map(row => row.walletId) ?? []), [data.metadata]);
   const pendingReview = useMemo(() => reviewCounts(activeState.entries.filter(entry => !readOnlyEntryIds.has(entry.id))), [activeState.entries, data.metadata, readOnlyEntryIds]);
   const pendingCount = pendingReview.total;
+  // MW-144b: the Transaksi list state lives in this store and TransactionsPage reads all of it; App reads only the
+  // period, the review queue and the wallet, so a keystroke in the search box does not re-render App.
+  const [historyStore] = useState(createHistoryStore);
+  const historyPeriod = useHistoryValue(historyStore, current => current.historyPeriod);
+  const reviewQueueOpen = useHistoryValue(historyStore, current => current.reviewQueueOpen);
+  const historyWallet = useHistoryValue(historyStore, current => current.historyWallet);
   const isReviewQueue = page === 'transactions' && reviewQueueOpen;
-  const validHistoryWallet = activeState.wallets.find(wallet => wallet.id === historyWallet && (reviewQueueOpen ? !isWalletArchived(data, wallet.id) : wallet.currency === historyCurrency))?.id;
-  useEffect(() => { if (historyWallet !== 'all' && !validHistoryWallet) setHistoryWallet('all'); }, [historyWallet, validHistoryWallet]);
   const historyIndex = useMemo(() => createHistoryIndex(activeState, postingContext), [activeState, postingContext]);
-  const activityWalletId = page === 'overview' ? dashboardWallet?.id : page === 'transactions' ? validHistoryWallet : undefined;
-  const activityPeriod = page === 'overview' ? cashflowPeriod : historyPeriod;
-  const activityQuery = page === 'transactions' ? query : '';
-  const searching = !!activityQuery.trim();
-  // Built only once a search is typed; titles are cached, so a save re-derives only the entry that changed.
-  const historyTitles = useMemo(() => searching ? createBankEntryTitleLookup(data) : undefined,
-    // The wording index reads metadata only (as in TransactionTable), so a saved edit does not rebuild it.
-    [data.metadata, searching]);
-  const activityType = page === 'transactions' ? filter : 'all';
-  const activityFilters = useMemo<HistoryQuery>(() => ({
-    currency, month, query: activityQuery, type: activityType, period: activityPeriod, walletId: activityWalletId, category: page === 'transactions' && historyCategory !== 'all' ? historyCategory : undefined,
-    reviewQueue: isReviewQueue, reviewReason, reviewExcludedWalletIds: archivedWalletIds, reviewExcludedEntryIds: readOnlyEntryIds,
-    shownText: historyTitles,
-  }), [historyTitles, currency, month, activityQuery, activityType, activityPeriod, activityWalletId, isReviewQueue, reviewReason, archivedWalletIds, readOnlyEntryIds, page, historyCategory]);
-  const allTransactions = useMemo(() => queryHistory(historyIndex, activityFilters), [historyIndex, activityFilters]);
-  const matchesElsewhere = useMemo(() => allTransactions.length ? [] : otherCurrencyMatches(historyIndex, activityFilters),
-    [allTransactions, historyIndex, activityFilters]);
-  // The index hands rows over newest first; the other orders are a copy, the entries themselves are untouched.
-  const orderedTransactions = useMemo(() => page !== 'transactions' || historySort === 'newest' ? allTransactions
-    : historySort === 'oldest' ? [...allTransactions].reverse()
-    : [...allTransactions].sort((a, b) => (Math.abs(a.amount) - Math.abs(b.amount)) * (historySort === 'largest' ? -1 : 1)), [allTransactions, historySort, page]);
-  const historySlice = paginateHistory(orderedTransactions, historyPage);
-  // Lihat: the page that holds the saved row, in the order the list is in now. This effect must stay below the one
-  // that returns the list to page 1 when its month or filters change: Lihat triggers both in one commit, and the
-  // later one decides the page. Once that page is on screen, its row is brought to the middle of the window,
-  // clear of the fixed navigation. An entry that is not in the list leaves page 1 as it is.
-  useEffect(() => {
-    if (!entryToShow) return;
-    const wanted = pageOfEntry(orderedTransactions, entryToShow.id);
-    if (historySlice.page !== wanted) { setHistoryPage(wanted); return; }
-    setEntryToShow(null);
-    const rows = document.querySelectorAll<HTMLTableRowElement>('.transactions-panel tr[data-entry-id]');
-    Array.from(rows).find(row => row.dataset.entryId === entryToShow.id)?.scrollIntoView({ block: 'center' });
-  }, [entryToShow, historySlice.page, orderedTransactions]);
-  // Rows exist but the filters hide them all, as opposed to a ledger with nothing in this currency yet.
-  const historyFiltered = (isReviewQueue ? historyIndex.rows.length : historyIndex.rowsByCurrency.get(currency)?.length ?? 0) > 0;
+  const activityWalletId = page === 'overview' ? dashboardWallet?.id : page === 'transactions' ? validHistoryWalletId(data, activeState, historyWallet, reviewQueueOpen, historyCurrency) : undefined;
+  const recentEntries = useRecentEntries(historyIndex, page === 'overview', currency, month, dashboardWallet?.id, cashflowPeriod);
   function resetHistory() { openHistory('all', 'month'); setMonth(clockDay.slice(0, 7)); }
-  function turnHistoryPage(next: number) {
-    setHistoryPage(next);
-    requestAnimationFrame(() => document.querySelector('.history-scope')?.scrollIntoView({ block: 'start' }));
-  }
-  // Money in and out across every row the filters match, in the selected wallet or currency. Transfers between
-  // wallets and balance adjustments are neither; the review queue mixes currencies, so it gets no total.
-  const historyTotals = useMemo(() => {
-    if (page !== 'transactions' || isReviewQueue || !allTransactions.length) return undefined;
-    // The stored amounts are exact minor units. Their sum can exceed the safe Number range.
-    let inflow = 0n, outflow = 0n;
-    for (const entry of allTransactions) {
-      if (entry.type === 'transfer' || entry.type === 'adjustment') continue;
-      const amount = BigInt(Math.abs(entry.amount));
-      if (entry.type === 'income' || entry.type !== 'expense' && entry.amount > 0) inflow += amount;
-      else outflow += amount;
-    }
-    return { inflow, outflow };
-  }, [allTransactions, page, isReviewQueue]);
-  function downloadHistoryCsv() {
-    // Every row matching the current filters, not only the visible page.
-    const presentation = createBankEntryPresentationLookup(data);
-    const rows = historyCsvRows(allTransactions, state.wallets, {
-      currency: isReviewQueue ? undefined : currency, walletId: validHistoryWallet,
-      month: !isReviewQueue && historyPeriod === 'month' ? month : undefined,
-      postingContext, title: entry => presentation(entry).title,
-    });
-    const scope = isReviewQueue ? 'perlu-dirapikan' : `${currency}-${historyPeriod === 'all' ? 'semua' : reportMonth.replace(/\s+/g, '-').toLowerCase()}`;
-    downloadText(`\ufeff${historyCsv(rows)}`, `uangku-riwayat-${scope}-${today()}.csv`, 'text/csv;charset=utf-8');
-    notify(`${allTransactions.length} transaksi diunduh sebagai CSV.`);
-  }
-  const selectedSet = useMemo(() => new Set(selectedEntryIds), [selectedEntryIds]);
-  const selectedEntries = allTransactions.filter(e => selectedSet.has(e.id) && canCategorize(e) && !isCashLinkedEntry(state, e) && !readOnlyEntryIds.has(e.id));
-  const selectableIds = useMemo(() => page === 'transactions' ? allTransactions.filter(e => canCategorize(e) && !isCashLinkedEntry(state, e) && !readOnlyEntryIds.has(e.id)).map(e => e.id) : [], [allTransactions, state, readOnlyEntryIds, page]);
-  const selection = {
-    ids: selectedSet,
-    toggle: (id: string) => setSelectedEntryIds(ids => ids.includes(id) ? ids.filter(value => value !== id) : [...ids, id]),
-    toggleAll: () => {
-      const eligible = historySlice.entries.filter(entry => canCategorize(entry) && !isCashLinkedEntry(state, entry) && !readOnlyEntryIds.has(entry.id)).map(e => e.id);
-      setSelectedEntryIds(eligible.every(id => selectedSet.has(id)) ? [] : eligible);
-    },
-  };
   const reportMonth = monthLabel(month);
-  async function applyBulkCategory(category: string, confirmUnreviewed: boolean) {
+  async function applyBulkCategory(selectedEntries: Entry[], category: string, confirmUnreviewed: boolean, clearSelection: () => void) {
     try {
       if (selectedEntries.some(entry => isCashLinkedEntry(state, entry) || readOnlyEntryIds.has(entry.id))) throw Error('Histori cash lama atau dompet arsip bersifat baca saja. Pulihkan dompet bank/e-wallet untuk mengubahnya.');
       const next = applySourcedBulkCategory(data, selectedEntries.map(e => e.id), category, confirmUnreviewed);
       if (!await saveDocument(next)) return;
       notify(`${selectedEntries.length} transaksi dirapikan.${confirmUnreviewed ? ' Jenis yang dipilih sudah dikonfirmasi.' : ' Jenis yang belum dicek tetap ditandai.'}`);
-      setSelectedEntryIds([]);
+      clearSelection();
     } catch (err) { notifyError(err instanceof Error ? err.message : 'Transaksi belum bisa dirapikan.'); }
   }
   /** One row of the review queue, categorised from its own picker; the type stays unconfirmed. */
@@ -528,15 +519,18 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     if (mutationInFlight.current || categoryPreferences.recovering) return;
     categorySettingsBase.current = categoryPreferences.raw;
     categoryBudgetsBase.current = categoryPreferences.budgetsRaw;
+    categoryTotalsBase.current = categoryPreferences.totalsRaw;
     setCategoryManager({ settings: categoryPreferences.settings, budgets: categoryPreferences.budgets, budgetsError: categoryPreferences.budgetsError,
+      totals: categoryPreferences.totals, totalsError: categoryPreferences.totalsError,
       ...(isUnreadableCategorySettings(categoryPreferences.raw) ? { unreadableRaw: categoryPreferences.raw } : {}) });
   }
-  async function saveCategorySettings(next: CategorySettings, budgets?: BudgetMap, renames: CategoryRename[] = []): Promise<boolean> {
+  async function saveCategorySettings(next: CategorySettings, budgets?: BudgetMap, renames: CategoryRename[] = [], totals?: TotalBudgets): Promise<boolean> {
     try {
-      await categoryPreferences.save(next, categorySettingsBase.current, budgets ? { budgets, expectedRaw: categoryBudgetsBase.current } : undefined);
+      await categoryPreferences.save(next, categorySettingsBase.current, budgets ? { budgets, expectedRaw: categoryBudgetsBase.current } : undefined,
+        totals ? { totals, expectedRaw: categoryTotalsBase.current } : undefined);
     } catch (error) { notifyError(error instanceof Error ? error.message : 'Pengaturan kategori belum tersimpan.'); return false; }
     setCategoryManager(null);
-    const saved = budgets ? 'Kategori, aturan, dan anggaran berhasil disimpan di browser ini.' : 'Kategori dan aturan berhasil disimpan di browser ini.';
+    const saved = budgets || totals ? 'Kategori, aturan, dan anggaran berhasil disimpan di browser ini.' : 'Kategori dan aturan berhasil disimpan di browser ini.';
     if (!renames.length) { notify(saved); return true; }
     // The settings are stored first. If the records cannot follow, they simply keep the old name, which is
     // the same outcome as choosing not to rename them; nothing financial depends on the order.
@@ -574,7 +568,9 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   // Budgets are monthly limits across all wallets, so progress is shown only for that view.
   const monthlyBudgets = categoryPreferences.budgets[currency];
   const budgetsShown = cashflowPeriod === 'month' && cashflowScope === 'all';
-  const budgetsHidden = !budgetsShown && !!monthlyBudgets && Object.keys(monthlyBudgets).length > 0;
+  // MW-130d: one optional limit for all confirmed spending of the month, kept under its own key.
+  const totalLimit = Object.hasOwn(categoryPreferences.totals, currency) ? categoryPreferences.totals[currency] : undefined;
+  const budgetsHidden = !budgetsShown && ((!!monthlyBudgets && Object.keys(monthlyBudgets).length > 0) || totalLimit !== undefined);
   const budgetMonth = cashflowPeriod === 'month' ? month : clockDay.slice(0, 7);
   const buildUpdate = useBuildUpdate();
   // Import can hold a file preview. Leave reloading to a deliberate action on another page.
@@ -582,23 +578,16 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     && !storageError && !storageWarning && !reminderReason && staleWallets.length === 0;
   const canShowBudgetWarning = canShowOverviewReminder && staleWallets.length === 0 && !showBuildUpdate;
   const budgetWarning = useMemo(() => {
-    if (!canShowBudgetWarning || !monthlyBudgets) return null;
+    if (!canShowBudgetWarning || (!monthlyBudgets && totalLimit === undefined)) return null;
     try {
       const report = budgetsShown ? cashflowResult.report : buildCashflowReport(data, { currency, month: budgetMonth, today: clockDay, period: 'month' });
       if (!report || report.notStarted) return null;
-      const warnings = report.categoryTotals.flatMap(([name, spent]) => {
-        if (!Object.hasOwn(monthlyBudgets, name)) return [];
-        const limit = monthlyBudgets[name];
-        const { status } = budgetProgress(spent, limit, budgetMonth, clockDay);
-        return status === 'safe' ? [] : [{ name, spent, limit, status }];
-      });
-      const first = warnings.find(warning => warning.status === 'over') ?? warnings[0];
-      return first ? { ...first, others: warnings.length - 1 } : null;
+      return budgetAlert(report.categoryTotals, monthlyBudgets, report.categoryExpenseTotal, totalLimit, budgetMonth, clockDay);
     } catch {
       // A monthly total outside the safe range cannot support a budget comparison.
       return null;
     }
-  }, [canShowBudgetWarning, monthlyBudgets, budgetsShown, cashflowResult.report, data, currency, budgetMonth, clockDay]);
+  }, [canShowBudgetWarning, monthlyBudgets, totalLimit, budgetsShown, cashflowResult.report, data, currency, budgetMonth, clockDay]);
   const [allCategoriesShown, setAllCategoriesShown] = useState(false);
   // The category panel folds like the two cashflow panels; open by default, and the choice lasts while the app stays open.
   const [categoryPanelOpen, setCategoryPanelOpen] = useState(true);
@@ -615,6 +604,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     if (!writeNickname(value) && !nicknameUnsaved.current) { nicknameUnsaved.current = true; notify('Nama panggilan berlaku untuk sesi ini. Browser belum bisa menyimpannya.'); }
   }
   const avatarInitial = nicknameInitial(sanitizeNickname(nickname));
+  const shownTotalLimit = budgetsShown ? totalLimit : undefined;
   const categoryRows = categoryBudgetRows(categoryTotals, budgetsShown ? monthlyBudgets : undefined, allCategoriesShown ? Infinity : undefined);
   function startOwn() {
     if (mutationInFlight.current || ledger.dirty || !data.demo) return;
@@ -706,14 +696,26 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   async function saveEntry(entry: Entry, removeIds: string[], keepOpen = false, options?: EntrySaveOptions): Promise<boolean> {
     if (isCashLinkedEntry(state, entry) || readOnlyEntryIds.has(entry.id) || isWalletArchived(data, entry.walletId) || !!entry.toWalletId && isWalletArchived(data, entry.toWalletId) || state.entries.some(item => removeIds.includes(item.id) && (isCashLinkedEntry(state, item) || readOnlyEntryIds.has(item.id)))) { notifyError('Histori cash lama atau dompet arsip bersifat baca saja. Pulihkan dompet bank/e-wallet untuk mengubahnya.'); return false; }
     const at = new Date().toISOString();
+    const command = (base: StoredData) => entry.type === 'transfer'
+      ? saveTransferEntry(base, entry, removeIds, { sourceDate: options?.sourceDate ?? entry.date, destinationDate: options?.destinationDate ?? entry.date, ...options, reason: options?.reason || 'Pengguna mencatat atau mencocokkan transfer.', at })
+      : applySourcedEntryEdit(base, entry, removeIds, { reason: options?.reason ?? '', at });
     let next: StoredData;
-    try {
-      next = entry.type === 'transfer'
-        ? saveTransferEntry(data, entry, removeIds, { sourceDate: options?.sourceDate ?? entry.date, destinationDate: options?.destinationDate ?? entry.date, ...options, reason: options?.reason || 'Pengguna mencatat atau mencocokkan transfer.', at })
-        : applySourcedEntryEdit(data, entry, removeIds, { reason: options?.reason ?? '', at });
-    } catch (error) { notifyError(error instanceof Error ? error.message : 'Transaksi belum bisa disimpan.'); return false; }
-    if (!await saveDocument(next, editorBaseToken.current)) return false;
-    editorBaseToken.current = serializeBackup(next);
+    try { next = command(data); }
+    catch (error) { notifyError(error instanceof Error ? error.message : 'Transaksi belum bisa disimpan.'); return false; }
+    // MW-120c: a plain new expense, income or transfer does not depend on what else is stored, so after another tab's
+    // save it is added again to the latest ledger instead of stopping at a conflict. An edit, a match that replaces
+    // rows, a bank-sourced row or a balance adjustment (computed from the balance it saw) still stops there.
+    const isNewEntry = !txModal?.existing && removeIds.length === 0 && !entry.sourceKey && ['expense', 'income', 'transfer'].includes(entry.type);
+    const reapply = isNewEntry ? (latest: StoredData) => {
+      if (latest.state.entries.some(item => item.id === entry.id)) throw new Error('Transaksi ini sudah tersimpan.');
+      if (isWalletArchived(latest, entry.walletId) || !!entry.toWalletId && isWalletArchived(latest, entry.toWalletId)) throw new Error('Dompet transaksi ini diarsipkan di tab lain.');
+      const result = command(latest);
+      assertArchivedWalletsUnchanged(latest, result);
+      return result;
+    } : undefined;
+    const stored: { token?: string } = {};
+    if (!await saveDocument(next, editorBaseToken.current, stored, reapply)) return false;
+    editorBaseToken.current = stored.token ?? serializeBackup(next);
     let shownCurrency = currency;
     if (!txModal?.existing && !entry.sourceKey) {
       const usedWallet = state.wallets.find(w => w.id === entry.walletId);
@@ -746,7 +748,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     setCurrency(shown);
     openHistory('all', 'month');
     setMonth(target);
-    setEntryToShow({ id: entryId });
+    historyStore.setEntryToShow({ id: entryId });
   }
   const focusListStatus = useRef(false);
   useEffect(() => {
@@ -771,10 +773,11 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     const sourced = !!data.metadata?.links.some(link => link.entryId === entry.id);
     setConfirm({ title: 'Hapus transaksi ini?', text: sourced ? 'Interpretasi transaksi akan dihapus dari saldo. Data bank tetap disimpan, dan impor ulang memerlukan keputusan eksplisit agar tidak menggandakan transaksi.' : 'Saldo dompet akan dihitung ulang. Unduh cadangan bila catatan ini masih diperlukan.', label: 'Hapus transaksi', danger: true, requireReason: sourced, action: async (reason = '') => {
       const next = entry.type === 'transfer' ? executeTransferCommand(data, { kind: 'delete', entryId: entry.id, reason: reason || 'Pengguna menghapus transfer.', at: new Date().toISOString() }) : deleteSourcedEntry(data, entry.id, { reason: reason || 'Pengguna menghapus transaksi.', at: new Date().toISOString() });
-      if (!await saveDocument(next, expectedToken)) return;
+      const stored: { token?: string } = {};
+      if (!await saveDocument(next, expectedToken, stored)) return;
       // Only an entry without bank data is offered back: its deletion left nothing behind, so the document from before is the whole undo.
       if (sourced) notify('Transaksi dihapus; data mutasi bank yang tersedia tetap dipertahankan.');
-      else { const before = data, deleted = serializeBackup(next); notify('Transaksi dihapus.', { label: 'Urungkan', run: () => void undoDelete(before, deleted) }); }
+      else { const before = data, deleted = stored.token ?? serializeBackup(next); notify('Transaksi dihapus.', { label: 'Urungkan', run: () => void undoDelete(before, deleted) }); }
     } });
   }
   /** MW-126b: writes back the document from before a deletion, only while the stored record is still the one that deletion left. */
@@ -811,8 +814,20 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       if (ledger.pending || ledger.dirty || mutationInFlight.current) {
         throw new RestoreRefusal('Selesaikan penyimpanan atau unduh pekerjaan yang belum tersimpan sebelum memulihkan cadangan.');
       }
-      if (file.size > MAX_RESTORE_BYTES) throw new RestoreRefusal('Ukuran mentah file pemulihan maksimal 32 MiB.');
-      const backup = parseRestoreFile(await file.text());
+      if (file.size > MAX_ENCRYPTED_BACKUP_BYTES) throw new RestoreRefusal('Ukuran mentah file pemulihan maksimal 32 MiB.');
+      const text = await file.text();
+      // MW-108: a locked backup asks for its passphrase first; the rest of the restore is the same as for a plain file.
+      if (isEncryptedBackup(text)) { setPassphraseError(null); setPassphrasePrompt({ mode: 'open', name: file.name, text, then: 'restore' }); return; }
+      offerRestore(text, file.name);
+    } catch (err) { const failure = restoreFailure(err); notifyError(failure.message, failure.detail); }
+    finally { if (restoreRef.current) restoreRef.current.value = ''; }
+  }
+  function offerRestore(text: string, fileName: string) {
+    try {
+      if (ledger.pending || ledger.dirty || mutationInFlight.current) {
+        throw new RestoreRefusal('Selesaikan penyimpanan atau unduh pekerjaan yang belum tersimpan sebelum memulihkan cadangan.');
+      }
+      const backup = parseRestoreFile(text);
       if (backup.kind === 'full' && categoryPreferences.newerVersion) throw new NewerVersionError();
       const { ledger: restored } = backup;
       const counts = `${restored.state.wallets.length} dompet, ${restored.state.entries.length} transaksi`;
@@ -820,7 +835,10 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       // Compared once per chosen file, against the same data the restore is guarded to replace. A blocked browser shows a placeholder, not its own records.
       const comparison = compareRestore(blocked ? null : data, restored), comparisonCopy = restoreComparisonCopy(comparison), backupForward = restoreNeedsBackupFirst(comparison);
       // What would be lost comes first: on a short phone screen the end of this box is below the fold.
-      const detail = <p className={`notice${backupForward ? ' warning' : ''}`} role={backupForward ? 'note' : undefined} data-testid="restore-comparison"><span>{backupForward ? <><strong>{comparisonCopy.difference}</strong> {comparisonCopy.counts}</> : <>{comparisonCopy.counts}{comparisonCopy.difference && <> {comparisonCopy.difference}</>}</>}</span></p>;
+      const comparisonBox = <p className={`notice${backupForward ? ' warning' : ''}`} role={backupForward ? 'note' : undefined} data-testid="restore-comparison"><span>{backupForward ? <><strong>{comparisonCopy.difference}</strong> {comparisonCopy.counts}</> : <>{comparisonCopy.counts}{comparisonCopy.difference && <> {comparisonCopy.difference}</>}</>}</span></p>;
+      // MW-134: the third way out adds the file's typed records instead of replacing anything. Only for the user's own readable records.
+      const mergeBase = { file: restored, fileName, base: data, token: ledger.revisionToken };
+      const detail = blocked || data.demo ? comparisonBox : <>{comparisonBox}<div className="manual-merge-offer"><p className="confirm-copy">Mencatat di dua perangkat? Kamu bisa hanya menambahkan catatan manual dari file ini tanpa mengganti isi browser.</p><button type="button" className="button secondary" disabled={ledger.pending} onClick={() => { if (mutationInFlight.current) return; setConfirm(null); setManualMerge(mergeBase); }}>Gabungkan catatan manual…</button></div></>;
       // The dialog stays open: the download only reads, so the restore can still be confirmed or cancelled afterwards.
       const backupFirst = { label: 'Cadangkan dulu', primary: backupForward, run: () => { if (blocked || data.demo) backupCurrent(); else void backupAll(); } };
       if (backup.kind === 'full') {
@@ -851,7 +869,20 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         });
       }
     } catch (err) { const failure = restoreFailure(err); notifyError(failure.message, failure.detail); }
-    finally { if (restoreRef.current) restoreRef.current.value = ''; }
+  }
+  /** MW-134: one controller write that adds the chosen records, guarded by the stored data the file was compared with. */
+  async function mergeManual(ids: readonly string[]) {
+    if (!manualMerge || mutationInFlight.current) return;
+    const { base, token, file } = manualMerge;
+    let next: StoredData;
+    try { next = mergeManualEntries(base, file, ids, new Date().toISOString()); }
+    catch (error) { notifyError(error instanceof Error ? error.message : 'Catatan belum bisa digabung.'); return; }
+    try {
+      if (await persistCandidate(next, { expectedData: base, expectedToken: token })) {
+        setManualMerge(null);
+        notify(`${ids.length} catatan manual ditambahkan dari file. Catatan lain di browser ini tidak berubah.`);
+      } else notifyError('Catatan belum digabung. Periksa status penyimpanan, lalu pilih file itu lagi.');
+    } catch (error) { notifyError(error instanceof Error ? error.message : 'Catatan belum digabung; catatan lama dipertahankan.'); }
   }
   /** MW-105d: validates a saved backup file and compares it with what is stored. Reads only: nothing is written or recorded. */
   async function checkBackup(file?: File) {
@@ -860,14 +891,20 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     try {
       // The comparison is against stored records, so it waits for a save in progress or unsaved work.
       if (ledger.pending || ledger.dirty || mutationInFlight.current) { notifyError('Selesaikan penyimpanan dulu, lalu uji file cadangan lagi.'); return; }
-      if (file.size > MAX_RESTORE_BYTES) { setBackupCheck({ name: file.name, check: { readable: false, message: 'Ukuran mentah file pemulihan maksimal 32 MiB.', detail: '' } }); return; }
+      if (file.size > MAX_ENCRYPTED_BACKUP_BYTES) { setBackupCheck({ name: file.name, check: { readable: false, message: 'Ukuran mentah file pemulihan maksimal 32 MiB.', detail: '' } }); return; }
       const text = await file.text();
-      // The full backup of what is stored now, read through the controller; without it only presence is compared.
-      let fullBackup: string | null = null;
-      if (!blocked && !data.demo) { try { fullBackup = await ledger.exportFullBackup(categoryPreferences.raw); } catch { fullBackup = null; } }
-      setBackupCheck({ name: file.name, check: checkBackupFile(text, { browser: blocked ? null : data, fullBackup, settingsNewer: categoryPreferences.newerVersion }) });
+      // MW-108: a locked file is checked after its passphrase opens it.
+      if (isEncryptedBackup(text)) { setPassphraseError(null); setPassphrasePrompt({ mode: 'open', name: file.name, text, then: 'check' }); return; }
+      await checkBackupText(file.name, text);
     } catch { notifyError('File itu belum dapat dibaca dari perangkat ini. Coba pilih lagi.'); }
     finally { if (checkBackupRef.current) checkBackupRef.current.value = ''; }
+  }
+  async function checkBackupText(name: string, text: string) {
+    if (ledger.pending || ledger.dirty || mutationInFlight.current) { notifyError('Selesaikan penyimpanan dulu, lalu uji file cadangan lagi.'); return; }
+    // The full backup of what is stored now, read through the controller; without it only presence is compared.
+    let fullBackup: string | null = null;
+    if (!blocked && !data.demo) { try { fullBackup = await ledger.exportFullBackup(categoryPreferences.raw); } catch { fullBackup = null; } }
+    setBackupCheck({ name, check: checkBackupFile(text, { browser: blocked ? null : data, fullBackup, settingsNewer: categoryPreferences.newerVersion }) });
   }
   const backupCheckCopy = backupCheck && backupFileCheckCopy(backupCheck.check);
   const titles = { overview: [greeting(sanitizeNickname(nickname)), 'Uangmu di mana-mana. Catatannya cukup di sini.'], wallets: ['Semua dompetmu.', 'Rekening dan e-wallet. Cash tidak dibukukan.'], transactions: ['Catatan kecil, lebih tenang.', 'Lihat uang yang masuk, keluar, dan berpindah.'], import: ['Biar file yang bantu.', 'Kurangi ketik satu-satu. Mulai dari mutasi rekening.'] };
@@ -935,8 +972,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   function openHistory(walletId: string, period: HistoryPeriod, scope: 'history' | 'review' = 'history') {
     if (mutationInFlight.current) return;
     historyScrollY.current = 0;
-    setPage('transactions'); setQuery(''); setHistoryWallet(walletId); setFilter('all'); setReviewQueueOpen(scope === 'review'); setReviewReason('all');
-    setHistoryPeriod(period); setHistoryPage(1); setSelectedEntryIds([]); setHistoryCategory('all'); setHistorySort('newest'); periodBeforeSearch.current = null;
+    setPage('transactions'); historyStore.resetHistoryFilters(walletId, period, scope);
   }
   // A ledger without a single entry gets a way in instead of panels of Rp 0.
   const startGuide = !data.demo && activeState.entries.length === 0 ? <section className="panel start-guide" data-testid="start-guide" aria-labelledby="start-guide-title"><div className="panel-header"><div><h2 id="start-guide-title">Mulai dari sini</h2><p>Hitungan saldo dan rincian arus muncul setelah ada catatan pertama.</p></div></div><ol className="start-steps">
@@ -949,11 +985,11 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     if (mutationInFlight.current) return;
     openHistory(cashflowScope, cashflowPeriod);
     // A real category gets the category filter; "Biaya transfer" is not one, so it falls back to search.
-    if (categoryPreferences.settings.names.includes(name)) setHistoryCategory(name); else setQuery(name);
+    if (categoryPreferences.settings.names.includes(name)) historyStore.setHistoryCategory(name); else historyStore.setQuery(name);
   }
   /** Review nudge and latest entries; on phones they follow the cashflow cards instead of closing the page. */
   const overviewRecent = <>{pendingCount > 0 && <button className="pending-banner" onClick={() => openHistory('all', 'all', 'review')}><span className="pending-icon"><CircleHelp size={20} /></span><span className="pending-banner-copy"><strong>{pendingCount} catatan bisa dirapikan nanti</strong><span>{[pendingReview.type > 0 && `${pendingReview.type} jenis perlu dicek`, pendingReview.category > 0 && `${pendingReview.category} kategori belum diisi`].filter(Boolean).map(reason => `${reason}. `).join('').replace(/\. (?=\d)/g, ' · ')}Saldo sudah tercatat.</span></span><span className="pending-cta">Cek catatan <ArrowRight size={16} /></span></button>}
-    {!startGuide && <section className="panel transactions-panel"><div className="panel-header"><div><h2>Transaksi terbaru</h2><p>{dashboardWallet?.name ?? `Semua dompet ${currency}`} · {cashflowPeriod === 'all' ? 'Semua periode' : reportMonth}</p></div><button className="text-link" onClick={() => openHistory(cashflowScope, cashflowPeriod)}>Semua transaksi <ArrowRight size={15} /></button></div><TransactionTable entries={allTransactions.slice(0, 5)} state={state} data={data} onEdit={editEntry} onDetail={setAmountDetail} /></section>}</>;
+    {!startGuide && <section className="panel transactions-panel"><div className="panel-header"><div><h2>Transaksi terbaru</h2><p>{dashboardWallet?.name ?? `Semua dompet ${currency}`} · {cashflowPeriod === 'all' ? 'Semua periode' : reportMonth}</p></div><button className="text-link" onClick={() => openHistory(cashflowScope, cashflowPeriod)}>Semua transaksi <ArrowRight size={15} /></button></div><TransactionTable entries={recentEntries.slice(0, 5)} state={state} data={data} onEdit={editEntry} onDetail={setAmountDetail} /></section>}</>;
   // On a phone the Ringkasan reads top-down in the order things depend on each other:
   // currency, balance, scope and period, money in and out. Banners and the month field follow that order.
   // The untouched sample is not "unsaved work"; a demo the user has added to and stored keeps its real status.
@@ -970,7 +1006,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   function choosePeriod(value: string) {
     const next = value === 'all' ? 'all' as const : 'month' as const;
     if (page === 'overview') setCashflowPeriod(next);
-    if (page === 'transactions') { periodBeforeSearch.current = null; setHistoryPeriod(next); }
+    if (page === 'transactions') { historyStore.periodBeforeSearch.current = null; historyStore.setHistoryPeriod(next); }
     if (value !== 'all') setMonth(value);
   }
   const monthControl = page !== 'wallets' && page !== 'import' ? <div className="month-stepper" role="group" aria-label="Periode laporan"><button type="button" className="icon-button" aria-label="Bulan sebelumnya" disabled={periodAll} onClick={() => setMonth(priorMonth(month))}><ChevronLeft size={16} /></button><label className="date-pill"><History size={15} aria-hidden="true" /><select aria-label={page === 'transactions' ? 'Periode transaksi' : 'Bulan laporan'} value={periodAll ? 'all' : month} onChange={e => choosePeriod(e.target.value)}><option value="all">Seluruh catatan</option>{monthChoices.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label><button type="button" className="icon-button" aria-label="Bulan berikutnya" disabled={periodAll} onClick={() => setMonth(nextMonth(month))}><ChevronRight size={16} /></button></div> : null;
@@ -1043,8 +1079,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       {budgetWarning && <div className="backup-reminder" role="status" data-testid="budget-warning">
         <span className="demo-banner-icon"><AlertTriangle size={20} /></span>
         <div className="demo-banner-copy">
-          <strong>Anggaran {budgetWarning.name} {budgetWarning.status === 'over' ? 'melewati batas' : budgetWarning.spent === budgetWarning.limit ? 'habis' : 'hampir habis'}.</strong>
-          <span>{monthLabel(budgetMonth)} · semua rekening {currency}. Pengeluaran terkonfirmasi {displayMoney(budgetWarning.spent, currency)} dari {displayMoney(budgetWarning.limit, currency)}.{budgetWarning.others > 0 && ` Ada ${budgetWarning.others} kategori lain yang juga mencapai 80% atau lebih.`}</span>
+          <strong>{budgetWarning.name === undefined ? 'Batas seluruh pengeluaran' : `Anggaran ${budgetWarning.name}`} {budgetWarning.status === 'over' ? 'melewati batas' : budgetWarning.spent === budgetWarning.limit ? 'habis' : 'hampir habis'}.</strong>
+          <span>{monthLabel(budgetMonth)} · semua rekening {currency}. Pengeluaran terkonfirmasi {displayMoney(budgetWarning.spent, currency)} dari {displayMoney(budgetWarning.limit, currency)}.{budgetWarning.others > 0 && (budgetWarning.name === undefined ? ` Ada ${budgetWarning.others} anggaran kategori yang juga mencapai 80% atau lebih.` : ` Ada ${budgetWarning.others} ${budgetWarning.withTotal ? 'batas' : 'kategori'} lain yang juga mencapai 80% atau lebih.`)}</span>
         </div>
         <button className="button ghost small" onClick={closeReminder}>Nanti saja</button>
       </div>}
@@ -1136,7 +1172,13 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             title={`${persistenceNote.full}. ${persistenceNote.hint}`}
             data-testid="persistence-indicator"
             onClick={() => setPrivacyOpen(true)}
-          >{persistenceNote.short}</button>}
+          >{persistenceNote.short}</button>}{autoBackupNote && <button
+            type="button"
+            className="local-indicator persistence-indicator"
+            title={autoBackupNote.hint}
+            data-testid="auto-backup-indicator"
+            onClick={() => setPrivacyOpen(true)}
+          >{autoBackupNote.short}</button>}
           <button
             type="button"
             className="local-indicator"
@@ -1151,11 +1193,13 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             lastBackupText={lastBackupText}
             onBackupAll={() => void backupAll()}
             onShareBackup={canShareBackup ? () => void shareBackupAll() : undefined}
+            onBackupLocked={data.demo || blocked ? undefined : () => { setPassphraseError(null); setPassphrasePrompt({ mode: 'create' }); }}
             onBackupCurrent={() => backupCurrent()}
             onRestore={() => restoreRef.current?.click()}
             onCheckBackup={() => checkBackupRef.current?.click()}
             onPrivacy={() => setPrivacyOpen(true)}
             persistenceNote={persistenceNote}
+            autoBackupNote={autoBackupNote}
           />
         </div>
       </header>
@@ -1209,7 +1253,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       {page !== 'import' && !isReviewQueue && <div className="currency-toolbar"><div className="currency-tabs tab-group" role="group" aria-label="Mata uang">{shownCurrencyTabs.map(c => <button key={c.code} className={`currency-tab ${currency === c.code ? 'active' : ''}`} onClick={() => setCurrency(c.code)} aria-label={`${c.code === 'TRY' ? 'TL' : c.code} ${c.label}`} aria-pressed={currency === c.code}>{currencyFlag(c.code) && <span className="currency-flag" aria-hidden="true">{currencyFlag(c.code)}</span>}<span className="currency-code">{c.code === 'TRY' ? 'TL' : c.code}</span><span className="currency-label">{c.label}{!visibleCurrencies.includes(c.code) ? ' · riwayat' : ''}</span></button>)}</div>{!phoneOverview && currencyManageButton}{!phoneOverview && monthControl}</div>}
       {phoneOverview && balanceCard}
       {page === 'overview' && <>
-        <CashflowOverview {...cashflowResult} previous={previousFlow} startGuide={startGuide} monthControl={phoneOverview ? <>{currencyManageButton}{monthControl}</> : undefined} afterCards={<>{phoneOverview && banners}{currencyBalances}</>} balanceCard={!mobileOverview && balanceCard} currency={currency} month={month} period={cashflowPeriod} walletId={cashflowScope} wallets={currencyWallets} archivedWalletIds={new Set(archivedCurrencyWallets.map(wallet => wallet.id))} onPeriodChange={setCashflowPeriod} onWalletChange={setCashflowWallet} />
+        <CashflowOverview {...cashflowResult} previous={previousFlow} startGuide={startGuide} monthControl={phoneOverview ? <>{currencyManageButton}{monthControl}</> : undefined} afterCards={<>{phoneOverview && banners}{currencyBalances}</>} balanceCard={!mobileOverview && balanceCard} currency={currency} month={month} period={cashflowPeriod} walletId={cashflowScope} wallets={currencyWallets} archivedWalletIds={new Set(archivedCurrencyWallets.map(wallet => wallet.id))} onPeriodChange={setCashflowPeriod} onWalletChange={setCashflowWallet} exportActions={<AiSummaryExport data={data} currency={currency} month={month} today={clockDay} budgets={monthlyBudgets} />} />
         {isYearRecapVisible(clockDay) && <YearRecap data={data} currency={currency} today={clockDay} />}
         {mobileOverview && overviewRecent}
         <MonthlyRoutines routines={routines} today={clockDay} onRecord={template => openTx(template.type, undefined, template)} />
@@ -1269,7 +1313,13 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
               <Plus size={16} /> Tambah dompet</button>}</section>
           <section className="panel category-panel"><div className="category-panel-head"><FoldHeader mark="category" title="Kategori pengeluaran terkonfirmasi" description={`${cashflowPeriod === 'all' ? 'Seluruh catatan hingga hari ini' : reportMonth} · cakupan rekening yang dipilih.`} summary={categoryFoldSummary(cashflowResult.report, currency, displayMoney)} open={categoryPanelOpen} controls="category-panel-body" onToggle={() => setCategoryPanelOpen(open => !open)} /><button type="button" className="category-heading-icon" aria-label="Kelola kategori" title="Kelola kategori dan anggaran" disabled={categoryPreferences.recovering} onClick={openCategoryManager}><Tags size={18} /></button></div><div className="fold-body" id="category-panel-body" hidden={!categoryPanelOpen}>{!cashflowResult.report
             ? <p className="field-help">Total pengeluaran belum dapat dihitung.</p>
-            : categoryRows.rows.length ? <div className="category-list"><p className="category-total" data-testid="category-total" data-amount={hidden ? undefined : categoryExpenseTotal}><span>Total pengeluaran · {categoryTotals.length} kategori</span><strong><PrivateAmount value={categoryExpenseTotal} currency={currency} /></strong></p>{categoryRows.rows.map(row => {
+            : categoryRows.rows.length || shownTotalLimit !== undefined ? <div className="category-list"><p className="category-total" data-testid="category-total" data-amount={hidden ? undefined : categoryExpenseTotal}><span>Total pengeluaran · {categoryTotals.length} kategori</span><strong><PrivateAmount value={categoryExpenseTotal} currency={currency} /></strong></p>{shownTotalLimit !== undefined && (() => {
+            // MW-130d: all confirmed spending of the month against the one overall limit.
+            const over = categoryExpenseTotal > shownTotalLimit, width = Math.min(100, categoryExpenseTotal / shownTotalLimit * 100);
+            const used = `${displayMoney(categoryExpenseTotal, currency)} / ${displayMoney(shownTotalLimit, currency)}`;
+            const status = over ? `Lewat ${displayMoney(categoryExpenseTotal - shownTotalLimit, currency)} dari batas` : `Sisa ${displayMoney(shownTotalLimit - categoryExpenseTotal, currency)}`;
+            return <div className={`total-budget${over ? ' over-budget' : ''}`} data-testid="total-budget"><div className="category-labels"><span className="category-name">Batas seluruh pengeluaran</span><strong className="category-value">{used}</strong></div>{!hidden && <div className="category-track" role="progressbar" aria-label="Batas seluruh pengeluaran" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(width)} aria-valuetext={`${used}. ${status}`}><span className="category-fill" style={{ width: `${width}%` }} /></div>}<span className="category-budget-note">{status}</span></div>;
+          })()}{categoryRows.rows.map(row => {
             const color = COLORS[categoryColorIndex(row.name, categoryPreferences.settings.names, COLORS.length)], limit = row.limit;
             const width = limit !== undefined ? Math.min(100, row.spent / limit * 100) : categoryExpenseTotal ? row.spent / categoryExpenseTotal * 100 : 0;
             const used = limit !== undefined ? `${displayMoney(row.spent, currency)} / ${displayMoney(limit, currency)}` : displayMoney(row.spent, currency);
@@ -1279,116 +1329,41 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         {!mobileOverview && overviewRecent}
         <MonthlyTrendPanel data={data} currency={currency} today={clockDay} />
         <RecurringPanel data={data} currency={currency} today={clockDay} />
+        <BalanceForecastCard data={data} currency={currency} today={clockDay} postings={postingContext} />
         <SpendingCalendar data={data} currency={currency} today={clockDay} onOpenMonth={targetMonth => {
           if (mutationInFlight.current) return;
           openHistory('all', 'month');
           setMonth(targetMonth);
         }} />
         <AgeOfMoneyCard data={data} currency={currency} today={clockDay} />
+        <FinancialIndependenceCard data={data} currency={currency} today={clockDay} />
       </>}
       {page === 'wallets' && currencyBalances}
       {page === 'wallets' && <WalletsPage hasCashArchive={cashWallets.length > 0} onOpenCashArchive={() => setCashArchiveOpen(true)} walletView={walletView} onWalletViewChange={setWalletView} activeCount={availableCurrencyWallets.length} archivedCount={archivedCurrencyWallets.length} currency={currency} currencyName={currencyLabel(currency)} clockDay={clockDay} total={walletPageTotal} wallets={displayedWallets} actualBalance={actualBalance} freshness={walletFreshnessRows} checkedOn={walletId => data.demo ? null : balanceCheckedOn(balanceChecks.checks, walletId, clockDay)} onOpenWallet={openWallet} onRecord={walletId => openTx('expense', walletId)} onCheckBalance={walletId => openTx('adjustment', walletId)} onShowHistory={w => { setCurrency(w.currency); openHistory(w.id, 'all'); }} onRestore={w => requestWalletAction(w, 'restore')} />}
-      {page === 'transactions' && <section className="panel transactions-panel">{categoryTools}{isReviewQueue && <div className="review-scope"><CircleHelp size={19} /><div><strong>Perlu dirapikan · <span data-testid="review-total" data-count={pendingCount}>{pendingCount}</span> catatan</strong><p>Semua mata uang dan semua periode. <span hidden={!pendingReview.type}><span data-testid="review-types" data-count={pendingReview.type}>{pendingReview.type}</span> jenis perlu dicek{pendingReview.category > 0 ? ' · ' : '. '}</span><span hidden={!pendingReview.category}><span data-testid="review-categories" data-count={pendingReview.category}>{pendingReview.category}</span> kategori belum diisi. </span>Saldo sudah tercatat.</p></div><button className="button secondary small review-back" onClick={resetHistory}><ChevronLeft size={15} /> Semua transaksi</button></div>}<HistoryFilters isReviewQueue={isReviewQueue} query={query} onQueryChange={value => {
-        setQuery(value);
-        if (value.trim() && !query.trim() && historyPeriod === 'month') { periodBeforeSearch.current = historyPeriod; setHistoryPeriod('all'); }
-        else if (!value.trim() && periodBeforeSearch.current) { setHistoryPeriod(periodBeforeSearch.current); periodBeforeSearch.current = null; }
-      }}
-        sort={historySort}
-        onSortChange={setHistorySort}
-        category={historyCategory}
-        categoryOptions={categoryPreferences.settings.names}
-        onCategoryChange={setHistoryCategory}
-        walletId={validHistoryWallet ?? 'all'}
-        walletOptions={activeState.wallets.filter(wallet => isReviewQueue ? !isWalletArchived(data, wallet.id) : wallet.currency === currency).map(wallet => ({ id: wallet.id, name: wallet.name, archived: isWalletArchived(data, wallet.id) }))}
-        onWalletChange={setHistoryWallet}
-        typeFilter={filter}
-        onTypeFilterChange={setFilter}
-        onOpenReview={() => { setFilter('all'); setReviewQueueOpen(true); }}
-        reviewReason={reviewReason}
-        onReviewReasonChange={setReviewReason}
-        onReset={resetHistory}
-        onDownloadCsv={downloadHistoryCsv}
-        transactionCount={allTransactions.length}
-        pendingCount={pendingCount}
-      />{selectedEntries.length > 0 &&
-      <BulkReviewPanel
-        entries={selectedEntries}
-        onApply={applyBulkCategory}
-        onClear={() => setSelectedEntryIds([])}
-        selectableCount={selectableIds.length}
-        onSelectAll={() => setSelectedEntryIds(selectableIds)}
-      />}
-      <p
-        className="field-help history-scope"
-        role="status"
-        tabIndex={-1}
-        data-testid="history-scope"
-      >
-        <strong>{allTransactions.length} transaksi</strong> · {isReviewQueue ? 'Semua mata uang · semua periode' : `${currency === 'TRY' ? 'TL' : currency} · ${historyPeriod === 'all' ? query.trim() && periodBeforeSearch.current ? 'mencari di semua periode' : 'Semua periode' : reportMonth}`}{historyTotals && <> · <span
-            data-testid="history-inflow"
-            data-amount={hidden ? undefined : historyTotals.inflow.toString()}
-          >masuk {displayMoney(historyTotals.inflow, currency)}</span> · <span
-            data-testid="history-outflow"
-            data-amount={hidden ? undefined : historyTotals.outflow.toString()}
-          >keluar {displayMoney(historyTotals.outflow, currency)}</span></>}. Pilih catatan di halaman ini untuk kategori massal.</p>
-      <TransactionTable
-        entries={historySlice.entries}
-        state={state}
+      {page === 'transactions' && <TransactionsPage
+        store={historyStore}
         data={data}
+        activeState={activeState}
+        historyIndex={historyIndex}
+        postingContext={postingContext}
+        currency={currency}
+        month={month}
+        historyCurrency={historyCurrency}
+        historyMonth={historyMonth}
+        readOnlyEntryIds={readOnlyEntryIds}
+        tools={categoryTools}
+        pendingReview={pendingReview}
+        categoryNames={categoryPreferences.settings.names}
+        notify={notify}
+        onReset={resetHistory}
         onEdit={editEntry}
         onDetail={setAmountDetail}
-        selection={selection}
-        groupByDate={historySort === 'newest' || historySort === 'oldest'}
-        quickCategory={isReviewQueue ? { names: categoryPreferences.settings.names, apply: (entry, category) => void applyQuickCategory(entry, category) } : undefined}
-        empty={isReviewQueue && pendingCount === 0
-        ? <div className="empty-state" data-testid="review-empty"><CheckCircle2 size={30} /><h3>Semua sudah rapi</h3><p>Tidak ada catatan yang perlu dicek atau diisi kategorinya.</p><div className="empty-actions"><button className="button secondary small" onClick={resetHistory}>Kembali ke semua transaksi</button></div></div>
-        : historyFiltered || matchesElsewhere.length > 0
-        ? <div className="empty-state" data-testid="history-empty-filtered"><Search size={30} /><h3>Tidak ada yang cocok</h3><p>Tidak ada transaksi untuk filter atau pencarian ini.</p><div className="empty-actions">
-          {matchesElsewhere.map(({ currency: code, count }) => <button key={code} type="button" className="button secondary small" onClick={() => setCurrency(code)}>
-            {count} hasil di {code === 'TRY' ? 'TL' : code}
-          </button>)}
-          <button className="button secondary small" onClick={resetHistory}>Reset filter</button>{!isReviewQueue && historyPeriod === 'month' && <button className="button secondary small" onClick={() => setHistoryPeriod('all')}>Lihat semua periode</button>}</div></div>
-        : <div
-          className="empty-state"
-          data-testid="history-empty"
-        >
-          <History size={30} />
-          <h3>Belum ada transaksi di sini</h3>
-          <p>Mulai dari satu catatan kecil, atau impor mutasi rekeningmu.</p>
-          <div className="empty-actions">
-            <button
-              className="button primary small"
-              onClick={() => openTx('expense')}
-            >
-              <Plus size={15} /> Catat transaksi pertama</button>
-            <button
-              className="button secondary small"
-              onClick={() => navigate('import')}
-            >Impor mutasi</button>
-          </div>
-        </div>}
-        />{historySlice.total > 0 &&
-        <nav
-          className="history-pagination"
-          aria-label="Halaman riwayat"
-        >
-          <span role="status">{historySlice.start}–{historySlice.end} dari {historySlice.total} · Halaman {historySlice.page} dari {historySlice.pageCount}</span>{historySlice.pageCount > 1 &&
-          <div>
-            <button
-              className="button secondary small"
-              aria-label="Halaman sebelumnya"
-              disabled={historySlice.page <= 1}
-              onClick={() => turnHistoryPage(historySlice.page - 1)}
-            >
-              <ChevronLeft size={16} /> Sebelumnya</button>
-            <button
-              className="button secondary small"
-              aria-label="Halaman berikutnya"
-              disabled={historySlice.page >= historySlice.pageCount}
-              onClick={() => turnHistoryPage(historySlice.page + 1)}
-            >Berikutnya <ChevronRight size={16} />
-            </button>
-          </div>}</nav>}</section>}
+        onBulkCategory={(entries, category, confirmUnreviewed, clear) => void applyBulkCategory(entries, category, confirmUnreviewed, clear)}
+        onQuickCategory={(entry, category) => void applyQuickCategory(entry, category)}
+        onCurrencyChange={setCurrency}
+        onRecord={() => openTx('expense')}
+        onImport={() => navigate('import')}
+      />}
       {page === 'import' && <>{categoryPreferences.error && <p className="notice warning">{categoryPreferences.error}</p>}<RecoveryImportView data={data} key={data.demo ? 'demo' : 'own'} state={state} demo={data.demo} onStart={startOwn} onImport={importState} onBackup={lastBackup?.fingerprint === currentFingerprint ? undefined : backupAll} notify={notify} disabled={ledger.pending || ledger.dirty || !ledger.supported || blocked} preferredCurrency={currency} onAddWallet={(requested) => { if (requested) setCurrency(requested); openWallet('new'); }} onOpenReview={() => openHistory('all', 'all', 'review')} onOpenHistory={walletId => { const target = state.wallets.find(item => item.id === walletId); if (target) setCurrency(target.currency); openHistory(target ? walletId : 'all', 'all'); }} /><StatementReview data={data} onCommit={saveDocument} disabled={ledger.pending || ledger.dirty || !ledger.supported || blocked} /></>}
       <MobileFooter onBackupAll={data.demo || blocked ? undefined : () => void backupAll()} />
       </div>
@@ -1449,12 +1424,13 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     {amountDetail && <AmountDetailModal entry={amountDetail} state={state} data={data} onClose={() => setAmountDetail(null)} onEdit={isCashLinkedEntry(state, amountDetail) || readOnlyEntryIds.has(amountDetail.id) ? undefined : () => { const entry = amountDetail; setAmountDetail(null); editEntry(entry); }}
       onRepeat={canRepeatEntry(amountDetail, availableWallets) ? () => { const entry = amountDetail; setAmountDetail(null); openTx(entry.type as TxMode, entry.walletId, undefined, entry); } : undefined} />}
     {currencyManager && <CurrencyManager data={currencyManager.data} disabled={ledger.pending || ledger.dirty || blocked || !ledger.supported} onSave={saveCurrencyList} onView={code => { resumeWalletForm.current = false; setCurrency(code); setCurrencyManager(null); navigate('overview'); }} onClose={() => { if (!mutationInFlight.current) setCurrencyManager(null); }} />}
-    {categoryManager && <CategoryManager newerVersion={categoryPreferences.newerVersion} unreadableRaw={categoryManager.unreadableRaw} usage={categoryUsageNow} settings={categoryManager.settings} budgets={categoryManager.budgets} budgetsError={categoryManager.budgetsError} currencies={visibleCurrencies} currency={currency} notice={categoryPreferences.error || (categoryPreferences.packAdded || categoryPreferences.packUpdated ? `${categoryPreferences.packAdded} kata kunci tambahan aktif dan ${categoryPreferences.packUpdated} pemetaan bawaan disesuaikan. Kategori dan aturan pribadi dipertahankan.` : undefined)} onSave={saveCategorySettings} onClose={() => setCategoryManager(null)} />}
+    {categoryManager && <CategoryManager newerVersion={categoryPreferences.newerVersion} unreadableRaw={categoryManager.unreadableRaw} usage={categoryUsageNow} settings={categoryManager.settings} budgets={categoryManager.budgets} budgetsError={categoryManager.budgetsError} totals={categoryManager.totals} totalsError={categoryManager.totalsError} currencies={visibleCurrencies} currency={currency} notice={categoryPreferences.error || (categoryPreferences.packAdded || categoryPreferences.packUpdated ? `${categoryPreferences.packAdded} kata kunci tambahan aktif dan ${categoryPreferences.packUpdated} pemetaan bawaan disesuaikan. Kategori dan aturan pribadi dipertahankan.` : undefined)} onSave={saveCategorySettings} onClose={() => setCategoryManager(null)} />}
     {categoryAutomation && <CategoryAutomation data={categoryAutomation.data} settingsRaw={categoryPreferences.raw} settingsError={categoryPreferences.error} onSaveSettings={categoryPreferences.save} disabled={ledger.dirty || blocked || !ledger.supported} onApply={applyAutomaticCategories} onClose={() => { if (!mutationInFlight.current) setCategoryAutomation(null); }} />}
     </ModalConflictContext.Provider>
     {cashArchiveOpen && <CashArchive data={data} onClose={() => setCashArchiveOpen(false)} />}
-    {privacyOpen && <PrivacyNotice persistence={persistence} usage={storageUsage} onClose={() => setPrivacyOpen(false)} />}
+    {privacyOpen && <PrivacyNotice persistence={persistence} usage={storageUsage} autoBackup={autoBackup && { state: autoBackup.state, eligible: autoBackup.eligible, onChoose: () => void chooseAutoBackup(), onAllow: () => void allowAutoBackup(), onRetry: () => void autoBackup.retry(), onStop: () => void stopAutoBackup() }} onClose={() => setPrivacyOpen(false)} />}
     {demoReview && <StartOwnModal data={demoReview.data} persisted={demoReview.token !== null} busy={ledger.pending} onClose={() => { if (!mutationInFlight.current) setDemoReview(null); }} onCarry={ids => void finishStartOwn(demoReview, ids)} onEmpty={walletIds => void finishStartOwn(demoReview, undefined, false, walletIds)} />}
+    {manualMerge && <ManualMergeModal browser={manualMerge.base} file={manualMerge.file} fileName={manualMerge.fileName} busy={ledger.pending} onClose={() => { if (!mutationInFlight.current) setManualMerge(null); }} onMerge={ids => void mergeManual(ids)} />}
     {confirm &&
     <Modal
       title={confirm.title}
@@ -1500,6 +1476,16 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           onClick={confirm.extra.run}
         >{confirm.extra.label}</button>}</div>
     </Modal>}
+    {passphrasePrompt &&
+    <PassphraseDialog
+      key={passphrasePrompt.mode === 'open' ? `open:${passphrasePrompt.name}` : 'create'}
+      mode={passphrasePrompt.mode}
+      fileName={passphrasePrompt.mode === 'open' ? passphrasePrompt.name : undefined}
+      busy={passphraseBusy}
+      error={passphraseError}
+      onSubmit={passphrase => void (passphrasePrompt.mode === 'create' ? backupLocked(passphrase) : openLocked(passphrase))}
+      onClose={() => { if (!passphraseBusy) setPassphrasePrompt(null); }}
+    />}
     {backupCheck && backupCheckCopy &&
     <Modal title="Hasil uji file cadangan" onClose={() => setBackupCheck(null)}>
       <div className="modal-body backup-check" data-testid="backup-check" data-result={!backupCheck.check.readable ? 'unreadable' : backupCheck.check.match}>

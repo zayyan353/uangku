@@ -10,8 +10,8 @@ import { recordBackup } from './backupReminder';
 import { NewerVersionError } from './newerVersion';
 import { withMetadataClaims } from './metadataClaims';
 
-export { BASE_CLAIM_MS, LEDGER_LOCK };
-export const PERSISTENCE_BYTES = 8 * 1024 * 1024;
+export { LEDGER_LOCK };
+const PERSISTENCE_BYTES = 8 * 1024 * 1024;
 export type PersistenceStatus = 'unsaved' | 'saving' | 'saved' | 'failed' | 'conflict' | 'unsupported' | 'blocked';
 export interface PersistenceStorage {
   getItem(key: string): string | null;
@@ -41,6 +41,21 @@ export interface CandidateOptions {
   expectedToken?: string | null;
   /** budgets/templates: from a full backup; undefined keeps the browser's current ones. */
   restoreCategories?: { settings: CategorySettings; expectedRaw: string | null; budgets?: BudgetMap; templates?: TransactionTemplate[] };
+  /**
+   * MW-111b: called once, with the exact text this candidate's own write stored, when setCandidate resolves to true
+   * for a ledger-only save. It replaces a serializeBackup of the same document by the caller, which validated and
+   * packed the whole ledger a second time. Not called for a failed or conflicting save, for a later retry, or for
+   * a full restore (restoreCategories).
+   */
+  onSaved?: (token: string) => void;
+  /**
+   * MW-120c: the command that produced this candidate, for a new entry only. When the ledger it was built on has
+   * been replaced (a stale form, or a save of another tab that got the ledger lock first), the command is run again
+   * on the latest readable ledger and that result is saved, through the same lock, claim and token comparison as
+   * any write. It must throw when it no longer fits that ledger; the candidate then stays a draft, as without it.
+   * Not used with automaticCashCleanup or restoreCategories.
+   */
+  reapply?: (latest: StoredData) => StoredData;
 }
 export interface PersistenceSnapshot {
   data: StoredData;
@@ -55,6 +70,8 @@ export interface PersistenceSnapshot {
   revisionToken: string | null;
 }
 interface PreparedCandidate { data: StoredData; raw: string }
+/** MW-120c: how often one save may run its command again on a newer ledger before it stops at a conflict. */
+const REAPPLY_LIMIT = 2;
 export type CommitResult =
   | { status: 'saved'; data: StoredData; token: string }
   | { status: 'failed' | 'conflict' | 'unsupported'; message: string };
@@ -84,13 +101,46 @@ function freezeData(data: StoredData): StoredData {
   return data;
 }
 
-/** Validate and detach a command's input before it enters an asynchronous queue. */
-export function prepareCandidate(value: unknown): PreparedCandidate {
-  const { data, raw } = prepareBackup(value);
+/**
+ * MW-111b: documents this module validated, packed and then froze, with the text they were packed to.
+ * freezeData freezes every nested value, so such a document cannot differ from the one that was validated;
+ * validating and packing the same object again can only produce the same text. prepareCandidate adds to it, and
+ * MW-111c: so does loadedData, for a document read from storage whose stored text is exactly that packed text.
+ */
+const preparedText = new WeakMap<object, string>();
+
+/** Freezes a document read through the ports. A read marked exact is remembered with its token, as if prepared here. */
+function loadedData(read: StoredRead): StoredData {
+  const data = freezeData(read.data);
+  // A blocked read carries placeholder data next to the stored text: never pair the two.
+  if (read.exact && !read.blocked && read.token !== null) preparedText.set(data, read.token);
+  return data;
+}
+
+function assertPersistenceBytes(raw: string): void {
   if (new TextEncoder().encode(raw).byteLength > PERSISTENCE_BYTES) {
     throw new Error('Ukuran data maksimal 8 MiB. Data lama belum diubah.');
   }
-  return { data: freezeData(data), raw };
+}
+
+/** The stored and exported text of a ledger; a document prepareCandidate already produced is not packed again. */
+function ledgerText(data: StoredData): string {
+  return preparedText.get(data) ?? serializeBackup(data);
+}
+
+/** Validate and detach a command's input before it enters an asynchronous queue. */
+export function prepareCandidate(value: unknown): PreparedCandidate {
+  const known = value !== null && typeof value === 'object' ? preparedText.get(value) : undefined;
+  if (known !== undefined) {
+    // The size is still counted: this limit does not depend on the document having been seen before.
+    assertPersistenceBytes(known);
+    return { data: value as StoredData, raw: known };
+  }
+  const { data, raw } = prepareBackup(value);
+  assertPersistenceBytes(raw);
+  const frozen = freezeData(data);
+  preparedText.set(frozen, raw);
+  return { data: frozen, raw };
 }
 
 /** A write the browser refused for lack of room. Chromium and WebKit name it QuotaExceededError (legacy code 22); Firefox also uses NS_ERROR_DOM_QUOTA_REACHED (code 1014). */
@@ -198,7 +248,7 @@ export class LedgerPersistenceController {
   private baseToken: string | null;
   private blockedRaw: string | null;
   // Only the effect that removes empty cash wallets can abandon its candidate on conflict.
-  private draft: (PreparedCandidate & { cleanupBase?: PersistenceSnapshot }) | null = null;
+  private draft: (PreparedCandidate & { cleanupBase?: PersistenceSnapshot; reapply?: CandidateOptions['reapply'] }) | null = null;
   private draftToken: string | null = null;
   private draftRetryBlocked = false;
   private readonly knownTokens = new WeakMap<StoredData, string | null>();
@@ -206,7 +256,7 @@ export class LedgerPersistenceController {
 
   constructor(initial: StoredRead, private readonly ports: PersistencePorts) {
     const supported = Boolean(ports.locks());
-    const data = freezeData(initial.data);
+    const data = loadedData(initial);
     this.baseToken = initial.token;
     this.blockedRaw = initial.blocked ? initial.token : null;
     this.knownTokens.set(data, initial.token);
@@ -251,18 +301,44 @@ export class LedgerPersistenceController {
       this.checkRemote();
       return false;
     }
-    this.draft = options.automaticCashCleanup ? { ...prepared, cleanupBase: this.snapshot } : prepared;
+    const reapply = options.automaticCashCleanup ? undefined : options.reapply;
+    if ((staleToken || staleData) && reapply) {
+      // MW-120c: the form was built on an older ledger. Its command runs again on the one this tab shows now;
+      // if it no longer fits, the original candidate is kept as a conflicting draft below.
+      try { prepared = prepareCandidate(reapply(this.snapshot.data)); }
+      catch { return this.keepStaleDraft(prepared, options); }
+      this.draft = { ...prepared, reapply };
+      this.draftToken = this.baseToken;
+      this.draftRetryBlocked = false;
+      this.update({ data: prepared.data, dirty: true });
+      return this.finishWrite(options);
+    }
+    if (staleToken || staleData) return this.keepStaleDraft(prepared, options);
+    this.draft = options.automaticCashCleanup ? { ...prepared, cleanupBase: this.snapshot } : reapply ? { ...prepared, reapply } : prepared;
     this.draftToken = this.baseToken;
     this.draftRetryBlocked = false;
-    if (staleToken || staleData) {
-      if (hasExpectedToken && options.expectedToken !== undefined) this.draftToken = options.expectedToken;
-      else if (options.expectedData && this.knownTokens.has(options.expectedData)) this.draftToken = this.knownTokens.get(options.expectedData)!;
-      else this.draftRetryBlocked = true;
-      this.update({ data: prepared.data, dirty: true, status: 'conflict', error: conflictMessage, remoteChanged: true });
-      return false;
-    }
     if (!options.automaticCashCleanup) this.update({ data: prepared.data, dirty: true });
-    return this.writeDraft();
+    return this.finishWrite(options);
+  }
+
+  private async finishWrite(options: CandidateOptions): Promise<boolean> {
+    // The text stored may be that of the command run again on a newer ledger, so it is taken from the write.
+    const saved = await this.writeDraft();
+    if (saved === false) return false;
+    options.onSaved?.(saved);
+    return true;
+  }
+
+  /** A candidate built on a ledger this tab no longer shows stays a draft, tied to the token it was built on. */
+  private keepStaleDraft(prepared: PreparedCandidate, options: CandidateOptions): false {
+    this.draft = prepared;
+    this.draftToken = this.baseToken;
+    this.draftRetryBlocked = false;
+    if (options.expectedToken !== undefined) this.draftToken = options.expectedToken;
+    else if (options.expectedData && this.knownTokens.has(options.expectedData)) this.draftToken = this.knownTokens.get(options.expectedData)!;
+    else this.draftRetryBlocked = true;
+    this.update({ data: prepared.data, dirty: true, status: 'conflict', error: conflictMessage, remoteChanged: true });
+    return false;
   }
 
   private async restoreProfile(candidate: PreparedCandidate, categories: NonNullable<CandidateOptions['restoreCategories']>,
@@ -291,7 +367,7 @@ export class LedgerPersistenceController {
     this.update({ pending: true, status: 'saving', error: '' });
     try {
       // Preserve legacy whitespace/encoding when only settings were changed.
-      const nextLedger = token !== null && !this.snapshot.blocked && candidate.raw === serializeBackup(this.snapshot.data) ? token : candidate.raw;
+      const nextLedger = token !== null && !this.snapshot.blocked && candidate.raw === ledgerText(this.snapshot.data) ? token : candidate.raw;
       // Even a settings-only restore was previewed against a particular ledger. Reject a
       // displaced base before stale reads can pass the comparisons and overwrite settings.
       const names = await claimNames(locks, token, nextLedger);
@@ -414,13 +490,28 @@ export class LedgerPersistenceController {
     return true;
   }
 
-  private async writeDraft(): Promise<boolean> {
-    const draft = this.draft;
+  /** The text stored, or false when nothing was written. */
+  private async writeDraft(): Promise<string | false> {
+    let draft = this.draft;
     if (!draft || this.snapshot.pending || this.snapshot.newerLedger !== null || this.draftRetryBlocked) return false;
     const locks = this.ports.locks();
     this.update({ pending: true, status: 'saving', error: '', supported: Boolean(locks) });
     const tokenWasValidated = !this.snapshot.blocked && this.draftToken === this.baseToken;
-    const result = await commitPrepared(draft, this.draftToken, this.ports.storage(), locks, tokenWasValidated);
+    let result = await commitPrepared(draft, this.draftToken, this.ports.storage(), locks, tokenWasValidated);
+    // MW-120c: a new entry is added again to the ledger that replaced its base. The new write takes the same lock,
+    // claim and comparison, so it cannot replace a save it has not read either. A read that still shows the base
+    // (a view that trails), or that this version cannot read, stops here with the draft kept.
+    for (let attempt = 0; result.status === 'conflict' && draft.reapply && attempt < REAPPLY_LIMIT; attempt++) {
+      const latest = this.ports.read();
+      if (latest.blocked || latest.newerVersion || latest.token === this.draftToken) break;
+      let next: PreparedCandidate;
+      try { next = prepareCandidate(draft.reapply(loadedData(latest))); }
+      catch { break; }
+      draft = { ...next, reapply: draft.reapply };
+      this.draft = draft;
+      this.draftToken = latest.token;
+      result = await commitPrepared(draft, latest.token, this.ports.storage(), locks);
+    }
     if (result.status === 'saved') {
       this.baseToken = result.token;
       this.blockedRaw = null;
@@ -430,7 +521,7 @@ export class LedgerPersistenceController {
       // Another tab can acquire the lock immediately after us. This read only
       // synchronizes a clean view; it never writes a now-obsolete snapshot.
       this.checkRemote();
-      return true;
+      return result.token;
     }
     if (result.status === 'conflict' && this.discardConflictingCleanup()) return false;
     this.update({ data: draft.data, pending: false, dirty: true, status: result.status, error: result.message, remoteChanged: result.status === 'conflict' || this.snapshot.remoteChanged });
@@ -466,7 +557,7 @@ export class LedgerPersistenceController {
     return result.status === 'conflict' ? { status: 'changed' } : { status: 'failed', message: result.message };
   };
 
-  retry = async (): Promise<boolean> => this.writeDraft();
+  retry = async (): Promise<boolean> => (await this.writeDraft()) !== false;
 
   recoveryText = (): string => {
     if (this.draft) return this.draft.raw;
@@ -484,20 +575,23 @@ export class LedgerPersistenceController {
     } catch { throw new Error(unreadableBackupMessage); }
     if (journal !== null) throw new Error(restorePending);
     if (current !== this.baseToken) throw new Error('Catatan tersimpan sudah berubah. Muat catatan terbaru sebelum mengunduh cadangan.');
-    return serializeBackup(this.snapshot.data);
+    return ledgerText(this.snapshot.data);
   };
 
   /** The caller must confirm discarding a dirty draft before invoking this. */
   reloadLatest = (): boolean => {
     if (this.snapshot.pending) return false;
-    const latest = this.ports.read();
+    return this.showLatest(this.ports.read());
+  };
+
+  private showLatest(latest: StoredRead): boolean {
     if (latest.blocked) {
       this.blockedRaw = latest.token;
       if (!this.snapshot.dirty) this.baseToken = latest.token;
       this.update({ blocked: true, newerLedger: latest.newerVersion ? latest.token : null, status: 'blocked', error: latest.error ?? 'Data terbaru tidak dapat dibaca.', remoteChanged: true });
       return false;
     }
-    const data = freezeData(latest.data);
+    const data = loadedData(latest);
     this.baseToken = latest.token;
     this.blockedRaw = null;
     this.draft = null;
@@ -507,7 +601,7 @@ export class LedgerPersistenceController {
     this.update({ data, blocked: false, newerLedger: null, supported, dirty: false, pending: false, remoteChanged: false,
       status: !supported ? 'unsupported' : latest.persisted ? 'saved' : 'unsaved', error: supported ? '' : unsupportedMessage });
     return true;
-  };
+  }
 
   checkRemote = (): void => {
     if (this.snapshot.pending) return;
@@ -531,7 +625,8 @@ export class LedgerPersistenceController {
         this.update({ blocked: true, newerLedger: latest.newerVersion ? latest.token : null, status: 'blocked', error: latest.error ?? 'Data terbaru tidak dapat dibaca.', remoteChanged: true });
         return;
       }
-      this.reloadLatest();
+      // MW-111c: show the read just made. Reading again parsed and validated the whole ledger a second time.
+      this.showLatest(latest);
       return;
     }
     try {

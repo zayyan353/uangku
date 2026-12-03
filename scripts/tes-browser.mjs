@@ -4,6 +4,7 @@
 //   npm run tes-browser -- source_browser.py --mobile satu suite terhadap build produksi baru
 //   npm run tes-browser -- ux                         nama pendek: ux -> ux_browser.py
 //   npm run tes-browser -- --tanpa-build ux           pakai dist/ yang sudah ada
+//   npm run tes-browser -- --kelompok 3               satu kelompok CI dari tests/daftar-suite.json
 //
 // Semua yang dipasang ada di folder `.venv-browser/` (diabaikan Git): lingkungan
 // Python, paket Playwright, dan unduhan browser. Menghapus folder itu
@@ -15,6 +16,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { daftarRepo, jalankanRencana, rencanaKelompok } from './suite-browser.mjs';
 
 /** Harus sama dengan versi yang dipasang `.github/workflows/ci.yml`. */
 export const VERSI_PLAYWRIGHT = '1.64.1';
@@ -29,10 +31,12 @@ const BUKAN_SUITE = new Set(['browser_support.py', 'full_backup_browser.py']);
 const PETUNJUK = `Pemakaian:
   npm run tes-browser:siapkan [-- --paket-sistem]
   npm run tes-browser -- [--tanpa-build] <suite> [argumen suite]
+  npm run tes-browser -- [--tanpa-build] --kelompok <n>
 
 Contoh:
   npm run tes-browser -- source_browser.py --mobile
-  npm run tes-browser -- ux`;
+  npm run tes-browser -- ux
+  npm run tes-browser -- --kelompok 3`;
 
 /** Berkas suite di tests/: semua .py kecuali modul pendukung. */
 export function daftarSuite(berkas) {
@@ -57,10 +61,19 @@ export function bacaArgumen(argv) {
     return { perintah: 'siapkan', paketSistem: sisa.includes('--paket-sistem') };
   }
   let tanpaBuild = false;
+  let kelompok;
   let i = 0;
   for (; i < argv.length && argv[i].startsWith('--'); i += 1) {
-    if (argv[i] !== '--tanpa-build') throw new Error(`Pilihan "${argv[i]}" tidak dikenal sebelum nama suite.`);
-    tanpaBuild = true;
+    if (argv[i] === '--tanpa-build') tanpaBuild = true;
+    else if (argv[i] === '--kelompok') {
+      kelompok = argv[i + 1];
+      if (!kelompok || kelompok.startsWith('--')) throw new Error('--kelompok butuh nomor kelompok.');
+      i += 1;
+    } else throw new Error(`Pilihan "${argv[i]}" tidak dikenal sebelum nama suite.`);
+  }
+  if (kelompok !== undefined) {
+    if (i < argv.length) throw new Error('--kelompok menjalankan seluruh kelompok; jangan tambahkan nama suite atau argumen.');
+    return { perintah: 'kelompok', tanpaBuild, kelompok };
   }
   if (i >= argv.length) throw new Error('Nama suite belum disebut.');
   return { perintah: 'jalankan', tanpaBuild, suite: argv[i], argumenSuite: argv.slice(i + 1) };
@@ -170,10 +183,21 @@ async function tungguPreview(url, preview) {
   throw new Error('Preview produksi tidak menyala dalam 30 detik.');
 }
 
-async function jalankanSuite({ tanpaBuild, suite, argumenSuite }) {
+/** Satu suite, atau satu kelompok CI dari tests/daftar-suite.json, sebagai daftar argumen Python. */
+function rencanaUji(argumen) {
+  if (argumen.perintah === 'kelompok') {
+    const browser = mesinBrowser(process.env);
+    return rencanaKelompok(daftarRepo(), argumen.kelompok, browser, `test-results/kelompok-${argumen.kelompok}-${browser}`);
+  }
+  const berkas = namaSuite(argumen.suite, daftarSuite(readdirSync(join(AKAR, 'tests'))));
+  return [[join('tests', berkas), ...argumenUntukSuite(berkas, argumen.argumenSuite)]];
+}
+
+async function jalankanSuite(argumen) {
+  const { tanpaBuild } = argumen;
   const py = pythonVenv(AKAR);
   if (!existsSync(py)) throw new Error('Lingkungan tes browser belum ada. Jalankan dulu: npm run tes-browser:siapkan');
-  const berkas = namaSuite(suite, daftarSuite(readdirSync(join(AKAR, 'tests'))));
+  const rencana = rencanaUji(argumen);
   const port = portTes(process.env);
   const url = `http://127.0.0.1:${port}`;
   const vite = join(AKAR, 'node_modules', 'vite', 'bin', 'vite.js');
@@ -191,7 +215,8 @@ async function jalankanSuite({ tanpaBuild, suite, argumenSuite }) {
   try {
     await tungguPreview(url, preview);
     const env = { ...lingkungan(AKAR, process.env), UANGKU_TEST_URL: url, PYTHONUTF8: '1' };
-    jalankan([py, join('tests', berkas), ...argumenUntukSuite(berkas, argumenSuite)], env);
+    const kode = jalankanRencana(rencana, py, env);
+    if (kode !== 0) throw new Error(`Tes browser gagal (kode ${kode}).`);
   } finally {
     preview.kill();
   }

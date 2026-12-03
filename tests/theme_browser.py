@@ -435,10 +435,33 @@ def visual_case(case, theme):
         nav(page, label)
         case.capture(state)
     nav(page, 'Ringkasan')
+    # MW-63c: the chosen currency tab stands out from the others in both themes.
+    tabs = page.get_by_role('group', name='Mata uang', exact=True)
+    expect(tabs.locator('button[aria-pressed="true"]')).to_have_count(1)
+    tab_colors = tabs.evaluate('''(group) => ({
+      chosen: getComputedStyle(group.querySelector('button[aria-pressed="true"]')).color,
+      others: [...group.querySelectorAll('button[aria-pressed="false"]')].map(button => getComputedStyle(button).color),
+    })''')
+    assert tab_colors['others'] and all(color != tab_colors['chosen'] for color in tab_colors['others']), tab_colors
     page.get_by_role('button', name='Catat transaksi', exact=True).click()
     dialog = page.get_by_role('dialog')
     expect(dialog.get_by_label('Dompet', exact=True)).to_have_value('cash')
     case.capture('ordinary-entry')
+    # MW-63b: the pressed date shortcut keeps its emphasis in both themes.
+    shortcuts = dialog.get_by_role('group', name='Tanggal cepat', exact=True)
+    today = shortcuts.get_by_role('button', name='Hari ini', exact=True)
+    expect(today).to_have_attribute('aria-pressed', 'true')
+    shortcut_colors = shortcuts.evaluate('''(group) => {
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--text)';
+      group.append(probe);
+      try {
+        const color = name => getComputedStyle([...group.querySelectorAll('button')]
+          .find(button => button.textContent === name)).color;
+        return {text: getComputedStyle(probe).color, today: color('Hari ini'), yesterday: color('Kemarin')};
+      } finally { probe.remove(); }
+    }''')
+    assert shortcut_colors['today'] == shortcut_colors['text'] != shortcut_colors['yesterday'], shortcut_colors
     dialog.get_by_role('button', name='Batal', exact=True).click()
     page.get_by_role('button', name='Pindah uang', exact=True).click()
     dialog = page.get_by_role('dialog')

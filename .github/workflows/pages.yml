@@ -37,26 +37,31 @@ jobs:
     steps:
       - name: Ambil kode
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - name: Siapkan Node.js
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: package-lock.json
-      - name: Pasang dependency dari lockfile
-        run: npm ci
-      - name: Buat build produksi
-        run: npm run build
+          # Job ini tidak memakai git ke GitHub; token tidak ditinggal di .git (zizmor: artipacked).
+          persist-credentials: false
+      # Tidak ada build di sini: yang diterbitkan adalah artefak `dist` yang dibangun dan diuji oleh
+      # "Periksa kandidat sebelum publikasi" di run yang sama.
+      - name: Unduh build yang sudah diuji
+        timeout-minutes: 5
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: dist
+          path: dist
+      - name: Cocokkan build dengan yang diuji
+        env:
+          DIUJI: ${{ needs.verify.outputs.dist_sha256 }}
+        run: bash .github/scripts/dist-digest.sh dist "$DIUJI"
       - name: Catat identitas rilis
+        # Satu-satunya file yang ditambahkan sesudah pengujian; aplikasi membacanya untuk tahu ada versi baru.
         run: |
-          node --input-type=module <<'JS'
-          import { readFileSync, writeFileSync } from 'node:fs';
-          import { createHash } from 'node:crypto';
-          const commit = process.env.GITHUB_SHA;
-          if (!/^[0-9a-f]{40}$/.test(commit ?? '')) throw new Error('Missing release commit');
-          const htmlSha256 = createHash('sha256').update(readFileSync('dist/index.html')).digest('hex');
-          writeFileSync('dist/BUILD_INFO.json', JSON.stringify({ commit, htmlSha256 }) + '\n');
-          JS
+          if ! printf '%s' "$GITHUB_SHA" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error::Commit rilis tidak tersedia."
+            exit 1
+          fi
+          html_sha256="$(sha256sum dist/index.html | cut -d' ' -f1)"
+          printf '{"commit":"%s","htmlSha256":"%s"}\n' "$GITHUB_SHA" "$html_sha256" > dist/BUILD_INFO.json
+          cat dist/BUILD_INFO.json
       - name: Siapkan GitHub Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - name: Unggah situs

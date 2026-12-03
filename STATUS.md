@@ -19,8 +19,8 @@ cepat usang. Kondisi sekarang selalu dibaca dari GitHub Actions.
 - Gate itu menjalankan `npm test` (tes unit), `npm run build` (cek TypeScript +
   build satu `index.html`), dan tes browser Playwright (skrip Python di `tests/`)
   di Chromium, Firefox, dan WebKit. Daftar suite yang berlaku ada di
-  `.github/workflows/ci.yml`: tidak semua `tests/*_browser.py` dijalankan di
-  sana, dan tes performa hanya di Chromium.
+  `tests/daftar-suite.json`, yang dibaca `.github/workflows/ci.yml`: tidak semua
+  `tests/*_browser.py` dijalankan di sana, dan tes performa hanya di Chromium.
 - Tes browser tidak ikut `npm test`. `tests/full_backup_browser.py` adalah modul
   yang dijalankan lewat `tests/category_browser.py` (kasus `full-backup-desktop`
   dan `full-backup-mobile`), jadi sudah tercakup di CI.

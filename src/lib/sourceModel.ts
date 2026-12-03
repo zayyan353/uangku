@@ -20,12 +20,12 @@ export interface SourceStatement {
 }
 export interface SourceAnnotation { sourceId: string; category?: string; note?: string; confirmedType?: 'income' | 'expense' | 'unreviewed' | 'movement'; importBatch?: string }
 export interface SourceOverride { entryId: string; reason: string; at: string }
-export interface SourceDisposition { sourceId: string; kind: 'excluded' | 'deleted' | 'deferred'; reason?: string; at?: string }
-export interface SourceBaseline { id: string; walletId: string; boundary: { kind: 'before-source' | 'end-of-day'; date: string; sourceId?: string }; origin: 'bank' | 'manual'; status: 'confirmed' | 'provisional' }
+interface SourceDisposition { sourceId: string; kind: 'excluded' | 'deleted' | 'deferred'; reason?: string; at?: string }
+interface SourceBaseline { id: string; walletId: string; boundary: { kind: 'before-source' | 'end-of-day'; date: string; sourceId?: string }; origin: 'bank' | 'manual'; status: 'confirmed' | 'provisional' }
 /** Explicit E5 adoption/rebase decision for a current baseline, not a sticky reconciliation result. */
-export interface SourceBaselineDecision { baselineId: string; reason: string; at: string }
-export interface SourceCompletion { statementId: string; baselineId: string; sourceIds: string[]; at: string }
-export interface SourceCreationOrigin { entryId: string; origin: 'manual' | 'bank' }
+interface SourceBaselineDecision { baselineId: string; reason: string; at: string }
+interface SourceCompletion { statementId: string; baselineId: string; sourceIds: string[]; at: string }
+interface SourceCreationOrigin { entryId: string; origin: 'manual' | 'bank' }
 export interface TransferLegAnnotation { type: 'income' | 'expense' | 'unreviewed' | 'movement'; category: string; note: string; importBatch?: string }
 export interface TransferDecision { reason: string; at: string }
 export interface TransferPairing {
@@ -39,20 +39,20 @@ export interface TransferContext {
   entryId: string; sourceDate: string | null; destinationDate: string | null; pairing?: TransferPairing; decision?: TransferDecision;
 }
 /** Last explicit split interpretation, not an active financial posting or unbounded log. */
-export interface TransferUnpairing {
+interface TransferUnpairing {
   id: string; sourceEntryId: string; destinationEntryId: string;
   sourceWalletId: string; destinationWalletId: string; sourceDate: string; destinationDate: string;
   principal: number; toAmount: number; rate?: number; fee: number; reason: string; at: string;
   groupNote: string; pairing?: TransferPairing; source?: string; destination?: string; groupOrigin?: 'manual' | 'bank'; groupDecision?: TransferDecision;
 }
 /** Removed effective group, moved out of active accounting rather than duplicated. */
-export interface TransferTombstone {
+interface TransferTombstone {
   entry: Entry; context?: TransferContext; link?: SourceLink; override?: TransferDecision;
   origin?: 'manual' | 'bank'; reason: string; at: string;
 }
 /** Availability marker only: financial records and historical report postings remain intact. */
-export interface WalletArchive { walletId: string; at: string }
-export interface VisibleCurrency { code: Currency }
+interface WalletArchive { walletId: string; at: string }
+interface VisibleCurrency { code: Currency }
 export interface SourceMetadata {
   policy: 'unverified-unless-linked'; facts: SourceFact[]; links: SourceLink[]; statements: SourceStatement[];
   annotations?: SourceAnnotation[]; overrides?: SourceOverride[]; dispositions?: SourceDisposition[];
@@ -69,15 +69,15 @@ export const SOURCE_LIMIT = 8 * 1024 * 1024;
 export const SOURCE_RAW_LIMIT = 32 * 1024 * 1024;
 export const SOURCE_EXPANDED_LIMIT = 64 * 1024 * 1024;
 export const SOURCE_REFERENCE_LIMIT = 200_000;
-export const SOURCE_TABLE_LIMIT = 200_000;
-export const SOURCE_STATEMENT_LIMIT = 10_000;
-export const SOURCE_STATEMENT_ROWS = 50_000;
+const SOURCE_TABLE_LIMIT = 200_000;
+const SOURCE_STATEMENT_LIMIT = 10_000;
+const SOURCE_STATEMENT_ROWS = 50_000;
 
 export const hasOwn = (value: object, key: PropertyKey): boolean => Object.hasOwn(value, key);
 export const utf8Size = utf8Bytes;
 /** Every validator refusal starts with this; the user-facing layer recognises it (see failureText.ts). */
 export const SOURCE_ERROR_PREFIX = 'Metadata sumber tidak valid: ';
-export function sourceError(message: string): never { throw new Error(`${SOURCE_ERROR_PREFIX}${message}`); }
+function sourceError(message: string): never { throw new Error(`${SOURCE_ERROR_PREFIX}${message}`); }
 export function sourceCheck(test: unknown, message: string): asserts test { if (!test) sourceError(message); }
 export type JsonRecord = Record<string, unknown>;
 export function sourceRecord(value: unknown, label: string): JsonRecord {
@@ -131,7 +131,7 @@ export function canonicalSource(value: unknown): unknown {
 }
 
 /** Validate every metadata field; no unknown field is discarded. */
-export function validateSourceMetadata(financial: LegacyData, value: unknown): SourceMetadata {
+function validateSourceMetadata(financial: LegacyData, value: unknown): SourceMetadata {
   const raw = sourceKeys(value, ['policy','facts','links','statements','annotations','overrides','dispositions','baselines','completions','creationOrigins','transfers','unpairings','deletedTransfers','baselineDecisions','walletArchives','currencies'], ['policy','facts','links','statements'], 'metadata');
   sourceCheck(raw.policy === SOURCE_POLICY, 'Kebijakan sumber tidak didukung.');
   for (const [key, child] of Object.entries(raw)) if (key !== 'policy') array(child, `metadata.${key}`, key === 'statements' ? SOURCE_STATEMENT_LIMIT : key === 'baselineDecisions' || key === 'walletArchives' ? 100 : key === 'currencies' ? 200 : SOURCE_TABLE_LIMIT);

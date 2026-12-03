@@ -628,6 +628,90 @@ def all_currency_balances(case):
     case.assert_unchanged()
 
 
+def reference_total(case):
+    """MW-132b: an estimated total with typed reference rates, under its own key and never in the ledger."""
+    page, key = case.page, 'uangku:reference-rates:v1'
+    region = page.get_by_role('region', name='Semua mata uang', exact=True)
+    estimate = region.get_by_test_id('reference-estimate')
+    stored = lambda: page.evaluate('(key)=>localStorage.getItem(key)', key)
+    expect(region).to_be_visible()
+    assert stored() is None, 'The key must not exist before the first rate is saved'
+    expect(estimate).to_have_count(0)
+    region.get_by_text('Perkiraan total dengan kurs acuan', exact=True).click()
+    region.get_by_label('Mata uang dasar', exact=True).select_option('IDR')
+    region.get_by_label('Kurs 1 TRY dalam IDR', exact=True).fill('470,5')
+    region.get_by_label('Kurs 1 USD dalam IDR', exact=True).fill('16000')
+    region.get_by_role('button', name='Simpan kurs', exact=True).click()
+    expect(region.get_by_role('status')).to_have_text('Kurs acuan tersimpan.')
+    # Rp934 + 128,71 TRY * 470,5 (Rp60.558,0555) + 21,25 USD * 16.000 (Rp340.000) = Rp401.492,0555 → Rp401.492,06.
+    total = estimate.locator('[data-amount]')
+    expect(total).to_have_attribute('data-amount', '40149206')
+    expect(estimate).to_contain_text('Perkiraan total dalam IDR')
+    expect(estimate).to_contain_text('bukan saldo')
+    assert stored() == '{"base":"IDR","rates":{"TRY":"470.5","USD":"16000"}}', stored()
+    case.assert_unchanged()
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    for label in ['Kurs 1 TRY dalam IDR', 'Simpan kurs']:
+        node = region.get_by_label(label, exact=True) if label.startswith('Kurs') else region.get_by_role('button', name=label, exact=True)
+        box = node.bounding_box()
+        assert box and box['x'] >= -1 and box['x'] + box['width'] <= case.width + 1, (label, box)
+    for kind, target, script in [('reference-estimate', estimate, TEXT_CONTRAST_JS),
+                                 ('reference-rate', region.get_by_label('Kurs 1 TRY dalam IDR', exact=True), CONTROL_CONTRAST_JS)]:
+        target.scroll_into_view_if_needed()
+        result = page.evaluate(script)
+        result['kind'] = kind
+        case.contrasts.append(result)
+        assert result['samples'] > 0, 'No visible contrast samples'
+        assert not result['failures'], result['failures']
+    page.screenshot(path=str(case.args.output / f'{case.name}-reference.png'), full_page=True)
+
+    # Kept after a reload and on the wallets page; the ledger bytes never change.
+    page.reload(wait_until='networkidle')
+    expect(estimate.locator('[data-amount]')).to_have_attribute('data-amount', '40149206')
+    nav(page, 'Dompet')
+    expect(estimate.locator('[data-amount]')).to_have_attribute('data-amount', '40149206')
+    case.assert_unchanged()
+
+    # A rate left empty gives no total, only the missing currency.
+    region.get_by_text('Atur kurs acuan', exact=True).click()
+    region.get_by_label('Kurs 1 TRY dalam IDR', exact=True).fill('')
+    region.get_by_role('button', name='Simpan kurs', exact=True).click()
+    expect(region.get_by_role('status')).to_have_text('Kurs acuan tersimpan.')
+    expect(estimate).to_have_text('Perkiraan total belum lengkap: isi kurs TRY ke IDR.')
+    assert stored() == '{"base":"IDR","rates":{"USD":"16000"}}', stored()
+
+    # An invalid rate is refused before anything is written.
+    region.get_by_label('Kurs 1 TRY dalam IDR', exact=True).fill('1.000,5')
+    region.get_by_role('button', name='Simpan kurs', exact=True).click()
+    expect(region.get_by_role('alert')).to_contain_text('Kurs TRY belum valid')
+    assert stored() == '{"base":"IDR","rates":{"USD":"16000"}}', stored()
+
+    # Another tab changed the rates: the stale form is refused and shows the newer rates.
+    newer = '{"base":"IDR","rates":{"TRY":"480","USD":"16000"}}'
+    page.evaluate('([key, value])=>localStorage.setItem(key, value)', [key, newer])
+    region.get_by_label('Kurs 1 TRY dalam IDR', exact=True).fill('470')
+    region.get_by_role('button', name='Simpan kurs', exact=True).click()
+    expect(region.get_by_role('alert')).to_contain_text('berubah di tab lain')
+    assert stored() == newer, stored()
+    expect(region.get_by_label('Kurs 1 TRY dalam IDR', exact=True)).to_have_value('480')
+
+    # Removing every rate removes the key itself.
+    region.get_by_role('button', name='Hapus semua kurs', exact=True).click()
+    expect(region.get_by_role('status')).to_have_text('Kurs acuan dihapus.')
+    expect(estimate).to_have_count(0)
+    assert stored() is None, stored()
+
+    # An unreadable stored value is shown as such and never overwritten.
+    page.evaluate('([key])=>localStorage.setItem(key, "{rusak")', [key])
+    page.reload(wait_until='networkidle')
+    nav(page, 'Ringkasan')
+    expect(estimate).to_contain_text('tidak dapat dibaca')
+    region.get_by_text('Perkiraan total dengan kurs acuan', exact=True).click()
+    expect(region.get_by_role('button', name='Simpan kurs', exact=True)).to_be_disabled()
+    assert stored() == '{rusak', stored()
+    case.assert_unchanged()
+
+
 def source_read_and_backup(case):
     before = stored_document(case.page)
     assert before['metadata']['facts'] == case.data['metadata']['facts']
@@ -989,6 +1073,88 @@ def recurring_panel(case):
     case.assert_unchanged()
 
 
+def forecast_card(case):
+    """MW-157c: read-only month-end estimate: today's balance plus what still looks due this month."""
+    page = case.page
+    mobile = case.width < 600
+    panel = page.locator('.forecast-panel')
+    toggle = page.get_by_role('button', name=re.compile('^Perkiraan saldo akhir bulan'))
+    rows = panel.locator('.forecast-row')
+    expect(toggle).to_have_attribute('aria-expanded', 'false')
+    expect(toggle).to_contain_text('semua rekening TRY')
+    expect(panel.get_by_test_id('forecast-total')).to_have_count(0)
+    # The estimate is about today's month whatever month the report above shows.
+    case.month('2026-09')
+
+    def press():
+        if mobile:
+            toggle.tap()
+        else:
+            toggle.click()
+    press()
+    expect(toggle).to_have_attribute('aria-expanded', 'true')
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    total = panel.get_by_test_id('forecast-total')
+    expect(total).to_contain_text('Perkiraan')
+    expect(total).to_contain_text('Saldo 31 Okt 2026')
+    # Today is the month's last day: only what is expected today still counts. The rent already came, the
+    # music subscription is overdue, and cash, other-currency, pending and one-off rows never count.
+    expect(rows).to_have_count(2)
+    expect(rows.locator('.recurring-name')).to_have_text(['internet sintetis', 'uang saku sintetis'])
+    assert rows.evaluate_all('rows => rows.map(row => [row.dataset.type, row.dataset.date])') == [
+        ['expense', '2026-10-31'], ['income', '2026-10-31']]
+    assert rows.locator('.recurring-amount').evaluate_all('cells => cells.map(cell => cell.dataset.amount)') == ['-40000', '10000']
+    expect(rows.nth(0).locator('.recurring-meta')).to_have_text('Pengeluaran tiap bulan · Synthetic bank alpha · perkiraan 31 Okt 2026')
+    expect(rows.nth(1).locator('.recurring-meta')).to_have_text('Pemasukan tiap minggu · Synthetic ewallet · perkiraan 31 Okt 2026')
+    amount = lambda name: int(panel.get_by_test_id('forecast-' + name).get_attribute('data-amount'))
+    assert (amount('income'), amount('expense')) == (10_000, 40_000)
+    assert amount('balance') > 0 and amount('total') == amount('balance') - 30_000, 'Forecast is not balance plus what is expected'
+    expect(panel.get_by_test_id('forecast-balance').locator('xpath=preceding-sibling::dt')).to_have_text('Saldo hari ini · 31 Okt 2026')
+    expect(panel.get_by_test_id('forecast-overdue')).to_contain_text('1 pola rutin sudah lewat tanggal biasanya')
+    expect(panel.locator('.forecast-caption')).to_contain_text('Ini perkiraan, bukan saldo bank')
+    expect(panel.locator('.forecast-caption')).to_contain_text('tidak ada catatan yang dibuat atau diubah')
+    # MW-157d: the ordinary daily spending is a separate guess under the estimate. The history reaches back 90
+    # days (from 28 July); the one-off purchase is a single day out of 90, so the median day is without
+    # spending, and on the month's last day no day is left anyway.
+    daily = panel.get_by_test_id('forecast-daily')
+    expect(daily.locator('.forecast-heading')).to_have_text('Tebakan Pengeluaran harian biasa')
+    expect(daily).to_contain_text('per hari × 0 hari lagi')
+    expect(daily.locator('.forecast-daily-caption')).to_contain_text('Tebakan statistik, terpisah dari perkiraan di atas')
+    expect(daily.locator('.forecast-daily-caption')).to_contain_text('90 hari terakhir (2 Agu 2026–30 Okt 2026)')
+    assert amount('daily-total') == 0 and amount('daily-balance') == amount('total'), 'Daily guess changed the month-end figure'
+    assert panel.evaluate("el => el.querySelector('.forecast-caption').compareDocumentPosition(el.querySelector('.forecast-daily')) & Node.DOCUMENT_POSITION_FOLLOWING"), 'Daily guess is not below the estimate'
+    # Read-only: the fold toggle is the card's only control.
+    expect(panel.locator('button, input, select, a')).to_have_count(1)
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
+    assert panel.evaluate('el => el.scrollWidth <= el.clientWidth + 1'), 'Forecast card does not fit its panel'
+    panel.evaluate("el => el.scrollIntoView({ block: 'center' })")
+    panel.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    case.assert_unchanged()
+    press()
+    expect(toggle).to_have_attribute('aria-expanded', 'false')
+    expect(rows).to_have_count(0)
+    case.assert_unchanged()
+
+
+def forecast_card_empty(case):
+    page = case.page
+    panel = page.locator('.forecast-panel')
+    toggle = page.get_by_role('button', name=re.compile('^Perkiraan saldo akhir bulan'))
+    expect(toggle).to_contain_text('semua rekening USD')
+    toggle.click()
+    expect(panel.get_by_test_id('forecast-empty')).to_contain_text('perkiraannya sama dengan saldo hari ini')
+    expect(panel.locator('.forecast-row')).to_have_count(0)
+    # Nothing is expected, so the estimate is today's balance: the opening balance of the only USD account.
+    expect(panel.get_by_test_id('forecast-total')).to_have_attribute('data-amount', '0')
+    expect(panel.get_by_test_id('forecast-balance')).to_have_attribute('data-amount', '0')
+    expect(panel.get_by_test_id('forecast-overdue')).to_have_count(0)
+    expect(panel.locator('.forecast-caption')).to_contain_text('rekening dan e-wallet USD')
+    # MW-157d: no USD history at all, so there is no daily guess yet.
+    expect(panel.get_by_test_id('forecast-daily-none')).to_contain_text('Riwayat rekening dan e-wallet USD belum sampai 90 hari')
+    expect(panel.get_by_test_id('forecast-daily-total')).to_have_count(0)
+    case.assert_unchanged()
+
+
 def recurring_panel_empty(case):
     page = case.page
     toggle = page.get_by_role('button', name=re.compile('^Kelihatannya rutin'))
@@ -1040,6 +1206,83 @@ def sankey_copy(case):
     case.assert_unchanged()
 
 
+def ai_summary_copy(case):
+    """MW-158a: a preview first, then a copy; one month and one currency, every account, no request leaves the page."""
+    page = case.page
+    privacy = 'uangku:privacy:v1'
+    page.evaluate('(value) => localStorage.setItem("uangku:budgets:v1", value)', compact({'TRY': {'Pendidikan': 2500}}))
+    page.reload(wait_until='networkidle')
+    case.assert_unchanged()
+    origin = urlsplit(case.args.url).netloc
+    external = []
+    page.on('request', lambda request: external.append(request.url)
+            if urlsplit(request.url).netloc not in ('', origin) else None)
+    page.evaluate("""Object.defineProperty(navigator, 'clipboard', { configurable: true,
+      value: { writeText: async text => { window.copiedSummary = text; } } })""")
+    button = page.get_by_role('button', name='Salin ringkasan untuk AI', exact=True)
+    dialog = page.get_by_role('dialog', name='Ringkasan untuk AI', exact=True)
+    preview = dialog.get_by_role('textbox', name='Teks ringkasan', exact=True)
+    button.scroll_into_view_if_needed()
+    box = button.bounding_box()
+    assert box and box['x'] >= -1 and box['x'] + box['width'] <= case.width + 1, box
+    button.click()
+    expect(dialog.get_by_role('status')).to_contain_text('Uangku tidak mengirim teks ini ke mana pun')
+    text = preview.input_value()
+    lines = text.split('\n')
+    assert lines[:3] == ['Ringkasan keuangan dari Uangku',
+                         'Bulan: Oktober 2026 (1 Okt 2026 – 31 Okt 2026, bulan berjalan)',
+                         'Mata uang: TRY · semua rekening dan e-wallet, tanpa dompet tunai'], lines[:3]
+    for line in ['Pemasukan: ₺50', 'Pengeluaran: ₺21', 'Selisih: +₺29',
+                 '- Pendidikan: ₺21 dari anggaran ₺25 (sisa ₺4, hampir habis)',
+                 'Anggaran bulanan: 0 lewat batas, 1 hampir habis (80% atau lebih), 0 aman.']:
+        assert line in lines, (line, lines)
+    # Nothing reaches the clipboard before the owner has seen the text and pressed copy.
+    assert page.evaluate('window.copiedSummary') is None
+    expect(preview).to_have_attribute('readonly', '')
+    for target in [dialog, preview]:
+        area = target.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    page.screenshot(path=str(case.args.output / f'{case.name}-dialog.png'))
+    dialog.get_by_role('button', name='Salin teks', exact=True).click()
+    expect(dialog.get_by_role('status')).to_contain_text('Teks disalin')
+    assert page.evaluate('window.copiedSummary') == text
+    dialog.get_by_role('button', name='Tutup', exact=True).last.click()
+    expect(dialog).to_have_count(0)
+    if case.width > 760:
+        # Another month in another currency, while one wallet is in view: the summary still covers every account.
+        case.month('2026-09')
+        page.get_by_role('button', name=re.compile('USD.*Dolar AS')).click()
+        case.scope('usd')
+        button.click()
+        text = preview.input_value()
+        for line in ['Bulan: September 2026 (1 Sep 2026 – 30 Sep 2026)', 'Pemasukan: $8', 'Pengeluaran: $7,25',
+                     'Selisih: +$0,75', '- Tiket: $7,25', 'Anggaran bulanan: belum diatur.']:
+            assert line in text.split('\n'), (line, text)
+        assert 'Synthetic' not in text, text
+        dialog.get_by_role('button', name='Tutup', exact=True).last.click()
+    case.period('all')
+    expect(button).to_have_count(0)
+    assert external == [], external
+    case.assert_unchanged()
+    # With amounts hidden the preview stays folded until asked for; copying still works.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', privacy)
+    page.reload(wait_until='networkidle')
+    page.evaluate("""Object.defineProperty(navigator, 'clipboard', { configurable: true,
+      value: { writeText: async text => { window.copiedSummary = text; } } })""")
+    case.period('month')
+    button.click()
+    expect(dialog.get_by_role('status')).to_be_visible()
+    expect(preview).to_have_count(0)
+    dialog.get_by_role('button', name='Salin teks', exact=True).click()
+    expect(dialog.get_by_role('status')).to_contain_text('Teks disalin')
+    assert page.evaluate('window.copiedSummary').startswith('Ringkasan keuangan dari Uangku\n')
+    dialog.get_by_role('button', name='Tampilkan teks beserta nominal', exact=True).click()
+    expect(preview).to_be_visible()
+    dialog.get_by_role('button', name='Tutup', exact=True).last.click()
+    case.assert_unchanged()
+
+
 def age_of_money(case):
     page = case.page
     card = page.get_by_role('region', name='Umur uang', exact=True)
@@ -1051,6 +1294,113 @@ def age_of_money(case):
     page.get_by_role('button', name=re.compile('USD.*Dolar AS')).click()
     expect(card).to_contain_text('Belum cukup data')
     expect(card).to_contain_text('semua rekening USD')
+    case.assert_unchanged()
+
+
+def fi_target(case):
+    """MW-159a: median confirmed monthly spending of the last full months x 12 / 4%, read-only, per currency."""
+    page = case.page
+    card = page.get_by_role('region', name='Angka kebebasan finansial', exact=True)
+    value = card.get_by_test_id('fi-target-value')
+    basis = card.get_by_test_id('fi-target-basis')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    # July 100, August 300 (the 5.000 fund purchase is Investasi, not living cost), September 200;
+    # October is not over and its large purchase does not count. Median 200 x 12 / 4% = 60.000.
+    expect(value).to_have_attribute('data-amount', '6000000')
+    expect(basis).to_have_attribute('data-amount', '20000')
+    expect(basis).to_contain_text('dari 3 bulan penuh (Juli 2026–September 2026) × 12 ÷ 4%')
+    expect(card).to_contain_text('Patokan kasar, bukan saran keuangan')
+    expect(card).to_contain_text('kategori Investasi tidak dihitung')
+    # The number follows the currency, not the month or wallet chosen for the report above.
+    case.month('2026-08')
+    expect(value).to_have_attribute('data-amount', '6000000')
+    for target in [card, value]:
+        area = target.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    case.assert_unchanged()
+    # Hidden amounts hide the number and its basis too.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(value).not_to_have_attribute('data-amount', re.compile('.'))
+    expect(basis).not_to_have_attribute('data-amount', re.compile('.'))
+    expect(value).to_contain_text('•')
+    assert '60.000' not in card.inner_text() and '200' not in basis.inner_text(), card.inner_text()
+    if case.width > 760:
+        page.get_by_role('button', name=re.compile('USD.*Dolar AS')).click()
+        expect(value).to_have_text('Belum cukup data')
+        expect(value).not_to_have_attribute('data-amount', re.compile('.'))
+        expect(basis).to_contain_text('Butuh catatan minimal 3 bulan penuh di rekening USD; baru 2 bulan')
+    case.assert_unchanged()
+
+
+def fi_investment(case):
+    """MW-159b: the owner's investment value under its own key against the MW-159a target; ledger bytes never change."""
+    page = case.page
+    key = 'uangku:investments:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_role('region', name='Angka kebebasan finansial', exact=True)
+    part = card.get_by_test_id('fi-investment')
+    message = part.get_by_test_id('fi-investment-message')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    # Nothing is stored until a value is saved.
+    assert stored() is None
+    expect(part.get_by_test_id('fi-chart')).to_have_count(0)
+    part.get_by_role('button', name='Catat nilai investasi', exact=True).click()
+    value = part.get_by_label('Nilai investasi sekarang (TRY)', exact=True)
+    rate = part.get_by_label('Perkiraan imbal hasil per tahun setelah inflasi (%)', exact=True)
+    value.fill('40000')
+    rate.fill('25')
+    part.get_by_role('button', name='Simpan nilai', exact=True).click()
+    expect(message).to_contain_text('dari 0 sampai 20')
+    assert stored() is None
+    rate.fill('5')
+    for target, script, kind in [(value, CONTROL_CONTRAST_JS, 'fi-investment-input')]:
+        target.scroll_into_view_if_needed()
+        result = page.evaluate(script)
+        result['kind'] = kind
+        case.contrasts.append(result)
+        assert result['samples'] > 0, 'No visible contrast samples'
+        assert not result['failures'], result['failures']
+    part.get_by_role('button', name='Simpan nilai', exact=True).click()
+    expect(message).to_contain_text('Nilai investasi tersimpan di browser ini.')
+    assert json.loads(stored()) == {'TRY': {'value': 4_000_000, 'returnBp': 500, 'asOf': '2026-10-31'}}, stored()
+    case.assert_unchanged()
+    # Target 6.000.000 (MW-159a); 4.000.000 at 5% a year first reaches it after 9 years. Income now: 4.000.000 x 4% / 12.
+    crossover = part.get_by_test_id('fi-crossover')
+    expect(part.get_by_test_id('fi-investment-value')).to_have_attribute('data-amount', '4000000')
+    expect(part.get_by_test_id('fi-investment-income')).to_have_attribute('data-amount', '13333')
+    expect(crossover).to_have_attribute('data-year', '9')
+    expect(crossover).to_contain_text('9 tahun lagi (sekitar 2035)')
+    chart = part.get_by_test_id('fi-chart')
+    expect(chart).to_be_visible()
+    expect(chart).to_have_attribute('data-horizon', '14')
+    for target in [card, chart, crossover]:
+        area = target.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    crossover.scroll_into_view_if_needed()
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'fi-crossover'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # Kept after a reload; removing it removes the key instead of storing an empty map.
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(crossover).to_have_attribute('data-year', '9')
+    part.get_by_role('button', name='Ubah nilai investasi', exact=True).click()
+    expect(value).to_have_value('40000')
+    expect(rate).to_have_value('5')
+    part.get_by_role('button', name='Hapus nilai', exact=True).click()
+    expect(message).to_contain_text('Nilai investasi dihapus dari browser ini.')
+    assert stored() is None
+    expect(part.get_by_test_id('fi-chart')).to_have_count(0)
     case.assert_unchanged()
 
 
@@ -1294,6 +1644,8 @@ def cases():
         ('cash-archive-excluded-preserved', {'data': archived_cash}, cash_archive),
         ('all-currency-balances-desktop', {'data': multi_currency}, all_currency_balances),
         ('all-currency-balances-mobile', {'data': multi_currency, 'width': 390}, all_currency_balances),
+        ('reference-total-desktop', {'data': multi_currency}, reference_total),
+        ('reference-total-phone-320-dark', {'data': multi_currency, 'width': 320, 'theme': 'dark'}, reference_total),
         ('immutable-source-backup-read-filter', {'data': source_fixture()}, source_read_and_backup),
     ]
     calendar_data = document([
@@ -1344,17 +1696,40 @@ def cases():
         result.append((f'recurring-panel-{width}-{theme}', {'width': width, 'theme': theme, 'data': recurring_data}, recurring_panel))
     result.append(('recurring-panel-empty-currency', {'data': document([entry('try-only', 300, 'expense', category='Makan')],
         [wallet(), wallet('usd', 'Synthetic dollar bank', currency='USD', opening=0)]), 'currency': 'USD'}, recurring_panel_empty))
+    forecast_data = copy.deepcopy(recurring_data)
+    forecast_data['state']['entries'] += [
+        entry(f'internet-{date}', 40_000, 'expense', date=f'2026-{date}', category='Tagihan', note='Internet sintetis')
+        for date in ['07-31', '08-31', '09-30']]
+    for width, theme in [(1440, 'light'), (1440, 'dark'), (390, 'light'), (320, 'dark')]:
+        result.append((f'forecast-card-{width}-{theme}', {'width': width, 'theme': theme, 'data': forecast_data}, forecast_card))
+    result.append(('forecast-card-empty-currency', {'data': document([entry('try-only', 300, 'expense', category='Makan')],
+        [wallet(), wallet('usd', 'Synthetic dollar bank', currency='USD', opening=0)]), 'currency': 'USD'}, forecast_card_empty))
     export = ordinary_fixture()
     export['state']['wallets'] += [wallet('usd', currency='USD'), wallet('second-usd', currency='USD')]
     export['state']['entries'] += [
         entry('sept-usd', 725, 'expense', wallet_id='usd', date='2026-09-01', category='Tiket'),
         entry('other-usd', 800, 'income', wallet_id='second-usd', date='2026-09-01')]
     result.append(('sankey-copy-monthly-scope', {'data': export}, sankey_copy))
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'ai-summary-copy-{width}-{theme}', {'data': export, 'width': width, 'theme': theme}, ai_summary_copy))
     aged = document([entry('income', 1_000, 'income', date='2026-09-25'),
         *[entry(f'buy-{i}', 100, 'expense', date='2026-10-09') for i in range(10)]],
         [wallet(opening=0), wallet('other', 'Synthetic second bank', opening=0),
          wallet('usd', 'Synthetic dollar bank', currency='USD', opening=0)])
     result.append(('age-of-money-currency', {'data': aged}, age_of_money))
+    fi_data = document([
+        entry('jul', 10_000, 'expense', date='2026-07-10', category='Makan'),
+        entry('aug', 30_000, 'expense', date='2026-08-10', category='Makan'),
+        entry('aug-fund', 500_000, 'expense', date='2026-08-11', category='Investasi'),
+        entry('sep', 20_000, 'expense', date='2026-09-10', category='Makan'),
+        entry('oct', 999_900, 'expense', date='2026-10-10', category='Makan'),
+        entry('usd-aug', 700, 'expense', wallet_id='usd', date='2026-08-01', category='Tiket'),
+        entry('usd-sep', 700, 'expense', wallet_id='usd', date='2026-09-01', category='Tiket')],
+        [wallet(opening=2_000_000), wallet('usd', 'Synthetic dollar bank', currency='USD', opening=0)])
+    for width, theme in [(1440, 'light'), (1440, 'dark'), (390, 'light'), (320, 'dark')]:
+        result.append((f'fi-target-{width}-{theme}', {'width': width, 'theme': theme, 'data': fi_data}, fi_target))
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'fi-investment-{width}-{theme}', {'width': width, 'theme': theme, 'data': fi_data}, fi_investment))
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([

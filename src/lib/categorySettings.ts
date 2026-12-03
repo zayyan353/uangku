@@ -12,7 +12,7 @@ export const UNCATEGORIZED = 'Belum dikategorikan';
 export const CATEGORY_SETTINGS_LIMIT = 128 * 1024;
 export const KEYWORD_PACK_VERSION = 7;
 const KEYWORD_PACK_VERSIONS = [1, 2, 3, 4, 5, 6, KEYWORD_PACK_VERSION] as const;
-export type KeywordPackVersion = typeof KEYWORD_PACK_VERSIONS[number];
+type KeywordPackVersion = typeof KEYWORD_PACK_VERSIONS[number];
 const isKeywordPackVersion = (value: unknown): value is KeywordPackVersion => (KEYWORD_PACK_VERSIONS as readonly unknown[]).includes(value);
 export interface CategorySettings { version: 1; names: string[]; rules: CategoryRule[]; keywordPackVersion?: KeywordPackVersion }
 export const DEFAULT_CATEGORY_NAMES = [...CATEGORY_NAMES, 'Bahan makanan', 'Rumah & sewa',

@@ -1,0 +1,10 @@
+# Konfigurasi zizmor (MW-151b). Job "Keamanan workflow" di ci.yml memakainya lewat --config dan gagal
+# bila ada temuan yang tidak dikecualikan di sini. Setiap pengecualian wajib punya baris "Alasan:".
+rules:
+  self-repository:
+    # Alasan: pages.yml memanggil gerbang tes lewat `uses: ./.github/workflows/ci.yml`, sintaks yang
+    # didokumentasikan GitHub dan sudah terbukti di setiap publikasi. Saran zizmor (awalan `$/`) hanya soal
+    # gaya (tingkat "help"), dan pages.yml hanya jalan sesudah merge ke main, jadi perubahan baris itu tidak
+    # bisa dibuktikan di pull request; bila salah, publikasi berhenti. Risiko itu tidak sepadan.
+    ignore:
+      - pages.yml

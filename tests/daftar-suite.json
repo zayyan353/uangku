@@ -1,0 +1,50 @@
+{
+  "keterangan": [
+    "Satu-satunya daftar suite tes browser. Dibaca CI (job browser di .github/workflows/ci.yml lewat scripts/suite-browser.mjs) dan npm run tes-browser -- --kelompok <n>.",
+    "Setiap kelompok adalah satu job matriks per mesin; pembagiannya menurut lama tiap suite di run 47035233698 (WebKit, yang paling lambat): ±395, ±450, dan ±400 detik.",
+    "Setiap suite ada di tepat satu kelompok (dijaga src/lib/ciWorkflow.test.ts). Kasus offline (offline_browser.py) ikut berjalan di dalam ux_browser.py; full_backup_browser.py di dalam category_browser.py.",
+    "bukti: subfolder bukti di bawah folder bukti mesin. browser: bila ada, suite hanya dijalankan di mesin itu."
+  ],
+  "kelompok": [
+    {
+      "id": 1,
+      "suite": [
+        { "berkas": "browser_smoke.py", "bukti": "original" },
+        { "berkas": "recovery_browser.py", "bukti": "recovery" },
+        { "berkas": "ux_browser.py", "bukti": "ux" },
+        { "berkas": "theme_browser.py", "bukti": "theme" }
+      ]
+    },
+    {
+      "id": 2,
+      "suite": [
+        { "berkas": "category_browser.py", "bukti": "category" },
+        { "berkas": "keyword_pack_browser.py", "bukti": "keywords" },
+        { "berkas": "confirmed_mapping_browser.py", "bukti": "confirmed-mappings" },
+        { "berkas": "bank_description_browser.py", "bukti": "bank-descriptions" },
+        { "berkas": "bank_auto_browser.py", "bukti": "bank-auto" }
+      ]
+    },
+    {
+      "id": 3,
+      "suite": [
+        { "berkas": "bank_review_browser.py", "bukti": "bank-review" },
+        { "berkas": "wallet_browser.py", "bukti": "wallets" },
+        { "berkas": "currency_import_browser.py", "bukti": "currency-import" },
+        { "berkas": "jago_browser.py", "bukti": "jago" },
+        { "berkas": "cashflow_browser.py", "bukti": "cashflow" },
+        { "berkas": "source_browser.py", "bukti": "source" },
+        { "berkas": "source_browser.py", "argumen": ["--mobile"], "bukti": "source-mobile" },
+        { "berkas": "backfill_browser.py", "bukti": "backfill" },
+        { "berkas": "kerangka_browser.py", "bukti": "kerangka" },
+        {
+          "berkas": "performance_browser.py",
+          "argumen": ["--median-budget-ms", "7000", "--frame-budget-ms", "350"],
+          "bukti": "performance",
+          "browser": ["chromium"],
+          "catatan": "Tes performa hanya di Chromium: anggaran waktunya diukur untuk Chromium."
+        }
+      ]
+    }
+  ]
+}

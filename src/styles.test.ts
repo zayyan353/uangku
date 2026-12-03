@@ -15,7 +15,75 @@ function blockAt(start: number): string {
   throw new Error('Unclosed CSS block');
 }
 
+/** Splits a selector list on top-level commas, ignoring commas inside :is(), :not() and :has(). */
+function splitSelectors(list: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let index = 0; index < list.length; index += 1) {
+    if (list[index] === '(') depth += 1;
+    else if (list[index] === ')') depth -= 1;
+    else if (list[index] === ',' && depth === 0) { parts.push(list.slice(start, index)); start = index + 1; }
+  }
+  return [...parts, list.slice(start)].map(part => part.trim().replace(/\s+/g, ' '));
+}
+
+/** "<at-rule context> || <selector>" for every rule written for a single selector. */
+function singleSelectorRules(source: string, context = ''): string[] {
+  const found: string[] = [];
+  let start = 0;
+  for (let index = 0; index < source.length; index += 1) {
+    if (source[index] !== '{') continue;
+    const prelude = source.slice(start, index).trim().replace(/\s+/g, ' ');
+    let depth = 0;
+    let end = index;
+    for (; end < source.length; end += 1) {
+      if (source[end] === '{') depth += 1;
+      else if (source[end] === '}' && (depth -= 1) === 0) break;
+    }
+    const body = source.slice(index + 1, end);
+    if (prelude.startsWith('@')) {
+      if (!prelude.startsWith('@keyframes')) found.push(...singleSelectorRules(body, context ? `${context} ${prelude}` : prelude));
+    } else if (splitSelectors(prelude).length === 1) {
+      found.push(`${context} || ${prelude}`);
+    }
+    index = end;
+    start = end + 1;
+  }
+  return found;
+}
+
+// MW-64: selektor yang masih ditulis di lebih dari satu aturan dalam konteks yang sama.
+// Menggabungkannya menggeser urutan cascade terhadap aturan lain berbobot sama
+// (misalnya `.review-scope strong` versi HP), jadi dibiarkan dengan sengaja.
+const ALLOWED_DUPLICATE_SELECTORS = [
+  ' || :root',
+  ' || body',
+  ' || .topbar-tools',
+  ' || .button.small',
+  ' || .demo-banner-copy strong',
+  ' || :is(.demo-banner, .backup-reminder) .button',
+  ' || .dashboard-columns',
+  ' || .panel-header p',
+  ' || .filter-fields > .select-input',
+  ' || .review-scope strong',
+  ' || .rate-preview strong',
+  ' || .breadcrumb strong',
+  ' || .currency-toolbar',
+  ' || .bulk-review-summary strong',
+  '@media (max-width: 760px) || .currency-toolbar .date-pill',
+  '@media (max-width: 760px) || .currency-toolbar .date-pill input',
+];
+
 describe('styles.css', () => {
+  it('defines each single selector once per media context, apart from the known exceptions', () => {
+    const counts = new Map<string, number>();
+    for (const key of singleSelectorRules(css)) counts.set(key, (counts.get(key) ?? 0) + 1);
+    expect(counts.size).toBeGreaterThan(100);
+    const duplicates = [...counts].filter(([, count]) => count > 1).map(([key]) => key);
+    expect(duplicates.filter(key => !ALLOWED_DUPLICATE_SELECTORS.includes(key))).toEqual([]);
+  });
+
   it('keeps !important only inside prefers-reduced-motion', () => {
     let rest = css;
     let motionBlocks = 0;
@@ -27,5 +95,18 @@ describe('styles.css', () => {
     expect(motionBlocks).toBeGreaterThan(0);
     const offenders = rest.split('\n').filter(line => line.includes('!important')).map(line => line.trim());
     expect(offenders).toEqual([]);
+  });
+
+  it('uses only the 400, 500, 600 and 700 font weights', () => {
+    const weights = [...css.matchAll(/font-weight:\s*([^;}]+)/g)].map(match => match[1].trim());
+    expect(weights.length).toBeGreaterThan(0);
+    expect(weights.filter(weight => !['400', '500', '600', '700'].includes(weight))).toEqual([]);
+  });
+
+  it('keeps the system font stack and bundles no font file', () => {
+    // Inter stays first: devices that have it installed (including the CI browsers) render with it,
+    // and dropping it changes every text width there. No @font-face: the app never ships a font file.
+    expect(css).toContain('font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;');
+    expect(css).not.toContain('@font-face');
   });
 });

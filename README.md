@@ -25,6 +25,8 @@ Gunakan cadangan JSON untuk memindahkan catatan secara sengaja.
 - **Ringkasan:** saldo aktual memakai batas tanggal hari ini. Transaksi masa
   depan diizinkan dengan peringatan dan ditampilkan terpisah. Setiap mata uang
   mempunyai laporan sendiri; nominal berbeda mata uang tidak dijumlahkan langsung.
+  Bila ada lebih dari satu mata uang, perkiraan total opsional memakai kurs acuan
+  yang diketik sendiri, berlabel perkiraan, dan disimpan di browser ini saja.
 - **Transaksi dan transfer:** catat pemasukan, pengeluaran, perpindahan antar
   dompet, biaya transfer, dan kurs manual. Tanggal debit dan kredit transfer
   dipertahankan. Pencarian seluruh periode, filter, kategori massal, dan rincian
@@ -112,6 +114,13 @@ yang sudah ada sebagai duplikat.
    proyeksi saldo sebelum menekan **Simpan**. Mengubah pemetaan membatalkan
    pratinjau lama. Memilih file saja belum menyimpan transaksi.
 
+**File tanpa kolom saldo.** Setelah memilih file, centang **File ini tidak punya
+kolom saldo**. Barisnya disimpan sebagai catatan biasa, bukan data bank: saldo
+awal dompet tidak diubah, tidak ada saldo yang dihitung dari file, dan
+kelengkapan mutasi tidak bisa diperiksa. Baris dengan tanggal, nominal, dan
+keterangan yang sama dengan catatan dompet itu tidak ikut disimpan kecuali kamu
+mencentangnya. Bandingkan saldo dompet dengan aplikasi bank sesudah menyimpan.
+
 Pada impor umum, debit dan kredit langsung masuk ke saldo. Keterangan yang
 belum memastikan jenis transaksi ditandai **Perlu dicek**. Misalnya, kamu
 bisa menandai `FAST FOOD RESTAURANT` sebagai pengeluaran jika itu memang
@@ -158,6 +167,11 @@ pengaturan kategori.
 Catatan tersimpan di `localStorage` browser dan perangkat yang sedang dipakai.
 Aplikasi tidak memiliki akun pengguna, penyimpanan server, atau sinkronisasi
 antarperangkat. File mutasi dibaca di browser, tanpa dikirim ke server aplikasi.
+
+Di situs terbitnya (alamat https), setelah pernah dibuka dengan internet, Uangku
+bisa dibuka lagi tanpa internet: browser menyimpan salinan halaman aplikasi,
+manifest, dan ikon (bukan catatan), memakai salinan halaman itu hanya saat
+jaringan tidak terjangkau, dan footer lalu menulis "Offline · versi `<commit>`".
 
 - Browser, perangkat, mode privat, protokol, domain, dan port yang berbeda
   mempunyai penyimpanan terpisah.
@@ -241,9 +255,14 @@ Fixture pengujian tidak memakai data keuangan pengguna.
 
 Workflow **Periksa Uangku** menjalankan tes unit, build, regresi browser,
 pemeriksaan sumber/backfill, UX, dan performa. Workflow **Publikasikan Uangku**
-memakai gate tersebut sebelum membangun dan menerbitkan `dist/` ke Pages.
+memakai gate tersebut, lalu menerbitkan `dist/` yang sama dengan yang diuji:
+situs dibangun sekali per run dan sidik jarinya dicocokkan sebelum terbit.
 Publikasi dipicu oleh push ke `main` atau pemicu manual dengan konfirmasi
 rilis. Job deployment hanya berjalan setelah pemeriksaan berhasil.
+Pull request yang hanya mengubah file `.md` (di luar `src/` dan `public/`)
+melewati tes browser; tes unit dan build tetap jalan, dan pemeriksaan
+**Tes browser (gerbang)** mencatat alasannya. Gate publikasi tidak pernah
+melewati tes browser.
 
 Situs memakai base relatif agar dapat dihosting pada subpath `/uangku/`.
 Lihat hasil workflow pada GitHub Actions untuk status pemeriksaan dan

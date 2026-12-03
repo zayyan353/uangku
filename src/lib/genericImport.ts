@@ -1,7 +1,7 @@
 import { readStatementWorkbook, type ImportPreview, type ImportRow } from './importer';
 import { confirmedBankEntryType } from './bankDescription';
 import { currencyDigits, isCurrencyCode } from './currencyCatalog';
-import type { Currency, Entry, Wallet } from './finance';
+import { validateEntry, type Currency, type Entry, type State, type Wallet } from './finance';
 
 export interface GenericTable {
   id: string; name: string; values: unknown[][]; formulas: ReadonlySet<number>;
@@ -127,18 +127,19 @@ export function genericFingerprint(input: string): string {
   return `${(a >>> 0).toString(16).padStart(8, '0')}${(b >>> 0).toString(16).padStart(8, '0')}`;
 }
 
-export function parseGenericStatement(table: GenericTable, mapping: GenericMapping, wallet: Wallet, existing: readonly Entry[]): ImportPreview {
+interface GenericRawRow { index: number; date: string; amount: number; balance?: number; description: string; originalDescription: string; reference: string; originalReference: string }
+/** Shared mapping checks and row reading. Without `withBalance` the balance column is neither required nor read. */
+function readGenericRows(table: GenericTable, mapping: GenericMapping, wallet: Wallet, withBalance: boolean): GenericRawRow[] {
   if (wallet.kind === 'cash' || !isCurrencyCode(wallet.currency) || mapping.confirmedCurrency !== wallet.currency) fail('Mata uang file harus dikonfirmasi sama dengan dompet. Nominal tidak dikonversi.');
   if (!Number.isInteger(mapping.headerRow) || mapping.headerRow < 0 || mapping.headerRow > 100 || !table.values[mapping.headerRow]) fail('Pilih baris judul kolom yang valid (1–101).');
   if (!['signed', 'debit-credit'].includes(mapping.amountMode) || !['oldest', 'newest'].includes(mapping.order) || !['iso', 'dmy', 'mdy', 'excel'].includes(mapping.dateFormat) || !['.', ','].includes(mapping.decimalSeparator)) fail('Pengaturan format impor tidak valid.');
   const currencyHeaders = (table.values[mapping.headerRow] ?? []).flatMap((value, column) => ['currency', 'mata uang', 'doviz', 'para birimi', 'ccy'].includes(String(value ?? '').normalize('NFKD').toLowerCase().replace(/\p{M}/gu, '').trim()) ? [column] : []);
   if (currencyHeaders.length > 1) fail('Ada beberapa kolom mata uang. Gunakan ekspor satu rekening dengan satu kolom mata uang yang jelas.');
   if (currencyHeaders.length && mapping.currencyColumn !== currencyHeaders[0]) fail('Kolom mata uang ditemukan. Petakan kolom itu agar mata uang file ikut divalidasi.');
-  const required = [mapping.dateColumn, mapping.descriptionColumn, mapping.balanceColumn, ...(mapping.amountMode === 'signed' ? [mapping.amountColumn] : [mapping.debitColumn, mapping.creditColumn])];
+  const required = [mapping.dateColumn, mapping.descriptionColumn, ...(withBalance ? [mapping.balanceColumn] : []), ...(mapping.amountMode === 'signed' ? [mapping.amountColumn] : [mapping.debitColumn, mapping.creditColumn])];
   const columns = [...required, mapping.referenceColumn, mapping.currencyColumn].filter((column): column is number => column !== undefined);
-  if (required.some(column => !Number.isInteger(column) || column! < 0) || columns.some(column => !Number.isInteger(column) || column < 0 || column >= MAX_COLUMNS) || new Set(columns).size !== columns.length) fail('Setiap kolom harus dipetakan ke posisi berbeda; saldo berjalan wajib ada.');
-  const known = new Set(existing.flatMap(entry => [entry.sourceKey, entry.toSourceKey]).filter(Boolean)), seen = new Set<string>();
-  const rows: ImportRow[] = [];
+  if (required.some(column => !Number.isInteger(column) || column! < 0) || columns.some(column => !Number.isInteger(column) || column < 0 || column >= MAX_COLUMNS) || new Set(columns).size !== columns.length) fail(withBalance ? 'Setiap kolom harus dipetakan ke posisi berbeda; saldo berjalan wajib ada.' : 'Setiap kolom harus dipetakan ke posisi berbeda.');
+  const rows: GenericRawRow[] = [];
   const money = (row: unknown[], index: number, column: number) => parseStatementMoney(table.numericCells?.has(`${index}:${column}`) ? expandNumeric(row[column]) : row[column], wallet.currency, table.numericCells?.has(`${index}:${column}`) ? '.' : mapping.decimalSeparator);
   for (let index = mapping.headerRow + 1; index < table.values.length; index++) {
     const values = table.values[index];
@@ -153,7 +154,7 @@ export function parseGenericStatement(table: GenericTable, mapping: GenericMappi
       const date = parseStatementDate(table.numericCells?.has(`${index}:${mapping.dateColumn}`) ? expandNumeric(values[mapping.dateColumn]) : values[mapping.dateColumn], mapping.dateFormat, table.date1904);
       const originalDescription = String(values[mapping.descriptionColumn] ?? ''), originalReference = mapping.referenceColumn === undefined ? '' : String(values[mapping.referenceColumn] ?? '');
       if (!originalDescription.trim() || originalDescription.length > 4000 || originalReference.length > 4000) fail('Keterangan wajib diisi dan keterangan/referensi maksimal 4.000 karakter.');
-      const balance = money(values, index, mapping.balanceColumn);
+      const balance = withBalance ? money(values, index, mapping.balanceColumn) : undefined;
       let amount: number;
       if (mapping.amountMode === 'signed') amount = money(values, index, mapping.amountColumn!);
       else {
@@ -163,20 +164,109 @@ export function parseGenericStatement(table: GenericTable, mapping: GenericMappi
         amount = credit - debit;
       }
       if (!amount) fail('Nominal nol tidak dapat diimpor.');
+      rows.push({ index, date, amount, balance, description: originalDescription.trim(), originalDescription, reference: originalReference.trim(), originalReference });
+    } catch (error) { fail(`Baris ${index + 1}: ${error instanceof Error ? error.message : 'Data tidak valid.'}`); }
+  }
+  if (!rows.length) fail('Tidak ada transaksi setelah baris judul kolom.');
+  return rows;
+}
+
+export function parseGenericStatement(table: GenericTable, mapping: GenericMapping, wallet: Wallet, existing: readonly Entry[]): ImportPreview {
+  const raw = readGenericRows(table, mapping, wallet, true);
+  const known = new Set(existing.flatMap(entry => [entry.sourceKey, entry.toSourceKey]).filter(Boolean)), seen = new Set<string>();
+  const rows: ImportRow[] = [];
+  for (const { index, date, amount, balance, originalDescription, originalReference } of raw) {
+    try {
       const sourceKey = `generic:${genericFingerprint(JSON.stringify([wallet.id, wallet.currency, date, amount, balance, originalDescription.normalize('NFC').trim(), originalReference.normalize('NFC').trim()]))}`;
       if (seen.has(sourceKey)) fail('Identitas dua baris sama. Sertakan kolom referensi unik dan periksa ekspor asli.');
       seen.add(sourceKey);
       const duplicate = known.has(sourceKey);
-      rows.push({ id: `${sourceKey}:${index}`, date, amount, balance, description: originalDescription.trim(), originalDescription,
+      rows.push({ id: `${sourceKey}:${index}`, date, amount, balance: balance!, description: originalDescription.trim(), originalDescription,
         reference: originalReference.trim(), originalReference, sourceKey, fingerprintVersion: 'generic-v1',
         classification: confirmedBankEntryType(originalDescription, amount, 'generic-v1') ?? 'unreviewed', category: 'Belum dikategorikan',
         selected: !duplicate, duplicate, warning: duplicate ? 'Sudah ada atau identik dengan baris lain. Tidak dipilih.' : undefined });
     } catch (error) { fail(`Baris ${index + 1}: ${error instanceof Error ? error.message : 'Data tidak valid.'}`); }
   }
-  if (!rows.length) fail('Tidak ada transaksi setelah baris judul kolom.');
   const ordered = mapping.order === 'oldest' ? rows : [...rows].reverse();
   for (let index = 1; index < ordered.length; index++) if (ordered[index].date < ordered[index - 1].date || BigInt(ordered[index - 1].balance) + BigInt(ordered[index].amount) !== BigInt(ordered[index].balance)) fail('Urutan tanggal atau saldo antarbaris tidak cocok. Periksa arah urutan, pemetaan, serta baris yang hilang.');
   const first = ordered[0], last = ordered[ordered.length - 1];
   return { rows, sourceOrder: mapping.order, currency: wallet.currency, openingBalance: safe(BigInt(first.balance) - BigInt(first.amount)), closingBalance: last.balance,
     period: { start: first.date, end: last.date }, warnings: ['Impor umum memakai pemetaan dan mata uang yang dikonfirmasi pengguna. Nominal tidak dikonversi. Jenis yang belum terbukti tetap Perlu dicek; saldo tetap tercatat.'] };
+}
+
+/** MW-135: a row of a file without a running balance. It becomes an ordinary record, never a bank fact. */
+export interface PlainImportRow {
+  id: string; date: string;
+  /** Signed: positive is money in. */
+  amount: number;
+  note: string; type: 'income' | 'expense' | 'unreviewed';
+  /** An ordinary record of this wallet already has the same date, money effect and note. Left out unless the user includes it. */
+  likelyRecorded: boolean;
+}
+export interface PlainImportPreview { rows: PlainImportRow[]; currency: Currency; period: { start: string; end: string }; moneyIn: number; moneyOut: number }
+
+/** The signed effect of a one-wallet record on that wallet, or null when it is not a one-wallet record of it. */
+function plainEffect(entry: Entry, walletId: string): number | null {
+  if (entry.walletId !== walletId || entry.type === 'transfer') return null;
+  return entry.type === 'expense' ? -entry.amount : entry.amount;
+}
+const plainKey = (date: string, amount: number, note: string) => JSON.stringify([date, amount, note.normalize('NFC').trim()]);
+
+/** For each row in order: does an unclaimed one-wallet record of this wallet have the same date, money effect and note? Each record is claimed once. */
+function recordedFlags(rows: readonly { date: string; amount: number; note: string }[], existing: readonly Entry[], walletId: string): boolean[] {
+  const recorded = new Map<string, number>();
+  for (const entry of existing) {
+    const effect = plainEffect(entry, walletId);
+    if (effect === null) continue;
+    const key = plainKey(entry.date, effect, entry.note);
+    recorded.set(key, (recorded.get(key) ?? 0) + 1);
+  }
+  return rows.map(({ date, amount, note }) => {
+    const key = plainKey(date, amount, note), left = recorded.get(key) ?? 0;
+    if (left) recorded.set(key, left - 1);
+    return left > 0;
+  });
+}
+
+/** Reads a mapped file without a balance column. Nothing is derived from balances: no opening balance, no closing check, no bank identity. */
+export function parseGenericWithoutBalance(table: GenericTable, mapping: GenericMapping, wallet: Wallet, existing: readonly Entry[]): PlainImportPreview {
+  const raw = readGenericRows(table, mapping, wallet, false);
+  let moneyIn = 0n, moneyOut = 0n, start = raw[0].date, end = raw[0].date;
+  const rows = raw.map(({ index, date, amount, description, reference }): PlainImportRow => {
+    const note = reference ? `${description} · Ref ${reference}` : description;
+    if (note.length > 4000) fail(`Baris ${index + 1}: Keterangan dan referensi bersama maksimal 4.000 karakter.`);
+    const confirmed = confirmedBankEntryType(description, amount, 'generic-v1');
+    if (amount > 0) moneyIn += BigInt(amount); else moneyOut += BigInt(-amount);
+    if (date < start) start = date;
+    if (date > end) end = date;
+    return { id: `plain:${index}`, date, amount, note, type: confirmed === 'income' || confirmed === 'expense' ? confirmed : 'unreviewed', likelyRecorded: false };
+  });
+  recordedFlags(rows, existing, wallet.id).forEach((flag, index) => { rows[index].likelyRecorded = flag; });
+  return { rows, currency: wallet.currency, period: { start, end }, moneyIn: safe(moneyIn), moneyOut: safe(moneyOut) };
+}
+
+/** The records may have changed after the preview was made (another tab, a quick entry). The "already recorded" marks must still hold when saving. */
+export function plainPreviewStillCurrent(previewRows: readonly PlainImportRow[], existing: readonly Entry[], walletId: string): boolean {
+  const flags = recordedFlags(previewRows, existing, walletId);
+  return previewRows.every((row, index) => row.likelyRecorded === flags[index]);
+}
+
+/** Adds the rows as ordinary records. The wallet's opening balance and every existing record stay as they are. */
+export function appendPlainEntries(state: State, wallet: Wallet, rows: readonly PlainImportRow[], newId: () => string): { state: State; entries: Entry[] } {
+  const current = state.wallets.find(item => item.id === wallet.id);
+  if (!current || current.kind === 'cash' || current.currency !== wallet.currency) fail('Dompet tujuan berubah. Pilih dompet terbaru dan baca ulang file.');
+  if (!rows.length) fail('Belum ada baris yang dipilih untuk disimpan.');
+  // Ids are checked with a set: validating against a growing list would be slow for 50.000 rows.
+  const ids = new Set(state.entries.map(entry => entry.id)), walletsOnly: State = { ...state, entries: [] };
+  const entries: Entry[] = [];
+  for (const row of rows) {
+    if (row.type === 'income' && row.amount <= 0 || row.type === 'expense' && row.amount >= 0) fail('Jenis baris tidak cocok dengan arah uangnya.');
+    const entry: Entry = { id: newId(), date: row.date, type: row.type, walletId: wallet.id, amount: row.type === 'unreviewed' ? row.amount : Math.abs(row.amount), category: 'Belum dikategorikan', note: row.note };
+    if (ids.has(entry.id)) fail('Transaksi dengan ID ini sudah tersimpan.');
+    const problem = validateEntry(walletsOnly, entry);
+    if (problem) fail(problem);
+    ids.add(entry.id);
+    entries.push(entry);
+  }
+  return { state: { ...state, entries: [...state.entries, ...entries] }, entries };
 }
