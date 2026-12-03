@@ -658,6 +658,12 @@ th input.selection-checkbox { vertical-align: middle; margin-right: 8px; }
   .segmented-control button { font-size: 12px; padding: 9px 5px; }
   .bottom-note { font-size: 11px; line-height: 1.8; }
 }
+/* MW-81: di HP modal jadi lembar bawah; hanya isinya yang menggulir, jadi footer tetap terlihat. */
+@media (max-width: 600px) {
+  .modal-backdrop { align-items: flex-end; padding: 12px 0 0; animation: fade-in .18s ease-out; }
+  .modal { width: 100%; max-height: calc(100vh - 12px); max-height: calc(100dvh - 12px); border-radius: 21px 21px 0 0; padding-bottom: env(safe-area-inset-bottom); animation: sheet-in .18s ease-out; }
+}
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @media (max-width: 420px) {
   .main-content { padding-left: 16px; padding-right: 16px; }
   .topbar .breadcrumb svg { display: none; }

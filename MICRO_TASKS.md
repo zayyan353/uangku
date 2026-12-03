@@ -814,10 +814,36 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
   kelipatan 4px lewat token jarak. Mengubah tata letak beberapa piksel; kerjakan
   per halaman dan cek tangkapan layar.
 
-- [ ] **MW-81 — Modal di HP** *(opsional, menunggu pemilik)*
+- [x] **MW-81 — Modal di HP** *(opsional, menunggu pemilik)*
   Animasi buka 0,08–0,1 detik nyaris tak terasa; di ≤600px modal tetap kotak
   tengah. Opsi: lembar bawah (bottom sheet) dengan footer menempel, animasi
   ±0,18 detik, tetap hormati `prefers-reduced-motion`.
+  *Selesai:* satu blok `@media (max-width: 600px)` di `src/styles.css`.
+  Modal menempel di tepi bawah selebar layar, sudut atas membulat 21px dan
+  sudut bawah siku, tinggi maksimal `100dvh − 12px` (dengan cadangan `100vh`).
+  Lembar naik dari bawah dalam 0,18 detik (`sheet-in`) dan latar meredup
+  dalam 0,18 detik. Footer tetap terlihat karena hanya `.modal-body` yang
+  menggulir. Di bawah footer ada ruang `env(safe-area-inset-bottom)` untuk
+  garis gestur iPhone. Aturan `prefers-reduced-motion` yang sudah ada tetap
+  mematikan kedua animasi. Lebar 601px ke atas tidak berubah.
+  *Keputusan agen:* keputusan pemilik 2 Desember 2026 meminta MW yang menunggu
+  pemilik dikerjakan langsung. Saya memilih lembar bawah, satu-satunya opsi di
+  entri ini. Perubahannya hanya CSS, tidak menyentuh data, dan bisa dibatalkan
+  dengan menghapus satu blok.
+  *Tes:* `src/lib/modalSheet.test.ts` gagal 3/4 sebelum perubahan dan lulus
+  4/4 sesudahnya. Tes ini memeriksa posisi bawah selebar layar, sudut bawah
+  siku, footer menempel dengan ruang aman, durasi 0,16–0,22 detik dengan
+  `translateY(100%)`, dan mati-animasi untuk gerak dikurangi.
+  `check_mobile` di `tests/browser_smoke.py` (390×844) kini memeriksa bahwa
+  dialog Catat transaksi selebar layar, menempel di tepi bawah, dan tombol
+  Simpan transaksi masih di dalam layar. Skrip itu hanya jalan di CI. Kasus
+  320/390 terang dan gelap di `tests/theme_browser.py` tetap memeriksa
+  kontras dan luapan horizontal di dalam modal. 2.291 tes unit di 113 berkas
+  dan build produksi lulus.
+  *Belum terbukti:* tampilan dan rasa animasi belum dilihat di browser mana
+  pun pada mesin ini atau di HP fisik. Ruang aman iPhone dan perilaku saat
+  papan ketik layar terbuka belum dicoba. Modal yang menaruh tombol di luar
+  `.modal-footer` atau di dalam `.modal-body` ikut menggulir bersama isinya.
 
 - [ ] **MW-82 — Cetak & kontras tinggi** *(opsional)*
   Belum ada `@media print` (sidebar/nav ikut tercetak, tabel terpotong) dan
