@@ -2,8 +2,10 @@
 import { STORAGE_KEY, prepareBackup, protectNewerLedger, serializeBackup, type StoredData, type StoredRead } from './storage';
 import { CATEGORY_SETTINGS_KEY, validateCategorySettings, type CategorySettings } from './categorySettings';
 import { effectiveCategorySettings } from './categorySettingsUpgrade';
-import { serializeFullBackup } from './fullBackup';
-import { BUDGETS_KEY, parseStoredBudgets, serializeBudgets, type BudgetMap } from './budgets';
+import { listWords, serializeFullBackup, type FullBackupExtras } from './fullBackup';
+import { BUDGETS_KEY, parseStoredBudgets, parseStoredTotalBudgets, serializeBudgets, serializeTotalBudgets, TOTAL_BUDGETS_KEY, type BudgetMap } from './budgets';
+import { parseStoredReferenceRates, REFERENCE_RATES_KEY, serializeReferenceRates } from './referenceRates';
+import { INVESTMENT_VALUES_KEY, parseStoredInvestmentValues, serializeInvestmentValues } from './investmentValues';
 import { parseStoredTemplates, serializeTemplates, TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 import { BASE_CLAIM_MS, LEDGER_LOCK, CATEGORY_LOCK, RESTORE_JOURNAL, baseClaimName, recoverProfile, restorePending, withProfileLocks, writeRestoredProfile } from './fullRestoreStorage';
 import { recordBackup } from './backupReminder';
@@ -39,8 +41,8 @@ export interface CandidateOptions {
   automaticCashCleanup?: true;
   expectedData?: StoredData;
   expectedToken?: string | null;
-  /** budgets/templates: from a full backup; undefined keeps the browser's current ones. */
-  restoreCategories?: { settings: CategorySettings; expectedRaw: string | null; budgets?: BudgetMap; templates?: TransactionTemplate[] };
+  /** budgets/templates and the MW-174 extras: from a full backup; undefined keeps the browser's current ones. */
+  restoreCategories?: { settings: CategorySettings; expectedRaw: string | null; budgets?: BudgetMap; templates?: TransactionTemplate[] } & FullBackupExtras;
   /**
    * MW-111b: called once, with the exact text this candidate's own write stored, when setCandidate resolves to true
    * for a ledger-only save. It replaces a serializeBackup of the same document by the caller, which validated and
@@ -362,6 +364,13 @@ export class LedgerPersistenceController {
     let nextTemplates: string | undefined;
     try { if (categories.templates) nextTemplates = serializeTemplates(categories.templates); }
     catch (error) { this.update({ error: error instanceof Error ? error.message : 'Template pada cadangan tidak valid.' }); return false; }
+    // MW-174: null removes the key, as the value's own save does when nothing is left.
+    let nextTotals: string | null | undefined, nextRates: string | null | undefined, nextInvestments: string | null | undefined;
+    try {
+      if (categories.totalBudgets) nextTotals = serializeTotalBudgets(categories.totalBudgets);
+      if (categories.referenceRates) nextRates = serializeReferenceRates(categories.referenceRates);
+      if (categories.investmentValues) nextInvestments = serializeInvestmentValues(categories.investmentValues);
+    } catch (error) { this.update({ error: error instanceof Error ? error.message : 'Isian pada cadangan tidak valid.' }); return false; }
     const unsavedSections: string[] = [];
     const expectedSettings = categories.expectedRaw;
     this.update({ pending: true, status: 'saving', error: '' });
@@ -382,10 +391,14 @@ export class LedgerPersistenceController {
             throw new Error(profileChangedMessage);
           }
           // A backup without a section preserves it, even when this tab cannot read that key.
-          const sections = [
+          const listed: Array<{ key: string; label: string; next: string | null | undefined }> = [
             { key: BUDGETS_KEY, label: 'anggaran', next: nextBudgets },
             { key: TEMPLATES_KEY, label: 'template', next: nextTemplates },
-          ].map(section => ({ ...section, raw: locks.claim && section.next !== undefined ? storage.getItem(section.key) : undefined }));
+            { key: TOTAL_BUDGETS_KEY, label: 'batas seluruh pengeluaran', next: nextTotals },
+            { key: REFERENCE_RATES_KEY, label: 'kurs acuan', next: nextRates },
+            { key: INVESTMENT_VALUES_KEY, label: 'nilai investasi', next: nextInvestments },
+          ];
+          const sections = listed.map(section => ({ ...section, raw: locks.claim && section.next !== undefined ? storage.getItem(section.key) : undefined }));
           const bases = [{ key: CATEGORY_SETTINGS_KEY, raw: expectedSettings, message: profileChangedMessage }];
           for (const { key, raw, label } of sections) {
             if (raw !== undefined) bases.push({ key, raw, message: `Pengaturan ${label} berubah di tab lain. Buka kembali cadangan untuk memeriksa ulang.` });
@@ -401,7 +414,10 @@ export class LedgerPersistenceController {
             // existing section in place and its warning must not undo the restore.
             for (const { key, next, raw, label } of sections) {
               if (next === undefined || next === (raw === undefined ? target.getItem(key) : raw)) continue;
-              try { target.setItem(key, next); } catch { unsavedSections.push(label); }
+              try {
+                if (next === null) target.removeItem(key);
+                else target.setItem(key, next);
+              } catch { unsavedSections.push(label); }
             }
             // A settings-only restore can preserve the ledger's original formatting.
             // Record those exact bytes while the restored profile is still locked.
@@ -425,7 +441,7 @@ export class LedgerPersistenceController {
       this.knownTokens.set(candidate.data, nextLedger);
       this.update({ data: candidate.data, blocked: false, status: 'saved', pending: false, remoteChanged: false,
         error: unsavedSections.length
-          ? `Catatan dan kategori sudah dipulihkan, tetapi ${unsavedSections.join(' dan ')} dari cadangan belum tersimpan. Periksa ruang penyimpanan browser.` : '' });
+          ? `Catatan dan kategori sudah dipulihkan, tetapi ${listWords(unsavedSections)} dari cadangan belum tersimpan. Periksa ruang penyimpanan browser.` : '' });
       this.ports.profileChanged?.();
       this.checkRemote();
       return true;
@@ -452,8 +468,17 @@ export class LedgerPersistenceController {
     const exportCurrent = () => {
       verify();
       const budgets = storage.getItem(BUDGETS_KEY), templates = storage.getItem(TEMPLATES_KEY);
+      const totals = storage.getItem(TOTAL_BUDGETS_KEY), rates = storage.getItem(REFERENCE_RATES_KEY), investments = storage.getItem(INVESTMENT_VALUES_KEY);
       const serialize = () => {
-        const file = serializeFullBackup(ledger, effectiveCategorySettings(expectedCategoryRaw).settings, parseStoredBudgets(budgets), parseStoredTemplates(templates));
+        // MW-174: an unreadable stored value refuses the backup, as an unreadable budget does, rather than leaving it out unseen.
+        let extras: FullBackupExtras;
+        try {
+          const referenceRates = parseStoredReferenceRates(rates);
+          extras = { totalBudgets: parseStoredTotalBudgets(totals), investmentValues: parseStoredInvestmentValues(investments), ...(referenceRates ? { referenceRates } : {}) };
+        } catch (error) {
+          throw new Error(`Cadangan lengkap belum dapat dibuat. ${error instanceof Error ? error.message : 'Isian tersimpan tidak dapat dibaca.'} Nilai itu tidak ditimpa. Sementara itu, “Cadangkan transaksi saja” tetap bisa dipakai.`);
+        }
+        const file = serializeFullBackup(ledger, effectiveCategorySettings(expectedCategoryRaw).settings, parseStoredBudgets(budgets), parseStoredTemplates(templates), extras);
         verify();
         return file;
       };
@@ -463,6 +488,9 @@ export class LedgerPersistenceController {
         { key: CATEGORY_SETTINGS_KEY, raw: expectedCategoryRaw, message },
         { key: BUDGETS_KEY, raw: budgets, message },
         { key: TEMPLATES_KEY, raw: templates, message },
+        { key: TOTAL_BUDGETS_KEY, raw: totals, message },
+        { key: REFERENCE_RATES_KEY, raw: rates, message },
+        { key: INVESTMENT_VALUES_KEY, raw: investments, message },
       ], serialize);
     };
     if (!locks) return exportCurrent();

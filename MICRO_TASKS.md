@@ -6376,3 +6376,83 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   lama dapat terlihat saat Kembali. Batas penyamaran tercatat di MW-153c.
   *Tes.* Pemeriksaan kalimat persis pada dialog desktop dan ponsel gagal di
   build induk. Kedua kasus memeriksa bahwa kalimat itu terlihat saat dialog dibuka.
+
+## Tambahan 3 Desember 2026
+
+- [x] **MW-174 — Isian samping ikut Cadangkan semuanya**
+  Keputusan pemilik 3 Desember 2026: batas seluruh pengeluaran
+  (`uangku:budget-total:v1`, MW-130d), kurs acuan
+  (`uangku:reference-rates:v1`, MW-132b), dan nilai investasi
+  (`uangku:investments:v1`, MW-159b) ikut file “Cadangkan semuanya” dan
+  dipulihkan lagi oleh “Pulihkan”. Pemilik menyetujui perubahan isi file
+  cadangan untuk ini.
+  *Selesai.* File cadangan lengkap mendapat tiga bagian opsional,
+  `totalBudgets`, `referenceRates`, dan `investmentValues`, sesudah
+  `budgets` dan `templates`. Isinya teks kanonik yang sama dengan nilai
+  tersimpan, dan bagian itu hanya ditulis bila nilainya ada, jadi file tanpa
+  isian ini tetap sama byte demi byte dengan format sebelumnya; `version`
+  tetap 1. Pembaca cadangan memeriksa tiap bagian dengan validator
+  penyimpanannya sendiri; bagian yang rusak menolak seluruh file dengan
+  kalimat “Bagian … di file cadangan ini rusak atau tidak dikenali, jadi file
+  ini tidak dipulihkan. Isi browser tidak diubah.” Pemulihan lengkap menulis
+  ketiganya di jalur yang sama dengan anggaran dan template: di bawah kedua
+  Web Lock profil, dengan klaim metadata atas teks yang diganti, sesudah
+  ledger dan kategori tersimpan lewat jurnal. Dialog pemulihan menyebut
+  isian yang ikut diganti. “Uji file cadangan” (MW-105d) menyebut bagian
+  itu dan ikut membandingkannya; cadangan berfrasa sandi (MW-108) membungkus
+  teks yang sama; cadangan otomatis (MW-100d) ikut menulis ulang file sesudah
+  batas, kurs, atau nilai investasi disimpan. Teks di pengelola kategori,
+  kartu kurs acuan, kartu kebebasan finansial, dan README tidak lagi bilang
+  isian ini tidak ikut cadangan. `saveReferenceRates` dan
+  `saveInvestmentValues` pindah ke `src/lib/backupExtrasStore.ts` supaya
+  pembaca cadangan tidak membuat siklus impor baru (gerbang
+  `npm run arsitektur`).
+  *Keputusan agen.* (1) File lama tanpa bagian baru: nilai di browser
+  dibiarkan, sama dengan anggaran dan template. Karena bagian kosong tidak
+  ditulis, cadangan dari browser tanpa isian juga membiarkan isian browser
+  tujuan. Bagian kosong yang ada di file (`{}`) menghapus kunci, seperti
+  simpanan biasa nilai itu. (2) Tiga isian ini ditulis sesudah titik commit
+  ledger, seperti anggaran dan template; jurnal pemulihan tetap hanya
+  mencakup ledger dan kategori. Penulisan yang ditolak browser meninggalkan
+  nilai lama dan pesan “… belum tersimpan”, tanpa membatalkan pemulihan.
+  (3) Nilai tersimpan yang tidak terbaca menolak “Cadangkan semuanya” dengan
+  kalimat yang menyebut nilainya dan menunjuk “Cadangkan transaksi saja”,
+  sama dengan anggaran yang rusak; nilainya tidak dilewati diam-diam.
+  (4) `uangku:balance-checks:v1` (MW-116b) tidak diikutkan: keputusan
+  pemilik hanya menyebut tiga kunci, MW-116b sengaja menyimpannya per
+  browser (tanggal itu tentang cek di perangkat ini), dan menambah isi file
+  cadangan menunggu pemilik. Kandidat MW lanjutan bila pemilik mau.
+  (5) Kunci lain yang tidak ikut, dengan alasannya: tampilan dan perangkat
+  (`uangku:theme:v1`, `uangku:privacy:v1`, `uangku:nickname:v1`,
+  `uangku:preferences:v1` berisi mata uang dan dompet terakhir); status
+  cadangan perangkat ini (`uangku:last-backup:v1`,
+  `uangku:backup-reminder-dismissed:v1`, pegangan file cadangan otomatis di
+  IndexedDB `uangku-auto-backup`); salinan IndexedDB MW-109b dan sakelarnya
+  (`uangku:ledger-source:v1`); serta catatan pengaman internal
+  (`uangku:full-restore:v1`, slot `uangku:full-restore-unreadable:v1:*`,
+  `uangku:categories:v1:unreadable`).
+  (6) Versi Uangku lama: file yang memuat bagian baru ditolak dengan kalimat
+  umum “File ini bukan cadangan Uangku yang bisa dibaca…” (detail teknis:
+  “field totalBudgets tidak didukung”), karena pembaca lama menolak bidang
+  tak dikenal. Bentuk paling ramah yang mudah dipilih: bagian hanya ditulis
+  bila ada isinya, jadi cadangan tanpa isian ini tetap terbaca versi lama.
+  Menaikkan `version` akan membuat semua cadangan baru tak terbaca versi
+  lama, jadi tidak dipilih.
+  *Tes.* Unit: `fullBackup.test.ts` (byte-identik tanpa isian, urutan dan
+  teks bagian, roundtrip, file lama, bagian rusak dan terlalu besar ditolak
+  dengan kalimat yang sama), `persistence.test.ts` (Cadangkan semuanya →
+  Pulihkan di profil lain → nilai dan file cadangan berikutnya sama, file
+  lama membiarkan nilai, cadangan ditolak saat nilai tak terbaca, penulisan
+  yang ditolak dilaporkan, serta tiga kunci baru di kasus MW-164c untuk tab
+  basi), `backupFileCheck.test.ts`, `backupPassphrase.test.ts`, dan teks
+  `CategoryManager.test.tsx`. Kasus baru gagal pada kode induk (20 gagal di
+  lima berkas) dan lulus sesudahnya. Browser: `full_backup_browser.py`
+  (dari `category_browser.py`) membawa tiga isian dari profil sumber ke
+  profil tujuan lewat file, memeriksa kalimat dialog, dan menolak tiga
+  bagian rusak tanpa menulis; `ux_browser.py` memeriksa file cadangan
+  otomatis memuat ketiganya.
+  *Belum terbukti.* Tes browser hanya berjalan di CI. Pemicu cadangan
+  otomatis sesudah menyimpan kurs atau nilai investasi lewat formulirnya
+  belum diuji di browser (kasus browser mengisi kunci langsung sebelum file
+  dipilih). Perilaku versi lama dibaca dari kode `origin/main`
+  (`sourceKeys` menolak bidang tak dikenal), tidak dijalankan pada build lama.

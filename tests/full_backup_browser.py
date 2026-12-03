@@ -12,6 +12,16 @@ from playwright.sync_api import expect
 
 FINANCE = 'uangku:v1'
 CATEGORIES = 'uangku:categories:v1'
+# MW-174: values kept beside the ledger that "Cadangkan semuanya" now carries, as stored keys and file sections.
+EXTRAS = {
+    'uangku:budget-total:v1': ('totalBudgets', {'TRY': 99_999_999_900}),
+    'uangku:reference-rates:v1': ('referenceRates', {'base': 'TRY', 'rates': {'IDR': '0.002'}}),
+    'uangku:investments:v1': ('investmentValues', {'TRY': {'value': 9_000_000, 'returnBp': 300, 'asOf': '2026-12-01'}}),
+}
+
+
+def stored_extras(page):
+    return page.evaluate('keys => keys.map(key => localStorage.getItem(key))', list(EXTRAS))
 
 
 def personal_settings():
@@ -26,13 +36,13 @@ def personal_settings():
 
 
 @contextmanager
-def synthetic_page(browser, url, width, ledger, settings, *, route=None, verify=None):
+def synthetic_page(browser, url, width, ledger, settings, *, route=None, verify=None, extras=None):
     parts = urlsplit(url)
     # Without a ledger the profile is untouched and opens on the built-in sample data.
     stored = [] if ledger is None else [
         {'name': FINANCE, 'value': json.dumps(ledger)},
         {'name': CATEGORIES, 'value': json.dumps(settings)},
-    ]
+    ] + [{'name': key, 'value': json.dumps(value)} for key, value in (extras or {}).items()]
     context = browser.new_context(
         viewport={'width': width, 'height': 844 if width < 600 else 900},
         is_mobile=width < 600, has_touch=width < 600, accept_downloads=True,
@@ -121,8 +131,11 @@ def round_trip(destination, url, width, *, route=None, verify=None):
     dest_before = raw_pair(destination)
     assert all(dest_before) and stored_document(destination) != ledger
     assert json.loads(dest_before[1]) != settings
+    extras_before = stored_extras(destination)
+    assert extras_before == [None, None, None], extras_before
     browser = destination.context.browser
-    with synthetic_page(browser, url, width, ledger, settings, route=route, verify=verify) as source:
+    extras = {key: value for key, (_, value) in EXTRAS.items()}
+    with synthetic_page(browser, url, width, ledger, settings, route=route, verify=verify, extras=extras) as source:
         before = raw_pair(source)
         assert stored_document(source) == ledger and json.loads(before[1]) == settings
         downloads = []
@@ -142,6 +155,10 @@ def round_trip(destination, url, width, *, route=None, verify=None):
     assert full['app'] == 'uangku-full-backup' and full['version'] == 1
     assert semantic_document(full['ledger']) == ledger
     assert full['categorySettings'] == settings
+    # MW-174: the overall limit, the reference rates and the investment values ride along, after the earlier sections.
+    for name, value in EXTRAS.values():
+        assert full[name] == value, name
+    assert list(full)[-3:] == [name for name, _ in EXTRAS.values()], list(full)
 
     def full_preview():
         pick_backup(destination, 'synthetic-full.json', file_bytes)
@@ -150,6 +167,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
         for count, label in [(2, 'dompet'), (2, 'transaksi'), (3, 'kategori'), (2, 'aturan')]:
             expect(dialog).to_contain_text(re.compile(rf'\b{count}\s+{label}\b'))
         expect(dialog).to_contain_text('menggantikan')
+        expect(dialog).to_contain_text('Batas seluruh pengeluaran, kurs acuan, dan nilai investasi dari file juga menggantikan isian di browser ini.')
         # The fixture's nine hand-typed records are not in the file, so the backup is put forward.
         expect_comparison(dialog, (9, 31), (2, 15), 9, 'Pulihkan semuanya')
         assert raw_pair(destination) == dest_before, 'Preview committed data'
@@ -217,6 +235,15 @@ def round_trip(destination, url, width, *, route=None, verify=None):
         expect(toast.locator('details')).to_have_count(0)
         expect(destination.get_by_role('dialog')).to_have_count(0)
         assert raw_pair(destination) == dest_before, f'{name} changed stored data'
+    # MW-174: a damaged extra section refuses the whole file in its own words; nothing is written.
+    for name, value in [('totalBudgets', {'TRY': -1}), ('referenceRates', {'base': 'TRY', 'rates': {'TRY': '1'}}),
+                        ('investmentValues', {'TRY': {'value': 1, 'returnBp': 300, 'asOf': '2026-12-01', 'extra': 1}})]:
+        close_toast(destination)
+        pick_backup(destination, f'synthetic-bad-{name}.json', json.dumps({**full, name: value}).encode())
+        toast = destination.locator('.toast.error')
+        expect(toast).to_contain_text(re.compile(r'^Bagian .+ di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan\. Isi browser tidak diubah\.'))
+        expect(destination.get_by_role('dialog')).to_have_count(0)
+        assert raw_pair(destination) == dest_before and stored_extras(destination) == extras_before, f'Bad {name} changed stored data'
     # Choosing a good file clears the refusal before the dialog opens.
     pick_backup(destination, 'synthetic-full.json', file_bytes)
     dialog = destination.get_by_role('dialog', name='Pulihkan cadangan lengkap?', exact=True)
@@ -287,6 +314,8 @@ def round_trip(destination, url, width, *, route=None, verify=None):
                                   arg=[CATEGORIES, 'z-qa'])
     assert stored_document(destination) == ledger, 'Restored ledger or source metadata changed'
     assert json.loads(raw_pair(destination)[1]) == settings
+    destination.wait_for_function('key => localStorage.getItem(key) !== null', arg='uangku:investments:v1')
+    assert [json.loads(raw) for raw in stored_extras(destination)] == [value for _, value in EXTRAS.values()], 'MW-174 values not restored'
     manager = open_categories(destination)
     expect(manager.locator('.category-manager-names').get_by_text('Unused QA label', exact=True)).to_be_visible()
     for i, rule in enumerate(settings['rules'], start=1):

@@ -14,7 +14,7 @@ import {
   type Currency, type Entry, type State, type Wallet,
 } from './lib/finance';
 import { createEmptyState, prepareBackup, serializeBackup, type StoredData } from './lib/storage';
-import { parseRestoreFile, restoreFailure, RestoreRefusal } from './lib/fullBackup';
+import { fullBackupExtraLabels, listWords, parseRestoreFile, restoreFailure, RestoreRefusal } from './lib/fullBackup';
 import { compareRestore, restoreComparisonCopy, restoreNeedsBackupFirst } from './lib/restoreComparison';
 import { mergeManualEntries } from './lib/manualMerge';
 import { backupFileCheckCopy, checkBackupFile, type BackupFileCheck } from './lib/backupFileCheck';
@@ -385,6 +385,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const autoBackup = useAutoBackupFile({
     eligible: !data.demo && !blocked && ledger.supported && !ledger.dirty && !ledger.pending && ledger.revisionToken !== null && state.entries.length > 0,
     ledgerRaw: ledger.revisionToken, settingsRaw: categoryPreferences.raw, budgetsRaw: categoryPreferences.budgetsRaw, templatesRaw: transactionTemplates.raw,
+    totalsRaw: categoryPreferences.totalsRaw,
     produce: () => ledger.exportFullBackup(categoryPreferences.raw),
     onProblem: problem => { if (problem.kind === 'failed') notifyError(problem.message, problem.detail); },
   });
@@ -843,13 +844,15 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       const backupFirst = { label: 'Cadangkan dulu', primary: backupForward, run: () => { if (blocked || data.demo) backupCurrent(); else void backupAll(); } };
       if (backup.kind === 'full') {
         const settings = backup.categorySettings;
+        const { totalBudgets, referenceRates, investmentValues } = backup, extras = fullBackupExtraLabels(backup);
         setConfirm({
           title: 'Pulihkan cadangan lengkap?',
-          text: `${counts}, ${settings.names.length} kategori, dan ${settings.rules.length} aturan dari file akan menggantikan catatan dan pengaturan kategori di browser ini. Cadangkan isi saat ini dulu jika masih diperlukan.`,
+          text: `${counts}, ${settings.names.length} kategori, dan ${settings.rules.length} aturan dari file akan menggantikan catatan dan pengaturan kategori di browser ini.${extras.length ? ` ${listWords(extras).replace(/^./, first => first.toUpperCase())} dari file juga menggantikan isian di browser ini.` : ''} Cadangkan isi saat ini dulu jika masih diperlukan.`,
           detail, label: 'Pulihkan semuanya', danger: true, extra: backupFirst,
           action: async () => {
             const saved = await persistCandidate(restored, {
-              ...options, restoreCategories: { settings, expectedRaw: categoryPreferences.raw, ...(backup.budgets ? { budgets: backup.budgets } : {}), ...(backup.templates ? { templates: backup.templates } : {}) },
+              ...options, restoreCategories: { settings, expectedRaw: categoryPreferences.raw, ...(backup.budgets ? { budgets: backup.budgets } : {}), ...(backup.templates ? { templates: backup.templates } : {}),
+                ...(totalBudgets ? { totalBudgets } : {}), ...(referenceRates ? { referenceRates } : {}), ...(investmentValues ? { investmentValues } : {}) },
             });
             if (saved) {
               setLastBackup(readLastBackup());

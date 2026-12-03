@@ -6,7 +6,10 @@ import { MULTICURRENCY_SOURCE_CODEC } from './sourceCodec';
 import { CATEGORY_LOCK, finishInterruptedRestore, RESTORE_JOURNAL, setAsideKey, writeRestoredProfile } from './fullRestoreStorage';
 import { CATEGORY_SETTINGS_KEY, type CategorySettings } from './categorySettings';
 import { newerVersionMessage } from './newerVersion';
-import { BUDGETS_KEY, type BudgetMap } from './budgets';
+import { BUDGETS_KEY, TOTAL_BUDGETS_KEY, type BudgetMap } from './budgets';
+import { REFERENCE_RATES_KEY } from './referenceRates';
+import { INVESTMENT_VALUES_KEY } from './investmentValues';
+import { parseRestoreFile } from './fullBackup';
 import { TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 
 function data(ids: string[] = []): StoredData {
@@ -997,6 +1000,10 @@ describe('coordinated full restore', () => {
   describe.each([
     { key: TEMPLATES_KEY, section: { templates: [template] }, replacement: { templates: [] } },
     { key: BUDGETS_KEY, section: { budgets: { TRY: { Belanja: 300 } } }, replacement: { budgets: {} } },
+    // MW-174: an empty value in a file removes the key, as the value's own save does.
+    { key: TOTAL_BUDGETS_KEY, section: { totalBudgets: { TRY: 5000 } }, replacement: { totalBudgets: {} } },
+    { key: REFERENCE_RATES_KEY, section: { referenceRates: { base: 'TRY' as const, rates: { IDR: '0.002' } } }, replacement: { referenceRates: { base: 'TRY' as const, rates: { IDR: '0.0021' } } } },
+    { key: INVESTMENT_VALUES_KEY, section: { investmentValues: { TRY: { value: 90000, returnBp: 250, asOf: '2026-12-01' } } }, replacement: { investmentValues: {} } },
   ])('MW-164c: stale $key after a restore changed that section alone', ({ key, section, replacement }) => {
     async function setup() {
       const origin = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after });
@@ -1033,6 +1040,56 @@ describe('coordinated full restore', () => {
       reader.storage.unreadable = key;
       expect(await reader.controller.setCandidate(data(['new']), '', { restoreCategories: { settings, expectedRaw: after } })).toBe(true);
       expect(origin.durable.get(key)).toBe(durable);
+    });
+  });
+
+  describe('MW-174: overall limit, reference rates and investment values', () => {
+    const stored = {
+      [TOTAL_BUDGETS_KEY]: '{"TRY":5000}',
+      [REFERENCE_RATES_KEY]: '{"base":"TRY","rates":{"IDR":"0.002"}}',
+      [INVESTMENT_VALUES_KEY]: '{"TRY":{"value":90000,"returnBp":250,"asOf":"2026-12-01"}}',
+    };
+
+    it('round-trips through Cadangkan semuanya and Pulihkan into another browser', async () => {
+      const source = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after, ...stored });
+      const file = await source.tab('source').controller.exportFullBackup(after);
+      const backup = parseRestoreFile(file);
+      if (backup.kind !== 'full') throw new Error('expected full backup');
+      const target = new Origin(text(['other']), { [CATEGORY_SETTINGS_KEY]: before });
+      const tab = target.tab('target');
+      const { ledger, categorySettings, kind: _kind, ...sections } = backup;
+      expect(await tab.controller.setCandidate(ledger, '', { restoreCategories: { settings: categorySettings, expectedRaw: before, ...sections } })).toBe(true);
+      for (const [key, value] of Object.entries(stored)) expect(target.durable.get(key)).toBe(value);
+      expect(tab.controller.getSnapshot().error).toBe('');
+      // The restored browser backs up the same file again.
+      expect(await tab.controller.exportFullBackup(after)).toBe(file);
+    });
+
+    it('keeps the stored values when an older file has no such sections', async () => {
+      const origin = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after, ...stored });
+      const tab = origin.tab('tab');
+      expect(await tab.controller.setCandidate(data(['restored']), '', { restoreCategories: { settings, expectedRaw: after } })).toBe(true);
+      for (const [key, value] of Object.entries(stored)) expect(origin.durable.get(key)).toBe(value);
+    });
+
+    it('refuses a backup, in words, while one of them cannot be read', async () => {
+      const origin = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after, ...stored, [INVESTMENT_VALUES_KEY]: '{"TRY":{"value":1}}' });
+      const durable = new Map(origin.durable);
+      await expect(origin.tab('tab').controller.exportFullBackup(after)).rejects.toThrow(/^Cadangan lengkap belum dapat dibuat\. Nilai investasi .*Cadangkan transaksi saja/);
+      expect(origin.durable).toEqual(durable);
+      expect(origin.locks.held()).toEqual([]);
+    });
+
+    it('reports a section the browser refused without undoing the restore', async () => {
+      const origin = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after });
+      const tab = origin.tab('tab');
+      tab.storage.refuse = key => key === REFERENCE_RATES_KEY || key === INVESTMENT_VALUES_KEY;
+      expect(await tab.controller.setCandidate(data(['restored']), '', { restoreCategories: { settings, expectedRaw: after,
+        totalBudgets: { TRY: 5000 }, referenceRates: { base: 'TRY', rates: { IDR: '0.002' } }, investmentValues: { TRY: { value: 90000, returnBp: 250, asOf: '2026-12-01' } } } })).toBe(true);
+      expect(origin.ledger).toBe(text(['restored']));
+      expect(origin.durable.get(TOTAL_BUDGETS_KEY)).toBe(stored[TOTAL_BUDGETS_KEY]);
+      expect(origin.durable.has(REFERENCE_RATES_KEY)).toBe(false);
+      expect(tab.controller.getSnapshot().error).toBe('Catatan dan kategori sudah dipulihkan, tetapi kurs acuan dan nilai investasi dari cadangan belum tersimpan. Periksa ruang penyimpanan browser.');
     });
   });
 

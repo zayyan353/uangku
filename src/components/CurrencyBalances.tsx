@@ -80,7 +80,7 @@ function ReferenceTotal({ balances }: { balances: ReadonlyMap<Currency, number |
     <details className="reference-rates">
       <summary>{settings ? 'Atur kurs acuan' : 'Perkiraan total dengan kurs acuan'}</summary>
       <form onSubmit={event => void submit(event)}>
-        <p className="field-help" id="reference-rates-help">Kurs diketik sendiri dan tidak diperbarui otomatis. Saldo dan catatan tidak diubah; angka ini hanya perkiraan. Kurs tersimpan di browser ini saja dan tidak ikut file cadangan.</p>
+        <p className="field-help" id="reference-rates-help">Kurs diketik sendiri dan tidak diperbarui otomatis. Saldo dan catatan tidak diubah; angka ini hanya perkiraan. Kurs tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p>
         <label className="field">
           <span className="field-label">Mata uang dasar</span>
           <select className="select-input" aria-label="Mata uang dasar" value={base} disabled={unreadable || busy} onChange={event => changeBase(event.target.value as Currency)}>

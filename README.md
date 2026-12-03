@@ -176,10 +176,15 @@ jaringan tidak terjangkau, dan footer lalu menulis "Offline · versi `<commit>`"
 - Browser, perangkat, mode privat, protokol, domain, dan port yang berbeda
   mempunyai penyimpanan terpisah.
 - **Cadangkan semuanya** mengunduh satu file JSON berisi dompet, transaksi,
-  fakta sumber, pengaturan mata uang, daftar kategori, dan aturan kategori.
+  fakta sumber, pengaturan mata uang, daftar kategori, dan aturan kategori,
+  serta (bila diisi) anggaran, template, batas seluruh pengeluaran, kurs acuan,
+  dan nilai investasi. Tanggal cek saldo, tampilan, dan pilihan perangkat tidak
+  ikut.
 - Untuk memulihkannya, pilih **Pulihkan cadangan**, periksa jumlah tiap jenis
   data, lalu pilih **Pulihkan semuanya**. Catatan dan pengaturan kategori di
-  browser tujuan akan diganti bersama.
+  browser tujuan akan diganti bersama; isian lain yang ada di file ikut
+  mengganti isian di browser tujuan, sedangkan isian yang tidak ada di file
+  (misalnya pada cadangan lama) dibiarkan.
 - **Cadangkan transaksi saja** memakai format keuangan sebelumnya. Memulihkan
   file lama ini mengganti catatan keuangan dan mempertahankan pengaturan
   kategori di browser tujuan.

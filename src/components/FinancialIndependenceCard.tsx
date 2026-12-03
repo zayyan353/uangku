@@ -81,7 +81,7 @@ function InvestmentPart({ currency, today, monthlySpending }: { currency: Curren
       <label className="field"><span className="field-label">Perkiraan imbal hasil per tahun setelah inflasi (%)</span>
         <input className="field-input" aria-label="Perkiraan imbal hasil per tahun setelah inflasi (%)" inputMode="decimal" autoComplete="off" maxLength={6} placeholder="Contoh: 3" value={form.returnPct} disabled={pending}
           onChange={event => { setForm({ ...form, returnPct: event.target.value }); setMessage(null); }} /></label>
-      <p className="field-help">Tersimpan di browser ini saja, terpisah dari catatan transaksi, dan belum ikut file cadangan. Uangku tidak menghubungi bank atau aplikasi investasi; ketik ulang bila nilainya berubah.</p>
+      <p className="field-help">Tersimpan di browser ini, terpisah dari catatan transaksi, dan ikut file “Cadangkan semuanya”. Uangku tidak menghubungi bank atau aplikasi investasi; ketik ulang bila nilainya berubah.</p>
       <div className="fi-investment-actions">
         <button type="submit" className="button primary small" disabled={pending}>Simpan nilai</button>
         <button type="button" className="button ghost small" disabled={pending} onClick={() => { setForm(null); setMessage(null); }}>Batal</button>

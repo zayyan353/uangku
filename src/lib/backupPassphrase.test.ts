@@ -26,6 +26,14 @@ describe('cadangan berfrasa sandi', () => {
     expect(parseRestoreFile(opened)).toEqual(parseRestoreFile(plain));
   });
 
+  it('MW-174: carries the overall limit, reference rates and investment values unchanged', async () => {
+    const extras = { totalBudgets: { TRY: 500000 }, referenceRates: { base: 'TRY' as const, rates: { IDR: '0.002' } }, investmentValues: { TRY: { value: 900000, returnBp: 300, asOf: '2026-12-03' } } };
+    const full = serializeFullBackup(ledger, settings, {}, [], extras);
+    const opened = await decryptBackup(await encryptBackup(full, 'kuda-sintetis-77', FAST), 'kuda-sintetis-77');
+    expect(opened).toBe(full);
+    expect(parseRestoreFile(opened)).toMatchObject(extras);
+  });
+
   it('uses 600.000 PBKDF2 rounds and a fresh salt and IV for every file', async () => {
     const [a, b] = [JSON.parse(await encryptBackup(plain, 'kuda-sintetis-77')), JSON.parse(await encryptBackup(plain, 'kuda-sintetis-77', FAST))];
     expect(a).toMatchObject({ app: ENCRYPTED_BACKUP_APP, version: 1, kdf: 'PBKDF2-SHA-256', iterations: PASSPHRASE_ITERATIONS });

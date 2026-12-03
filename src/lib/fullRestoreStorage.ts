@@ -8,6 +8,8 @@ export { BASE_CLAIM_MS } from './metadataClaims';
 export const CATEGORY_LOCK = 'uangku:category-settings';
 export const RESTORE_JOURNAL = 'uangku:full-restore:v1';
 export const PROFILE_CHANGED = 'uangku:profile-changed';
+/** MW-174: sent in this tab after the reference rates or the investment values were saved, so the automatic backup file follows. */
+export const BACKUP_EXTRAS_SAVED = 'uangku:backup-extras-saved';
 /**
  * MW-104: a restore journal that cannot be read is moved here, text unchanged, instead of protecting the
  * profile for good. Slots fill in order from 1 and the app never clears or rewrites one.

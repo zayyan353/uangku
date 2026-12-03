@@ -1,7 +1,7 @@
 /** MW-100d: wires the optional automatic backup file to the saved state. Does not touch the ledger keys. */
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import { AutoBackupFile, autoBackupOff, autoBackupSupported, browserHandleStore, pickAutoBackupFile, type AutoBackupProblem } from '../lib/autoBackupFile';
-import { browserLocks } from '../lib/fullRestoreStorage';
+import { BACKUP_EXTRAS_SAVED, browserLocks } from '../lib/fullRestoreStorage';
 
 function browserAutoBackup(): AutoBackupFile | null {
   const locks = browserLocks();
@@ -19,6 +19,8 @@ export interface AutoBackupInput {
   settingsRaw: string | null;
   budgetsRaw: string | null;
   templatesRaw: string | null;
+  /** MW-174: the overall spending limit. The reference rates and investment values are followed through BACKUP_EXTRAS_SAVED. */
+  totalsRaw: string | null;
   /** Full backup text of what is stored now, read through the persistence controller. */
   produce: () => Promise<string>;
   /** Called once when the file stops being written. */
@@ -38,6 +40,12 @@ export function useAutoBackupFile(input: AutoBackupInput) {
     window.addEventListener('focus', refresh);
     return () => window.removeEventListener('focus', refresh);
   }, [controller]);
+  // A save of the rates or investment values in this tab; their forms keep their own stored text.
+  const [extrasSaved, bumpExtras] = useReducer((count: number) => count + 1, 0);
+  useEffect(() => {
+    window.addEventListener(BACKUP_EXTRAS_SAVED, bumpExtras);
+    return () => window.removeEventListener(BACKUP_EXTRAS_SAVED, bumpExtras);
+  }, []);
   const active = state.status !== 'off';
   useEffect(() => {
     if (!controller || !active || !input.eligible) return;
@@ -48,7 +56,7 @@ export function useAutoBackupFile(input: AutoBackupInput) {
       if (outcome === 'skipped' && current) again = setTimeout(() => void controller.request(produce, report, { strict: true }), RETRY_MS);
     });
     return () => { current = false; clearTimeout(again); };
-  }, [controller, active, input.eligible, input.ledgerRaw, input.settingsRaw, input.budgetsRaw, input.templatesRaw]);
+  }, [controller, active, input.eligible, input.ledgerRaw, input.settingsRaw, input.budgetsRaw, input.templatesRaw, input.totalsRaw, extrasSaved]);
   if (!controller) return null;
   const write = () => { if (latest.current.eligible) void controller.request(() => latest.current.produce(), problem => latest.current.onProblem(problem)); };
   return {

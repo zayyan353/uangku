@@ -30,6 +30,20 @@ describe('checkBackupFile', () => {
     expect(JSON.stringify(browser)).toBe(before);
   });
 
+  it('MW-174: names the extra sections and compares them too', () => {
+    const browser = ledger(three);
+    const extras = { totalBudgets: { TRY: 500000 }, referenceRates: { base: 'TRY' as const, rates: { IDR: '0.002' } }, investmentValues: { TRY: { value: 900000, returnBp: 300, asOf: '2026-12-03' } } };
+    const file = serializeFullBackup(browser, settings, {}, [], extras);
+    const check = checkBackupFile(file, { browser, fullBackup: file });
+    expect(check).toMatchObject({ readable: true, match: 'identical', extras: ['batas seluruh pengeluaran', 'kurs acuan', 'nilai investasi'] });
+    expect(backupFileCheckCopy(check).lines[0]).toBe('Cadangan lengkap: 1 dompet, 3 transaksi, 2 kategori, dan 1 aturan. Juga berisi batas seluruh pengeluaran, kurs acuan, dan nilai investasi.');
+    // The browser holds another investment value: the file is no longer what a backup made now would hold.
+    const now = serializeFullBackup(browser, settings, {}, [], { ...extras, investmentValues: { TRY: { value: 1, returnBp: 300, asOf: '2026-12-03' } } });
+    expect(checkBackupFile(file, { browser, fullBackup: now })).toMatchObject({ match: 'different' });
+    expect(checkBackupFile(serializeFullBackup(browser, settings, {}, [], { referenceRates: extras.referenceRates }), base(browser))).toMatchObject({ match: 'different', extras: ['kurs acuan'] });
+    expect(checkBackupFile(serializeFullBackup(browser, settings), base(browser))).toMatchObject({ match: 'identical', extras: [] });
+  });
+
   it('is not misled by formatting: the same content with other whitespace is still identical', () => {
     const browser = ledger(three);
     const pretty = JSON.stringify(JSON.parse(serializeFullBackup(browser, settings)), null, 2);

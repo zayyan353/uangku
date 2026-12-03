@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { browserLocks, finishInterruptedRestore, PROFILE_CHANGED } from '../lib/fullRestoreStorage';
-import { INVESTMENT_VALUES_KEY, parseStoredInvestmentValues, saveInvestmentValues, type InvestmentValues } from '../lib/investmentValues';
+import { BACKUP_EXTRAS_SAVED, browserLocks, finishInterruptedRestore, PROFILE_CHANGED } from '../lib/fullRestoreStorage';
+import { saveInvestmentValues } from '../lib/backupExtrasStore';
+import { INVESTMENT_VALUES_KEY, parseStoredInvestmentValues, type InvestmentValues } from '../lib/investmentValues';
 
 const unreadableInvestments = 'Nilai investasi tersimpan tidak dapat dibaca. Kolomnya dikunci agar nilai lama tidak tertimpa.';
 
@@ -30,6 +31,7 @@ export function useInvestmentValues() {
       await finishInterruptedRestore(localStorage, locks);
       const saved = await saveInvestmentValues(localStorage, locks, next, expectedRaw);
       setSnapshot({ ...saved, error: '' });
+      window.dispatchEvent(new Event(BACKUP_EXTRAS_SAVED));
     } catch (error) {
       setSnapshot(load());
       throw error;

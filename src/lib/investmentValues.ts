@@ -1,16 +1,14 @@
 import { isCurrencyCode } from './currencyCatalog';
 import { isValidDate, parseMoney, type Currency } from './finance';
-import { CATEGORY_LOCK, RESTORE_JOURNAL, restorePending } from './fullRestoreStorage';
-import { withMetadataClaims } from './metadataClaims';
 import { formatMoneyInput } from './moneyFormatting';
-import type { PersistenceLocks, PersistenceStorage } from './persistence';
 
 /**
  * MW-159b: the owner's own estimate of what their investments are worth, one per currency, in minor units,
  * with the yearly return after inflation they expect (basis points: 300 = 3%) and the day it was typed.
  * Example: { IDR: { value: 5000000000, returnBp: 300, asOf: '2026-12-03' } } = Rp50.000.000 at 3% per year.
  *
- * Kept under its own key, outside the ledger, the category settings and backups. The key does not exist
+ * Kept under its own key, outside the ledger and the category settings; MW-174: full backups carry it as their
+ * optional `investmentValues` section. The key does not exist
  * until a value is saved and is removed with the last one, so an app version that does not know it never
  * reads or rewrites it, and the ledger format is unchanged. Wallet kinds stay bank, e-wallet and cash.
  */
@@ -18,7 +16,7 @@ export interface InvestmentValue { value: number; returnBp: number; asOf: string
 export type InvestmentValues = Partial<Record<Currency, InvestmentValue>>;
 
 export const INVESTMENT_VALUES_KEY = 'uangku:investments:v1';
-const INVESTMENT_VALUES_LIMIT = 8 * 1024;
+export const INVESTMENT_VALUES_LIMIT = 8 * 1024;
 /** Highest expected yearly return accepted: 20%. */
 const MAX_RETURN_BP = 2000;
 /** Years projected at most. */
@@ -114,28 +112,6 @@ export function applyInvestmentInput(values: InvestmentValues, currency: Currenc
     next[currency] = { value: minor, returnBp, asOf: today };
   }
   return validateInvestmentValues(next);
-}
-
-/**
- * Stores the whole map. The write holds the lock a full restore holds, claims the exact text the form was
- * built on (`expectedRaw`) and is refused when that text has changed in the meantime or while a restore is
- * being checked. Nothing is written when the text would stay the same. A refusal throws and leaves storage
- * as it was.
- */
-export async function saveInvestmentValues(storage: PersistenceStorage, locks: PersistenceLocks | undefined,
-  next: InvestmentValues, expectedRaw: string | null): Promise<{ raw: string | null; values: InvestmentValues }> {
-  const raw = serializeInvestmentValues(next);
-  const values = parseStoredInvestmentValues(raw);
-  if (!locks) throw new Error('Browser ini belum mendukung koordinasi penyimpanan. Coba browser yang mendukung Web Locks.');
-  const message = 'Nilai investasi berubah di tab lain. Muat ulang halaman sebelum menyimpan.';
-  return locks.runExclusive(CATEGORY_LOCK, () => withMetadataClaims(storage, locks, [{ key: INVESTMENT_VALUES_KEY, raw: expectedRaw, message }], guarded => {
-    if (guarded.getItem(RESTORE_JOURNAL) !== null) throw new Error(restorePending);
-    if (raw !== expectedRaw) {
-      if (raw === null) guarded.removeItem(INVESTMENT_VALUES_KEY);
-      else guarded.setItem(INVESTMENT_VALUES_KEY, raw);
-    }
-    return { raw, values };
-  }));
 }
 
 interface CrossoverPoint {

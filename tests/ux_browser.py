@@ -842,12 +842,21 @@ def auto_backup_case(browser, args, output, mobile):
         # Opt-in: opening the window stores nothing and writes no file.
         assert page.evaluate(AUTO_BACKUP_DB_JS, AUTO_BACKUP_DB) is False, 'Handle database exists before a pick'
         assert auto_backup_file_text(page) is None
+        # MW-174: the values kept beside the ledger are part of the file the automatic backup writes.
+        extras = {'uangku:budget-total:v1': ('totalBudgets', {'TRY': 99_999_999_900}),
+                  'uangku:reference-rates:v1': ('referenceRates', {'base': 'TRY', 'rates': {'IDR': '0.002'}}),
+                  'uangku:investments:v1': ('investmentValues', {'TRY': {'value': 9_000_000, 'returnBp': 300, 'asOf': '2026-12-01'}})}
+        page.evaluate('items => items.forEach(([key, value]) => localStorage.setItem(key, value))',
+                      [[key, json.dumps(value)] for key, (_, value) in extras.items()])
         section.get_by_role('button', name='Pilih file cadangan otomatis', exact=True).click()
         expect(section).to_have_attribute('data-status', 'ready')
         expect(section).to_contain_text('Cadangan otomatis: aktif.')
         expect(section.get_by_test_id('auto-backup-detail')).to_contain_text('File: uangku-cadangan-otomatis.json.')
         assert page.evaluate('window.__autoBackupSuggested') == 'uangku-cadangan-otomatis.json'
-        assert wait_for_auto_backup(page, 'Synthetic current row 064', label), 'Empty automatic backup'
+        written = wait_for_auto_backup(page, 'Synthetic current row 064', label)
+        assert written, 'Empty automatic backup'
+        for name, value in extras.values():
+            assert written.get(name) == value, f'{name} missing from the automatic backup file'
         expect(section.get_by_test_id('auto-backup-detail')).to_contain_text('Terakhir ditulis')
         assert page.evaluate('(key)=>localStorage.getItem(key)', KEY) == raw, 'Picking the file changed the ledger'
         page.screenshot(path=str(output / f'{label}-privacy.png'))

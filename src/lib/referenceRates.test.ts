@@ -4,8 +4,9 @@ import { CATEGORY_LOCK, RESTORE_JOURNAL } from './fullRestoreStorage';
 import type { PersistenceLocks } from './persistence';
 import {
   MAX_REFERENCE_RATES, REFERENCE_RATES_KEY, estimateReferenceTotal, parseRateText, parseStoredReferenceRates,
-  rateInputText, ratesFromForm, saveReferenceRates, serializeReferenceRates, validateReferenceRates,
+  rateInputText, ratesFromForm, serializeReferenceRates, validateReferenceRates,
 } from './referenceRates';
+import { saveReferenceRates } from './backupExtrasStore';
 
 class MemoryStorage {
   values = new Map<string, string>();
