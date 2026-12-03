@@ -259,6 +259,10 @@ memakai gate tersebut, lalu menerbitkan `dist/` yang sama dengan yang diuji:
 situs dibangun sekali per run dan sidik jarinya dicocokkan sebelum terbit.
 Publikasi dipicu oleh push ke `main` atau pemicu manual dengan konfirmasi
 rilis. Job deployment hanya berjalan setelah pemeriksaan berhasil.
+Pull request yang hanya mengubah file `.md` (di luar `src/` dan `public/`)
+melewati tes browser; tes unit dan build tetap jalan, dan pemeriksaan
+**Tes browser (gerbang)** mencatat alasannya. Gate publikasi tidak pernah
+melewati tes browser.
 
 Situs memakai base relatif agar dapat dihosting pada subpath `/uangku/`.
 Lihat hasil workflow pada GitHub Actions untuk status pemeriksaan dan

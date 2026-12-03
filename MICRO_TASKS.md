@@ -4446,13 +4446,47 @@ run tersusul push yang lebih baru di branch yang sama.
   *File:* `.github/workflows/ci.yml`, `.github/workflows/pages.yml`,
   `.github/scripts/dist-digest.sh`, `src/lib/ciWorkflow.test.ts`, `README.md`.
 
-- [ ] **MW-139 — CI: lewati tes browser untuk perubahan dokumen saja** (S) — **butuh keputusan**
+- [x] **MW-139 — CI: lewati tes browser untuk perubahan dokumen saja** (S) — **butuh keputusan**
   Tiga dari merge yang diperiksa hanya mengubah `.md`. Melewati job browser
   untuk perubahan seperti itu, atau gate Chromium-saja saat push ke `main`,
   mengubah arti aturan "merge hanya setelah CI hijau" di `AGENTS.md`, jadi
   pemilik perlu mengubah `AGENTS.md` lebih dulu. Lakukan proteksi branch
   (lihat F2) sebelum ini. Gate Chromium-saja di `main` baru bisa dikerjakan
   sesudah MW-138.
+  *Keputusan agen (keputusan pemilik 2 Des 2026: kerjakan tanpa menunggu):*
+  hanya bagian "lewati tes browser untuk PR dokumen saja" yang dikerjakan.
+  Gate Chromium-saja di `main` tidak dikerjakan: push ke `main` dan
+  pemanggilan dari `pages.yml` tetap menjalankan matriks browser 3×3 penuh,
+  karena itulah gerbang terbit. `AGENTS.md` tidak diubah: CI tetap harus
+  hijau, dan untuk PR dokumen saja hijau berarti tes unit dan build lulus
+  serta **Tes browser (gerbang)** mencatat bahwa tes browser sah dilewati.
+  Tidak memakai `paths-ignore`: workflow tetap jalan pada setiap PR, jadi
+  tidak ada pemeriksaan yang hilang. Ruleset `main` masih kosong (3 Des), jadi
+  belum ada check wajib yang terdampak.
+  *Selesai:* job **Jenis perubahan** di `.github/workflows/ci.yml` membaca
+  `git diff --name-only --no-renames` antara commit gabungan PR dan induk
+  pertamanya (`main`). `.github/scripts/hanya-dokumen.mjs` menjawab `true`
+  hanya bila setiap path berakhiran `.md`, tanpa spasi atau kutip, dan tidak
+  di `src/` atau `public/`. Daftar kosong, path yang dikutip git, event selain
+  `pull_request`, atau HEAD yang bukan commit gabungan menghasilkan `false`.
+  Job browser memakai
+  `if: github.event_name != 'pull_request' || … != 'true'`. Job baru
+  **Tes browser (gerbang)** lulus hanya bila matriks browser lulus, atau bila
+  dilewati pada PR dokumen saja; nama tetapnya bisa diwajibkan ruleset.
+  `README.md` menjelaskan aturannya.
+  *Tes:* empat pemeriksaan baru di `src/lib/ciWorkflow.test.ts` (3 gagal
+  sebelum perubahan workflow, lulus sesudahnya; yang keempat menjaga
+  `pages.yml` tetap tanpa `pull_request` dan `ci.yml` tanpa filter path).
+  `scripts/hanya-dokumen.test.mjs` menguji klasifikasi dan keluaran CLI.
+  2.548 tes unit di 131 berkas dan build produksi lulus. zizmor 1.33.1
+  `--offline`: 7 temuan sebelum dan sesudah (tidak ada yang baru). actionlint
+  1.7.12 bersih.
+  *Belum terbukti:* jalur "dilewati" baru bisa dilihat pada PR dokumen saja
+  pertama sesudah merge (PR ini mengubah workflow, jadi tes browsernya jalan
+  penuh). Publikasi pertama sesudah merge perlu dicek: job **Jenis perubahan**
+  mencetak `false` dan sembilan job browser jalan.
+  *File:* `.github/workflows/ci.yml`, `.github/scripts/hanya-dokumen.mjs`,
+  `scripts/hanya-dokumen.test.mjs`, `src/lib/ciWorkflow.test.ts`, `README.md`.
 
 - [x] **MW-140 — Izin workflow dan pin action**
   - [x] **a.** (S) Batasi izin publikasi ke job deploy.

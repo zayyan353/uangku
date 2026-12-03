@@ -31,7 +31,7 @@ describe('MW-138 one tested build is the published build', () => {
 
   it('checks the downloaded build against that digest before any browser test', () => {
     const browser = job(ci, 'browser');
-    expect(browser).toMatch(/needs: test-and-build/);
+    expect(browser).toMatch(/needs: \[test-and-build, perubahan\]/);
     expect(browser).not.toContain('npm run build');
     const order = ['actions/download-artifact@', 'dist-digest.sh dist "$DIUJI"', 'npm run preview', 'python tests/'].map(step => browser.indexOf(step));
     expect(order.every(index => index > -1)).toBe(true);
@@ -93,6 +93,44 @@ describe('MW-138 browser tests split into a matrix', () => {
 
   it('keeps the timing test on Chromium only, with the CI budgets', () => {
     expect(browser).toMatch(/if \[ "\$BROWSER" = chromium \]; then\n\s+python tests\/performance_browser\.py [^\n]*--median-budget-ms 7000 --frame-budget-ms 350\n/);
+  });
+});
+
+describe('MW-139 browser tests skipped only for documentation-only pull requests', () => {
+  it('works out the kind of change from the merge the pull request would make, removals included', () => {
+    const kind = job(ci, 'perubahan');
+    expect(kind).toContain('fetch-depth: 2');
+    expect(kind).toContain('persist-credentials: false');
+    expect(kind).toMatch(/if \[ "\$PERISTIWA" = pull_request \]/);
+    expect(kind).toContain('git diff --name-only --no-renames HEAD^1 HEAD');
+    expect(kind).toContain('node .github/scripts/hanya-dokumen.mjs');
+    // Anything other than a pull request (push, workflow_call from pages.yml, manual run) stays `false`.
+    expect(kind).toMatch(/hasil=false\n/);
+    expect(kind).toMatch(/hanya_dokumen: \$\{\{ steps\.jenis\.outputs\.hanya_dokumen \}\}/);
+  });
+
+  it('skips browser tests only on a pull request that changes documentation alone', () => {
+    const browser = job(ci, 'browser');
+    expect(browser).toMatch(/needs: \[test-and-build, perubahan\]/);
+    expect(browser).toContain("if: github.event_name != 'pull_request' || needs.perubahan.outputs.hanya_dokumen != 'true'");
+  });
+
+  it('reports one check that passes only when the browser tests passed or were rightly skipped', () => {
+    const gate = job(ci, 'browser-gerbang');
+    expect(gate).toMatch(/needs: \[perubahan, browser\]/);
+    expect(gate).toContain('if: ${{ !cancelled() }}');
+    expect(gate).toContain('HASIL: ${{ needs.browser.result }}');
+    expect(gate).toMatch(/if \[ "\$HASIL" = success \]; then/);
+    expect(gate).toMatch(/elif \[ "\$HASIL" = skipped \] && \[ "\$PERISTIWA" = pull_request \] && \[ "\$PERUBAHAN" = success \] && \[ "\$HANYA_DOKUMEN" = true \]; then/);
+    expect(gate).toMatch(/else\n\s+echo "::error::[^\n]*\n\s+exit 1/);
+  });
+
+  it('never skips the browser tests on the way to publication', () => {
+    // pages.yml calls ci.yml on a push to main, where the event is `push`, never `pull_request`.
+    expect(pages).toMatch(/on:\n\s+push:\n\s+branches: \[main\]/);
+    expect(pages).not.toMatch(/pull_request/);
+    expect(pages).toMatch(/uses: \.\/\.github\/workflows\/ci\.yml/);
+    expect(ci).not.toMatch(/paths-ignore|paths:/);
   });
 });
 
