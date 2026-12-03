@@ -6,7 +6,7 @@ import { Activity, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import {
   ArrowLeftRight, ArrowRight, CheckCheck, CheckCircle2, ChevronLeft, ChevronRight, CircleHelp,
   AlertTriangle, Download, History, Leaf, Plus,
-  Sparkles, Tags, Wallet as WalletIcon, X, Search,
+  Sparkles, Tags, Wallet as WalletIcon, X,
 } from 'lucide-react';
 import {
   formatDate, formatMoney, makeId,
@@ -37,9 +37,10 @@ import { useBalanceChecks } from './hooks/useBalanceChecks';
 import { balanceCheckedOn } from './lib/balanceChecks';
 import RecoveryImportView from './components/RecoveryImportView';
 import { preferredWallet, readPreferences, writePreferences } from './lib/preferences';
-import BulkReviewPanel from './components/BulkReviewPanel';
-import { monthLabel, previousMonth, type HistoryPeriod } from './lib/historyView';
-import { useHistoryView } from './hooks/useHistoryView';
+import { createHistoryIndex, monthLabel, previousMonth, type HistoryPeriod } from './lib/historyView';
+import { useRecentEntries, validHistoryWalletId } from './hooks/useHistoryView';
+import { createHistoryStore, useHistoryValue } from './hooks/historyStore';
+import TransactionsPage from './components/TransactionsPage';
 import { createPostingDateIndex, entryPostings } from './lib/transferPostings';
 import { applySourcedEntryEdit, applySourcedBulkCategory, deleteSourcedEntry, saveTransferEntry } from './lib/sourceCommands';
 import { executeTransferCommand } from './lib/transferCommands';
@@ -63,11 +64,9 @@ import { visibleCurrencyCodes, setVisibleCurrencies } from './lib/currencySettin
 import { archiveWallet, restoreWallet, createWallet, editWallet, deleteUnusedWallet, walletUsage, isWalletArchived, archivedReadOnlyEntryIds, assertArchivedWalletsUnchanged } from './lib/walletLifecycle';
 import { PrivacyNotice } from './components/PrivacyNotice';
 import { AccountMenu, AppSidebar, MobileFooter, MobileNav, NAVIGATION, type Page } from './components/AppNavigation';
-import { HistoryFilters } from './components/HistoryFilters';
 import TransactionTable from './components/TransactionTable';
 import AmountDetailModal from './components/AmountDetailModal';
 import WalletsPage, { WalletSymbol, kindLabel } from './components/WalletsPage';
-import { historyCsv, historyCsvRows } from './lib/csvExport';
 import { persistenceNotice, requestPersistentStorage, type PersistenceStatus } from './lib/storagePersistence';
 import { LAST_BACKUP_KEY, REMINDER_DISMISSED_KEY, backupReminderReason, dismissReminder, lastBackupLabel, ledgerFingerprint, readLastBackup, readReminderDismissed, recordBackup } from './lib/backupReminder';
 import { autoBackupNotice } from './lib/autoBackupFile';
@@ -85,7 +84,6 @@ import type { CategorySettings } from './lib/categorySettings';
 import { applyBankDecisions, type BankCategoryAssignment as CategoryAssignment } from './lib/bankDecisions';
 import { activeAccountState, isCashLinkedEntry, removeUnusedCashWallets } from './lib/cashScope';
 import CashArchive from './components/CashArchive';
-import { createBankEntryPresentationLookup } from './lib/bankEntryHints';
 import { reviewCounts } from './lib/reviewStatus';
 import { categoryColorIndex, categoryFoldSummary } from './lib/dashboardView';
 import { deviceDay } from './lib/today';
@@ -487,34 +485,25 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const overviewWallets = availableCurrencyWallets.slice(0, 4);
   const pendingReview = useMemo(() => reviewCounts(activeState.entries.filter(entry => !readOnlyEntryIds.has(entry.id))), [activeState.entries, data.metadata, readOnlyEntryIds]);
   const pendingCount = pendingReview.total;
-  const {
-    query, setQuery, filter, setFilter, setReviewQueueOpen, reviewReason, setReviewReason,
-    setHistoryWallet, historyPeriod, setHistoryPeriod, historyCategory, setHistoryCategory, historySort, setHistorySort,
-    periodBeforeSearch, setEntryToShow, setSelectedEntryIds,
-    isReviewQueue, validHistoryWallet, activityWalletId, allTransactions, matchesElsewhere, historySlice, historyFiltered,
-    turnHistoryPage, resetHistoryFilters, historyTotals, selectedEntries, selectableIds, selection,
-  } = useHistoryView({ page, data, activeState, postingContext, currency, month, historyCurrency, historyMonth, readOnlyEntryIds, dashboardWalletId: dashboardWallet?.id, cashflowPeriod });
+  // MW-144b: the Transaksi list state lives in this store and TransactionsPage reads all of it; App reads only the
+  // period, the review queue and the wallet, so a keystroke in the search box does not re-render App.
+  const [historyStore] = useState(createHistoryStore);
+  const historyPeriod = useHistoryValue(historyStore, current => current.historyPeriod);
+  const reviewQueueOpen = useHistoryValue(historyStore, current => current.reviewQueueOpen);
+  const historyWallet = useHistoryValue(historyStore, current => current.historyWallet);
+  const isReviewQueue = page === 'transactions' && reviewQueueOpen;
+  const historyIndex = useMemo(() => createHistoryIndex(activeState, postingContext), [activeState, postingContext]);
+  const activityWalletId = page === 'overview' ? dashboardWallet?.id : page === 'transactions' ? validHistoryWalletId(data, activeState, historyWallet, reviewQueueOpen, historyCurrency) : undefined;
+  const recentEntries = useRecentEntries(historyIndex, page === 'overview', currency, month, dashboardWallet?.id, cashflowPeriod);
   function resetHistory() { openHistory('all', 'month'); setMonth(clockDay.slice(0, 7)); }
-  function downloadHistoryCsv() {
-    // Every row matching the current filters, not only the visible page.
-    const presentation = createBankEntryPresentationLookup(data);
-    const rows = historyCsvRows(allTransactions, state.wallets, {
-      currency: isReviewQueue ? undefined : currency, walletId: validHistoryWallet,
-      month: !isReviewQueue && historyPeriod === 'month' ? month : undefined,
-      postingContext, title: entry => presentation(entry).title,
-    });
-    const scope = isReviewQueue ? 'perlu-dirapikan' : `${currency}-${historyPeriod === 'all' ? 'semua' : reportMonth.replace(/\s+/g, '-').toLowerCase()}`;
-    downloadText(`\ufeff${historyCsv(rows)}`, `uangku-riwayat-${scope}-${today()}.csv`, 'text/csv;charset=utf-8');
-    notify(`${allTransactions.length} transaksi diunduh sebagai CSV.`);
-  }
   const reportMonth = monthLabel(month);
-  async function applyBulkCategory(category: string, confirmUnreviewed: boolean) {
+  async function applyBulkCategory(selectedEntries: Entry[], category: string, confirmUnreviewed: boolean, clearSelection: () => void) {
     try {
       if (selectedEntries.some(entry => isCashLinkedEntry(state, entry) || readOnlyEntryIds.has(entry.id))) throw Error('Histori cash lama atau dompet arsip bersifat baca saja. Pulihkan dompet bank/e-wallet untuk mengubahnya.');
       const next = applySourcedBulkCategory(data, selectedEntries.map(e => e.id), category, confirmUnreviewed);
       if (!await saveDocument(next)) return;
       notify(`${selectedEntries.length} transaksi dirapikan.${confirmUnreviewed ? ' Jenis yang dipilih sudah dikonfirmasi.' : ' Jenis yang belum dicek tetap ditandai.'}`);
-      setSelectedEntryIds([]);
+      clearSelection();
     } catch (err) { notifyError(err instanceof Error ? err.message : 'Transaksi belum bisa dirapikan.'); }
   }
   /** One row of the review queue, categorised from its own picker; the type stays unconfirmed. */
@@ -759,7 +748,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     setCurrency(shown);
     openHistory('all', 'month');
     setMonth(target);
-    setEntryToShow({ id: entryId });
+    historyStore.setEntryToShow({ id: entryId });
   }
   const focusListStatus = useRef(false);
   useEffect(() => {
@@ -983,7 +972,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   function openHistory(walletId: string, period: HistoryPeriod, scope: 'history' | 'review' = 'history') {
     if (mutationInFlight.current) return;
     historyScrollY.current = 0;
-    setPage('transactions'); resetHistoryFilters(walletId, period, scope);
+    setPage('transactions'); historyStore.resetHistoryFilters(walletId, period, scope);
   }
   // A ledger without a single entry gets a way in instead of panels of Rp 0.
   const startGuide = !data.demo && activeState.entries.length === 0 ? <section className="panel start-guide" data-testid="start-guide" aria-labelledby="start-guide-title"><div className="panel-header"><div><h2 id="start-guide-title">Mulai dari sini</h2><p>Hitungan saldo dan rincian arus muncul setelah ada catatan pertama.</p></div></div><ol className="start-steps">
@@ -996,11 +985,11 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     if (mutationInFlight.current) return;
     openHistory(cashflowScope, cashflowPeriod);
     // A real category gets the category filter; "Biaya transfer" is not one, so it falls back to search.
-    if (categoryPreferences.settings.names.includes(name)) setHistoryCategory(name); else setQuery(name);
+    if (categoryPreferences.settings.names.includes(name)) historyStore.setHistoryCategory(name); else historyStore.setQuery(name);
   }
   /** Review nudge and latest entries; on phones they follow the cashflow cards instead of closing the page. */
   const overviewRecent = <>{pendingCount > 0 && <button className="pending-banner" onClick={() => openHistory('all', 'all', 'review')}><span className="pending-icon"><CircleHelp size={20} /></span><span className="pending-banner-copy"><strong>{pendingCount} catatan bisa dirapikan nanti</strong><span>{[pendingReview.type > 0 && `${pendingReview.type} jenis perlu dicek`, pendingReview.category > 0 && `${pendingReview.category} kategori belum diisi`].filter(Boolean).map(reason => `${reason}. `).join('').replace(/\. (?=\d)/g, ' · ')}Saldo sudah tercatat.</span></span><span className="pending-cta">Cek catatan <ArrowRight size={16} /></span></button>}
-    {!startGuide && <section className="panel transactions-panel"><div className="panel-header"><div><h2>Transaksi terbaru</h2><p>{dashboardWallet?.name ?? `Semua dompet ${currency}`} · {cashflowPeriod === 'all' ? 'Semua periode' : reportMonth}</p></div><button className="text-link" onClick={() => openHistory(cashflowScope, cashflowPeriod)}>Semua transaksi <ArrowRight size={15} /></button></div><TransactionTable entries={allTransactions.slice(0, 5)} state={state} data={data} onEdit={editEntry} onDetail={setAmountDetail} /></section>}</>;
+    {!startGuide && <section className="panel transactions-panel"><div className="panel-header"><div><h2>Transaksi terbaru</h2><p>{dashboardWallet?.name ?? `Semua dompet ${currency}`} · {cashflowPeriod === 'all' ? 'Semua periode' : reportMonth}</p></div><button className="text-link" onClick={() => openHistory(cashflowScope, cashflowPeriod)}>Semua transaksi <ArrowRight size={15} /></button></div><TransactionTable entries={recentEntries.slice(0, 5)} state={state} data={data} onEdit={editEntry} onDetail={setAmountDetail} /></section>}</>;
   // On a phone the Ringkasan reads top-down in the order things depend on each other:
   // currency, balance, scope and period, money in and out. Banners and the month field follow that order.
   // The untouched sample is not "unsaved work"; a demo the user has added to and stored keeps its real status.
@@ -1017,7 +1006,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   function choosePeriod(value: string) {
     const next = value === 'all' ? 'all' as const : 'month' as const;
     if (page === 'overview') setCashflowPeriod(next);
-    if (page === 'transactions') { periodBeforeSearch.current = null; setHistoryPeriod(next); }
+    if (page === 'transactions') { historyStore.periodBeforeSearch.current = null; historyStore.setHistoryPeriod(next); }
     if (value !== 'all') setMonth(value);
   }
   const monthControl = page !== 'wallets' && page !== 'import' ? <div className="month-stepper" role="group" aria-label="Periode laporan"><button type="button" className="icon-button" aria-label="Bulan sebelumnya" disabled={periodAll} onClick={() => setMonth(priorMonth(month))}><ChevronLeft size={16} /></button><label className="date-pill"><History size={15} aria-hidden="true" /><select aria-label={page === 'transactions' ? 'Periode transaksi' : 'Bulan laporan'} value={periodAll ? 'all' : month} onChange={e => choosePeriod(e.target.value)}><option value="all">Seluruh catatan</option>{monthChoices.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label><button type="button" className="icon-button" aria-label="Bulan berikutnya" disabled={periodAll} onClick={() => setMonth(nextMonth(month))}><ChevronRight size={16} /></button></div> : null;
@@ -1351,107 +1340,30 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       </>}
       {page === 'wallets' && currencyBalances}
       {page === 'wallets' && <WalletsPage hasCashArchive={cashWallets.length > 0} onOpenCashArchive={() => setCashArchiveOpen(true)} walletView={walletView} onWalletViewChange={setWalletView} activeCount={availableCurrencyWallets.length} archivedCount={archivedCurrencyWallets.length} currency={currency} currencyName={currencyLabel(currency)} clockDay={clockDay} total={walletPageTotal} wallets={displayedWallets} actualBalance={actualBalance} freshness={walletFreshnessRows} checkedOn={walletId => data.demo ? null : balanceCheckedOn(balanceChecks.checks, walletId, clockDay)} onOpenWallet={openWallet} onRecord={walletId => openTx('expense', walletId)} onCheckBalance={walletId => openTx('adjustment', walletId)} onShowHistory={w => { setCurrency(w.currency); openHistory(w.id, 'all'); }} onRestore={w => requestWalletAction(w, 'restore')} />}
-      {page === 'transactions' && <section className="panel transactions-panel">{categoryTools}{isReviewQueue && <div className="review-scope"><CircleHelp size={19} /><div><strong>Perlu dirapikan · <span data-testid="review-total" data-count={pendingCount}>{pendingCount}</span> catatan</strong><p>Semua mata uang dan semua periode. <span hidden={!pendingReview.type}><span data-testid="review-types" data-count={pendingReview.type}>{pendingReview.type}</span> jenis perlu dicek{pendingReview.category > 0 ? ' · ' : '. '}</span><span hidden={!pendingReview.category}><span data-testid="review-categories" data-count={pendingReview.category}>{pendingReview.category}</span> kategori belum diisi. </span>Saldo sudah tercatat.</p></div><button className="button secondary small review-back" onClick={resetHistory}><ChevronLeft size={15} /> Semua transaksi</button></div>}<HistoryFilters isReviewQueue={isReviewQueue} query={query} onQueryChange={value => {
-        setQuery(value);
-        if (value.trim() && !query.trim() && historyPeriod === 'month') { periodBeforeSearch.current = historyPeriod; setHistoryPeriod('all'); }
-        else if (!value.trim() && periodBeforeSearch.current) { setHistoryPeriod(periodBeforeSearch.current); periodBeforeSearch.current = null; }
-      }}
-        sort={historySort}
-        onSortChange={setHistorySort}
-        category={historyCategory}
-        categoryOptions={categoryPreferences.settings.names}
-        onCategoryChange={setHistoryCategory}
-        walletId={validHistoryWallet ?? 'all'}
-        walletOptions={activeState.wallets.filter(wallet => isReviewQueue ? !isWalletArchived(data, wallet.id) : wallet.currency === currency).map(wallet => ({ id: wallet.id, name: wallet.name, archived: isWalletArchived(data, wallet.id) }))}
-        onWalletChange={setHistoryWallet}
-        typeFilter={filter}
-        onTypeFilterChange={setFilter}
-        onOpenReview={() => { setFilter('all'); setReviewQueueOpen(true); }}
-        reviewReason={reviewReason}
-        onReviewReasonChange={setReviewReason}
-        onReset={resetHistory}
-        onDownloadCsv={downloadHistoryCsv}
-        transactionCount={allTransactions.length}
-        pendingCount={pendingCount}
-      />{selectedEntries.length > 0 &&
-      <BulkReviewPanel
-        entries={selectedEntries}
-        onApply={applyBulkCategory}
-        onClear={() => setSelectedEntryIds([])}
-        selectableCount={selectableIds.length}
-        onSelectAll={() => setSelectedEntryIds(selectableIds)}
-      />}
-      <p
-        className="field-help history-scope"
-        role="status"
-        tabIndex={-1}
-        data-testid="history-scope"
-      >
-        <strong>{allTransactions.length} transaksi</strong> · {isReviewQueue ? 'Semua mata uang · semua periode' : `${currency === 'TRY' ? 'TL' : currency} · ${historyPeriod === 'all' ? query.trim() && periodBeforeSearch.current ? 'mencari di semua periode' : 'Semua periode' : reportMonth}`}{historyTotals && <> · <span
-            data-testid="history-inflow"
-            data-amount={hidden ? undefined : historyTotals.inflow.toString()}
-          >masuk {displayMoney(historyTotals.inflow, currency)}</span> · <span
-            data-testid="history-outflow"
-            data-amount={hidden ? undefined : historyTotals.outflow.toString()}
-          >keluar {displayMoney(historyTotals.outflow, currency)}</span></>}. Pilih catatan di halaman ini untuk kategori massal.</p>
-      <TransactionTable
-        entries={historySlice.entries}
-        state={state}
+      {page === 'transactions' && <TransactionsPage
+        store={historyStore}
         data={data}
+        activeState={activeState}
+        historyIndex={historyIndex}
+        postingContext={postingContext}
+        currency={currency}
+        month={month}
+        historyCurrency={historyCurrency}
+        historyMonth={historyMonth}
+        readOnlyEntryIds={readOnlyEntryIds}
+        tools={categoryTools}
+        pendingReview={pendingReview}
+        categoryNames={categoryPreferences.settings.names}
+        notify={notify}
+        onReset={resetHistory}
         onEdit={editEntry}
         onDetail={setAmountDetail}
-        selection={selection}
-        groupByDate={historySort === 'newest' || historySort === 'oldest'}
-        quickCategory={isReviewQueue ? { names: categoryPreferences.settings.names, apply: (entry, category) => void applyQuickCategory(entry, category) } : undefined}
-        empty={isReviewQueue && pendingCount === 0
-        ? <div className="empty-state" data-testid="review-empty"><CheckCircle2 size={30} /><h3>Semua sudah rapi</h3><p>Tidak ada catatan yang perlu dicek atau diisi kategorinya.</p><div className="empty-actions"><button className="button secondary small" onClick={resetHistory}>Kembali ke semua transaksi</button></div></div>
-        : historyFiltered || matchesElsewhere.length > 0
-        ? <div className="empty-state" data-testid="history-empty-filtered"><Search size={30} /><h3>Tidak ada yang cocok</h3><p>Tidak ada transaksi untuk filter atau pencarian ini.</p><div className="empty-actions">
-          {matchesElsewhere.map(({ currency: code, count }) => <button key={code} type="button" className="button secondary small" onClick={() => setCurrency(code)}>
-            {count} hasil di {code === 'TRY' ? 'TL' : code}
-          </button>)}
-          <button className="button secondary small" onClick={resetHistory}>Reset filter</button>{!isReviewQueue && historyPeriod === 'month' && <button className="button secondary small" onClick={() => setHistoryPeriod('all')}>Lihat semua periode</button>}</div></div>
-        : <div
-          className="empty-state"
-          data-testid="history-empty"
-        >
-          <History size={30} />
-          <h3>Belum ada transaksi di sini</h3>
-          <p>Mulai dari satu catatan kecil, atau impor mutasi rekeningmu.</p>
-          <div className="empty-actions">
-            <button
-              className="button primary small"
-              onClick={() => openTx('expense')}
-            >
-              <Plus size={15} /> Catat transaksi pertama</button>
-            <button
-              className="button secondary small"
-              onClick={() => navigate('import')}
-            >Impor mutasi</button>
-          </div>
-        </div>}
-        />{historySlice.total > 0 &&
-        <nav
-          className="history-pagination"
-          aria-label="Halaman riwayat"
-        >
-          <span role="status">{historySlice.start}–{historySlice.end} dari {historySlice.total} · Halaman {historySlice.page} dari {historySlice.pageCount}</span>{historySlice.pageCount > 1 &&
-          <div>
-            <button
-              className="button secondary small"
-              aria-label="Halaman sebelumnya"
-              disabled={historySlice.page <= 1}
-              onClick={() => turnHistoryPage(historySlice.page - 1)}
-            >
-              <ChevronLeft size={16} /> Sebelumnya</button>
-            <button
-              className="button secondary small"
-              aria-label="Halaman berikutnya"
-              disabled={historySlice.page >= historySlice.pageCount}
-              onClick={() => turnHistoryPage(historySlice.page + 1)}
-            >Berikutnya <ChevronRight size={16} />
-            </button>
-          </div>}</nav>}</section>}
+        onBulkCategory={(entries, category, confirmUnreviewed, clear) => void applyBulkCategory(entries, category, confirmUnreviewed, clear)}
+        onQuickCategory={(entry, category) => void applyQuickCategory(entry, category)}
+        onCurrencyChange={setCurrency}
+        onRecord={() => openTx('expense')}
+        onImport={() => navigate('import')}
+      />}
       {page === 'import' && <>{categoryPreferences.error && <p className="notice warning">{categoryPreferences.error}</p>}<RecoveryImportView data={data} key={data.demo ? 'demo' : 'own'} state={state} demo={data.demo} onStart={startOwn} onImport={importState} onBackup={lastBackup?.fingerprint === currentFingerprint ? undefined : backupAll} notify={notify} disabled={ledger.pending || ledger.dirty || !ledger.supported || blocked} preferredCurrency={currency} onAddWallet={(requested) => { if (requested) setCurrency(requested); openWallet('new'); }} onOpenReview={() => openHistory('all', 'all', 'review')} onOpenHistory={walletId => { const target = state.wallets.find(item => item.id === walletId); if (target) setCurrency(target.currency); openHistory(target ? walletId : 'all', 'all'); }} /><StatementReview data={data} onCommit={saveDocument} disabled={ledger.pending || ledger.dirty || !ledger.supported || blocked} /></>}
       <MobileFooter onBackupAll={data.demo || blocked ? undefined : () => void backupAll()} />
       </div>

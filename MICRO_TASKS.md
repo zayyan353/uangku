@@ -4604,7 +4604,7 @@ run tersusul push yang lebih baru di branch yang sama.
     *Belum terbukti:* tidak dibuka di browser; tes browser hanya berjalan di CI
     dan memakai `npm run preview` dengan port 4173 lewat argumen.
 
-- [ ] **MW-144 — Pecah `App.tsx` lanjutan** (L)
+- [x] **MW-144 — Pecah `App.tsx` lanjutan** (L)
   Pada `f847251`, `src/App.tsx` berisi 911 baris (597 saat pemecahan di bagian
   D). Ada 9 baris di atas 1.000 karakter; terpanjang 2.276 di baris 888. Hanya
   memindahkan kode; perilaku tidak berubah.
@@ -4631,9 +4631,43 @@ run tersusul push yang lebih baru di branch yang sama.
     pelanggaran lama, tidak ada yang baru.
     *Belum terbukti:* tes browser hanya berjalan di CI; efek hook (reset
     halaman, Lihat) tidak diuji unit karena tes memakai render server.
-  - [ ] **b.** (M) Komponen `TransactionsPage` yang memiliki hook itu, sehingga
+  - [x] **b.** (M) Komponen `TransactionsPage` yang memiliki hook itu, sehingga
     mengetik hanya me-render ulang bagian tersebut. Ini melengkapi MW-112;
     MW-112a–c tetap dikerjakan di sana.
+    *Selesai:* pada basis `ef17b04` (`src/App.tsx` 1.588 baris), isi halaman
+    Transaksi (filter, kategori massal, baris status, tabel, dan nomor halaman)
+    beserta unduh CSV pindah apa adanya ke `src/components/TransactionsPage.tsx`,
+    yang kini memanggil `useHistoryView`. State daftar disimpan di
+    `src/hooks/historyStore.ts` (`useSyncExternalStore`), bukan `useState` di
+    App. App hanya membaca tiga nilai (periode, antrean rapikan, dompet), jadi
+    ketikan di kotak cari me-render ulang `TransactionsPage` saja. Simpan
+    kategori massal dan kategori cepat tetap lewat `saveDocument` di App.
+    "Transaksi terbaru" di Ringkasan memakai `useRecentEntries` dengan indeks
+    riwayat yang sama, yang kini dibangun sekali di App. `App.tsx` kini 1.500
+    baris.
+    *Keputusan agen (mudah dibatalkan):* state ditaruh di store di luar render,
+    bukan di `useState` milik `TransactionsPage`, karena halaman itu dilepas
+    saat pindah halaman; filter, kata cari, dan nomor halaman harus tetap ada
+    saat kembali ke Transaksi seperti sebelumnya. Filter yang terakhir dilihat
+    juga disimpan di store (`filtersChanged`), sehingga kembali ke Transaksi
+    dengan filter yang sama tidak mengembalikan daftar ke halaman 1. Pilihan
+    baris dikosongkan saat halaman dipasang, sama seperti dulu saat halaman
+    berganti. Membatalkan: kembalikan commit ini; format data, penyimpanan,
+    dan teks UI tidak berubah.
+    *Tes:* `src/hooks/useHistoryView.test.tsx` (7 tes: keadaan awal, state dari
+    store, Ringkasan per dompet, pemberitahuan store hanya saat berubah dan
+    ketikan tidak mengubah tiga nilai yang dibaca App, reset filter, halaman
+    tetap saat kembali, serta App tidak lagi memanggil `useHistoryView` dan
+    hanya membaca tiga nilai itu) gagal sebelum perubahan (modul
+    `historyStore` belum ada) dan lulus sesudahnya. 2.481 tes di 129 file,
+    `tsc -b`, dan build produksi lulus; `npm run arsitektur` tetap 19
+    pelanggaran lama, tidak ada yang menyangkut berkas baru. Tes browser yang
+    sudah ada (`ux_browser.py`: halaman 2 dan filter tetap sesudah pindah ke
+    Dompet/Ringkasan lalu kembali) menjaga perilaku itu; tidak ada tes browser
+    baru.
+    *Belum terbukti:* tes browser hanya berjalan di CI. Jumlah render per
+    ketikan tidak diukur di browser, dan perubahan latensi ketikan belum
+    diukur (sampel MW-112c di `performance_browser.py` hanya dilaporkan).
   - [x] **c.** (S) Pecah sembilan baris di atas 1.000 karakter menjadi satu prop per
     baris.
     *Selesai:* pada basis `ba9bd89`, sembilan baris JSX melampaui 1.000
