@@ -71,7 +71,7 @@ function InvestmentPart({ currency, today, monthlySpending }: { currency: Curren
   return <div className="fi-investment" data-testid="fi-investment">
     <h3 className="forecast-heading">Nilai investasi dan titik crossover</h3>
     {investments.error && <p className="notice warning" role="alert">{investments.error}</p>}
-    {item && <InvestmentSummary item={item} currency={currency} monthlySpending={monthlySpending} projection={projection} hidden={hidden} />}
+    {item && <InvestmentSummary item={item} currency={currency} today={today} monthlySpending={monthlySpending} projection={projection} hidden={hidden} />}
     {!item && !form && !investments.error && <p className="stat-foot">Catat perkiraan nilai investasimu (reksa dana, saham, deposito) untuk melihat kapan 4% setahun darinya bisa menutup pengeluaran bulanan.</p>}
     {form ? <form className="fi-investment-form" onSubmit={submit} noValidate>
       <label className="field"><span className="field-label">Nilai investasi sekarang ({currency})</span>
@@ -92,7 +92,9 @@ function InvestmentPart({ currency, today, monthlySpending }: { currency: Curren
   </div>;
 }
 
-function InvestmentSummary({ item, currency, monthlySpending, projection, hidden }: { item: InvestmentValue; currency: Currency; monthlySpending: number | null; projection: CrossoverProjection | null; hidden: boolean }) {
+function InvestmentSummary({ item, currency, today, monthlySpending, projection, hidden }: { item: InvestmentValue; currency: Currency; today: string; monthlySpending: number | null; projection: CrossoverProjection | null; hidden: boolean }) {
+  // Years count from the day the value was typed; for a value typed in an earlier year, "lagi" (from now) would be too long.
+  const recent = item.asOf.slice(0, 4) === today.slice(0, 4);
   const shown = (value: number) => hidden ? undefined : value;
   const percent = `${(item.returnBp / 100).toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`;
   const income = projection?.points[0]?.monthlyIncome;
@@ -109,8 +111,8 @@ function InvestmentSummary({ item, currency, monthlySpending, projection, hidden
           ? 'Sudah tercapai: 4% setahun dari nilai investasimu sudah menutup median pengeluaran bulanan.'
           : year === null
             ? `Belum tercapai dalam ${projection.points.length - 1} tahun dengan imbal hasil ${percent} per tahun tanpa setoran baru.`
-            : `Perkiraan titik crossover: ${year} tahun lagi (sekitar ${Number(item.asOf.slice(0, 4)) + year}) dengan imbal hasil ${percent} per tahun tanpa setoran baru.`}</p>
-        {!hidden && <CrossoverChart projection={projection} monthlySpending={monthlySpending} currency={currency} />}
+            : `Perkiraan titik crossover: ${year} tahun ${recent ? 'lagi' : 'sejak nilai dicatat'} (sekitar ${Number(item.asOf.slice(0, 4)) + year}) dengan imbal hasil ${percent} per tahun tanpa setoran baru.`}</p>
+        {!hidden && <CrossoverChart projection={projection} monthlySpending={monthlySpending} currency={currency} recent={recent} />}
         <p className="stat-foot">Garis penuh: nilai investasi × 4% ÷ 12 bila tumbuh {percent} per tahun. Garis putus-putus: median pengeluaran bulanan di atas, dianggap tetap karena imbal hasilnya sudah setelah inflasi. Perkiraan kasar, bukan janji hasil investasi.</p>
       </>}
   </>;
@@ -118,7 +120,7 @@ function InvestmentSummary({ item, currency, monthlySpending, projection, hidden
 
 const CHART_W = 320, CHART_H = 120;
 
-function CrossoverChart({ projection, monthlySpending, currency }: { projection: CrossoverProjection; monthlySpending: number; currency: Currency }) {
+function CrossoverChart({ projection, monthlySpending, currency, recent }: { projection: CrossoverProjection; monthlySpending: number; currency: Currency; recent: boolean }) {
   const last = projection.points.length - 1;
   const horizon = Math.min(last, projection.crossoverYear === null ? 30 : Math.max(10, projection.crossoverYear + 5));
   const points = projection.points.slice(0, horizon + 1);
@@ -136,6 +138,6 @@ function CrossoverChart({ projection, monthlySpending, currency }: { projection:
       {cross !== null && <line className="fi-chart-cross" x1={x(cross)} x2={x(cross)} y1="0" y2={CHART_H} vectorEffect="non-scaling-stroke" />}
       <polyline className="fi-chart-income" points={line} vectorEffect="non-scaling-stroke" />
     </svg>
-    <figcaption className="fi-chart-axis"><span>Sekarang</span><span>{horizon} tahun lagi</span></figcaption>
+    <figcaption className="fi-chart-axis"><span>{recent ? 'Sekarang' : 'Saat dicatat'}</span><span>{horizon} tahun {recent ? 'lagi' : 'sesudahnya'}</span></figcaption>
   </figure>;
 }

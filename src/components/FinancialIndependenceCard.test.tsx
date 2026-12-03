@@ -44,6 +44,14 @@ describe('MW-159b investment value in the financial independence card', () => {
     expect(html).toContain('Ubah nilai investasi');
   });
 
+  it('counts the years from the day an older value was typed, not from today', () => {
+    stored.values = { IDR: { value: 1_000_000, returnBp: 1_000, asOf: '2025-06-01' } }; privacy.hidden = false;
+    const html = render();
+    expect(html).toContain('Perkiraan titik crossover: 12 tahun sejak nilai dicatat (sekitar 2037)');
+    expect(html).not.toContain('tahun lagi');
+    expect(html).toContain('Saat dicatat');
+  });
+
   it('hides amounts and the chart while amounts are hidden, keeping the year', () => {
     stored.values = { IDR: { value: 1_000_000, returnBp: 1_000, asOf: '2026-12-03' } }; privacy.hidden = true;
     const html = render();

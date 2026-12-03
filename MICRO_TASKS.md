@@ -5618,6 +5618,13 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
     crossover 12 tahun dengan grafik, nominal tersamar tanpa grafik, nilai
     tidak terbaca mengunci formulir, dan data contoh tanpa bagian ini.
     `npm test`: 2.441 tes di 126 file lulus; `npm run build` lulus.
+    *Tinjauan:* tahun crossover dihitung dari tanggal nilai dicatat, tetapi
+    kalimatnya selalu berkata "N tahun lagi" dan sumbu grafik "Sekarang";
+    untuk nilai yang diketik tahun lalu angkanya jadi terlalu panjang. Kini
+    bila tahun pencatatan bukan tahun ini, kalimatnya berkata "N tahun sejak
+    nilai dicatat" dan sumbunya "Saat dicatat" / "N tahun sesudahnya"; tes
+    kartu kelima menguji nilai bertanggal 2025. `npm test`: 2.442 tes di 126
+    file lulus; `npm run build` lulus.
     `tests/cashflow_browser.py` mendapat kasus `fi-investment` (1440 terang,
     390 gelap, 320 terang): kunci belum ada, imbal hasil 25% ditolak tanpa
     menulis, simpan 40.000 TRY pada 5% menghasilkan isi kunci yang persis,
