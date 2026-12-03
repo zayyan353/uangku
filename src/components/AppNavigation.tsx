@@ -36,7 +36,7 @@ export function MobileFooter({ onBackupAll }: { onBackupAll?: () => void }) {
 }
 
 /** Avatar button in the topbar that opens backup, restore and privacy actions. */
-export function AccountMenu({ lastBackupText, nickname, initial, onNicknameChange, onBackupAll, onShareBackup, onBackupCurrent, onRestore, onCheckBackup, onPrivacy, persistenceNote = null }: BackupActions & { /** Present only where the browser can share a backup file (MW-105c). */ onShareBackup?: () => void; /** Reads a saved backup file and reports on it; writes nothing (MW-105d). */ onCheckBackup: () => void; onPrivacy: () => void; nickname: string; initial: string; onNicknameChange: (value: string) => void; persistenceNote?: { full: string; hint: string } | null }) {
+export function AccountMenu({ lastBackupText, nickname, initial, onNicknameChange, onBackupAll, onShareBackup, onBackupCurrent, onRestore, onCheckBackup, onPrivacy, persistenceNote = null, autoBackupNote = null }: BackupActions & { /** Present only where the browser can share a backup file (MW-105c). */ onShareBackup?: () => void; /** Reads a saved backup file and reports on it; writes nothing (MW-105d). */ onCheckBackup: () => void; onPrivacy: () => void; nickname: string; initial: string; onNicknameChange: (value: string) => void; persistenceNote?: { full: string; hint: string } | null; /** MW-100d: shown only while the automatic backup file is not being written. */ autoBackupNote?: { full: string; hint: string } | null }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -61,6 +61,7 @@ export function AccountMenu({ lastBackupText, nickname, initial, onNicknameChang
       <button type="button" title="Pilih file cadangan yang sudah disimpan untuk diperiksa. File hanya dibaca; catatan di browser ini tidak diubah." onClick={run(onCheckBackup)}><FileCheck size={16} /> Uji file cadangan</button>
       <button type="button" onClick={run(onPrivacy)}><ShieldCheck size={16} /> Privasi</button>
       {persistenceNote && <button type="button" title={persistenceNote.hint} data-testid="persistence-menu" onClick={run(onPrivacy)}><Info size={16} /> {persistenceNote.full}</button>}
+      {autoBackupNote && <button type="button" title={autoBackupNote.hint} data-testid="auto-backup-menu" onClick={run(onPrivacy)}><Info size={16} /> {autoBackupNote.full}</button>}
       <p className="backup-last" data-testid="last-backup-menu">{lastBackupText}</p>
       <button type="button" className="account-secondary" onClick={run(onBackupCurrent)}>Cadangkan transaksi saja</button>
       <p className="account-hint">Tanpa pengaturan kategori, dan tidak dihitung sebagai cadangan terakhir. Untuk cadangan rutin pakai “Cadangkan semuanya”.</p>

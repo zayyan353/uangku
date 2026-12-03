@@ -1414,7 +1414,7 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   Lokal: 2.009 tes unit dan build produksi lulus.
   *Belum terbukti:* penyimpanan berkas unduhan oleh pengguna pada perangkat fisik.
 
-- [ ] **MW-100 — Penyimpanan kosong menawarkan "Pulihkan cadangan"; status persisten terlihat** (S) *(sebagian)*
+- [x] **MW-100 — Penyimpanan kosong menawarkan "Pulihkan cadangan"; status persisten terlihat** (S)
   Profil yang terhapus dibuka sebagai data contoh. Jawaban
   `navigator.storage.persist()` hanya tampil di jendela Privasi
   (`src/components/PrivacyNotice.tsx:11`, `src/lib/storagePersistence.ts:47–59`).
@@ -1456,10 +1456,53 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     desktop dan emulasi HP lulus sesudah perubahan. Lokal: 2.009 tes unit
     dan build produksi lulus.
     *Belum terbukti:* penghapusan aktual di iPhone fisik pemilik (MW-105b).
-  - [ ] **d.** (M, opsional) — **butuh keputusan** Cadangan otomatis di Chromium
+  - [x] **d.** (M, opsional) — Cadangan otomatis di Chromium
     desktop: pemilik memilih satu file sekali (File System Access API); setiap
     simpan yang berhasil menulis ulang cadangan lengkap ke file itu; kegagalan
     dilaporkan dan tidak pernah menghalangi simpan. Tidak tersedia di HP.
+    *Keputusan agen (3 Desember 2026, sebelumnya butuh keputusan/menunggu
+    pemilik):* dikerjakan atas keputusan pemilik 2 Desember. Fitur ini opt-in:
+    tombol **Pilih file cadangan otomatis** ada di jendela Privasi dan cadangan,
+    hanya bila browser punya `showSaveFilePicker`, IndexedDB, dan Web Locks
+    (Chrome/Edge desktop). Tempat simpan baru hanya basis data IndexedDB
+    `uangku-auto-backup` berisi pegangan file; basis data itu baru dibuat saat
+    file dipilih, dan membacanya tidak pernah membuatnya. Kunci `localStorage`
+    tidak bertambah, jadi versi lama aplikasi tidak melihat atau mengubah apa pun.
+    Isi file diambil dari `exportFullBackup` milik controller (kunci profil +
+    token), sama dengan **Cadangkan semuanya**; penulisan file memakai kunci
+    `uangku:auto-backup-file` agar satu tab menulis pada satu waktu. Data contoh,
+    profil kosong atau tak terbaca, dan perubahan yang belum tersimpan tidak
+    pernah ditulis. File ditulis lewat salinan sementara browser dan ukurannya
+    dicek ulang; gagal atau izin yang hilang dilaporkan sekali (toast + catatan
+    "Cadangan otomatis: gagal/perlu izin" di topbar dan menu akun) tanpa
+    menyentuh simpanan di browser. "Cadangan terakhir" dan pengingat cadangan
+    tidak diubah oleh file otomatis, karena file itu selalu menimpa dirinya
+    sendiri. **Hentikan cadangan otomatis** melupakan file tanpa menghapusnya;
+    membatalkan fitur cukup dengan menghapus bagian ini dan basis data tadi.
+    *Selesai:* `src/lib/autoBackupFile.ts`, `src/hooks/useAutoBackupFile.ts`,
+    bagian di `src/components/PrivacyNotice.tsx`, catatan di `src/App.tsx` dan
+    `AccountMenu` (`src/components/AppNavigation.tsx`).
+    *Tes:* 19 tes unit baru (`src/lib/autoBackupFile.test.ts`,
+    `src/components/PrivacyNotice.test.tsx`) gagal sebelum modulnya ada. Lokal:
+    2.295 tes unit (112 berkas) dan build produksi lulus. Kasus
+    `auto-backup-desktop` di `tests/ux_browser.py` mengganti jendela simpan
+    dengan file di origin-private file system (hanya Chromium): sebelum memilih
+    tidak ada basis data maupun file, sesudah memilih file berisi cadangan
+    lengkap, simpan berikutnya menulis baris baru, pilihan bertahan setelah
+    muat ulang, dan sesudah dihentikan simpan berikutnya tidak mengubah file.
+    `auto-backup-mobile` dan mesin tanpa jendela simpan memastikan bagian itu
+    tidak muncul dan tidak ada basis data baru. Kasus browser hanya dijalankan
+    CI, tidak di mesin lokal.
+    *Tinjauan (3 Desember 2026):* tulis yang sedang menunggu bisa mengaktifkan
+    lagi status sesudah **Hentikan** atau **Ganti file**, dan tab lain yang
+    sudah memegang pegangan file tetap menulis sesudah dihentikan. Sekarang
+    tulis yang tertinggal dibuang, dan pilihan dibaca ulang di dalam kunci
+    sebelum file disentuh. Peringatan "pakai nama file baru" juga tampil untuk
+    **Ganti file**. 2 tes unit baru gagal sebelum perbaikan; lokal 2.297 tes
+    unit (112 berkas) dan build produksi lulus.
+    *Belum terbukti:* jendela simpan dan permintaan izin asli Chrome/Edge
+    (termasuk "perlu izin" sesudah browser dibuka ulang), file di desktop
+    pemilik, dan perilaku di Windows dengan antivirus atau folder sinkron.
 
 - [x] **MW-101 — Sesudah memulihkan, tidak muncul "Belum ada cadangan lengkap"** (S)
   **Keputusan agen.** Pemulihan lengkap yang berhasil dihitung sebagai punya
