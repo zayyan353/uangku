@@ -215,3 +215,58 @@ describe('monthlyRoutines (MW-133b)', () => {
     expect(monthlyRoutines(setTemplateDueDay(cleared.raw, coffee.id, 5).templates, '2026-12-10')[0]).toMatchObject({ recorded: false, overdue: true });
   });
 });
+
+describe('transfer templates (MW-133c)', () => {
+  const saving: TransactionTemplate = { id: 'x1', name: 'Tabungan bulanan', type: 'transfer', walletId: 'bank', toWalletId: 'save', currency: 'TRY', category: '', amount: 50000, fee: 250, note: 'Sisihkan' };
+  const wallets = [{ id: 'bank', currency: 'TRY' as const }, { id: 'save', currency: 'TRY' as const }, { id: 'idr', currency: 'IDR' as const }];
+
+  it('validates and stores a transfer template, with and without amount and fee', () => {
+    expect(validateTemplates([saving])).toEqual([saving]);
+    const plain = (({ amount, fee, ...rest }) => rest)(saving);
+    expect(validateTemplates([plain])).toEqual([plain]);
+    // Field order is fixed: the destination follows the source wallet; amount and fee follow the note.
+    expect(serializeTemplates([saving])).toBe('[{"id":"x1","name":"Tabungan bulanan","type":"transfer","walletId":"bank","toWalletId":"save","currency":"TRY","category":"","note":"Sisihkan","amount":50000,"fee":250}]');
+    const stored = appendTemplate(serializeTemplates([coffee, salary]), saving);
+    expect(parseStoredTemplates(stored.raw)).toEqual([coffee, salary, saving]);
+  });
+
+  it('rejects a transfer template that is missing or misuses its fields', () => {
+    const bad: unknown[] = [
+      (({ toWalletId, ...rest }) => rest)(saving), { ...saving, toWalletId: 'bank' }, { ...saving, toWalletId: '' },
+      { ...saving, category: 'Tabungan' }, { ...saving, fee: 0 }, { ...saving, fee: 1.5 }, { ...saving, fee: '250' },
+      { ...coffee, toWalletId: 'save' }, { ...coffee, fee: 100 },
+    ];
+    for (const item of bad) expect(() => validateTemplates([item]), JSON.stringify(item)).toThrow();
+  });
+
+  it('keeps expense and income templates byte-identical next to a transfer template', () => {
+    const before = serializeTemplates([coffee, salary]);
+    const withTransfer = appendTemplate(before, saving);
+    expect(removeTemplate(withTransfer.raw, saving.id).raw).toBe(before);
+  });
+
+  it('fills both wallets, amount, fee and note with today as the date', () => {
+    expect(templateFill(saving, wallets, ['Belum dikategorikan'], '2026-12-03')).toEqual({
+      type: 'transfer', walletId: 'bank', toWalletId: 'save', amount: 50000, fee: 250, category: '', note: 'Sisihkan', date: '2026-12-03', warnings: [] });
+  });
+
+  it('leaves the destination for the user when it is gone, and never guesses a rate', () => {
+    const gone = templateFill({ ...saving, toWalletId: 'archived' }, wallets, [], '2026-12-03');
+    expect(gone).toMatchObject({ walletId: 'bank', toWalletId: '', amount: 50000, fee: 250 });
+    expect(gone.warnings.join(' ')).toMatch(/tujuan/);
+    const cross = templateFill({ ...saving, toWalletId: 'idr' }, wallets, [], '2026-12-03');
+    expect(cross).toMatchObject({ toWalletId: 'idr', amount: 50000, fee: 250 });
+    expect(cross.warnings.join(' ')).toMatch(/Kurs/);
+    const noSource = templateFill({ ...saving, walletId: 'archived' }, wallets, [], '2026-12-03');
+    expect(noSource).toMatchObject({ walletId: '', toWalletId: 'save', amount: null, fee: null });
+    const changed = templateFill({ ...saving, walletId: 'idr', toWalletId: 'bank' }, wallets, [], '2026-12-03');
+    expect(changed).toMatchObject({ walletId: 'idr', amount: null, fee: null });
+  });
+
+  it('can be a monthly routine and is marked like the others', () => {
+    const raw = setTemplateDueDay(serializeTemplates([saving]), saving.id, 25).raw;
+    const marked = markRoutineRecorded(raw, saving.id, '2026-12-25')!;
+    expect(monthlyRoutines(marked.templates, '2026-12-26')[0]).toMatchObject({ dueOn: '2026-12-25', recorded: true });
+    expect(setTemplateDueDay(marked.raw, saving.id, null).raw).toBe(serializeTemplates([saving]));
+  });
+});

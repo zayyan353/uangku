@@ -15,6 +15,27 @@ function saveButton(html: string) {
   return end < 0 ? '' : html.slice(html.lastIndexOf('<button', end), end);
 }
 
+describe('MW-130d overall monthly limit in the budget tab', () => {
+  const manager = (props: { totals?: Record<string, number>; totalsError?: string }) => renderToStaticMarkup(<CategoryManager
+    settings={{ ...defaultCategorySettings(), rules: [] }} currency="IDR" currencies={['IDR']} {...props} onSave={async () => true} onClose={() => undefined} />);
+  const field = (html: string) => /<input[^>]*aria-label="Batas seluruh pengeluaran \(IDR\)"[^>]*>/.exec(html)?.[0] ?? '';
+
+  it('offers an empty optional field when no limit is stored', () => {
+    const html = manager({});
+    expect(field(html)).toContain('value=""');
+    expect(field(html)).toContain('placeholder="Tanpa batas"');
+    expect(html).toContain('belum ikut file cadangan');
+  });
+  it('shows the stored limit of the selected currency', () => {
+    expect(field(manager({ totals: { IDR: 500000000 } }))).toContain('value="5000000"');
+  });
+  it('replaces the field with a notice when the stored value cannot be read', () => {
+    const html = manager({ totalsError: 'Batas seluruh pengeluaran tersimpan tidak dapat dibaca.' });
+    expect(field(html)).toBe('');
+    expect(html).toContain('Batas seluruh pengeluaran tersimpan tidak dapat dibaca.');
+  });
+});
+
 describe('MW-102a CategoryManager with unreadable stored settings', () => {
   it('keeps Simpan pengaturan off and offers the raw download first', () => {
     const html = render('{bad');
