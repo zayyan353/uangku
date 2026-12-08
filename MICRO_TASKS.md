@@ -747,7 +747,16 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
   persisten) dan dicatat sebagai pengecualian.
   *Tes:* `src/styles.test.ts` mendapat tes yang menolak lebar di luar set
   resmi dan lebar resmi yang tidak lagi dipakai; gagal pada basis (540px,
-  360px) dan lulus sesudahnya. HASIL_67
+  360px) dan lulus sesudahnya. `npm test` 133 berkas / 2601 tes dan `npm run
+  build` lulus. Pembanding gaya terhitung (Chromium lokal, build `main` vs
+  kandidat, 350 keadaan, 25 lebar 320–1550px, kedua tema; teks versi build
+  disamakan): beda hanya di lebar 361 dan 370px (Ringkasan beserta dua dialog
+  dan menu akun, Impor: eyebrow tersembunyi dan kontrol Rincian arus) serta 541
+  dan 600px (Transaksi: dua tombol toolbar kategori menjadi sama lebar dan
+  setinggi 44px). Lebar lain 0 beda. Tangkapan Kelola kategori di 570px: daftar
+  nama kategori menjadi satu kolom dan tombol bawah selebar layar.
+  *Belum terbukti:* perangkat fisik di 361–370px dan 541–600px; Kelola kategori
+  hanya diperiksa lewat satu tangkapan.
 
 - [x] **MW-68 — Selektor rapuh → class**
   `.segmented-control[aria-label="Jenis transaksi"]` (gaya ikut teks label),
