@@ -651,7 +651,7 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
     *Belum terbukti:* keadaan hover/fokus, dialog lain, halaman impor saat
     meninjau file, dan perangkat fisik tidak ada di sampel pembanding (cek
     statis cascade tetap mencakupnya). Tes browser Python hanya jalan di CI.
-  - [ ] **b.** 16 selektor sisa (14 di luar media query, 2 versi HP): `:root`, `body`, `.topbar-tools`,
+  - [x] **b.** 16 selektor sisa (14 di luar media query, 2 versi HP): `:root`, `body`, `.topbar-tools`,
     `.button.small`, `.demo-banner-copy strong`,
     `:is(.demo-banner, .backup-reminder) .button`, `.dashboard-columns`,
     `.panel-header p`, `.filter-fields > .select-input`, `.review-scope strong`,
@@ -664,6 +664,39 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
     jadi aturan lain itu harus dipindah dulu. `:root` dan `body` sengaja
     dibiarkan: token dikelompokkan per tema/area dan beberapa tes membaca blok
     token itu.
+    *Selesai (8 Desember 2026).* 14 selektor kini satu aturan per konteks;
+    `ALLOWED_DUPLICATE_SELECTORS` tinggal `:root` dan `body`. Ternyata tidak ada
+    aturan lain yang perlu dipindah dulu: untuk tiap selektor dipilih arah
+    gabung yang tidak melewati aturan berbobot sama yang mengenai elemen yang
+    sama dan mengatur properti yang sama.
+    Rinciannya: `.button.small`, `:is(.demo-banner, .backup-reminder) .button`,
+    `.panel-header p` dan `.rate-preview strong` mendapat ukuran huruf akhirnya
+    di aturan pertama (aturan antara yang mengenai elemen sama bernilai sama,
+    13px, atau tidak mengenai elemen itu: semua `.panel-header` anak langsung
+    `.panel`). `.topbar-tools`, `.demo-banner-copy strong`, `.breadcrumb strong`,
+    `.review-scope strong`, `.bulk-review-summary strong` dan
+    `.currency-toolbar .date-pill input` (HP) menerima deklarasi aturan kedua
+    yang tidak diatur aturan lain di antaranya. Tiga gabungan menyingkap
+    deklarasi mati di media query, yang ikut dibuang supaya nilainya tetap:
+    `.dashboard-columns` (`gap` 17px di 1190px dan `margin-bottom` 21px di 760px
+    selalu tertimpa `var(--block-gap)`), `.filter-fields > .select-input`
+    (`flex: 1` di 760px tertimpa `1 1 118px`), dan `.currency-toolbar`
+    (`flex-wrap: wrap` di 760px, nilainya sama). `.currency-toolbar .date-pill`
+    versi HP menjadi `padding: 0 8px; min-height: 44px`, dan aturan 370px-nya
+    hanya mengatur `padding-left/right: 6px`, karena atas/bawah 7px-nya selalu
+    tertimpa 0.
+    *Tes:* `src/styles.test.ts` gagal pada basis (14 selektor ganda di luar
+    daftar) dan lulus sesudahnya. `npm test` 133 berkas / 2600 tes, `npm run
+    build`, `npx knip`, `npm run arsitektur` lulus. Pembanding gaya terhitung
+    (Chromium lokal, build produksi `main` vs kandidat, alat sementara di luar
+    repo): 4 halaman, dialog tambah transaksi, Pindah uang dan menu akun di Ringkasan,
+    25 lebar di setiap sisi breakpoint (320–1550), tema terang dan gelap = 350
+    keadaan, 209.014 elemen; semua properti terhitung termasuk `::before` dan
+    `::after` berisi, serta posisi dan ukuran kotak, sama persis (0 beda).
+    Kontrol negatif (`.panel-header p` 13 → 14px) terdeteksi.
+    *Belum terbukti:* keadaan hover/fokus, dialog selain tambah transaksi dan
+    pindah uang, Kelola kategori, halaman impor saat meninjau file, dan
+    perangkat fisik tidak ada di sampel pembanding.
   - [ ] **c.** Satu blok per breakpoint. Belum dikerjakan: masih ada 17 blok
     `@media (max-width: 760px)` dan beberapa blok ganda lain. Menyatukannya
     memindah banyak aturan sekaligus melewati aturan dasar di antaranya; lebih
