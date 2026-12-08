@@ -550,7 +550,7 @@ def metadata_case(case):
     expect(case.page.get_by_role('heading', name='Periksa sebelum disimpan')).to_be_visible()
     case.page.get_by_role('button', name='Simpan 1 transaksi', exact=True).click()
     expect(case.page.get_by_test_id('save-status')).to_contain_text('Tersimpan di browser')
-    case.page.wait_for_function("JSON.parse(localStorage.getItem('uangku:v1')).version===2")
+    case.page.wait_for_function("() => JSON.parse(localStorage.getItem('uangku:v1')).version===2")
     case.raw = case.page.evaluate('(key)=>localStorage.getItem(key)', FINANCIAL_KEY)
     baseline = stored_document(case.page)
     assert baseline['metadata']['facts'] and baseline['metadata']['links']
