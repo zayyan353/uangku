@@ -2266,7 +2266,15 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   `connect-src`, dan grup sebelumnya (desktop, HP, regresi, pemakaian harian,
   impor) tanpa pelanggaran. Enam pemanggilan `wait_for_function` di tes memakai
   ekspresi string yang dievaluasi Playwright lewat `eval` (diblokir CSP); kini
-  berupa fungsi panah, maknanya sama. `connect-src` mendapat `blob:` karena tes
+  berupa fungsi panah, maknanya sama. CI WebKit menemukan satu dampak nyata:
+  WebKit memberi gaya sebaris pada bagian dalam `<select>` (elipsis teks yang
+  terpotong) dan CSP memblokirnya, jadi "Oktober 2..." tampil "Oktober 202".
+  Karena itu `style-src-attr 'unsafe-inline'` diizinkan (hanya atribut style;
+  skrip dan elemen `<style>` tetap lewat hash, `url()` tetap dibatasi
+  `img-src`); tangkapan layar WebKit dengan dan tanpa CSP kini identik.
+  Tangkapan layar di smoke memakai `caret="initial"`, dan grup `csp`
+  mengabaikan `style-src-elem` tanpa berkas sumber: keduanya `<style>` sisipan
+  Playwright di WebKit, bukan dari halaman. `connect-src` mendapat `blob:` karena tes
   tautan unduh membaca ulang `blob:` buatan halaman lewat `fetch`; blob hanya
   berisi data yang dibuat halaman itu sendiri, jadi tidak membuka jalan ke host
   lain. `scripts/csp.test.mjs` 4 tes; `npm test`, `npm run build`, `npx knip`
@@ -2278,7 +2286,9 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   recovery 30, ux 33, tema 23), kelompok 2 (57, 15, 10, 9, 18) dan kelompok 3
   lulus semua, dengan satu-satunya pelanggaran adalah `fetch` ke host lain yang
   sengaja diuji.
-  *Belum terbukti:* Firefox dan WebKit (hanya CI); situs terbit dan PWA yang
+  Di WebKit lokal smoke (42 + `csp`), recovery, dan kelompok 2 lulus tanpa
+  pelanggaran dari halaman.
+  *Belum terbukti:* Firefox (hanya CI); Safari sungguhan; situs terbit dan PWA yang
   sudah terpasang (service worker lama menyajikan `index.html` lama sampai
   pembaruan berikutnya); pelanggaran di dalam worker tidak tertangkap pencatat
   (hanya dokumen).
