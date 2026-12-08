@@ -817,6 +817,38 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
   mengatur warna dan panjang bilah per kategori secara dinamis.
   `WalletsPage` sudah memakai class jenis dompet; `--wallet-color` sudah hilang.
   F7 mengusulkan butir ini dibuang.
+  *Selesai (8 Desember 2026).* Pada `main` ada 13 atribut `style`. Sembilan
+  yang tetap nilainya pindah ke `src/styles.css` (blok MW-69 di akhir file):
+  - Sel tabel contoh `GenericImportMapper`: dibuang saja, karena
+    `.generic-sample-table td` sudah memberi nilai yang sama persis.
+  - Pesan galat `GenericImportMapper` → `.notice.generic-import-error`;
+    dua kotak `SourceDetails` → `.notice.source-fact` dan
+    `.notice.source-override`; fieldset `StatementReview` →
+    `fieldset.fieldset-plain`; fieldset `TransactionModal` dan `WalletEditor` →
+    `fieldset.fieldset-contents`; tombol Hapus di dialog transaksi →
+    `.modal-footer .button.footer-start`.
+  - Form transaksi yang disembunyikan saat "Buang isian transaksi?" sudah
+    memakai atribut `hidden`; `.modal > form[hidden] { display: none; }`
+    menggantikan `style` yang dulu dibutuhkan karena `.modal > form` memberi
+    `display: flex`.
+  Empat sisanya dihitung dari data dan tetap: bilah anggaran total, titik
+  warna kategori dan bilah anggaran per kategori (`src/App.tsx`), serta bilah
+  tren bulanan (`MonthlyTrendPanel`).
+  *Keputusan agen:* selektor baru majemuk (bobot ≥ 0,2,0 atau 0,1,1) supaya
+  tetap mengalahkan aturan dasar seperti `.notice` dan `.modal-footer
+  .button`, seperti atribut `style` dulu; tidak ada aturan lain berbobot lebih
+  tinggi yang mengatur properti yang sama pada elemen itu.
+  *Tes:* `src/inlineStyles.test.ts` (baru) menghitung atribut `style` per
+  berkas TSX dan hanya mengizinkan empat yang dinamis; gagal pada basis dan
+  lulus sesudahnya. `npm test` 134 berkas / 2601 tes, `npm run build`,
+  `npx knip` lulus. Pembanding gaya terhitung (Chromium lokal, build `main` vs
+  kandidat, kunci elemen tanpa nama kelas): 98 keadaan (7 lebar 320–1440px,
+  kedua tema, empat halaman serta dialog Catat transaksi, ubah transaksi, dan
+  tambah dompet) hanya berbeda pada nama kelas baru; pengulangan 30 keadaan
+  dialog itu (6 lebar, 19.374 elemen) 0 beda gaya dan posisi.
+  *Belum terbukti:* dialog Impor kolom generik dan rincian sumber tidak dibuka
+  oleh pembanding (perlu berkas impor); kesetaraannya bertumpu pada aturan CSS
+  yang menyalin nilai `style` lama dan tes unit.
 
 - [x] **MW-70 — Hilangkan `!important` pada nominal**
   `.amount-positive/.amount-negative` memakai `!important` (terang & gelap)
@@ -897,10 +929,39 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
   *Belum terbukti:* keterbedaan warna pada perangkat fisik dan dengan gangguan
   penglihatan warna. Label jenis transaksi tetap tersedia.
 
-- [ ] **MW-74 — Satukan warna teks tema terang**
+- [x] **MW-74 — Satukan warna teks tema terang**
   ±20 hijau tua yang hampir sama untuk judul/nilai (`#203c2f`, `#2e4534`,
   `#334b38`, `#3a5138`, `#41543f`, `#43563f`, `#48613c`, `#4a5d43`, `#4c6540`…).
   Ringkas jadi `--text` dan `--text-strong`. Ada pergeseran warna kecil.
+  *Selesai (8 Desember 2026).* Ke-17 cadangan warna `var(--text-emphasis, #…)`
+  kini memakai dua token. Tema gelap tidak berubah karena di sana
+  `--text-emphasis` sudah diisi `--text`.
+  - `--text` (#263c33, sudah ada) untuk lima yang paling gelap (kontras ≥ 8,7:1
+    di putih): judul halaman, angka kartu statistik, judul bagian, saldo kartu
+    dompet, tombol rincian nominal.
+  - `--text-accent` (#4c6540, baru) untuk dua belas hijau zaitun 5,4–8,2:1: judul
+    dialog, nama dan nominal dompet, judul transaksi, nilai kategori, `strong` di
+    breadcrumb/cakupan tinjauan/ringkasan massal, judul impor dan keadaan
+    kosong.
+  *Keputusan agen (mudah dibatalkan: ganti nilai token):* nama token kedua
+  `--text-accent`, bukan `--text-strong`, karena warnanya lebih terang dari
+  `--text`; "strong" akan menyiratkan sebaliknya. Kontras #4c6540: 6,48:1 di
+  putih, 6,07:1 di kanvas #f7f8f3, 5,74:1 di #eef3e8. Lima warna yang tadinya
+  lebih gelap (#35572b, #41543f, #43563f, #4a5d43, #48613c; 6,9–8,2:1) jadi
+  sedikit lebih terang; lima yang lebih terang (#4f6b3d, #526b3b, #536448,
+  #566449, #5c7051; 5,4–6,4:1) jadi sedikit lebih gelap. Semuanya di atas
+  4,5:1.
+  *Tes:* tes baru di `src/styles.test.ts` menolak cadangan heksadesimal untuk
+  `--text-emphasis`; gagal pada basis (17 warna) dan lulus sesudahnya. `npm
+  test` dan `npm run build` lulus. Pembanding gaya terhitung (Chromium lokal,
+  build `main` vs kandidat, 4 halaman + dua dialog + menu akun di 390 dan
+  1440px, kedua tema): yang berubah hanya warna teks (dan warna turunan
+  `currentColor`) pada 260 elemen, semuanya di tema terang: judul halaman,
+  angka statistik, saldo kartu dompet, tombol rincian nominal → #263c33;
+  judul dialog, nama dan nominal dompet, judul transaksi, nilai kategori,
+  `strong` breadcrumb dan judul keadaan kosong → #4c6540. Tema gelap 0 beda.
+  *Belum terbukti:* elemen di halaman impor saat meninjau file dan Kelola
+  kategori tidak ada di sampel; perangkat fisik.
 
 - [x] **MW-75 — State hover/aktif tombol**
   *Selesai:* aturan tombol, ikon, tautan dan navigasi dari `00f1931` ada di

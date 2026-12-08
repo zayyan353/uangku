@@ -89,6 +89,14 @@ describe('styles.css', () => {
     expect(literal('font-size').filter(value => /^1[0-6]px$/.test(value))).toEqual([]);
   });
 
+  it('gives emphasised light-theme text one of two colours (MW-74)', () => {
+    // Dark theme sets --text-emphasis; light theme falls back to a token, never to a one-off hex value.
+    const fallbacks = [...css.matchAll(/var\(--text-emphasis,\s*([^;}]+?)\)\s*[;}]/g)].map(match => match[1].trim());
+    expect(fallbacks.length).toBeGreaterThan(10);
+    expect(fallbacks.filter(value => value.includes('#'))).toEqual([]);
+    expect(fallbacks.filter(value => value === 'var(--text-accent)').length).toBeGreaterThan(5);
+  });
+
   it('keeps spacing of 16px and more on even values (MW-80)', () => {
     const values = [...css.matchAll(/(?<![-\w])(?:padding|margin|gap|row-gap|column-gap)(?:-[a-z]+)?:\s*([^;}]+)/g)]
       .flatMap(match => [...match[1].matchAll(/(?<![\d.-])(\d+)px/g)].map(part => Number(part[1])));
