@@ -80,8 +80,23 @@ def backup_action(page, name):
     return button
 
 
+# MW-107: every page reports Content-Security-Policy violations through the console, so a suite
+# can assert that its flows ran without one. Works the same in Chromium, Firefox and WebKit.
+CSP_VIOLATIONS = []
+_CSP_MARK = 'CSP-VIOLATION '
+_CSP_LISTENER = ("document.addEventListener('securitypolicyviolation', (e) => console.error("
+                 "'CSP-VIOLATION ' + e.effectiveDirective + ' ' + (e.blockedURI || '') + ' ' + (e.sample || '')), true);")
+
+
+def _record_csp(message):
+    if message.text.startswith(_CSP_MARK):
+        CSP_VIOLATIONS.append(message.text[len(_CSP_MARK):])
+
+
 def new_page(context):
     page = context.new_page()
+    page.add_init_script(_CSP_LISTENER)
+    page.on('console', _record_csp)
     page.clock.install(time=FIXED_TIME)
     return page
 

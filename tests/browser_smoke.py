@@ -18,7 +18,7 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 from zipfile import ZipFile, ZIP_DEFLATED
 
-from browser_support import (FIXED_TIME, install_playwright_path, launch_browser,
+from browser_support import (CSP_VIOLATIONS, FIXED_TIME, install_playwright_path, launch_browser,
                              new_page, read_document, stored_document, assert_production_url)
 install_playwright_path()
 from playwright.sync_api import sync_playwright, expect
@@ -825,6 +825,28 @@ def check_import_cleanup(browser, tmp):
     return ["bulk expense categories preserve IDs/fingerprints/balances", "category-only cleanup leaves pending cashflow unreviewed", "explicit bulk type confirmation preserves signed cashflow", "transfers/adjustments excluded from bulk category selection", "ledger filter changes clear hidden selection", "financial mutations clear stale bulk selection", "preview categories persist through import and duplicate checks", "preview filters preserve global selection but bulk edits only visible rows", "preview select-all excludes duplicates and respects visible rows", "same-currency exact transfer suggestions require explicit save"]
 
 
+def check_csp(browser, tmp):
+    """MW-107: the page carries a hash-based CSP, other hosts are unreachable, and the groups
+    that ran before this one (desktop, daily use, import) produced no violation."""
+    earlier = list(CSP_VIOLATIONS)
+    context = browser.new_context(viewport={"width": 1440, "height": 1000})
+    page = new_page(context)
+    page.goto(BASE_URL)
+    expect(page.locator(".balance-card")).to_be_visible()
+    policy = page.evaluate("document.querySelector('meta[http-equiv=\"Content-Security-Policy\"]')?.content || ''")
+    assert "default-src 'none'" in policy and "'unsafe-inline'" not in policy and "'unsafe-eval'" not in policy, policy
+    assert "script-src 'sha256-" in policy and "connect-src 'self' blob:;" in policy, policy
+    outcome = page.evaluate("""fetch('https://example.com/uangku-csp-test').then(() => 'sampai', (e) => 'ditolak')""")
+    assert outcome == "ditolak", outcome
+    page.wait_for_timeout(200)
+    blocked = [v for v in CSP_VIOLATIONS[len(earlier):] if v.startswith("connect-src")]
+    assert blocked, CSP_VIOLATIONS[len(earlier):]
+    context.close()
+    assert not earlier, earlier
+    return ["csp meta present without unsafe-inline/unsafe-eval", "fetch to another host refused",
+            "no violation during the earlier groups"]
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, default=Path(tempfile.mkdtemp(prefix="uangku-browser-evidence-")))
@@ -840,7 +862,7 @@ def main():
     dist_sha = assert_production_url(BASE_URL)
     groups = [("desktop", check_desktop), ("mobile", check_mobile),
               ("regressions", check_regressions), ("daily-use", check_daily_use),
-              ("import-cleanup", check_import_cleanup)]
+              ("import-cleanup", check_import_cleanup), ("csp", check_csp)]
     results = []
     with sync_playwright() as playwright:
         browser = launch_browser(playwright)
