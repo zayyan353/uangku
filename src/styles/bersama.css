@@ -1,0 +1,303 @@
+/* MW-71: bagian bersama, gaya bekas atribut style, cetak, warna paksa, kontras. Bagian 11 dari 11; urutan impor di src/styles.css. */
+/* ===== Kerangka Bab 5: bagian bersama ===== */
+/* 5.1.2 / 5.6.2 "transaksi saja" jadi opsi sekunder */
+.backup-tools button.backup-secondary { font-size: var(--text-xs); padding: 6px; text-decoration: underline; opacity: .85; }
+.account-panel .account-secondary { font-size: var(--text-sm); text-decoration: underline; padding-top: 6px; padding-bottom: 6px; }
+.account-hint { margin: 0 12px 8px; font-size: var(--text-xs); line-height: 1.6; color: var(--muted); }
+/* 5.2.3 status contoh; 5.2.4 "Lokal & pribadi" sebagai tombol ke Privasi */
+.save-pill.demo { background: var(--caution-surface, #fcf6e3); border-color: var(--caution-border, #ecdcae); color: var(--warning-label, #6b4a12); }
+.save-pill.demo .status-dot { background: #c9982f; }
+button.local-indicator { border: 0; background: transparent; cursor: pointer; padding: 6px 8px; border-radius: var(--radius-sm); min-height: 34px; text-decoration: underline; text-decoration-color: transparent; }
+button.local-indicator:hover { text-decoration-color: currentColor; background: var(--surface-raised); }
+/* 5.4.3 satu kontrol periode: ‹ bulan › dengan "Seluruh catatan" di daftar yang sama */
+.month-stepper { display: inline-flex; align-items: center; gap: 4px; }
+.month-stepper .icon-button { min-width: 36px; min-height: 36px; padding: 6px; }
+.date-pill select { background: transparent; border: 0; color: var(--control-text, #596954); font-size: var(--text-md); max-width: 170px; min-height: 22px; cursor: pointer; }
+.currency-toolbar .date-pill select { font-size: var(--text-md); }
+html[data-theme="dark"] .date-pill select option { background: var(--surface); color: var(--text); }
+/* 5.5 Kelola mata uang */
+.currency-manager-results { list-style: none; margin: 8px 0 14px; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; }
+.currency-manager-results li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; font-size: var(--text-base); }
+.currency-manager-results li + li { border-top: 1px solid var(--line); }
+.currency-manager-results li > span { min-width: 0; overflow-wrap: anywhere; }
+.currency-manager-row-actions .icon-button { min-width: 34px; min-height: 34px; padding: 6px; }
+/* 5.7.2 dompet awal */
+.start-wallet-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 14px; margin: 8px 0; }
+/* 5.8.1 Privasi bersubjudul */
+.privacy-notice h3 { margin: 18px 0 6px; font-size: var(--text-lg); font-weight: 700; color: var(--text); }
+.privacy-notice h3:first-child { margin-top: 0; }
+.privacy-notice .auto-backup-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.privacy-technical { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 10px; }
+.privacy-technical summary { cursor: pointer; font-weight: 600; font-size: var(--text-base); min-height: 36px; display: flex; align-items: center; }
+/* 5.9.1 tanya dulu sebelum membuang perubahan */
+.discard-guard { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 14px; padding: 12px 24px; border-top: 1px solid var(--discard-border, #f0d4c9); background: var(--discard-surface, #fff3ee); color: var(--discard-text, #7a3a26); font-size: var(--text-base); }
+.discard-guard p { margin: 0; flex: 1 1 220px; line-height: 1.6; }
+.discard-guard > div { display: flex; gap: 8px; flex-wrap: wrap; }
+/* 5.9.3 pemberitahuan galat; saat jendela terbuka pemberitahuan pindah ke atas agar tombol di dasar jendela tidak tertutup */
+.toast.error { border-color: var(--toast-error-border, currentColor); background: var(--toast-error-surface, #7a2e1d); color: var(--toast-error-text, #fff3ee); --focus: #ffd0c2; }
+:is(.toast-detail, .failure-detail) { margin-top: 4px; font-size: var(--text-sm); }
+:is(.toast-detail, .failure-detail) summary { cursor: pointer; width: fit-content; }
+:is(.toast-detail, .failure-detail) > span { display: block; margin-top: 2px; max-height: 30vh; overflow: auto; overflow-wrap: anywhere; opacity: .9; }
+/* In a notice the reason is small text on a light box: full strength keeps it readable (4.5:1). */
+.notice .failure-detail > span { opacity: 1; }
+/* The file card's error keeps the size and spacing of the card's other lines (it was a paragraph before). */
+.statement-card-body .statement-card-error { font-size: var(--text-base); line-height: 1.7; margin: 0 0 10px; }
+.toast.error svg:first-child { color: #ffd0c2; }
+.toast.error button { color: var(--toast-button-text, #ffd0c2); }
+body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toast-over-modal); }
+.toast.transaction-receipt {
+  position: static;
+  transform: none;
+  flex-shrink: 0;
+  align-self: stretch;
+  width: auto;
+  max-width: none;
+  margin: 8px 16px;
+  padding: 8px 12px;
+  box-shadow: none;
+}
+.transaction-receipt span { flex: 1; }
+
+@media (max-width: 640px) {
+  /* 5.1.3 lencana "perlu dirapikan" dan tombol catat di navigasi bawah */
+  .mobile-nav.with-record { grid-template-columns: 1fr 1fr 56px 1fr 1fr; align-items: end; }
+  .mobile-nav button { position: relative; }
+  .mobile-nav .nav-count { position: absolute; top: 0; left: calc(50% + 6px); margin: 0; min-width: 18px; padding: 1px 5px; border-radius: var(--radius-sm); background: #a8442b; color: #fff; font-size: var(--text-xs); font-weight: 600; line-height: 1.5; }
+  .mobile-nav button.mobile-record { width: 52px; height: 52px; margin: -22px auto 0; border-radius: 50%; background: var(--primary-surface, var(--forest)); color: var(--nav-record-text, #f3f8eb); box-shadow: 0 6px 18px #17352b40; padding: 0; }
+  .mobile-nav button.mobile-record svg { width: 24px; height: 24px; }
+  /* 5.2.2 pemilih tema jadi ikon saja; select tetap ada di atas ikon untuk sentuhan dan pembaca layar */
+  .topbar .theme-picker { width: 40px; height: 40px; padding: 0; justify-content: center; gap: 0; }
+  .topbar .theme-picker select { position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; min-height: 0; padding: 0; opacity: 0; cursor: pointer; }
+  .topbar .theme-picker-chevron { display: none; }
+  .month-stepper { margin-left: auto; }
+  .month-stepper .icon-button { min-width: 40px; min-height: 40px; }
+  .currency-toolbar .month-stepper .date-pill { margin-left: 0; }
+  .discard-guard { padding: 12px 18px; }
+  .discard-guard .button { flex: 1; }
+  .start-wallet-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) { .date-pill select { font-size: var(--text-sm); min-height: 26px; max-width: 158px; } .month-stepper .date-pill > svg { display: none; } }
+
+/* ===== Kerangka 5.10–5.11 ===== */
+.bottom-note-end { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
+.bottom-note .text-link { font-size: inherit; min-height: 24px; }
+.build-version { opacity: .8; font-variant-numeric: tabular-nums; }
+.money-echo { display: block; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.date-echo { font-variant-numeric: tabular-nums; }
+.date-shortcuts .date-echo { margin-right: auto; }
+
+/* Kerangka 4.2.5 / 4.2.6 (tinjauan ulang): isi kartu file dan daftar transfer yang dihapus */
+.statement-card-body p { font-size: var(--text-base); line-height: 1.7; margin: 0 0 10px; }
+.statement-card-body .button { margin-top: 6px; }
+.completion-preview { display: block; margin-top: 12px; }
+.completion-preview > strong { display: block; margin-bottom: 4px; }
+.deleted-transfers { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.deleted-transfers h3 { margin: 0 0 6px; font-size: var(--text-lg); font-weight: 700; }
+.deleted-transfer-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.deleted-transfer-list li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.deleted-transfer-copy { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--text-md); line-height: 1.6; overflow-wrap: anywhere; }
+.deleted-transfer-copy strong { font-size: var(--text-base); }
+@media (max-width: 640px) { .deleted-transfer-list .button, .statement-card-body .button { width: 100%; } }
+/* Kerangka 5.3.3 (tinjauan ulang): tombol pemulihan rata dan penuh di HP */
+.notice.save-problem > strong, .notice.save-problem > span { flex: 1 1 100%; }
+.save-problem-actions { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+@media (max-width: 640px) { .save-problem-actions .button { flex: 1 1 100%; } }
+
+/* Kerangka 3.12.1: ganti nama kategori dengan pilihan untuk catatan lama */
+.category-name-actions { display: inline-flex; gap: 4px; flex-shrink: 0; }
+.category-manager-names li.category-rename { grid-column: 1 / -1; flex-direction: column; align-items: stretch; gap: 8px; padding: 12px; }
+.category-rename .field { margin: 0; }
+.category-rename-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+
+/* Panel kategori di Ringkasan bisa dilipat seperti Perhitungan saldo dan Rincian arus */
+.category-panel-head { display: flex; align-items: flex-start; gap: 10px; }
+.statement-reminder .demo-banner-copy { overflow-wrap: anywhere; }
+/* MW-128b: confirmed income, confirmed spending and what is left. The two cards above it are account flow, which also counts transfers. */
+.purpose-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; margin: -11px 0 28px; padding: 13px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--text-muted); font-size: var(--text-base); line-height: 1.6; }
+.purpose-summary strong { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.purpose-summary :is(.purpose-previous, .purpose-note) { flex-basis: 100%; font-size: var(--text-sm); }
+.purpose-summary .purpose-previous { font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) { .purpose-summary { margin: -12px 0 24px; padding: 12px 14px; font-size: var(--text-md); } }
+/* MW-128a: the total is on screen while the panel is open too; folded, the header line carries it. */
+.category-total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin: 0; padding-bottom: 14px; border-bottom: 1px solid var(--line); color: var(--text-muted); font-size: var(--text-md); }
+.category-total strong { color: var(--text); font-size: var(--text-lg); font-weight: 700; margin-left: auto; text-align: right; overflow-wrap: anywhere; }
+.category-panel-head .fold-header { flex: 1; min-width: 0; }
+.category-panel-head .category-heading-icon { margin-top: 2px; }
+
+/* MW-115: a toast can offer one action, such as opening the month a saved transaction went to. */
+.toast .toast-action { font: inherit; font-weight: 700; color: var(--lime); border: 1px solid currentColor; border-radius: var(--radius-sm); padding: 5px 12px; margin-left: 10px; white-space: nowrap; cursor: pointer; }
+.toast.error .toast-action { color: #ffd0c2; }
+.history-scope:focus-visible { border-radius: var(--radius-2xs); }
+
+.recap-entry { margin: 16px 0; }
+.recap-card { touch-action: pan-y; min-height: 190px; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius); color: var(--text); overflow-wrap: anywhere; }
+.recap-card h3 { margin: 0 0 18px; }
+.recap-card dt, .recap-controls > span { color: var(--text-muted); }
+.recap-card dd { margin: 3px 0 14px; font-size: 1.35rem; font-weight: 700; }
+.recap-ranks { padding-inline-start: 1.5rem; }
+.recap-ranks li { padding: 5px 0; }
+.recap-ranks strong { white-space: nowrap; }
+.recap-controls { align-items: center; justify-content: space-between; }
+
+.age-of-money, .fi-target { margin-top: var(--block-gap); }
+.fi-investment { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.fi-investment > .button, .fi-investment > .notice { margin-top: 10px; }
+.fi-investment-form { display: grid; gap: 10px; min-width: 0; }
+.fi-investment-form .field { margin-bottom: 0; }
+.fi-investment-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.fi-crossover { margin: 0 0 10px; font-size: var(--text-base); font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.fi-chart { margin: 0 0 8px; }
+.fi-chart svg { display: block; width: 100%; height: 120px; overflow: visible; }
+.fi-chart-income { fill: none; stroke: var(--text); stroke-width: 2.5; }
+.fi-chart-spending { stroke: var(--text-muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.fi-chart-cross { stroke: var(--text-muted); stroke-width: 1; stroke-opacity: .5; }
+.fi-chart-axis { display: flex; justify-content: space-between; gap: 8px; font-size: var(--text-sm); color: var(--text-muted); }
+
+.cashflow-export { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: var(--block-gap); }
+
+.spending-calendar {
+  --day-size: 17px;
+  --spend-0: var(--surface-raised);
+  --spend-1: #c9e2b5;
+  --spend-2: #91bf76;
+  --spend-3: #599047;
+  --spend-4: #305f2a;
+  margin-top: var(--block-gap);
+}
+html[data-theme="dark"] .spending-calendar {
+  --spend-1: #bdd9a8;
+  --spend-2: #90bc7d;
+  --spend-3: #689c59;
+  --spend-4: #487b3e;
+}
+.spending-track { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
+.spending-scroll { max-width: 100%; overflow-x: auto; padding-bottom: 6px; }
+.spending-weekdays, .spending-grid { display: grid; grid-template-rows: repeat(7, var(--day-size)); gap: 3px; }
+.spending-weekdays { margin-top: 22px; align-items: center; }
+.spending-weekdays, .spending-months { color: var(--text-muted); font-size: var(--text-xs); }
+.spending-months, .spending-grid { width: max-content; grid-auto-flow: column; grid-auto-columns: var(--day-size); }
+.spending-months { display: grid; gap: 3px; height: 22px; }
+.spending-day { width: var(--day-size); height: var(--day-size); border: 1px solid var(--control-border); border-radius: var(--radius-2xs); padding: 0; background: var(--spend-0); }
+.spending-day[data-level="1"] { background: var(--spend-1); }
+.spending-day[data-level="2"] { background: var(--spend-2); }
+.spending-day[data-level="3"] { background: var(--spend-3); }
+.spending-day[data-level="4"] { background: var(--spend-4); }
+.spending-day[aria-pressed="true"] { outline: var(--focus-width) solid var(--text); outline-offset: var(--focus-offset-inset); }
+.spending-day:focus-visible { outline-color: var(--text); outline-offset: var(--focus-offset-inset); }
+.spending-caption { margin: 8px 0 0; }
+.spending-details { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; overflow-wrap: anywhere; }
+.spending-details h3 { font-size: var(--text-lg); margin: 0; }
+.spending-details ul { padding: 0; list-style: none; }
+.spending-details li { display: flex; justify-content: space-between; gap: 8px; margin: 8px 0; }
+.spending-details small { display: block; color: var(--text-muted); }
+.spending-details .text-link { display: block; }
+@media (max-width: 760px), (pointer: coarse) { .spending-calendar { --day-size: 44px; } }
+
+/* MW-131b: tren 6 bulan; batang CSS diukur terhadap angka terbesar di tabel. */
+.monthly-trend { margin-top: var(--block-gap); }
+.trend-category { max-width: 320px; margin-bottom: 12px; }
+.trend-wrap { max-width: 100%; overflow-x: auto; }
+.trend-table th:first-child { width: 28%; }
+.trend-table td { vertical-align: top; }
+.trend-partial { display: block; color: var(--text-muted); font-size: var(--text-sm); font-weight: 400; line-height: 1.4; }
+.trend-track { display: block; height: 6px; margin: 2px 0 0 auto; width: min(100%, 220px); border-radius: var(--radius-2xs); background: var(--surface-raised); overflow: hidden; }
+.trend-bar { display: block; height: 100%; margin-left: auto; border-radius: var(--radius-2xs); }
+.trend-bar.income { background: var(--entry-income-text); }
+.trend-bar.expense { background: var(--entry-expense-text); }
+.trend-caption { margin: 12px 0 0; }
+@media (max-width: 760px) { .trend-table th:first-child { width: auto; } }
+.recurring-panel { margin-top: var(--block-gap); }
+.recurring-list { list-style: none; margin: 0; padding: 0; }
+.recurring-row { padding: 12px 0; border-top: 1px solid var(--line); }
+.recurring-row:first-child { border-top: 0; padding-top: 0; }
+.recurring-main { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; }
+.recurring-name { min-width: 0; font-size: var(--text-base); font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.recurring-amount { margin-left: auto; font-size: var(--text-base); font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.recurring-meta, .recurring-status { margin: 3px 0 0; font-size: var(--text-md); line-height: 1.5; color: var(--text-muted); overflow-wrap: anywhere; }
+.recurring-row[data-status="awaited"] .recurring-status { color: var(--text); font-weight: 600; }
+.recurring-caption { margin: 12px 0 0; }
+.forecast-panel { margin-top: var(--block-gap); }
+.forecast-total { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; margin: 0 0 12px; }
+.forecast-total-label { font-size: var(--text-md); color: var(--text-muted); }
+.forecast-total strong { margin-left: auto; font-size: 20px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.forecast-badge { display: inline-block; margin-right: 6px; padding: 1px 8px; border: 1px solid var(--line); border-radius: var(--radius-pill); font-size: var(--text-sm); font-weight: 600; color: var(--text); }
+.forecast-steps { margin: 0 0 14px; padding: 0; }
+.forecast-steps > div { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; padding: 7px 0; border-top: 1px solid var(--line); }
+.forecast-steps dt { font-size: var(--text-md); color: var(--text-muted); }
+.forecast-steps dd { margin: 0 0 0 auto; font-size: var(--text-base); font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.forecast-heading { margin: 0 0 10px; font-size: var(--text-md); font-weight: 600; color: var(--text); }
+.forecast-overdue { margin: 12px 0 0; }
+.forecast-daily { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.forecast-daily .forecast-steps { margin-bottom: 8px; }
+.forecast-daily-caption { margin: 0; }
+
+.currency-balances { margin: 0 0 18px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl); }
+.currency-balances h2 { margin: 0; font-size: var(--text-lg); color: var(--text); }
+.currency-balances p, .currency-balances dt { color: var(--text-muted); font-size: var(--text-md); }
+.currency-balances p { margin: 4px 0 12px; }
+.currency-balances dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: 8px 16px; margin: 0; }
+.currency-balances dd { margin: 2px 0 0; color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+/* MW-132b: estimated total with typed reference rates. Labelled as an estimate, below the real balances. */
+.reference-total { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.currency-balances .reference-estimate { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 8px; }
+.reference-estimate strong { color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.reference-estimate small { flex-basis: 100%; }
+.reference-rates summary { cursor: pointer; color: var(--text); font-size: var(--text-md); font-weight: 600; }
+.reference-rates form { display: grid; gap: 10px; margin-top: 10px; max-width: 420px; }
+.currency-balances .reference-rates .field-help { margin: 0; }
+.reference-rate-input { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.reference-rate-input .field-input { flex: 1 1 auto; min-width: 0; }
+.reference-rate-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* MW-100b: "Persisten: tidak" di samping label simpan. Di bawah 1320px topbar terlalu sempit; menu akun yang menampilkannya. */
+@media (max-width: 1320px) {
+  .topbar .persistence-indicator { display: none; }
+}
+/* MW-105d: result of "Uji file cadangan". File names can be one long word. */
+.backup-check .confirm-copy { overflow-wrap: anywhere; }
+.backup-check .backup-check-line { display: block; }
+
+/* MW-69: gaya yang dulu ditulis sebagai atribut style di TSX. Selektor majemuk supaya tetap mengalahkan
+   aturan dasar seperti .notice dan .modal-footer .button, seperti atribut style dulu. */
+.notice.generic-import-error { margin-top: 14px; }
+.notice.source-fact { display: block; overflow-wrap: anywhere; }
+.notice.source-override { display: block; }
+fieldset.fieldset-plain { border: 0; padding: 0; margin: 0; }
+fieldset.fieldset-contents { display: contents; }
+.modal-footer .button.footer-start { margin-right: auto; }
+/* .modal > form memberi display: flex, yang akan mengalahkan atribut hidden. */
+.modal > form[hidden] { display: none; }
+
+/* MW-82: cetak. Hanya isi halaman yang tercetak, selebar kertas, dan tabel tidak terpotong.
+   Tema gelap diganti terang lewat beforeprint di useTheme, karena kertas tidak mencetak latar gelap. */
+@media print {
+  .sidebar, .mobile-nav, .topbar-tools, .toast, .page-actions, .row-actions, .history-pagination,
+  .backup-reminder, .bottom-note, .filter-bar, .type-scroll { display: none; }
+  .app-shell { display: block; min-height: 0; }
+  .main-content { padding: 0; max-width: none; }
+  .topbar { height: auto; margin-bottom: 12px; }
+  .table-wrap { overflow: visible; }
+  .transactions-table, .transactions-table:has(.legacy-transfer-note) { min-width: 0; }
+  .panel, .stat-card, .wallet-card, .balance-card, .notice { break-inside: avoid; box-shadow: none; }
+  /* Kartu saldo berlatar gelap di layar; tanpa latar di kertas, teksnya dibuat gelap dan diberi garis. */
+  .balance-card { background: none; border: 1px solid var(--line); }
+  .balance-card, .balance-card :is(.balance-label, .balance-meta, .balance-bottom, .balance-period, .balance-number) { color: var(--text); }
+  .balance-orbit { display: none; }
+}
+
+/* MW-82: mode warna paksa (mis. Kontras Tinggi Windows). Latar diganti warna sistem, jadi keadaan
+   terpilih dan lencana yang hanya dibedakan latar diberi garis; titik dan bilah data tetap berwarna. */
+@media (forced-colors: active) {
+  .badge, .save-pill, .nav-count, .status-dot { border: 1px solid CanvasText; }
+  .nav-item.active, .currency-tab.active, .segmented-control button.active, .tab-group > button.active,
+  .mobile-nav button.active, .date-shortcuts .text-link[aria-pressed="true"], .spending-day[aria-pressed="true"] {
+    outline: 2px solid Highlight; outline-offset: -2px;
+  }
+  .category-dot, .category-fill, .trend-bar, .spending-day { forced-color-adjust: none; }
+  .balance-orbit { display: none; }
+}
+
+/* MW-82: pengguna yang meminta kontras lebih: teks pendamping memakai warna teks utama. */
+@media (prefers-contrast: more) {
+  :root, html[data-theme="dark"] { --text-muted: var(--text); }
+}

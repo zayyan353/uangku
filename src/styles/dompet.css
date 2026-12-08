@@ -1,0 +1,25 @@
+/* MW-71: halaman Dompet (Kerangka Bab 2). Bagian 8 dari 11; urutan impor di src/styles.css. */
+/* Bab 2: halaman Dompet. */
+.wallet-total { margin: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; text-align: right; min-width: 0; }
+.wallet-total span { font-size: var(--text-sm); color: var(--text-muted); }
+.wallet-total strong { font-size: 24px; font-weight: 600; letter-spacing: -.6px; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.wallet-total strong.wallet-total-note, .wallet-card-balance.wallet-card-balance-note { font-size: var(--text-base); font-weight: 500; letter-spacing: 0; line-height: 1.5; color: var(--text-muted); }
+.wallet-card-top .wallet-edit { margin-left: auto; flex: none; }
+@media (max-width: 760px) {
+  .wallet-total strong { font-size: 21px; }
+  .add-wallet-card { display: none; }
+}
+.wallet-lifecycle-actions.full { grid-column: 1 / -1; }
+.field-link { align-self: flex-start; margin-top: 2px; }
+
+/* 2.6.1: arsip cash lama sebagai daftar sejajar. */
+.archive-balances { list-style: none; margin: 14px 0 8px; padding: 0; display: grid; gap: 6px; }
+.archive-balances li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--surface-raised); font-size: var(--text-base); color: var(--text); }
+.archive-balances li span:last-child { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.archive-table-wrap { overflow-x: auto; margin: 12px 0; }
+.archive-table { width: 100%; border-collapse: collapse; font-size: var(--text-md); color: var(--text); }
+.archive-table th, .archive-table td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; line-height: 1.5; }
+.archive-table th { color: var(--text-muted); font-weight: 600; font-size: var(--text-sm); }
+.archive-table td:first-child { white-space: nowrap; }
+.archive-table td:nth-child(2) { overflow-wrap: anywhere; }
+.archive-table :is(th, td):last-child { text-align: right; padding-right: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }

@@ -1,0 +1,256 @@
+/* MW-71: tema terang dan gelap, kontrol formulir, topbar. Bagian 5 dari 11; urutan impor di src/styles.css. */
+/* Appearance is independent of ledger data. Native controls use the same scheme. */
+:root {
+  color-scheme: light;
+  --entry-income-text: var(--readable-positive);
+  --entry-expense-text: #793e26;
+  --entry-transfer-text: #355676;
+  --entry-adjustment-text: #62487d;
+  --entry-unreviewed-text: #6b4a12;
+  --surface: #ffffff;
+  --surface-raised: #f2f5eb;
+  --text: #263c33;
+  /* MW-74: hijau untuk nama dan label tebal; judul dan angka memakai --text. */
+  --text-accent: #4c6540;
+  --text-muted: #52634f;
+  --control-border: #7a886e;
+  --focus: #46712f;
+  --surface-hover: #fafbf7;
+  --success-text: var(--text-muted);
+  --success-surface: #edf3e5;
+  --success-border: #dce9c9;
+  --warning-text: var(--text-muted);
+  --warning-surface: #fcf8e8;
+  --warning-border: #ece2be;
+  --error-text: #a24c35;
+  --error-surface: #fff3ee;
+  --error-border: #f0d4c9;
+  --expense-text: var(--text-muted);
+  --expense-surface: #f8efe6;
+  --info-text: var(--text-muted);
+  --info-surface: #ebf0f5;
+  --purple-text: var(--text-muted);
+  --purple-surface: #f0edf6;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --entry-income-text: var(--success-text);
+  --entry-expense-text: var(--expense-text);
+  --entry-transfer-text: var(--info-text);
+  --entry-adjustment-text: var(--purple-text);
+  --entry-unreviewed-text: var(--warning-text);
+  /* Components retain their individual light tints and share these dark colors. */
+  --icon-surface: var(--surface-raised);
+  --success-tint: var(--success-surface);
+  --expense-icon-surface: var(--expense-surface);
+  --transfer-icon-surface: var(--info-surface);
+  --adjustment-icon-surface: var(--purple-surface);
+  --unreviewed-icon-surface: var(--warning-surface);
+  --warning-badge-surface: #4a3a17;
+  --warning-label: #f3d99a;
+  --error-notice-text: var(--error-text);
+  --notice-surface: #203125;
+  --notice-border: #48623e;
+  --notice-help-text: currentColor;
+  --banner-border: #6f7e43;
+  --banner-surface: #2b3421;
+  --banner-icon-text: var(--lime);
+  --banner-icon-surface: #3c4c2b;
+  --banner-text: #d7e2b1;
+  --pending-surface: var(--warning-surface);
+  --pending-border: var(--warning-border);
+  --pending-title: var(--warning-text);
+  --pending-icon-surface: #51452c;
+  --save-pill-border: var(--line);
+  --save-pill-surface: var(--surface);
+  --caution-surface: #2f2a17;
+  --caution-border: #5a4d22;
+  --success-outline: var(--success-border);
+  --success-label: var(--success-text);
+  --discard-border: #6b4032;
+  --discard-surface: #3a241d;
+  --discard-text: #f3c3b3;
+  --toast-surface: #243b2b;
+  --toast-text: var(--text);
+  --toast-error-surface: #5a261a;
+  --toast-error-text: #ffe7df;
+  --toast-button-text: var(--lime);
+  --toast-border: 1px solid var(--control-border);
+  --toast-error-border: #b0614c;
+  /* MW-63a: permukaan dan garis. Nilai terang tetap di tiap komponen sebagai fallback. */
+  --divider: var(--line);
+  --row-hover: var(--surface-hover);
+  --row-selected: #293e25;
+  --track: var(--line);
+  --scrollbar-thumb: var(--control-border);
+  --scrollbar-track: var(--surface);
+  --tint-surface: #203125;
+  --tint-border: #48623e;
+  --dashed-surface: #16231b;
+  --dashed-border: var(--control-border);
+  --drop-active-surface: #1d3024;
+  /* Saat file diseret, garis tetap seperti sebelumnya; penandanya outline dan latar. */
+  --drop-active-border: var(--control-border);
+  --backdrop: #060d0bbf;
+  --modal-shadow: 0 24px 100px #0008;
+  --popover-shadow: 0 12px 32px #0008;
+  --nav-surface: #18271ff5;
+  --nav-border: var(--control-border);
+  --nav-shadow: 0 -4px 30px #0003;
+  --import-row-surface: transparent;
+  /* MW-63b: teks. Judul dan angka memakai --text, teks pendamping --text-muted. Di tema terang --text-emphasis tidak diisi,
+     jadi komponen jatuh ke --text atau --text-accent (MW-74). */
+  --text-emphasis: var(--text);
+  --text-quiet: var(--text-muted);
+  /* MW-63c: kontrol formulir. Nilai terang tetap di tiap komponen sebagai fallback. */
+  --control-text: var(--text);
+  --control-outline: var(--control-border);
+  --control-surface: var(--surface);
+  --control-placeholder: var(--text-muted);
+  --control-hover: var(--surface-hover);
+  --control-track: #111d16;
+  --control-selected-text: var(--lime);
+  --control-selected-surface: var(--surface-raised);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23afc2af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --primary-text: var(--forest);
+  --primary-surface: var(--lime);
+  --primary-hover: #e1f4b6;
+  --danger-text: var(--error-text);
+  --danger-surface: var(--error-surface);
+  --danger-border: var(--error-border);
+  --danger-icon: #f0a394;
+  --nav-active-surface: #304329;
+  --nav-record-text: #14241b;
+  --canvas: #111a16;
+  --surface: #1a2720;
+  --surface-raised: #263a2d;
+  --surface-hover: #23372b;
+  --text: #e5ede1;
+  --text-muted: #afc2af;
+  --muted: #afc2af;
+  --line: #35493b;
+  --control-border: #758b74;
+  --focus: #d5ee96;
+  --success-text: #b9db93;
+  --success-surface: #24381f;
+  --success-border: #657b45;
+  --warning-text: #f2d28a;
+  --warning-surface: #3c3321;
+  --warning-border: #8b7847;
+  --error-text: #ffc1ad;
+  --error-surface: #402a25;
+  --error-border: #ac7764;
+  --expense-text: #f0c7a0;
+  --expense-surface: #3d3024;
+  --info-text: #c3d9ef;
+  --info-surface: #213341;
+  --purple-text: #dac8ef;
+  --purple-surface: #312a40;
+  --readable-positive: #b9db93;
+  --readable-negative: #ffc1ad;
+  color: var(--text);
+  background: var(--canvas);
+}
+body { background: var(--canvas); }
+.theme-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  border: 1px solid var(--control-border);
+  background: var(--surface);
+  color: var(--text-muted);
+  flex-shrink: 0;
+  position: relative;
+  border-radius: var(--radius-pill);
+  padding-left: 12px;
+}
+.theme-picker-icon { display: inline-grid; place-items: center; pointer-events: none; }
+.theme-picker-icon svg { width: 18px; height: 18px; }
+.theme-picker select {
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-md);
+  min-width: 80px;
+  font-size: var(--text-md);
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 38px;
+  padding: 8px 30px 8px 0;
+  font-weight: 600;
+}
+.theme-picker option { background: var(--surface); color: var(--text); }
+.theme-picker:has(select:focus-visible) { outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }
+/* Tanpa :has() cincin bawaan pada select tetap tampil. */
+@supports selector(:has(*)) { .theme-picker select:focus-visible { outline: none; } }
+
+/* Disabled state remains readable; duplicates retain their readable source facts. */
+button:disabled, .button:disabled, .icon-button:disabled, input:disabled, select:disabled, textarea:disabled {
+  opacity: 1;
+  color: var(--text-muted);
+  background-color: #eef1e8;
+  border-color: var(--control-border);
+  -webkit-text-fill-color: currentColor;
+}
+.import-table .duplicate, .duplicate-row { opacity: 1; }
+.sidebar .privacy-note, .sidebar .privacy-note strong { color: #b6c6bc; }
+summary { cursor: pointer; }
+summary:focus-visible { border-radius: var(--radius-2xs); }
+
+/* MW-63c: tetap aturan gelap. Tema terang memakai tampilan bawaan peramban untuk option, aksen, dan tombol file; aturan nonaktif sengaja berspesifisitas tinggi agar mengalahkan semua warna kontrol. */
+html[data-theme="dark"] select option { color: var(--text); background: var(--surface); }
+html[data-theme="dark"] input { accent-color: var(--lime); }
+html[data-theme="dark"] input[type="file"]::file-selector-button {
+  color: var(--text);
+  background: var(--surface-raised);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-xs);
+}
+html[data-theme="dark"] :is(button:disabled, .button:disabled, .icon-button:disabled, input:disabled, select:disabled, textarea:disabled) {
+  color: var(--text-muted);
+  background-color: #263329;
+  border-color: var(--control-border);
+  opacity: 1;
+}
+
+html[data-theme="dark"] :is(.category-row, .total-budget).over-budget .category-fill { background: var(--error-text); }
+html[data-theme="dark"] :is(.demo-banner, .backup-reminder) .button { color: #d7e2b1; background: #25331f; border-color: #8e9e64; }
+/* Keep semantic help text legible above the shared muted label rule. */
+html:root .notice:is(.success, .warning, .error) .field-help { color: var(--notice-help-text, var(--text-muted)); }
+html[data-theme="dark"] .avatar.small { color: var(--text); background: var(--surface-raised); border-color: var(--control-border); }
+html[data-theme="dark"] .sidebar { border-right: 1px solid #3b5847; }
+
+@media (max-width: 760px) {
+}
+@media (max-width: 420px) {
+  .topbar { gap: 8px; }
+  .topbar .local-indicator { display: none; }
+  .topbar-tools { gap: 7px; }
+  .theme-picker { display: inline-flex; }
+  .theme-picker select { font-size: var(--text-md); }
+}
+
+/* MW-29: topbar — pemilih tema tidak lagi tampak seperti <select> bawaan, indikator lebih terbaca, breadcrumb HP rapi */
+.theme-picker-chevron { position: absolute; right: 11px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--text-muted); }
+.topbar .save-pill { font-size: var(--text-md); }
+.breadcrumb { font-weight: 600; text-transform: none; font-size: var(--text-md); letter-spacing: .1px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; min-width: 0; }
+.breadcrumb-root { white-space: nowrap; }
+.topbar .local-indicator { font-size: var(--text-md); white-space: nowrap; }
+.topbar .breadcrumb { flex: 1 1 auto; overflow: hidden; }
+.topbar .breadcrumb strong { overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 760px) {
+  .theme-picker { gap: 5px; padding-left: 10px; }
+  .theme-picker select { min-height: 40px; min-width: 70px; padding-right: 28px; }
+}
+@media (max-width: 1190px) {
+  .topbar .local-indicator { display: none; }
+  .topbar .save-pill { padding: 0; width: 22px; height: 22px; justify-content: center; flex-shrink: 0; }
+  .topbar .save-pill .status-dot { width: 7px; height: 7px; }
+  .topbar .save-pill-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media (max-width: 420px) {
+  .topbar .breadcrumb-root, .topbar .breadcrumb-separator { display: none; }
+  .topbar .breadcrumb strong { font-size: var(--text-base); letter-spacing: 0; }
+}

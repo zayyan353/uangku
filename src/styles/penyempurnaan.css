@@ -1,0 +1,75 @@
+/* MW-71: jarak antarblok, hover, target sentuh (penyempurnaan 11 November 2026). Bagian 7 dari 11; urutan impor di src/styles.css. */
+/* Penyempurnaan tata letak (11 Nov 2026): jarak antar-kartu seragam, baris dompet,
+   target sentuh HP, sidebar pendek, angka tabular, state tombol. */
+:root { --block-gap: 24px; }
+@media (max-width: 760px) { :root { --block-gap: 20px; } }
+
+/* 1–2, 4: satu jarak antar-blok di semua halaman. Di HP "Transaksi terbaru" berada di atas
+   .dashboard-columns, jadi kartu itu butuh jarak bawah sendiri. */
+.page-header, .demo-banner, .backup-reminder, .currency-toolbar, .pending-banner,
+.balance-card-compact, .cashflow-reconciliation, .cashflow-breakdown-panel,
+.page-content > .transactions-panel, .page-content > .notice { margin-bottom: var(--block-gap); }
+.page-content > .notice { margin-top: 0; }
+.wallet-grid + .notice, .page-content > .bottom-note { margin-top: var(--block-gap); }
+.wallet-view-tabs.tab-group { gap: 4px; margin-bottom: var(--block-gap); }
+.import-format-picker + .field-help { margin-bottom: 16px; }
+
+/* 3: sorotan baris dompet simetris; garis pemisah tetap sejajar judul kartu. */
+.wallet-panel .wallet-row-wrap > .wallet-row,
+.wallet-panel .wallet-row-wrap:first-child > .wallet-row,
+.wallet-panel .wallet-row-wrap:last-child > .wallet-row { padding: 12px 10px; margin: 2px -10px; border-radius: var(--radius-lg); }
+
+/* 8: digit sejajar antarbaris. */
+.wallet-amount, .amount-cell, .balance-number, .wallet-card-balance, .category-value,
+.cashflow-equation dd, .import-summary strong { font-variant-numeric: tabular-nums; }
+
+/* 10: state hover/tekan yang terlihat. */
+@media (hover: hover) {
+  .button.secondary:hover:not(:disabled), .icon-button:hover:not(:disabled) { background: var(--control-hover, var(--surface-raised)); }
+  .button.ghost:hover:not(:disabled) { background: var(--surface-raised); }
+  html:not([data-theme="dark"]) .button.danger:hover:not(:disabled) { background: #ffe6df; }
+  .text-link:hover:not(:disabled) { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+}
+:is(.button, .icon-button, .tab-group > button, .segmented-control button):active:not(:disabled) { filter: brightness(.94); }
+
+/* Kotak centang transaksi dibungkus label supaya area sentuhnya bisa 44px di HP tanpa menggeser tata letak. */
+.selection-hit { display: inline-flex; align-items: center; align-self: center; flex-shrink: 0; cursor: pointer; }
+.selection-hit:has(input:disabled) { cursor: not-allowed; }
+
+/* Transisi warna navigasi hanya saat kursor masuk: perpindahan halaman tetap seketika,
+   jadi teks tidak pernah terbaca di tengah transisi (kontras tetap terukur benar). */
+@media (hover: hover) {
+  .nav-item:not(.active):hover { transition: background-color .16s, color .16s, transform .16s; }
+}
+
+/* 5: target sentuh >= 44px di HP tanpa membesarkan ikon atau teks. */
+@media (max-width: 760px) {
+  .button.small, :is(.demo-banner, .backup-reminder) .button, .tab-group > button,
+  .segmented-control button, .theme-picker select { min-height: 44px; }
+  .modal-close, .wallet-card .icon-button,
+  .transactions-table:not(.import-table) .row-actions .icon-button { min-width: 44px; min-height: 44px; }
+  .text-link, .account-trigger, .type-scroll { position: relative; }
+  .type-scroll { position: absolute; }
+  .text-link::after, .account-trigger::after, .type-scroll::after { content: ""; position: absolute; }
+  .text-link::after { inset: -10px 0; }
+  .account-trigger::after { inset: -6px; }
+  .type-scroll::after { inset: -9px; }
+  input.selection-checkbox, .selection-checkbox input[type=checkbox] { width: 24px; height: 24px; }
+  .selection-hit { position: relative; z-index: 1; width: 44px; height: 44px; margin: -10px -20px -10px 0; }
+  th .selection-hit { margin-right: -12px; }
+  th .selection-hit input.selection-checkbox { margin-right: 0; }
+}
+
+/* 9: lencana format turun ke bawah judul kartu impor di layar sempit. */
+@media (max-width: 600px) {
+  .import-main > .panel-header { flex-direction: column; align-items: flex-start; gap: 8px; }
+}
+
+/* 1.10.1: on the narrowest phones the tagline gives its line to the balance card. */
+@media (max-width: 370px) { .eyebrow { display: none; } }
+@media (max-width: 370px) {
+  .cashflow-controls label:not(.date-pill) { flex-basis: 100%; }
+  .cashflow-period-row .date-pill > svg { display: none; }
+  .cashflow-period-row .date-pill input { width: 118px; max-width: 118px; }
+  .cashflow-period-row .button { padding-left: 10px; padding-right: 10px; }
+}

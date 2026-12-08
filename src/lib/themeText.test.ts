@@ -1,8 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { readStylesheet } from './testing/stylesheet';
 import { describe, expect, it } from 'vitest';
 
 // MW-63b: warna teks berganti tema lewat token, bukan lewat daftar override gelap per komponen.
-const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const css = readStylesheet();
 const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(match => ({ selector: match[1].trim().replace(/\s+/g, ' '), body: match[2] }));
 const DARK = 'html[data-theme="dark"]';
 const darkTokens = rules.find(rule => rule.selector === DARK)!.body;

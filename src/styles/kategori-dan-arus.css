@@ -1,0 +1,295 @@
+/* MW-71: Kelola kategori, Rincian arus, status simpan, tab, menu akun. Bagian 6 dari 11; urutan impor di src/styles.css. */
+/* Category configuration is optional UI data; financial facts stay unchanged. */
+.category-manager { display: flex; flex-direction: column; min-height: 0; overflow: hidden; color: var(--text); }
+.category-manager fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.category-manager-intro { margin: 0 0 18px; color: var(--text-muted); font-size: var(--text-base); line-height: 1.8; }
+.category-manager-section + .category-manager-section { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 20px; }
+.category-manager-section h3 { margin: 0 0 8px; font-size: var(--text-lg); font-weight: 700; color: var(--text); }
+.category-manager-section h3 > span { margin-left: 6px; font-size: var(--text-md); font-weight: 500; color: var(--text-muted); }
+.category-manager-section > .field-help { line-height: 1.8; margin: 0 0 14px; color: var(--text-muted); }
+.category-manager-add { display: flex; align-items: flex-end; gap: 10px; margin-bottom: 13px; }
+.category-manager-add .field { flex: 1; margin-bottom: 0; }
+.category-manager-add .button { flex-shrink: 0; }
+.category-manager-names { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; list-style: none; margin: 0; padding: 0; }
+.category-manager-names li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 7px 9px; background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); }
+.category-manager-names li > span { overflow-wrap: anywhere; font-size: var(--text-md); line-height: 1.6; }
+.category-manager-names small { font-size: var(--text-xs); color: var(--text-muted); white-space: nowrap; }
+.category-manager-names .icon-button { min-height: 32px; min-width: 32px; padding: 6px; flex-shrink: 0; }
+.category-rule-create { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; padding: 13px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface-raised); }
+.category-rule-create > .field { margin-bottom: 0; }
+.category-rule-create > .field:first-child { grid-column: 1 / -1; }
+.category-rule-create > .button { grid-column: 1 / -1; justify-self: start; }
+.category-manager-rules { display: flex; flex-direction: column; gap: 12px; list-style: none; margin: 0; padding: 0; }
+.category-manager-rules li { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.category-manager-rules .field { margin-bottom: 0; }
+.category-manager-rules .field:first-child { grid-column: 1 / -1; }
+.category-manager-rules .field-label { font-size: var(--text-md); }
+.category-manager-rules .select-input { padding-left: 8px; padding-right: 5px; font-size: var(--text-md); }
+.category-rule-delete { grid-column: 1 / -1; justify-self: start; }
+.category-rule-inactive { grid-column: 1 / -1; margin: 0; line-height: 1.8; color: var(--text-muted); }
+.category-budget-currency { max-width: 280px; }
+.category-budget-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 12px; list-style: none; margin: 0 0 10px; padding: 0; }
+.category-budget-list .field { margin-bottom: 0; }
+.category-budget-list .field-label { font-size: var(--text-md); overflow-wrap: anywhere; }
+.category-manager-files { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; margin-bottom: 13px; }
+.category-settings-file { display: none; }
+.category-manager .notice { font-size: var(--text-md); line-height: 1.8; overflow-wrap: anywhere; }
+.category-unreadable { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; margin: 0 0 14px; }
+.category-unreadable .field-help { margin: 0; }
+.category-unreadable .button { white-space: normal; text-align: left; }
+.modal:has(.category-manager[aria-busy="true"]) .modal-close { cursor: wait; opacity: .55; }
+@media (max-width: 600px) {
+  .category-manager .modal-body { padding: 18px; }
+  .category-manager .modal-footer { padding: 14px 18px 18px; flex-wrap: wrap; }
+  .category-manager .modal-footer .button { flex: 1; min-width: 90px; padding-left: 10px; padding-right: 10px; }
+  .category-manager .modal-footer .button.primary { flex: 1.7; }
+  .category-manager-add { flex-direction: column; align-items: stretch; }
+  .category-manager-names { grid-template-columns: minmax(0, 1fr); }
+  .category-budget-list { grid-template-columns: minmax(0, 1fr); }
+  .category-budget-currency { max-width: none; }
+  .category-rule-create, .category-manager-rules li { grid-template-columns: minmax(0, 1fr); }
+  .category-manager-files, .category-manager-files .button { width: 100%; }
+  .category-manager-files .button { white-space: normal; }
+}
+
+.category-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
+.category-toolbar > .field-help { margin: 0; }
+.category-toolbar > .notice { width: 100%; margin: 0; }
+.category-automation-list { display: grid; gap: 16px; margin: 18px 0; }
+.category-automation-row { display: grid; grid-template-columns: minmax(0, 1fr) 180px; align-items: start; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.category-automation-row > div { min-width: 0; }
+.category-automation-row strong { display: block; color: var(--text); font-size: var(--text-base); line-height: 1.6; overflow-wrap: anywhere; }
+.category-automation-row .field-help { display: block; overflow-wrap: anywhere; }
+.category-row-suggestions { display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin-top: 8px; }
+.category-row-suggestions .button { white-space: normal; }
+.category-import-summary { margin-bottom: 12px; }
+.bank-operation-hint { display: block; white-space: normal; overflow-wrap: anywhere; line-height: 1.65; }
+@media (max-width: 600px) {
+  .category-automation-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .category-toolbar > .button { min-height: 44px; flex: 1; white-space: normal; }
+}
+
+/* Read-only account cashflow overview. */
+.balance-card-compact { min-height: 0; padding: 18px 20px; margin-bottom: 18px; }
+.balance-card-compact .balance-card-top { justify-content: flex-start; flex-wrap: wrap; margin-bottom: 10px; }
+.balance-card-compact .balance-currency { margin-left: auto; }
+.balance-card-compact .balance-number { margin-bottom: 10px; }
+.balance-card-compact .balance-meta { line-height: 1.5; overflow-wrap: anywhere; }
+.balance-card-compact .balance-meta svg { flex-shrink: 0; }
+.balance-card-compact .balance-bottom { margin-top: 10px; padding-top: 8px; }
+.balance-demo { color: var(--forest); background: var(--lime); font-size: var(--text-md); font-weight: 700; border-radius: var(--radius-2xs); padding: 3px 6px; }
+.balance-period { position: relative; z-index: 1; color: inherit; font-size: var(--text-md); line-height: 1.5; margin: 3px 0 0; }
+.cashflow-overview { min-width: 0; }
+.cashflow-controls { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: end; margin: 0 0 18px; }
+.cashflow-controls label { display: flex; flex: 1 1 230px; min-width: 0; max-width: 380px; flex-direction: column; gap: 6px; }
+.cashflow-controls select { width: 100%; min-width: 0; }
+.cashflow-period-row { flex: 1 1 240px; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.cashflow-period { flex: 1 1 auto; margin: 0 0 9px; color: var(--text-muted); font-size: var(--text-base); line-height: 1.6; }
+.cashflow-overview .notice { margin: 0 0 18px; overflow-wrap: anywhere; }
+.cashflow-overview .balance-meta { line-height: 1.6; }
+.cashflow-overview .stat-foot { white-space: normal; line-height: 1.65; }
+.stat-compare { display: block; grid-column: 1 / -1; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); font-size: var(--text-sm); line-height: 1.5; color: var(--text-muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+/* Wider than a phone the icon sits beside its label, so the cards are not taller than the balance card. */
+@media (min-width: 761px) {
+  .cashflow-overview .stat-card { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 11px; align-content: start; align-items: center; }
+  .cashflow-overview .stat-card > div { display: contents; }
+  .cashflow-overview .stat-icon { margin-bottom: 0; }
+  .cashflow-overview .stat-label { margin: 0; }
+  .cashflow-overview .stat-value { grid-column: 1 / -1; margin-top: 15px; }
+  .cashflow-overview .stat-foot { grid-column: 1 / -1; }
+}
+.cashflow-reconciliation, .cashflow-breakdown-panel { margin-bottom: 22px; min-width: 0; }
+.cashflow-equation { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 0; margin: 0 0 16px; }
+.cashflow-equation > div { padding: 13px; background: var(--surface-raised); border-radius: var(--radius-md); min-width: 0; }
+.cashflow-equation dt { font-size: var(--text-md); color: var(--text-muted); line-height: 1.6; }
+.cashflow-equation dd { margin: 5px 0 0; font-size: var(--text-lg); font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+/* The result stands out from its five terms; terms that add nothing step back. */
+.cashflow-equation > .equation-result { background: var(--forest); }
+.cashflow-equation > .equation-result dt { color: #b9cdb7; }
+.cashflow-equation > .equation-result dd { color: #fbfff4; font-size: 17px; }
+.cashflow-equation > .equation-zero { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.cashflow-equation > .equation-zero dd { font-weight: 500; color: var(--text-muted); }
+.cashflow-explanation { margin: 10px 0 18px; font-size: var(--text-base); color: var(--text-muted); line-height: 1.8; }
+.cashflow-notes { margin: 0 0 4px; font-size: var(--text-base); color: var(--text-muted); line-height: 1.8; }
+.cashflow-notes summary { cursor: pointer; width: fit-content; border-radius: var(--radius-2xs); color: var(--text); font-weight: 600; }
+.cashflow-notes ul { margin: 8px 0 0; padding-left: 20px; }
+.cashflow-notes li + li { margin-top: 4px; }
+.cashflow-table-wrap { padding: 0; }
+.fold-header { margin: 0; font: inherit; }
+.fold-text { display: flex; flex-direction: column; min-width: 0; }
+.fold-title { font-size: var(--text-lg); font-weight: 600; letter-spacing: -.2px; color: var(--text); }
+.fold-desc { color: var(--text-muted); font-size: var(--text-md); font-weight: 400; margin-top: 5px; line-height: 1.5; }
+.fold-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; padding: 0 0 18px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--radius-sm); }
+.fold-toggle[aria-expanded="false"] { padding-bottom: 0; }
+.fold-chevron { flex: none; color: var(--text-muted); transition: transform .18s ease; }
+.fold-toggle[aria-expanded="true"] .fold-chevron { transform: rotate(180deg); }
+.fold-body[hidden] { display: none; }
+.cashflow-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.cashflow-table th, .cashflow-table td { padding: 12px 0; border-bottom: 1px solid var(--line); text-align: right; font-size: var(--text-base); line-height: 1.7; color: var(--text); overflow-wrap: anywhere; }
+.cashflow-table th:first-child { text-align: left; width: 40%; }
+.cashflow-table thead th { color: var(--text-muted); font-size: var(--text-md); }
+.cashflow-table td { white-space: nowrap; overflow-wrap: normal; font-variant-numeric: tabular-nums; }
+.cashflow-none { color: var(--text-muted); }
+.cashflow-table tfoot th, .cashflow-table tfoot td { border-bottom: 0; border-top: 2px solid var(--line); font-weight: 700; }
+.cashflow-table tbody tr:last-child :is(th, td) { border-bottom: 0; }
+@media (max-width: 600px) {
+  .cashflow-controls { gap: 12px; }
+  .cashflow-controls label { flex: 1 1 0; max-width: none; }
+  .cashflow-period-row { flex-basis: 100%; flex-wrap: wrap; }
+  .cashflow-period-row .cashflow-period { flex-basis: 100%; }
+  .cashflow-controls .cashflow-period-row .date-pill { flex: none; flex-direction: row; flex-wrap: nowrap; margin-left: auto; min-height: 44px; padding: 0 9px; gap: 5px; }
+  .cashflow-period-row .date-pill input { width: 128px; max-width: 128px; font-size: var(--text-sm); min-height: 42px; }
+  .cashflow-period-row .button { flex: none; }
+  .cashflow-controls select { padding-left: 10px; padding-right: 28px; font-size: var(--text-base); text-overflow: ellipsis; }
+  .cashflow-period { margin-bottom: 0; }
+  .cashflow-overview > :is(.demo-banner, .backup-reminder) { margin-bottom: 18px; }
+  .cashflow-equation { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .cashflow-equation > div { padding: 10px; }
+  .cashflow-equation dd { font-size: var(--text-base); }
+  .cashflow-table { table-layout: auto; }
+  .cashflow-table th:first-child { width: auto; }
+  .cashflow-table th, .cashflow-table td { padding: 10px 0; font-size: var(--text-md); }
+  .cashflow-table td { padding-left: 10px; }
+}
+
+.bank-wording { margin-top: 5px; max-width: 440px; color: var(--text-muted); font-size: var(--text-md); white-space: normal; }
+.bank-wording summary { cursor: pointer; line-height: 1.7; width: fit-content; border-radius: var(--radius-2xs); }
+.bank-wording p { margin: 7px 0 0; line-height: 1.8; overflow-wrap: anywhere; white-space: pre-wrap; }
+.review-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.review-reason { display: block; white-space: normal; line-height: 1.7; }
+.transactions-table:not(.import-table) .transaction-title { white-space: normal; line-height: 1.65; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .transactions-table:not(.import-table) .transaction-title { font-size: var(--text-md); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .transactions-table:not(.import-table) .amount-detail-hint { font-size: var(--text-xs); white-space: normal; display: none; }
+  /* MW-35: kolom nominal & aksi selebar isinya (nominal tidak pernah terpotong);
+     sisa lebar baris untuk judul. Blok judul diberi width 0 supaya teks nowrap
+     tidak ikut menentukan lebar kolom. */
+  .transactions-table:not(.import-table) { min-width: 0; width: 100%; table-layout: auto; }
+  .transactions-table:not(.import-table) th:first-child { width: 100%; }
+  .transactions-table:not(.import-table) th.amount-column,
+  .transactions-table:not(.import-table) th.actions-column { width: 1%; }
+  .transactions-table:not(.import-table) td.amount-cell { white-space: nowrap; }
+  .transactions-table:not(.import-table) .transaction-cell > div { min-width: 0; flex: 1; width: 0; }
+}
+.import-preview .field-help { line-height: 1.8; }
+@media (max-width: 600px) { .bank-wording { max-width: 100%; font-size: var(--text-sm); } }
+
+.import-preview .notice small.field-help { display: block; margin-top: 6px; }
+
+.wallet-view-tabs, .wallet-lifecycle-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+.wallet-lifecycle-actions { padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-lg); margin-bottom: 0; }
+.wallet-lifecycle-actions > p { flex-basis: 100%; margin: 0; }
+.wallet-card-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 600px) { .wallet-lifecycle-actions .button { flex: 1; white-space: normal; } }
+
+.currency-manage-button { white-space: nowrap; }
+.currency-manager .notice { line-height: 1.8; }
+.currency-manager-add { display: flex; align-items: end; gap: 10px; margin: 16px 0 22px; }
+.currency-manager-add .field { flex: 1; min-width: 0; }
+.currency-manager-add .select-input { max-width: 100%; min-width: 0; }
+.currency-manager-list { list-style: none; padding: 0; margin: 12px 0 22px; display: grid; gap: 10px; }
+.currency-manager-list li { border: 1px solid var(--line); border-radius: var(--radius-md); padding: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.currency-manager-list li > div:first-child { flex: 1 1 200px; min-width: 0; }
+.currency-manager-list strong { color: var(--text); font-size: var(--text-base); line-height: 1.7; overflow-wrap: anywhere; }
+.currency-manager-list .field-help { display: block; }
+.currency-manager-row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 600px) {
+ .currency-toolbar .currency-tabs { flex-basis: 100%; }
+ .currency-manager-add { flex-direction: column; align-items: stretch; }
+ .currency-manager-row-actions { width: 100%; }
+ .currency-manager-row-actions .button { flex: 1; white-space: normal; }
+}
+
+.import-format-picker { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+
+
+.template-save { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; }
+.template-save-panel { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface-raised); }
+.template-save-panel .field { margin-bottom: 9px; }
+.template-save-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.template-save .notice { margin: 0; width: 100%; font-size: var(--text-base); line-height: 1.7; }
+.template-quick { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.template-quick > .field-label { display: inline-flex; align-items: center; gap: 6px; }
+.template-quick-list { display: flex; flex-wrap: wrap; gap: 7px; max-height: 128px; overflow-y: auto; }
+.template-quick-list .button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.template-quick .notice { margin: 0; font-size: var(--text-base); line-height: 1.7; }
+.template-fill-warning { display: block; margin-top: 4px; }
+
+/* MW-22: status simpan di topbar dan satu banner ringkas */
+.save-pill { position: relative; display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 10px; border: 1px solid var(--save-pill-border, #dce5d0); border-radius: var(--radius-pill); background: var(--save-pill-surface, #f6f8ef); color: var(--text-muted); font-size: var(--text-sm); line-height: 1.4; white-space: nowrap; }
+.save-pill.problem { color: var(--error-notice-text, #a55742); border-color: var(--error-border); background: var(--error-surface); }
+.save-pill.problem .status-dot { background: #d0714f; }
+.modal > .save-problem { max-height: 40dvh; overflow-y: auto; flex: 0 0 auto; }
+.notice.save-problem { flex-wrap: wrap; align-items: center; }
+@media (max-width: 760px) {
+  .demo-banner-copy > .demo-banner-detail { display: none; }
+  .demo-banner { align-items: center; margin-bottom: 18px; }
+}
+@media (max-width: 420px) {
+  .save-pill { padding: 0; width: 22px; height: 22px; justify-content: center; flex-shrink: 0; }
+  .save-pill .status-dot { width: 7px; height: 7px; }
+  .save-pill-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+
+/* MW-24: satu gaya tab (mata uang, Aktif/Arsip, format impor) */
+.tab-group { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; width: fit-content; max-width: 100%; padding: 4px; border-radius: var(--radius-lg); background: var(--control-track, #eef2e6); }
+.tab-group > button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 8px 14px; border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--text-muted); font-size: var(--text-md); font-weight: 600; line-height: 1.3; cursor: pointer; transition: background .15s, color .15s; }
+.tab-group > button:hover:not(:disabled):not(.active) { background: var(--control-hover, #f8faf3); color: var(--control-text, #2e4a34); }
+.tab-group > button.active { background: var(--control-selected-surface, var(--surface)); border-color: var(--control-outline, #dfe6d9); color: var(--control-selected-text, #2e4a34); box-shadow: 0 1px 4px #2036190f; }
+.tab-group > button:disabled { opacity: .55; cursor: not-allowed; }
+.currency-toolbar .currency-tabs.tab-group { flex: 0 1 auto; margin-right: auto; }
+.import-format-picker.tab-group { gap: 4px; }
+@media (max-width: 600px) {
+  .wallet-view-tabs.tab-group, .import-format-picker.tab-group { width: 100%; }
+  .wallet-view-tabs.tab-group > button, .import-format-picker.tab-group > button { flex: 1; white-space: normal; }
+}
+
+/* MW-49: menu akun di avatar topbar. */
+.account-menu { position: relative; }
+.account-trigger { cursor: pointer; padding: 0; font: inherit; font-size: var(--text-base); font-weight: 600; }
+.account-trigger[aria-expanded="true"] { border-color: var(--text-muted); }
+.account-panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: var(--z-popover); width: 260px; max-width: calc(100vw - 32px); padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--surface); box-shadow: var(--popover-shadow, 0 12px 32px #1f361a24); display: flex; flex-direction: column; }
+.account-heading { display: flex; flex-direction: column; margin: 0; padding: 8px 10px 10px; border-bottom: 1px solid var(--line); margin-bottom: 4px; font-size: var(--text-md); color: var(--text); }
+.page-header > div:first-child { min-width: 0; }
+.account-nickname { display: flex; flex-direction: column; gap: 5px; padding: 8px 10px 10px; border-bottom: 1px solid var(--line); margin-bottom: 4px; font-size: var(--text-md); color: var(--text); }
+.account-nickname .field-input { min-height: 40px; }
+.account-nickname small { color: var(--text-muted); font-size: var(--text-sm); line-height: 1.45; }
+.account-heading span { color: var(--text-muted); font-size: var(--text-sm); }
+.account-panel > button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text); font: inherit; font-size: var(--text-base); text-align: left; cursor: pointer; }
+.account-panel > button:hover { background: var(--surface-raised); }
+.account-panel > button:focus-visible { outline-offset: var(--focus-offset-inset); }
+.account-panel > button svg { color: var(--text-muted); flex-shrink: 0; }
+.account-panel .backup-last { margin: 4px 0 0; padding: 8px 10px 4px; border-top: 1px solid var(--line); color: var(--text-muted); font-size: var(--text-sm); }
+
+/* MW-50: header Impor — Catat transaksi utama, pengaturan sekunder kecil. */
+.page-actions .import-setting { border: 1px solid var(--line); align-self: center; }
+@media (max-width: 760px) {
+  .page-actions .button.primary:has(~ .import-setting), .page-actions .import-setting ~ .button.primary { order: -1; flex-basis: 100%; }
+}
+
+/* MW-51: dropdown memakai panah sendiri supaya sama di semua browser dan tema. */
+.select-input { appearance: none; -webkit-appearance: none; padding-right: 36px; background-image: var(--select-chevron, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2352634f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")); background-repeat: no-repeat; background-position: right 12px center; background-size: 16px; cursor: pointer; }
+.select-input:disabled { cursor: not-allowed; }
+.import-table .select-input, .category-manager-rules .select-input { padding-right: 26px; background-position: right 6px center; background-size: 14px; }
+
+/* MW-56: isi modal Privasi selaras dengan modal lain. */
+.privacy-notice p { margin: 0 0 14px; font-size: var(--text-base); line-height: 1.7; color: var(--text-muted); }
+.privacy-notice p:last-child { margin-bottom: 0; }
+.storage-meter { display: block; width: 100%; height: 8px; margin: 4px 0 6px; }
+.privacy-notice p > strong { color: var(--text); font-weight: 600; }
+.privacy-notice p > strong:first-child { display: block; margin-bottom: 2px; }
+@media (max-width: 420px) { .privacy-notice p { font-size: var(--text-md); } }
+
+/* MW-57: modal "Mulai dengan uangmu sendiri" — di HP aksi utama penuh di atas. */
+@media (max-width: 600px) {
+  .modal-footer.demo-transition-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .modal-footer.demo-transition-actions > .button { min-width: 0; width: 100%; }
+  .modal-footer.demo-transition-actions > .button.primary { grid-column: 1 / -1; order: -1; }
+  .modal-footer.demo-transition-actions > :not(.button) { grid-column: 1 / -1; order: -2; }
+}
+
+/* MW-58: paragraf pengantar impor umum tidak menempel ke field di bawahnya. */
+.generic-import-intro { margin: 0 0 16px; line-height: 1.7; }
+
+/* MW-59: tabel Rincian arus tanpa baris. */
+.cashflow-table .cashflow-empty td { text-align: center; color: var(--text-muted); white-space: normal; padding: 18px 0; }

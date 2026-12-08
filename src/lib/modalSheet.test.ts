@@ -1,8 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { readStylesheet } from './testing/stylesheet';
 import { describe, expect, it } from 'vitest';
 
 // MW-81: di layar ≤600px modal tampil sebagai lembar bawah (bottom sheet) dengan footer menempel.
-const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const css = readStylesheet();
 
 const blocks = (query: string) => {
   const found: string[] = [];
