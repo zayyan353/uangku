@@ -70,6 +70,14 @@ describe('styles.css', () => {
     expect(duplicates.filter(key => !ALLOWED_DUPLICATE_SELECTORS.includes(key))).toEqual([]);
   });
 
+  it('takes stacking, radius and body text sizes from the shared scale (MW-66)', () => {
+    const literal = (property: string) => [...css.matchAll(new RegExp(`(?<![-\\w])${property}:\\s*([^;}]+)`, 'g'))].map(match => match[1].trim());
+    // z-index 0 and 1 only order siblings inside one component; anything above that is a layer and has a token.
+    expect(literal('z-index').filter(value => !/^(0|1|var\(--z-[a-z-]+\))$/.test(value))).toEqual([]);
+    expect(literal('border-radius').filter(value => !value.split(/\s+/).every(part => /^(0|50%|2px|var\(--radius(-[a-z0-9]+)?\))$/.test(part)))).toEqual([]);
+    expect(literal('font-size').filter(value => /^1[0-6]px$/.test(value))).toEqual([]);
+  });
+
   it('keeps !important only inside prefers-reduced-motion', () => {
     let rest = css;
     let motionBlocks = 0;

@@ -720,12 +720,38 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
   2.051 tes unit di 88 file dan build lulus.
   *Belum terbukti:* seluruh kombinasi keadaan halaman pada perangkat asli.
 
-- [ ] **MW-66 — Skala radius, ukuran teks, dan z-index**
+- [x] **MW-66 — Skala radius, ukuran teks, dan z-index**
   18 nilai radius (3–23px), ukuran teks 11–35px tersebar, z-index 30/40/60/100/150
   ditulis langsung. Jadikan token (`--radius-sm/md/lg`, `--text-xs…`, `--z-nav`,
   `--z-modal`, `--z-toast`) dan bulatkan nilai yang selisih 1px. Lebar sidebar
   (232/205px) juga jadi `--sidebar-width` supaya posisi toast
   (`left: calc(50% + 116px)`) tidak lagi angka ajaib.
+  *Selesai (8 Desember 2026).* Token baru di blok `:root` pertama
+  `src/styles.css`:
+  - **Radius:** `--radius-2xs` 4, `-xs` 6, `-sm` 8, `-md` 10, `-lg` 12, `-xl` 14,
+    `-2xl` 18px, `--radius-pill` 999px, dan `--radius` 22px yang sudah ada untuk
+    kartu. Semua 103 deklarasi radius berpiksel memakai token. Yang tetap literal:
+    `50%` (lingkaran) dan satu `2px`. Nilai yang selisih 1px dari skala
+    dibulatkan: 3/5 → 4, 7/9 → 8, 11/13 → 12, 15 → 14, 19 → 18, 21/23 → 22
+    (34 deklarasi, termasuk lembar bawah HP 21 → 22px).
+  - **Ukuran teks:** `--text-xs` 11, `-sm` 12, `-md` 13, `-base` 14, `-lg` 15,
+    `-xl` 16px untuk 318 deklarasi. Satu-satunya 10px (lencana jumlah di
+    navigasi bawah HP) naik ke 11px. Ukuran judul dan angka besar (17–35px,
+    `clamp()`) tetap literal karena diatur per komponen dan per breakpoint.
+  - **z-index:** `--z-sidebar` 30, `--z-nav` 40, `--z-popover` 60 (menu akun),
+    `--z-modal` 100, `--z-toast-over-modal` 120, `--z-toast` 150. `0` dan `1`
+    hanya mengurutkan elemen di dalam satu komponen dan tetap literal.
+  - **Sidebar:** `--sidebar-width` 232px, 205px di 1190px. Kolom grid, lebar
+    sidebar dan posisi toast (`calc(50% + var(--sidebar-width) / 2)`) memakai
+    token yang sama, jadi aturan toast 1190px dihapus.
+  *Keputusan agen (mudah dibatalkan):* skala radius 8 langkah, bukan 3, supaya
+  hanya nilai yang selisih 1px yang bergeser; 10px (14 kali) dan 6px tetap
+  punya langkah sendiri. Ukuran teks dan z-index tidak berubah nilai kecuali
+  lencana 10px.
+  *Tes:* tes baru di `src/styles.test.ts` menolak z-index di atas 1, radius
+  berpiksel selain 2px, dan ukuran teks 10–16px yang ditulis langsung; gagal
+  pada basis dan lulus sesudahnya. `src/lib/modalSheet.test.ts` tetap lulus
+  (radius lembar bawah `var(--radius) var(--radius) 0 0`). HASIL_66
 
 - [ ] **MW-67 — Breakpoint konsisten**
   Dipakai 370/420/540/600/760/1000/1190/1550px. Tetapkan set resmi (usul:
