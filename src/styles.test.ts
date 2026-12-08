@@ -97,6 +97,13 @@ describe('styles.css', () => {
     expect(fallbacks.filter(value => value === 'var(--text-accent)').length).toBeGreaterThan(5);
   });
 
+  it('keeps spacing of 16px and more on even values (MW-80)', () => {
+    const values = [...css.matchAll(/(?<![-\w])(?:padding|margin|gap|row-gap|column-gap)(?:-[a-z]+)?:\s*([^;}]+)/g)]
+      .flatMap(match => [...match[1].matchAll(/(?<![\d.-])(\d+)px/g)].map(part => Number(part[1])));
+    expect(values.length).toBeGreaterThan(500);
+    expect([...new Set(values.filter(value => value >= 16 && value % 2 === 1))]).toEqual([]);
+  });
+
   it('keeps !important only inside prefers-reduced-motion', () => {
     let rest = css;
     let motionBlocks = 0;
