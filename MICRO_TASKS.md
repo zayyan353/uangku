@@ -724,7 +724,16 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
     *Tes:* tes baru di `src/styles.test.ts` (tidak ada blok `@media` berkondisi
     sama kedua di satu berkas di luar lima pengecualian) gagal pada basis dan
     lulus sesudahnya; ambang jumlah `@media` di tes breakpoint MW-67 turun dari
-    50 ke 35. HASIL_64C
+    50 ke 35. `npm test` 134 berkas / 2608 tes dan build lulus. Pembanding gaya
+    terhitung (Chromium lokal, build MW-71 — CSS-nya identik dengan `main` —
+    vs kandidat): 25 lebar 320–1550px di setiap sisi breakpoint, kedua tema,
+    empat halaman serta dialog Catat transaksi, Pindah uang, ubah transaksi,
+    tambah dompet, dan menu akun = 420 keadaan, 246.572 elemen; semua properti
+    terhitung, `::before`/`::after`, serta posisi dan ukuran kotak sama persis
+    (0 beda).
+    *Belum terbukti:* keadaan hover (blok `(hover: hover)` ikut digabung; urutan
+    aturannya dicek statis saja), dialog lain, Kelola kategori, dan halaman
+    impor saat meninjau file.
 
 - [x] **MW-65 — Buang CSS mati**
   Kandidat yang hanya ditemukan di CSS pada `f847251`; periksa lagi
