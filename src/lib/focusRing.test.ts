@@ -1,8 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { readStylesheet } from './testing/stylesheet';
 import { describe, expect, it } from 'vitest';
 
 // MW-76: cincin fokus hanya boleh diatur lewat token, supaya lebar dan jaraknya sama di semua kontrol.
-const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const css = readStylesheet();
 const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(match => ({ selector: match[1].trim(), body: match[2] }));
 const focusRules = rules.filter(rule => /:focus-(visible|within)/.test(rule.selector));
 const declarations = (body: string, property: string) =>

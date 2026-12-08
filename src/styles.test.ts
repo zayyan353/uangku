@@ -1,8 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { readStylesheet } from './lib/testing/stylesheet';
 import { describe, expect, it } from 'vitest';
 
 /** Stylesheet without comments, so prose that mentions a keyword is not counted. */
-const css = readFileSync(new URL('./styles.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const css = readStylesheet();
 
 /** Returns the body of the first block that starts at `start`, without the outer braces. */
 function blockAt(start: number): string {
@@ -128,5 +129,22 @@ describe('styles.css', () => {
     // and dropping it changes every text width there. No @font-face: the app never ships a font file.
     expect(css).toContain('font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;');
     expect(css).not.toContain('@font-face');
+  });
+});
+
+describe('styles.css split (MW-71)', () => {
+  const entry = readFileSync(new URL('./styles.css', import.meta.url), 'utf8');
+  const imports = [...entry.matchAll(/@import\s+'\.\/styles\/([^']+)';/g)].map(match => match[1]);
+
+  it('holds only the import list, so the order of the files is the cascade order', () => {
+    expect(entry.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@import\s+'[^']+';/g, '').trim()).toBe('');
+    expect(imports.length).toBeGreaterThan(5);
+  });
+
+  it('imports every file in src/styles exactly once, and nothing imports further', () => {
+    const files = readdirSync(new URL('./styles/', import.meta.url)).filter(name => name.endsWith('.css')).sort();
+    expect([...imports].sort()).toEqual(files);
+    expect(new Set(imports).size).toBe(imports.length);
+    for (const name of files) expect(readFileSync(new URL(`./styles/${name}`, import.meta.url), 'utf8')).not.toMatch(/@import/);
   });
 });

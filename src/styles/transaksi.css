@@ -1,0 +1,105 @@
+/* MW-71: halaman Transaksi dan form transaksi (Kerangka Bab 3). Bagian 9 dari 11; urutan impor di src/styles.css. */
+/* Bab 3: halaman Transaksi. */
+@media (max-width: 760px) {
+  .category-toolbar { gap: 8px; margin-bottom: 12px; }
+  .transactions-panel > .category-toolbar { padding-bottom: 12px; margin-bottom: 12px; }
+  .category-toolbar > .field-help { display: none; }
+}
+.history-scope strong { color: var(--text); font-weight: 700; }
+
+/* 3.4: tabel transaksi. */
+button.transaction-open { border: 0; background: none; padding: 0; font-family: inherit; text-align: left; cursor: pointer; border-radius: var(--radius-2xs); }
+@media (hover: hover) { button.transaction-open:hover { text-decoration: underline; text-underline-offset: 3px; } }
+.date-group-label { display: none; }
+.empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+.history-scope { margin-bottom: 12px; scroll-margin-top: 84px; }
+@media (max-width: 760px) {
+  .transactions-table:not(.import-table) button.transaction-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow: hidden; line-height: 1.45; overflow-wrap: anywhere; }
+  .transactions-panel .date-group-label { display: block; margin: 2px 0 9px; font-size: var(--text-xs); font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--text-muted); }
+}
+.filter-fields > .search-input { flex: 2 1 220px; }
+
+/* 3.5–3.6: kategori massal dan antrean rapikan. */
+.bulk-review-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 16px; }
+.review-scope .review-back { flex: none; align-self: center; }
+.quick-category { display: block; margin-top: 8px; max-width: 220px; min-height: 36px; font-size: var(--text-md); }
+@media (max-width: 760px) {
+  .review-scope { font-size: var(--text-sm); padding: 12px; flex-wrap: wrap; }
+  .review-scope > div { flex-basis: calc(100% - 30px); }
+  .review-scope .review-back { margin-left: 28px; }
+  .quick-category { max-width: 100%; min-height: 44px; }
+}
+
+/* 3.7–3.8: form transaksi. */
+.type-hint { margin: -4px 0 14px; line-height: 1.5; }
+.date-shortcuts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 6px; }
+.date-shortcuts .text-link[aria-pressed="true"] { text-decoration: underline; text-underline-offset: 3px; color: var(--text); }
+:is(.field-input, .select-input)[aria-invalid="true"] { border-color: var(--error-text); box-shadow: 0 0 0 1px var(--error-text); }
+
+/* Kerangka 3.7.3 / 3.7.6: kelola template dan saran kategori di form transaksi */
+.template-quick-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.template-quick-head .field-label { display: inline-flex; align-items: center; gap: 6px; }
+.template-manage-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+.template-manage-list li { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface-raised); }
+.template-manage-list li .field-input { flex: 1 1 140px; min-width: 0; }
+.template-manage-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.template-manage-name strong, .template-manage-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.template-manage-name span { font-size: var(--text-sm); color: var(--muted, #52634f); }
+.icon-button.danger { color: var(--danger-icon, #a13d2c); }
+.category-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 6px; font-size: var(--text-md); color: var(--muted, #52634f); }
+.category-suggest .text-link { min-height: 28px; }
+/* MW-133b: rutin bulanan */
+.template-manage-list li select.template-due { flex: 0 1 128px; width: 128px; min-width: 0; padding: 6px 8px; font-size: var(--text-md); }
+.routine-panel { margin-bottom: 24px; }
+.routine-panel .panel-header h2 { display: inline-flex; align-items: center; gap: 7px; }
+.routine-list { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.routine-list li { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 13px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface-raised); }
+.routine-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.routine-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-base); }
+.routine-name > span { font-size: var(--text-sm); color: var(--text-muted); overflow-wrap: anywhere; }
+.routine-panel .field-help { margin: 0; }
+@media (max-width: 640px) {
+  .routine-list li { flex-wrap: wrap; }
+  .routine-name { flex-basis: 100%; }
+  .routine-list .button.small { min-height: 44px; min-width: 64px; margin-left: auto; }
+  .template-manage-list li select.template-due { flex: 1 1 128px; min-height: 44px; }
+  .template-manage-list li:has(.template-due) .template-manage-name { flex-basis: 100%; }
+  .template-manage-list li { flex-wrap: wrap; }
+  .template-manage-list .icon-button, .category-suggest .text-link { min-width: 44px; min-height: 44px; }
+}
+/* Kerangka 3.8.3: centang konfirmasi kurs yang belum diisi ikut ditandai */
+.checkbox-row.invalid { color: var(--readable-negative); outline: 1px solid currentColor; outline-offset: 4px; border-radius: var(--radius-xs); }
+html[data-theme="dark"] .checkbox-row.invalid { color: #f0a394; }
+/* Kerangka 3.8.6: pasangan transfer yang dipilih */
+.transfer-suggestion .button.chosen { border-color: var(--readable-positive); background: var(--surface, #fff); }
+.transfer-suggestion .pair-note { font-weight: 400; }
+
+/* Kerangka 3.12: Kelola kategori dalam empat tab; anggaran hanya untuk yang dipilih; aturan satu baris */
+.category-manager-tabs { margin: 0 0 18px; display: flex; flex-wrap: wrap; }
+.category-manager-tabs > button > span { margin-left: 6px; font-size: var(--text-sm); font-weight: 500; opacity: .75; }
+.category-manager-section[hidden] { display: none; }
+.category-manager-section:not([hidden]) { margin-top: 0; border-top: 0; padding-top: 0; }
+.category-budget-add { max-width: 320px; margin: 4px 0 10px; }
+.category-rule-search { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 12px; }
+.category-rule-search .search-input { flex: 1 1 220px; }
+@media (min-width: 641px) {
+  .category-manager-rules { gap: 6px; }
+  .category-manager-rules li { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px 8px; }
+  .category-manager-rules .field:first-child { grid-column: auto; }
+  .category-manager-rules .field-label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .category-manager-rules .field-input, .category-manager-rules .select-input { min-height: 38px; padding-top: 6px; padding-bottom: 6px; }
+  .category-manager-rules .category-rule-delete { grid-column: auto; justify-self: end; padding: 8px; min-height: 38px; }
+  .category-rule-delete-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+/* Kerangka 3.13.1: aturan bank terlipat di Isi kategori otomatis */
+.automation-rules { margin: 10px 0 14px; }
+.automation-rules summary { cursor: pointer; font-size: var(--text-md); font-weight: 600; color: var(--muted); min-height: 32px; display: flex; align-items: center; gap: 6px; }
+.automation-rules summary::before { content: '›'; display: inline-block; transition: transform .15s; }
+.automation-rules[open] summary::before { transform: rotate(90deg); }
+.automation-rules summary::-webkit-details-marker { display: none; }
+.automation-rules p { margin: 4px 0 0; }
+@media (max-width: 640px) {
+  .category-manager-tabs { width: 100%; flex-wrap: nowrap; }
+  .category-manager-tabs > button { flex: 1 1 auto; padding: 8px 6px; font-size: var(--text-md); }
+  .category-manager-tabs > button > span { margin-left: 4px; }
+}

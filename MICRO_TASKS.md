@@ -873,11 +873,39 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
   Halaman uji lokal meniru markup, bukan aplikasi utuh. Keadaan hover dan
   perangkat fisik tidak diperiksa.
 
-- [ ] **MW-71 — Pecah `styles.css` per area**
+- [x] **MW-71 — Pecah `styles.css` per area**
   Setelah MW-64/65: `base.css`, `layout.css`, `components.css`, halaman
   (ringkasan, transaksi, impor, dompet), `theme.css`; aturan panjang satu baris
   diformat multi-baris. Urutan impor menjaga cascade. Kerjakan paling akhir di
   kelompok fondasi.
+  *Selesai (8 Desember 2026).* `src/styles.css` kini hanya komentar kepala
+  (breakpoint resmi) dan 11 `@import` ke `src/styles/`: `dasar`, `struktur`,
+  `impor-dan-responsif`, `nominal-dan-riwayat`, `tema`, `kategori-dan-arus`,
+  `penyempurnaan`, `dompet`, `transaksi`, `impor`, `bersama`. Tiap berkas adalah
+  potongan berurutan dari berkas lama, dipotong di komentar bagian yang sudah
+  ada, dengan satu baris keterangan di atasnya. Vite menyatukannya kembali saat
+  build. Tes yang memeriksa aturan CSS (`styles.test.ts`, `focusRing`,
+  `modalSheet`, `themeControls`, `themeSurfaces`, `themeText`) membaca gabungan
+  lewat `src/lib/testing/stylesheet.ts`. `docs/PETA_KODE.md` dibuat ulang (sudah
+  tidak cocok sejak MW-69).
+  *Keputusan agen (mudah dibatalkan: kembalikan satu berkas).* (1) Potongan
+  mengikuti urutan sumber, bukan pengelompokan ideal `base/layout/components/
+  theme`. Memindah aturan antarbagian mengubah urutan cascade, dan buktinya
+  harus dicari per aturan; dengan potongan berurutan, stylesheet hasil build
+  identik byte demi byte. Penataan ulang per area bisa menyusul per berkas.
+  (2) Aturan satu baris tidak diformat ulang menjadi multi-baris: diff-nya akan
+  menyentuh hampir setiap baris dan menghapus riwayat `git blame`; formatnya
+  bisa diubah per berkas ketika berkas itu disentuh.
+  *Tes:* tes baru di `src/styles.test.ts` (berkas masuk hanya berisi daftar
+  impor; setiap berkas di `src/styles/` diimpor tepat sekali; tidak ada impor
+  bertingkat) gagal pada basis dan lulus sesudahnya. `npm test` 134 berkas /
+  2607 tes, `tsc -b`, `npx knip`, `npm run arsitektur`, `npm run peta-kode --
+  --periksa` lulus. CSS dalam `dist/index.html` (dua blok `<style>`, 222 dan
+  128.729 karakter) identik dengan build `main` sebelum pemecahan.
+  `npm run dev` juga memuat semua aturan (1.057 aturan; warna sidebar dan sudut
+  kartu saldo sesuai) di Chromium.
+  *Belum terbukti:* dev server di Firefox/WebKit; untuk build, stylesheet yang
+  identik tidak bisa menghasilkan tampilan berbeda.
 
 ### Polesan yang terlihat
 

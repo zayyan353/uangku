@@ -38,11 +38,11 @@ ada di `npm run arsitektur`; peta ini hanya gambaran.
 
 | Folder | Berkas kode | Berkas tes | Impor di dalam folder |
 |---|---:|---:|---:|
-| `src` | 4 | 1 | 2 |
+| `src` | 4 | 2 | 2 |
 | `src/components` | 39 | 8 | 64 |
 | `src/hooks` | 13 | 1 | 2 |
 | `src/lib` | 102 | 117 | 287 |
-| `src/lib/testing` | 0 | 2 | 0 |
+| `src/lib/testing` | 0 | 3 | 0 |
 
 ## Paket luar yang dipakai kode produksi
 
