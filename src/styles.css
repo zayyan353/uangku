@@ -1,3 +1,19 @@
+/*
+ * Breakpoint resmi (MW-67). Pakai hanya lebar ini; tambah yang baru hanya bila
+ * tata letak memang pecah di antara dua lebar ini, lalu catat di sini.
+ *   max-width 370px   HP sempit (mis. 320–360px): satu kolom, ikon dibuang
+ *   max-width 420px   HP kecil
+ *   max-width 600px   HP besar: dialog jadi lembar bawah, formulir satu kolom
+ *   max-width 640px   kartu impor, navigasi bawah dengan tombol catat
+ *   max-width 760px   batas HP/desktop: sidebar diganti navigasi bawah
+ *                     (pasangannya min-width 761px; 760px juga dipakai bersama
+ *                     pointer: coarse untuk target sentuh)
+ *   max-width 1000px  tablet: kartu saldo selebar baris, kolom dasbor jadi satu
+ *   max-width 1190px  desktop sempit: sidebar 205px, jarak lebih rapat
+ *   max-width 1320px  topbar: penanda penyimpanan persisten disembunyikan
+ *   min-width 1550px  desktop lebar
+ * Plus prefers-reduced-motion dan hover: hover.
+ */
 :root {
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: var(--text);
@@ -1089,7 +1105,7 @@ html[data-theme="dark"] .sidebar { border-right: 1px solid #3b5847; }
 .category-unreadable .field-help { margin: 0; }
 .category-unreadable .button { white-space: normal; text-align: left; }
 .modal:has(.category-manager[aria-busy="true"]) .modal-close { cursor: wait; opacity: .55; }
-@media (max-width: 540px) {
+@media (max-width: 600px) {
   .category-manager .modal-body { padding: 18px; }
   .category-manager .modal-footer { padding: 14px 18px 18px; flex-wrap: wrap; }
   .category-manager .modal-footer .button { flex: 1; min-width: 90px; padding-left: 10px; padding-right: 10px; }
@@ -1115,7 +1131,7 @@ html[data-theme="dark"] .sidebar { border-right: 1px solid #3b5847; }
 .category-row-suggestions .button { white-space: normal; }
 .category-import-summary { margin-bottom: 12px; }
 .bank-operation-hint { display: block; white-space: normal; overflow-wrap: anywhere; line-height: 1.65; }
-@media (max-width: 540px) {
+@media (max-width: 600px) {
   .category-automation-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .category-toolbar > .button { min-height: 44px; flex: 1; white-space: normal; }
 }
@@ -1412,8 +1428,8 @@ html[data-theme="dark"] .sidebar { border-right: 1px solid #3b5847; }
 }
 
 /* 1.10.1: on the narrowest phones the tagline gives its line to the balance card. */
-@media (max-width: 360px) { .eyebrow { display: none; } }
-@media (max-width: 360px) {
+@media (max-width: 370px) { .eyebrow { display: none; } }
+@media (max-width: 370px) {
   .cashflow-controls label:not(.date-pill) { flex-basis: 100%; }
   .cashflow-period-row .date-pill > svg { display: none; }
   .cashflow-period-row .date-pill input { width: 118px; max-width: 118px; }
