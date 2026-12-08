@@ -2286,8 +2286,10 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   recovery 30, ux 33, tema 23), kelompok 2 (57, 15, 10, 9, 18) dan kelompok 3
   lulus semua, dengan satu-satunya pelanggaran adalah `fetch` ke host lain yang
   sengaja diuji.
-  Di WebKit lokal smoke (42 + `csp`), recovery, dan kelompok 2 lulus tanpa
-  pelanggaran dari halaman.
+  Di WebKit lokal (build ber-CSP, log pelanggaran sementara) ketiga kelompok
+  suite CI lulus; pelanggaran yang tercatat hanya `fetch` ke host lain yang
+  disengaja dan 193 `style-src-elem` yang semuanya tanpa berkas sumber
+  (sisipan Playwright).
   *Belum terbukti:* Firefox (hanya CI); Safari sungguhan; situs terbit dan PWA yang
   sudah terpasang (service worker lama menyajikan `index.html` lama sampai
   pembaruan berikutnya); pelanggaran di dalam worker tidak tertangkap pencatat
