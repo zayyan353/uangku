@@ -85,7 +85,8 @@ def backup_action(page, name):
 CSP_VIOLATIONS = []
 _CSP_MARK = 'CSP-VIOLATION '
 _CSP_LISTENER = ("document.addEventListener('securitypolicyviolation', (e) => console.error("
-                 "'CSP-VIOLATION ' + e.effectiveDirective + ' ' + (e.blockedURI || '') + ' ' + (e.sample || '')), true);")
+                 "'CSP-VIOLATION ' + e.effectiveDirective + ' ' + (e.blockedURI || '') + ' ' + (e.sample || '')"
+                 " + ' @' + (e.sourceFile || '') + ':' + e.lineNumber), true);")
 
 
 def _record_csp(message):

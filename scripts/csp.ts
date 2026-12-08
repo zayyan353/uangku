@@ -27,6 +27,9 @@ export function kebijakanCsp(html: string): string {
     "default-src 'none'",
     `script-src ${[...skrip].join(' ')}`,
     `style-src ${[...gaya].join(' ') || "'none'"}`,
+    // Atribut style boleh: WebKit memberi gaya sebaris pada bagian dalam <select> (elipsis teks terpotong)
+    // dan memblokirnya di bawah CSP. Elemen <style> dan skrip tetap hanya lewat hash; url() dibatasi img-src.
+    "style-src-attr 'unsafe-inline'",
     // Ikon (data:/svg), ikon PWA, dan pratinjau berkas.
     "img-src 'self' data: blob:",
     // BUILD_INFO.json dan pemeriksaan versi; blob: hanya berkas yang dibuat halaman ini sendiri

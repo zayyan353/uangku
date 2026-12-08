@@ -13,14 +13,15 @@ const HALAMAN = '<!doctype html><html><head><meta charset="UTF-8" /><script>a()<
   + '<body><script type="module" crossorigin>c("<\\/script>")</script></body></html>';
 
 describe('MW-107 Content-Security-Policy', () => {
-  it('mengizinkan tepat isi skrip dan gaya sebaris, tanpa unsafe-inline/eval', () => {
+  it('mengizinkan tepat isi skrip dan gaya sebaris; unsafe-inline hanya untuk atribut style', () => {
     const kebijakan = kebijakanCsp(HALAMAN);
     expect(kebijakan).toContain(`script-src ${sha('a()')} ${sha('c("<\\/script>")')};`);
     expect(kebijakan).toContain(`style-src ${sha('b{}')};`);
     expect(kebijakan).toMatch(/^default-src 'none'; /);
     expect(kebijakan).toContain("connect-src 'self' blob:;");
     expect(kebijakan).toContain("worker-src 'self' blob:;");
-    expect(kebijakan).not.toMatch(/unsafe-|\*|https?:/);
+    expect(kebijakan).toContain("style-src-attr 'unsafe-inline';");
+    expect(kebijakan.replace("style-src-attr 'unsafe-inline';", '')).not.toMatch(/unsafe-|\*|https?:/);
   });
 
   it('menaruh meta tepat sesudah charset, sebelum skrip pertama', () => {
