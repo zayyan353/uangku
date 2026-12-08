@@ -29,18 +29,15 @@
   .button.ghost:hover:not(:disabled) { background: var(--surface-raised); }
   html:not([data-theme="dark"]) .button.danger:hover:not(:disabled) { background: #ffe6df; }
   .text-link:hover:not(:disabled) { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+  /* Transisi warna navigasi hanya saat kursor masuk: perpindahan halaman tetap seketika,
+   jadi teks tidak pernah terbaca di tengah transisi (kontras tetap terukur benar). */
+  .nav-item:not(.active):hover { transition: background-color .16s, color .16s, transform .16s; }
 }
 :is(.button, .icon-button, .tab-group > button, .segmented-control button):active:not(:disabled) { filter: brightness(.94); }
 
 /* Kotak centang transaksi dibungkus label supaya area sentuhnya bisa 44px di HP tanpa menggeser tata letak. */
 .selection-hit { display: inline-flex; align-items: center; align-self: center; flex-shrink: 0; cursor: pointer; }
 .selection-hit:has(input:disabled) { cursor: not-allowed; }
-
-/* Transisi warna navigasi hanya saat kursor masuk: perpindahan halaman tetap seketika,
-   jadi teks tidak pernah terbaca di tengah transisi (kontras tetap terukur benar). */
-@media (hover: hover) {
-  .nav-item:not(.active):hover { transition: background-color .16s, color .16s, transform .16s; }
-}
 
 /* 5: target sentuh >= 44px di HP tanpa membesarkan ikon atau teks. */
 @media (max-width: 760px) {
@@ -66,8 +63,8 @@
 }
 
 /* 1.10.1: on the narrowest phones the tagline gives its line to the balance card. */
-@media (max-width: 370px) { .eyebrow { display: none; } }
 @media (max-width: 370px) {
+  .eyebrow { display: none; }
   .cashflow-controls label:not(.date-pill) { flex-basis: 100%; }
   .cashflow-period-row .date-pill > svg { display: none; }
   .cashflow-period-row .date-pill input { width: 118px; max-width: 118px; }

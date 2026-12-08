@@ -221,9 +221,6 @@ html[data-theme="dark"] :is(.demo-banner, .backup-reminder) .button { color: #d7
 html:root .notice:is(.success, .warning, .error) .field-help { color: var(--notice-help-text, var(--text-muted)); }
 html[data-theme="dark"] .avatar.small { color: var(--text); background: var(--surface-raised); border-color: var(--control-border); }
 html[data-theme="dark"] .sidebar { border-right: 1px solid #3b5847; }
-
-@media (max-width: 760px) {
-}
 @media (max-width: 420px) {
   .topbar { gap: 8px; }
   .topbar .local-indicator { display: none; }

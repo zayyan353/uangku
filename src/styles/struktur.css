@@ -46,7 +46,11 @@
 .panel-header h2, .panel-header h3 { font-size: var(--text-lg); }
 .text-link { display: inline-flex; align-items: center; gap: 5px; color: var(--text-muted); border: 0; background: transparent; padding: 4px 0; font-weight: 600; text-decoration: none; white-space: nowrap; font-size: var(--text-md); }
 .wallet-row { display: flex; align-items: center; gap: 11px; padding: 14px 0; background: transparent; border: 0; border-bottom: 1px solid var(--divider, #f0f2eb); width: 100%; text-align: left; }
-@media (hover: hover) { .wallet-row:hover { background: var(--row-hover, #fafcf6); } }
+@media (hover: hover) {
+  .wallet-row:hover { background: var(--row-hover, #fafcf6); }
+  button.category-open:hover { text-decoration: underline; text-underline-offset: 3px; }
+  button.category-heading-icon:hover:not(:disabled) { border-color: var(--text-muted); color: var(--text); }
+}
 .wallet-row:active { background: var(--row-hover, #f3f7ea); }
 .wallet-row > svg { color: var(--text-muted); width: 13px; height: 13px; margin-left: 3px; }
 /* A very long balance wraps in its own column instead of hiding the name or pushing the row past a 320px screen. */
@@ -61,7 +65,6 @@
 button.category-open { border: 0; background: none; padding: 0; font-family: inherit; cursor: pointer; border-radius: var(--radius-xs); position: relative; text-align: left; min-width: 0; }
 button.category-open::after { content: ""; position: absolute; inset: -12px -6px; }
 button.category-open > svg { flex: none; opacity: .55; }
-@media (hover: hover) { button.category-open:hover { text-decoration: underline; text-underline-offset: 3px; } }
 /* Start guide on an empty ledger. */
 .start-guide { margin-bottom: 28px; }
 .start-steps { list-style: none; counter-reset: start-step; margin: 0; padding: 0; display: grid; gap: 10px; }
@@ -78,7 +81,6 @@ button.category-open > svg { flex: none; opacity: .55; }
 }
 button.category-heading-icon { border: 1px solid var(--line); padding: 0; cursor: pointer; flex: none; position: relative; }
 button.category-heading-icon::after { content: ""; position: absolute; inset: -8px; }
-@media (hover: hover) { button.category-heading-icon:hover:not(:disabled) { border-color: var(--text-muted); color: var(--text); } }
 .category-heading-icon svg { width: 16px; height: 16px; stroke-width: 1.5; }
 .category-row { grid-template-columns: 8px minmax(0, 1fr) auto; align-items: center; gap: 8px; display: block; }
 .category-labels { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }

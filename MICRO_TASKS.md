@@ -697,10 +697,34 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
     *Belum terbukti:* keadaan hover/fokus, dialog selain tambah transaksi dan
     pindah uang, Kelola kategori, halaman impor saat meninjau file, dan
     perangkat fisik tidak ada di sampel pembanding.
-  - [ ] **c.** Satu blok per breakpoint. Belum dikerjakan: masih ada 17 blok
+  - [x] **c.** Satu blok per breakpoint. Belum dikerjakan: masih ada 17 blok
     `@media (max-width: 760px)` dan beberapa blok ganda lain. Menyatukannya
     memindah banyak aturan sekaligus melewati aturan dasar di antaranya; lebih
     aman bersama MW-71 (pecah file) atau per area.
+    *Selesai (8 Desember 2026), per berkas sesudah MW-71.* Di tiap berkas
+    `src/styles/`, blok `@media` berkondisi sama disatukan: 13 kelompok (dari
+    2–4 blok) menjadi satu blok, termasuk `(hover: hover)` dan semua blok ganda
+    di `bersama.css`, `impor.css`, dan `struktur.css`. Blok gabungan ditulis
+    satu aturan per baris. Komentar tepat di atas blok yang pindah ikut pindah,
+    kecuali judul bagian ("Bab 3").
+    Cara memilih: alat sementara (postcss, di luar repo) mencoba setiap blok
+    kelompok sebagai tujuan dan menolak tujuan bila ada aturan yang pindah
+    melewati aturan lain (di luar atau di dalam media query mana pun) yang
+    berbobot sama, mengatur keluarga properti yang sama, dan bisa mengenai
+    elemen yang sama (kelas terakhir beririsan, atau salah satunya tanpa
+    kelas). Penilaiannya sengaja konservatif.
+    *Keputusan agen (mudah dibatalkan: revert PR).* Lima kelompok tetap
+    terpisah, karena setiap tujuan memindah aturan melewati aturan berbobot sama:
+    `impor-dan-responsif.css` 2× 760px (mis. `.stat-value` di 420px),
+    `kategori-dan-arus.css` 8× 600px (mis. `.currency-manager-add`),
+    `penyempurnaan.css` 2× 760px (sel angka), `tema.css` 2× 420px
+    (`.topbar .breadcrumb strong`), dan `transaksi.css` 2× 640px (tombol rutin
+    vs saran transfer). Daftarnya ada di tes. Breakpoint yang sama di berkas
+    berbeda tidak disatukan; itu akan membatalkan pemecahan per area MW-71.
+    *Tes:* tes baru di `src/styles.test.ts` (tidak ada blok `@media` berkondisi
+    sama kedua di satu berkas di luar lima pengecualian) gagal pada basis dan
+    lulus sesudahnya; ambang jumlah `@media` di tes breakpoint MW-67 turun dari
+    50 ke 35. HASIL_64C
 
 - [x] **MW-65 — Buang CSS mati**
   Kandidat yang hanya ditemukan di CSS pada `f847251`; periksa lagi

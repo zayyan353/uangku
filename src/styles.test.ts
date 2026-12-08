@@ -76,7 +76,7 @@ describe('styles.css', () => {
       'min-width: 641px', 'max-width: 760px', 'min-width: 761px', 'max-width: 1000px', 'max-width: 1190px',
       'max-width: 1320px', 'min-width: 1550px']);
     const widths = [...css.matchAll(/@media[^{]*/g)].flatMap(match => [...match[0].matchAll(/\((m(?:ax|in)-width:\s*\d+px)\)/g)].map(part => part[1].replace(/\s+/g, ' ')));
-    expect(widths.length).toBeGreaterThan(50);
+    expect(widths.length).toBeGreaterThan(35);
     expect([...new Set(widths.filter(width => !official.has(width)))]).toEqual([]);
     // Every official width is still in use, so the list at the top of styles.css stays honest.
     expect([...official].filter(width => !widths.includes(width))).toEqual([]);
@@ -146,5 +146,28 @@ describe('styles.css split (MW-71)', () => {
     expect([...imports].sort()).toEqual(files);
     expect(new Set(imports).size).toBe(imports.length);
     for (const name of files) expect(readFileSync(new URL(`./styles/${name}`, import.meta.url), 'utf8')).not.toMatch(/@import/);
+  });
+});
+
+describe('one block per breakpoint in each file (MW-64c)', () => {
+  // Kept apart because joining them would move a rule past another rule of equal weight that styles the
+  // same element (see MW-64c in MICRO_TASKS.md). Joining one is fine once that order is shown to hold.
+  const KEPT_APART: Record<string, number> = {
+    'impor-dan-responsif.css (max-width: 760px)': 2,
+    'kategori-dan-arus.css (max-width: 600px)': 8,
+    'penyempurnaan.css (max-width: 760px)': 2,
+    'tema.css (max-width: 420px)': 2,
+    'transaksi.css (max-width: 640px)': 2,
+  };
+
+  it('has no second @media block with the same condition outside the documented exceptions', () => {
+    const repeated: Record<string, number> = {};
+    for (const name of readdirSync(new URL('./styles/', import.meta.url)).filter(file => file.endsWith('.css'))) {
+      const text = readFileSync(new URL(`./styles/${name}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+      const counts = new Map<string, number>();
+      for (const match of text.matchAll(/@media\s*([^{]+?)\s*\{/g)) counts.set(match[1], (counts.get(match[1]) ?? 0) + 1);
+      for (const [condition, count] of counts) if (count > 1) repeated[`${name} ${condition}`] = count;
+    }
+    expect(repeated).toEqual(KEPT_APART);
   });
 });
