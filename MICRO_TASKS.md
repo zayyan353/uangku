@@ -754,6 +754,38 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
   mengatur warna dan panjang bilah per kategori secara dinamis.
   `WalletsPage` sudah memakai class jenis dompet; `--wallet-color` sudah hilang.
   F7 mengusulkan butir ini dibuang.
+  *Selesai (8 Desember 2026).* Pada `main` ada 13 atribut `style`. Sembilan
+  yang tetap nilainya pindah ke `src/styles.css` (blok MW-69 di akhir file):
+  - Sel tabel contoh `GenericImportMapper`: dibuang saja, karena
+    `.generic-sample-table td` sudah memberi nilai yang sama persis.
+  - Pesan galat `GenericImportMapper` → `.notice.generic-import-error`;
+    dua kotak `SourceDetails` → `.notice.source-fact` dan
+    `.notice.source-override`; fieldset `StatementReview` →
+    `fieldset.fieldset-plain`; fieldset `TransactionModal` dan `WalletEditor` →
+    `fieldset.fieldset-contents`; tombol Hapus di dialog transaksi →
+    `.modal-footer .button.footer-start`.
+  - Form transaksi yang disembunyikan saat "Buang isian transaksi?" sudah
+    memakai atribut `hidden`; `.modal > form[hidden] { display: none; }`
+    menggantikan `style` yang dulu dibutuhkan karena `.modal > form` memberi
+    `display: flex`.
+  Empat sisanya dihitung dari data dan tetap: bilah anggaran total, titik
+  warna kategori dan bilah anggaran per kategori (`src/App.tsx`), serta bilah
+  tren bulanan (`MonthlyTrendPanel`).
+  *Keputusan agen:* selektor baru majemuk (bobot ≥ 0,2,0 atau 0,1,1) supaya
+  tetap mengalahkan aturan dasar seperti `.notice` dan `.modal-footer
+  .button`, seperti atribut `style` dulu; tidak ada aturan lain berbobot lebih
+  tinggi yang mengatur properti yang sama pada elemen itu.
+  *Tes:* `src/inlineStyles.test.ts` (baru) menghitung atribut `style` per
+  berkas TSX dan hanya mengizinkan empat yang dinamis; gagal pada basis dan
+  lulus sesudahnya. `npm test` 134 berkas / 2601 tes, `npm run build`,
+  `npx knip` lulus. Pembanding gaya terhitung (Chromium lokal, build `main` vs
+  kandidat, kunci elemen tanpa nama kelas): 98 keadaan (7 lebar 320–1440px,
+  kedua tema, empat halaman serta dialog Catat transaksi, ubah transaksi, dan
+  tambah dompet) hanya berbeda pada nama kelas baru; pengulangan 30 keadaan
+  dialog itu (6 lebar, 19.374 elemen) 0 beda gaya dan posisi.
+  *Belum terbukti:* dialog Impor kolom generik dan rincian sumber tidak dibuka
+  oleh pembanding (perlu berkas impor); kesetaraannya bertumpu pada aturan CSS
+  yang menyalin nilai `style` lama dan tes unit.
 
 - [x] **MW-70 — Hilangkan `!important` pada nominal**
   `.amount-positive/.amount-negative` memakai `!important` (terang & gelap)
