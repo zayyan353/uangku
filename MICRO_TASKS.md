@@ -897,10 +897,39 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
   *Belum terbukti:* keterbedaan warna pada perangkat fisik dan dengan gangguan
   penglihatan warna. Label jenis transaksi tetap tersedia.
 
-- [ ] **MW-74 — Satukan warna teks tema terang**
+- [x] **MW-74 — Satukan warna teks tema terang**
   ±20 hijau tua yang hampir sama untuk judul/nilai (`#203c2f`, `#2e4534`,
   `#334b38`, `#3a5138`, `#41543f`, `#43563f`, `#48613c`, `#4a5d43`, `#4c6540`…).
   Ringkas jadi `--text` dan `--text-strong`. Ada pergeseran warna kecil.
+  *Selesai (8 Desember 2026).* Ke-17 cadangan warna `var(--text-emphasis, #…)`
+  kini memakai dua token. Tema gelap tidak berubah karena di sana
+  `--text-emphasis` sudah diisi `--text`.
+  - `--text` (#263c33, sudah ada) untuk lima yang paling gelap (kontras ≥ 8,7:1
+    di putih): judul halaman, angka kartu statistik, judul bagian, saldo kartu
+    dompet, tombol rincian nominal.
+  - `--text-accent` (#4c6540, baru) untuk dua belas hijau zaitun 5,4–8,2:1: judul
+    dialog, nama dan nominal dompet, judul transaksi, nilai kategori, `strong` di
+    breadcrumb/cakupan tinjauan/ringkasan massal, judul impor dan keadaan
+    kosong.
+  *Keputusan agen (mudah dibatalkan: ganti nilai token):* nama token kedua
+  `--text-accent`, bukan `--text-strong`, karena warnanya lebih terang dari
+  `--text`; "strong" akan menyiratkan sebaliknya. Kontras #4c6540: 6,48:1 di
+  putih, 6,07:1 di kanvas #f7f8f3, 5,74:1 di #eef3e8. Lima warna yang tadinya
+  lebih gelap (#35572b, #41543f, #43563f, #4a5d43, #48613c; 6,9–8,2:1) jadi
+  sedikit lebih terang; lima yang lebih terang (#4f6b3d, #526b3b, #536448,
+  #566449, #5c7051; 5,4–6,4:1) jadi sedikit lebih gelap. Semuanya di atas
+  4,5:1.
+  *Tes:* tes baru di `src/styles.test.ts` menolak cadangan heksadesimal untuk
+  `--text-emphasis`; gagal pada basis (17 warna) dan lulus sesudahnya. `npm
+  test` dan `npm run build` lulus. Pembanding gaya terhitung (Chromium lokal,
+  build `main` vs kandidat, 4 halaman + dua dialog + menu akun di 390 dan
+  1440px, kedua tema): yang berubah hanya warna teks (dan warna turunan
+  `currentColor`) pada 260 elemen, semuanya di tema terang: judul halaman,
+  angka statistik, saldo kartu dompet, tombol rincian nominal → #263c33;
+  judul dialog, nama dan nominal dompet, judul transaksi, nilai kategori,
+  `strong` breadcrumb dan judul keadaan kosong → #4c6540. Tema gelap 0 beda.
+  *Belum terbukti:* elemen di halaman impor saat meninjau file dan Kelola
+  kategori tidak ada di sampel; perangkat fisik.
 
 - [x] **MW-75 — State hover/aktif tombol**
   *Selesai:* aturan tombol, ikon, tautan dan navigasi dari `00f1931` ada di
