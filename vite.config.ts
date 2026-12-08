@@ -3,6 +3,7 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import babel from '@rolldown/plugin-babel';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { execSync } from 'node:child_process';
+import { cspPlugin } from './scripts/csp.ts';
 
 /** Short commit of the build, shown in the page footer; 'lokal' when git is not available. */
 function buildCommit(): string {
@@ -18,7 +19,8 @@ function buildCommit(): string {
 const reactCompiler = babel({ presets: [reactCompilerPreset({ compilationMode: 'annotation' })] });
 
 export default defineConfig({
-  plugins: [react(), reactCompiler, viteSingleFile()],
+  // cspPlugin sesudah viteSingleFile: hash dihitung dari isi sebaris akhir (MW-107).
+  plugins: [react(), reactCompiler, viteSingleFile(), cspPlugin()],
   base: './',
   define: { __UANGKU_BUILD__: JSON.stringify(buildCommit()) },
   server: { host: '127.0.0.1', port: 4180, strictPort: true },

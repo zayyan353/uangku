@@ -980,7 +980,7 @@ def merchant_rule_conflict(case):
     changed['names'].append('Kategori tab kedua')
     changed_raw = compact(changed)
     peer.evaluate(PEER_CLAIMED_WRITE, [SETTINGS, changed_raw])
-    peer.wait_for_function('window.lockReady !== undefined')
+    peer.wait_for_function('() => window.lockReady !== undefined')
     assert peer.evaluate('window.lockReady'), 'Peer could not claim the settings it replaces'
     save.click()
     expect(save).to_be_disabled()
@@ -1219,7 +1219,7 @@ def pending_settings(case):
     holder.goto(case.args.url, wait_until='networkidle')
     holder.evaluate('''()=>{window.categoryLockReady=false;navigator.locks.request('uangku:category-settings',
         async()=>{window.categoryLockReady=true;await new Promise(resolve=>window.releaseCategoryLock=resolve);});}''')
-    holder.wait_for_function('window.categoryLockReady===true')
+    holder.wait_for_function('() => window.categoryLockReady===true')
     dialog = case.manager()
     case.add_name(dialog, 'Kategori simpan tertunda')
     dialog.get_by_role('button', name='Simpan pengaturan', exact=True).click()

@@ -483,7 +483,7 @@ def legacy_cash_document():
 
 def legacy_cash_archive(case):
     p = case.page
-    p.wait_for_function("!JSON.parse(localStorage.getItem('uangku:v1')).state.wallets.some(w=>w.id==='unused-cash')")
+    p.wait_for_function("() => !JSON.parse(localStorage.getItem('uangku:v1')).state.wallets.some(w=>w.id==='unused-cash')")
     expected = legacy_cash_document()
     expected['state']['wallets'] = [wallet for wallet in expected['state']['wallets'] if wallet['id'] != 'unused-cash']
     assert stored_document(p) == expected

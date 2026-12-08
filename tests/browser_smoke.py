@@ -18,7 +18,7 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 from zipfile import ZipFile, ZIP_DEFLATED
 
-from browser_support import (FIXED_TIME, install_playwright_path, launch_browser,
+from browser_support import (CSP_VIOLATIONS, FIXED_TIME, install_playwright_path, launch_browser,
                              new_page, read_document, stored_document, assert_production_url)
 install_playwright_path()
 from playwright.sync_api import sync_playwright, expect
@@ -96,6 +96,8 @@ def write_fixture(path, *, extra_newest=0):
         archive.writestr("xl/worksheets/sheet1.xml", f'<worksheet {ns}><sheetData>{"".join(xml_rows)}</sheetData></worksheet>')
 
 
+# Screenshots keep the caret ("initial"): hiding it makes Playwright insert a <style> element, which the
+# page's CSP reports as a violation in WebKit (MW-107).
 def check_desktop(browser, tmp):
     context = browser.new_context(viewport={"width": 1440, "height": 1000}, accept_downloads=True, timezone_id="Europe/Istanbul")
     page = new_page(context)
@@ -116,7 +118,7 @@ def check_desktop(browser, tmp):
     assert all(wallet['kind'] != 'cash' for wallet in demo['state']['wallets'])
     assert stored(page) is None
     assert not page.evaluate("document.documentElement.scrollWidth > innerWidth")
-    page.screenshot(path=str(tmp / "desktop.png"), full_page=True)
+    page.screenshot(path=str(tmp / "desktop.png"), full_page=True, caret="initial")
     own_data(page)
     assert len(state(page)["wallets"]) == 10
     assert all(wallet['kind'] != 'cash' for wallet in state(page)['wallets'])
@@ -259,7 +261,7 @@ def check_mobile(browser, tmp):
     page.goto(BASE_URL)
     expect(page.locator(".balance-card")).to_be_visible()
     assert not page.evaluate("document.documentElement.scrollWidth > innerWidth")
-    page.screenshot(path=str(tmp / "mobile.png"), full_page=True)
+    page.screenshot(path=str(tmp / "mobile.png"), full_page=True, caret="initial")
     page.get_by_role("button", name="Catat transaksi", exact=True).click()
     expect(dialog(page)).to_be_visible()
     assert not page.evaluate("document.documentElement.scrollWidth > innerWidth")
@@ -825,6 +827,35 @@ def check_import_cleanup(browser, tmp):
     return ["bulk expense categories preserve IDs/fingerprints/balances", "category-only cleanup leaves pending cashflow unreviewed", "explicit bulk type confirmation preserves signed cashflow", "transfers/adjustments excluded from bulk category selection", "ledger filter changes clear hidden selection", "financial mutations clear stale bulk selection", "preview categories persist through import and duplicate checks", "preview filters preserve global selection but bulk edits only visible rows", "preview select-all excludes duplicates and respects visible rows", "same-currency exact transfer suggestions require explicit save"]
 
 
+def check_csp(browser, tmp):
+    """MW-107: the page carries a hash-based CSP, other hosts are unreachable, and the groups
+    that ran before this one (desktop, daily use, import) produced no violation."""
+    # WebKit reports the <style> Playwright itself inserts for some actions; it has no source file. Every
+    # other violation, including any from the page's own scripts, counts.
+    start = len(CSP_VIOLATIONS)
+    earlier = [v for v in CSP_VIOLATIONS if not re.fullmatch(r"style-src-elem inline\s+@:\d+", v)]
+    context = browser.new_context(viewport={"width": 1440, "height": 1000})
+    page = new_page(context)
+    page.goto(BASE_URL)
+    expect(page.locator(".balance-card")).to_be_visible()
+    policy = page.evaluate("document.querySelector('meta[http-equiv=\"Content-Security-Policy\"]')?.content || ''")
+    directives = dict((part.strip().split(" ", 1) + [""])[:2] for part in policy.split(";") if part.strip())
+    assert directives.get("default-src") == "'none'", policy
+    # Only style attributes may be inline (WebKit styles <select> internals that way); scripts and <style> need a hash.
+    assert [name for name, value in directives.items() if "unsafe" in value] == ["style-src-attr"], policy
+    assert directives["style-src-attr"] == "'unsafe-inline'", policy
+    assert "script-src 'sha256-" in policy and "connect-src 'self' blob:;" in policy, policy
+    outcome = page.evaluate("""fetch('https://example.com/uangku-csp-test').then(() => 'sampai', (e) => 'ditolak')""")
+    assert outcome == "ditolak", outcome
+    page.wait_for_timeout(200)
+    blocked = [v for v in CSP_VIOLATIONS[start:] if v.startswith("connect-src")]
+    assert blocked, CSP_VIOLATIONS[start:]
+    context.close()
+    assert not earlier, earlier
+    return ["csp meta: scripts and <style> by hash only, no unsafe-eval", "fetch to another host refused",
+            "no violation during the earlier groups"]
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, default=Path(tempfile.mkdtemp(prefix="uangku-browser-evidence-")))
@@ -840,7 +871,7 @@ def main():
     dist_sha = assert_production_url(BASE_URL)
     groups = [("desktop", check_desktop), ("mobile", check_mobile),
               ("regressions", check_regressions), ("daily-use", check_daily_use),
-              ("import-cleanup", check_import_cleanup)]
+              ("import-cleanup", check_import_cleanup), ("csp", check_csp)]
     results = []
     with sync_playwright() as playwright:
         browser = launch_browser(playwright)

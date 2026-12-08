@@ -2343,7 +2343,7 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
     kebijakannya harus mengizinkan worker dari `blob:`; tanpa itu impor jatuh
     ke jalur cadangan di thread halaman.
 
-- [ ] **MW-107 — Content-Security-Policy** (S, opsional) *(sebagian)*
+- [x] **MW-107 — Content-Security-Policy** (S, opsional)
   Halaman tidak punya CSP. CSP meta berbasis hash terbukti jalan dengan build
   sekarang tanpa pelanggaran (disuntikkan di browser uji). Perlindungannya lebih
   kecil dari kesan pertama: tidak menahan skrip di path lain pada origin yang
@@ -2355,6 +2355,59 @@ lebih dari satu berlaku, hanya satu yang tampil dan sisanya menunggu.
   `'self'`.
   *File:* langkah pasca-build di `vite.config.ts`, tes browser (tidak ada
   pelanggaran selama alur dasar; `fetch` ke host lain diblokir).
+  *Selesai (8 Desember 2026).* `scripts/csp.ts` (plugin Vite, dipasang sesudah
+  `viteSingleFile()` dengan `generateBundle` urutan `post`) menyisipkan
+  `<meta http-equiv="Content-Security-Policy">` tepat sesudah `<meta charset>`
+  di `dist/index.html`. Kebijakannya: `default-src 'none'`; `script-src` dan
+  `style-src` hanya hash SHA-256 dari dua skrip sebaris (bootstrap tema dan
+  aplikasi) dan dua gaya sebaris; `img-src 'self' data: blob:`;
+  `connect-src 'self'` (BUILD_INFO.json); `manifest-src 'self'`;
+  `worker-src 'self' blob:` (sw.js dan worker baca berkas, yang dibuat Vite dari
+  `blob:`); `base-uri`, `form-action`, `object-src` `'none'`. Tanpa
+  `'unsafe-inline'`/`'unsafe-eval'`. Gaya dari React (`style={}`) dipasang
+  lewat CSSOM, jadi tidak diblokir. Plugin menolak build bila masih ada skrip
+  atau stylesheet eksternal (berarti hash dihitung sebelum singlefile) atau CSP
+  sudah ada. `pages.yml` tidak mengubah `index.html` sesudah build, jadi hash
+  tetap cocok di situs.
+  *Keputusan agen (mudah dibatalkan: lepas `cspPlugin()` dari
+  `vite.config.ts`).* Tidak ada pindah origin; itu tetap keputusan pemilik dan
+  tidak diperlukan untuk CSP ini. `frame-ancestors` tidak bisa lewat meta.
+  *Tes:* `scripts/csp.test.mjs` (hash tepat isi sebaris, posisi meta, menolak
+  build sebelum singlefile, urutan plugin). `tests/browser_support.py`: setiap
+  halaman uji melaporkan `securitypolicyviolation` lewat konsol ke
+  `CSP_VIOLATIONS`. `tests/browser_smoke.py` grup baru `csp`: meta ada tanpa
+  `unsafe-*`, `fetch` ke host lain ditolak dan tercatat sebagai pelanggaran
+  `connect-src`, dan grup sebelumnya (desktop, HP, regresi, pemakaian harian,
+  impor) tanpa pelanggaran. Enam pemanggilan `wait_for_function` di tes memakai
+  ekspresi string yang dievaluasi Playwright lewat `eval` (diblokir CSP); kini
+  berupa fungsi panah, maknanya sama. CI WebKit menemukan satu dampak nyata:
+  WebKit memberi gaya sebaris pada bagian dalam `<select>` (elipsis teks yang
+  terpotong) dan CSP memblokirnya, jadi "Oktober 2..." tampil "Oktober 202".
+  Karena itu `style-src-attr 'unsafe-inline'` diizinkan (hanya atribut style;
+  skrip dan elemen `<style>` tetap lewat hash, `url()` tetap dibatasi
+  `img-src`); tangkapan layar WebKit dengan dan tanpa CSP kini identik.
+  Tangkapan layar di smoke memakai `caret="initial"`, dan grup `csp`
+  mengabaikan `style-src-elem` tanpa berkas sumber: keduanya `<style>` sisipan
+  Playwright di WebKit, bukan dari halaman. `connect-src` mendapat `blob:` karena tes
+  tautan unduh membaca ulang `blob:` buatan halaman lewat `fetch`; blob hanya
+  berisi data yang dibuat halaman itu sendiri, jadi tidak membuka jalan ke host
+  lain. `scripts/csp.test.mjs` 4 tes; `npm test`, `npm run build`, `npx knip`
+  lulus. Semua suite browser di tiga kelompok CI dijalankan lokal di Chromium
+  terhadap build ber-CSP dengan log pelanggaran sementara: putaran pertama
+  menemukan dua `connect-src blob` dan satu `script-src eval` (keduanya dari
+  kode tes, bukan aplikasi; `dist` tidak berisi `eval`/`Function(`) dan tiga
+  kasus gagal; sesudah perbaikan kelompok 1 (smoke 42 skenario + grup `csp`,
+  recovery 30, ux 33, tema 23), kelompok 2 (57, 15, 10, 9, 18) dan kelompok 3
+  lulus semua, dengan satu-satunya pelanggaran adalah `fetch` ke host lain yang
+  sengaja diuji.
+  Di WebKit lokal (build ber-CSP, log pelanggaran sementara) ketiga kelompok
+  suite CI lulus; pelanggaran yang tercatat hanya `fetch` ke host lain yang
+  disengaja dan 193 `style-src-elem` yang semuanya tanpa berkas sumber
+  (sisipan Playwright).
+  *Belum terbukti:* Firefox (hanya CI); Safari sungguhan; situs terbit dan PWA yang
+  sudah terpasang (service worker lama menyajikan `index.html` lama sampai
+  pembaruan berikutnya); pelanggaran di dalam worker tidak tertangkap pencatat
+  (hanya dokumen).
 
 - [x] **MW-108 — Cadangan berfrasa sandi** (M, opsional) — **butuh keputusan**
   Cadangan lengkap adalah JSON yang bisa dibaca siapa pun yang memegang filenya
