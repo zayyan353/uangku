@@ -95,6 +95,7 @@
   .import-save-buttons .button { flex: 1 1 100%; }
   .import-result-actions { width: 100%; }
   .generic-import-file .button { width: 100%; }
+  .import-more { flex: 0 0 auto; }
+  .import-save { align-items: stretch; }
 }
-@media (max-width: 640px) { .import-more { flex: 0 0 auto; } .import-save { align-items: stretch; } }
 .import-save-error { margin: 14px 0 0; }

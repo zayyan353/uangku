@@ -75,8 +75,11 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
   .discard-guard { padding: 12px 18px; }
   .discard-guard .button { flex: 1; }
   .start-wallet-grid { grid-template-columns: 1fr; }
+  .date-pill select { font-size: var(--text-sm); min-height: 26px; max-width: 158px; }
+  .month-stepper .date-pill > svg { display: none; }
+  .deleted-transfer-list .button, .statement-card-body .button { width: 100%; }
+  .save-problem-actions .button { flex: 1 1 100%; }
 }
-@media (max-width: 640px) { .date-pill select { font-size: var(--text-sm); min-height: 26px; max-width: 158px; } .month-stepper .date-pill > svg { display: none; } }
 
 /* ===== Kerangka 5.10–5.11 ===== */
 .bottom-note-end { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
@@ -97,11 +100,9 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .deleted-transfer-list li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-lg); }
 .deleted-transfer-copy { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--text-md); line-height: 1.6; overflow-wrap: anywhere; }
 .deleted-transfer-copy strong { font-size: var(--text-base); }
-@media (max-width: 640px) { .deleted-transfer-list .button, .statement-card-body .button { width: 100%; } }
 /* Kerangka 5.3.3 (tinjauan ulang): tombol pemulihan rata dan penuh di HP */
 .notice.save-problem > strong, .notice.save-problem > span { flex: 1 1 100%; }
 .save-problem-actions { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
-@media (max-width: 640px) { .save-problem-actions .button { flex: 1 1 100%; } }
 
 /* Kerangka 3.12.1: ganti nama kategori dengan pilihan untuk catatan lama */
 .category-name-actions { display: inline-flex; gap: 4px; flex-shrink: 0; }
@@ -117,7 +118,6 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .purpose-summary strong { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .purpose-summary :is(.purpose-previous, .purpose-note) { flex-basis: 100%; font-size: var(--text-sm); }
 .purpose-summary .purpose-previous { font-variant-numeric: tabular-nums; }
-@media (max-width: 760px) { .purpose-summary { margin: -12px 0 24px; padding: 12px 14px; font-size: var(--text-md); } }
 /* MW-128a: the total is on screen while the panel is open too; folded, the header line carries it. */
 .category-total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin: 0; padding-bottom: 14px; border-bottom: 1px solid var(--line); color: var(--text-muted); font-size: var(--text-md); }
 .category-total strong { color: var(--text); font-size: var(--text-lg); font-weight: 700; margin-left: auto; text-align: right; overflow-wrap: anywhere; }
@@ -205,7 +205,10 @@ html[data-theme="dark"] .spending-calendar {
 .trend-bar.income { background: var(--entry-income-text); }
 .trend-bar.expense { background: var(--entry-expense-text); }
 .trend-caption { margin: 12px 0 0; }
-@media (max-width: 760px) { .trend-table th:first-child { width: auto; } }
+@media (max-width: 760px) {
+  .purpose-summary { margin: -12px 0 24px; padding: 12px 14px; font-size: var(--text-md); }
+  .trend-table th:first-child { width: auto; }
+}
 .recurring-panel { margin-top: var(--block-gap); }
 .recurring-list { list-style: none; margin: 0; padding: 0; }
 .recurring-row { padding: 12px 0; border-top: 1px solid var(--line); }
