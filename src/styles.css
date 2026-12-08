@@ -1947,3 +1947,14 @@ html[data-theme="dark"] .spending-calendar {
 /* MW-105d: result of "Uji file cadangan". File names can be one long word. */
 .backup-check .confirm-copy { overflow-wrap: anywhere; }
 .backup-check .backup-check-line { display: block; }
+
+/* MW-69: gaya yang dulu ditulis sebagai atribut style di TSX. Selektor majemuk supaya tetap mengalahkan
+   aturan dasar seperti .notice dan .modal-footer .button, seperti atribut style dulu. */
+.notice.generic-import-error { margin-top: 14px; }
+.notice.source-fact { display: block; overflow-wrap: anywhere; }
+.notice.source-override { display: block; }
+fieldset.fieldset-plain { border: 0; padding: 0; margin: 0; }
+fieldset.fieldset-contents { display: contents; }
+.modal-footer .button.footer-start { margin-right: auto; }
+/* .modal > form memberi display: flex, yang akan mengalahkan atribut hidden. */
+.modal > form[hidden] { display: none; }
