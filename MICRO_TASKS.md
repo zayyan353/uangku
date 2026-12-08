@@ -843,7 +843,7 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
   2.051 tes unit di 88 file dan build lulus.
   *Belum terbukti:* kombinasi keadaan lain di perangkat fisik.
 
-- [ ] **MW-69 — Inline style → class**
+- [x] **MW-69 — Inline style → class**
   Pada `f847251` ada 11 atribut `style` di TSX: dua di `GenericImportMapper`,
   satu di `StatementReview`, dua di `SourceDetails`, satu di `WalletEditor`,
   tiga di `TransactionModal` dan dua di `App`. Dua di `src/App.tsx:879`
