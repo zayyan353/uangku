@@ -604,7 +604,7 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
   *Selesai per kelompok kalau* warna terhitung dan kontras tetap terjaga di
   kedua tema. Pertahankan override bila strukturnya memang berbeda.
 
-- [ ] **MW-64 — Satu definisi per selektor**
+- [x] **MW-64 — Satu definisi per selektor**
   Blok "Application-specific structure", "Local F", dan blok MW lama menimpa
   aturan di atasnya (`.breadcrumb`, `.button`, `.stat-label`, `.category-row`,
   `.wallet-row`, `.search-input input`, `.notice`, `.bottom-note`,
