@@ -1062,10 +1062,40 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
   papan ketik layar terbuka belum dicoba. Modal yang menaruh tombol di luar
   `.modal-footer` atau di dalam `.modal-body` ikut menggulir bersama isinya.
 
-- [ ] **MW-82 — Cetak & kontras tinggi** *(opsional)*
+- [x] **MW-82 — Cetak & kontras tinggi** *(opsional)*
   Belum ada `@media print` (sidebar/nav ikut tercetak, tabel terpotong) dan
   belum ada penyesuaian `forced-colors`/`prefers-contrast` (badge dan cincin
   fokus bergantung warna latar).
+  *Selesai (8 Desember 2026).* Tiga blok baru di akhir `src/styles.css`.
+  (1) `@media print`: sidebar, navigasi bawah, alat topbar, toast, tombol aksi
+  halaman/baris, paginasi, pengingat cadangan, catatan bawah, bilah filter, dan
+  geser jenis disembunyikan; konten utama selebar kertas tanpa padding; tabel
+  tidak lagi digulung (`overflow: visible`, `min-width: 0`) dan baris/kartu tidak
+  terbelah antarhalaman; kartu saldo dicetak tanpa latar dengan garis tepi.
+  `useTheme` memasang tema terang saat `beforeprint` dan mengembalikan pilihan
+  pengguna saat `afterprint`, karena latar gelap tidak tercetak dan teks terang
+  hilang di kertas. (2) `@media (forced-colors: active)`: badge, penanda simpan,
+  hitungan navigasi, dan titik status mendapat garis tepi; item navigasi, tab,
+  segmen, pintasan tanggal, dan hari pengeluaran yang aktif mendapat
+  `outline: 2px solid Highlight` (sebelumnya hanya dibedakan warna latar, yang
+  dihapus mode warna paksa); titik/batang kategori dan batang tren memakai
+  `forced-color-adjust: none` agar warna datanya tetap terbaca. (3)
+  `@media (prefers-contrast: more)`: `--text-muted` disamakan dengan `--text`
+  pada kedua tema.
+  *Keputusan agen (mudah dibatalkan: hapus tiga blok dan efek `beforeprint`).*
+  Cetak selalu memakai tema terang, apa pun pilihan tema pengguna.
+  *Tes:* `tests/theme_browser.py` mendapat kasus
+  `print-forced-colors-and-more-contrast` (tema gelap, 1440px): `beforeprint`
+  mengganti ke terang, media cetak menyembunyikan sidebar dan alat lain serta
+  konten utama selebar halaman, `afterprint` kembali gelap, lalu warna paksa
+  (garis tepi item aktif) dan kontras lebih (teks redup = teks) diperiksa bila
+  peramban mendukung emulasinya; data tersimpan tidak berubah. Suite tema lokal
+  (Chromium, build produksi) 24/24 lulus. Bukti manual: PDF dari `main` memuat
+  sidebar, teks terang, dan tabel terpotong; PDF kandidat bersih dan terang.
+  Tangkapan `forced-colors` Chromium memperlihatkan garis tepi pada item navigasi
+  dan tab aktif.
+  *Belum terbukti:* cetak dan warna paksa di Firefox/WebKit dan di Windows High
+  Contrast sungguhan (hanya emulasi Chromium); hasil cetak di printer fisik.
 
 Prioritas D6 mengikuti bagian F7 dan gelombang 3 di akhir berkas.
 

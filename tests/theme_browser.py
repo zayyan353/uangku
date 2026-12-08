@@ -287,6 +287,36 @@ def system_and_keyboard(case):
     case.unchanged()
 
 
+def print_and_contrast_case(case):
+    """MW-82: printouts use the light theme and only the page content; forced colors mark the selection."""
+    case.goto()
+    case.resolved('dark', 'dark')
+    page = case.page
+    page.evaluate("dispatchEvent(new Event('beforeprint'))")
+    expect(page.locator('html')).to_have_attribute('data-theme', 'light')
+    page.emulate_media(media='print')
+    hidden = page.evaluate("""() => ['.sidebar', '.mobile-nav', '.topbar-tools', '.page-actions']
+      .filter(selector => [...document.querySelectorAll(selector)].some(el => getComputedStyle(el).display !== 'none'))""")
+    assert hidden == [], f'Still printed: {hidden}'
+    width = page.evaluate("document.querySelector('.main-content').getBoundingClientRect().width")
+    assert width >= case.width - 1, f'Printed content is {width}px of {case.width}px'
+    page.emulate_media(media='screen')
+    page.evaluate("dispatchEvent(new Event('afterprint'))")
+    case.resolved('dark', 'dark')
+    # Not every engine emulates these media features; check only where the query really matches.
+    page.emulate_media(forced_colors='active')
+    if page.evaluate("matchMedia('(forced-colors: active)').matches"):
+        outline = page.evaluate("getComputedStyle(document.querySelector('.nav-item.active')).outlineStyle")
+        assert outline == 'solid', f'Selected navigation item has no outline in forced colors: {outline}'
+    page.emulate_media(forced_colors='none', contrast='more')
+    if page.evaluate("matchMedia('(prefers-contrast: more)').matches"):
+        muted, text = page.evaluate("""() => { const s = getComputedStyle(document.documentElement);
+          return [s.getPropertyValue('--text-muted').trim(), s.getPropertyValue('--text').trim()]; }""")
+        assert muted == 'var(--text)' or muted == text, f'prefers-contrast: more keeps muted text {muted}'
+    page.emulate_media(contrast='no-preference')
+    case.unchanged()
+
+
 def invalid_case(case):
     case.goto()
     case.resolved('system', 'dark')
@@ -565,6 +595,7 @@ def main():
                           lambda case, theme=theme: semantic_icon_colors(case, theme)))
         cases.append(('live-system-and-keyboard', {'scheme': 'dark'}, system_and_keyboard))
         cases.append(('real-second-tab-preference-sync', {'scheme': 'light'}, cross_tab_case))
+        cases.append(('print-forced-colors-and-more-contrast', {'width': 1440, 'theme': 'dark'}, print_and_contrast_case))
         for number, invalid in enumerate(['sepia', 'DARK', 'null', '{broken', 'x' * 8193]):
             cases.append((f'invalid-preference-{number}', {'scheme': 'dark', 'theme': invalid}, invalid_case))
         for fault in ['theme-read-write', 'theme-write', 'all-read-write']:

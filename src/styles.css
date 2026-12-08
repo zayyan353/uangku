@@ -12,7 +12,7 @@
  *   max-width 1190px  desktop sempit: sidebar 205px, jarak lebih rapat
  *   max-width 1320px  topbar: penanda penyimpanan persisten disembunyikan
  *   min-width 1550px  desktop lebar
- * Plus prefers-reduced-motion dan hover: hover.
+ * Plus prefers-reduced-motion, hover: hover, print, forced-colors dan prefers-contrast (MW-82).
  */
 :root {
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -1958,3 +1958,37 @@ fieldset.fieldset-contents { display: contents; }
 .modal-footer .button.footer-start { margin-right: auto; }
 /* .modal > form memberi display: flex, yang akan mengalahkan atribut hidden. */
 .modal > form[hidden] { display: none; }
+
+/* MW-82: cetak. Hanya isi halaman yang tercetak, selebar kertas, dan tabel tidak terpotong.
+   Tema gelap diganti terang lewat beforeprint di useTheme, karena kertas tidak mencetak latar gelap. */
+@media print {
+  .sidebar, .mobile-nav, .topbar-tools, .toast, .page-actions, .row-actions, .history-pagination,
+  .backup-reminder, .bottom-note, .filter-bar, .type-scroll { display: none; }
+  .app-shell { display: block; min-height: 0; }
+  .main-content { padding: 0; max-width: none; }
+  .topbar { height: auto; margin-bottom: 12px; }
+  .table-wrap { overflow: visible; }
+  .transactions-table, .transactions-table:has(.legacy-transfer-note) { min-width: 0; }
+  .panel, .stat-card, .wallet-card, .balance-card, .notice { break-inside: avoid; box-shadow: none; }
+  /* Kartu saldo berlatar gelap di layar; tanpa latar di kertas, teksnya dibuat gelap dan diberi garis. */
+  .balance-card { background: none; border: 1px solid var(--line); }
+  .balance-card, .balance-card :is(.balance-label, .balance-meta, .balance-bottom, .balance-period, .balance-number) { color: var(--text); }
+  .balance-orbit { display: none; }
+}
+
+/* MW-82: mode warna paksa (mis. Kontras Tinggi Windows). Latar diganti warna sistem, jadi keadaan
+   terpilih dan lencana yang hanya dibedakan latar diberi garis; titik dan bilah data tetap berwarna. */
+@media (forced-colors: active) {
+  .badge, .save-pill, .nav-count, .status-dot { border: 1px solid CanvasText; }
+  .nav-item.active, .currency-tab.active, .segmented-control button.active, .tab-group > button.active,
+  .mobile-nav button.active, .date-shortcuts .text-link[aria-pressed="true"], .spending-day[aria-pressed="true"] {
+    outline: 2px solid Highlight; outline-offset: -2px;
+  }
+  .category-dot, .category-fill, .trend-bar, .spending-day { forced-color-adjust: none; }
+  .balance-orbit { display: none; }
+}
+
+/* MW-82: pengguna yang meminta kontras lebih: teks pendamping memakai warna teks utama. */
+@media (prefers-contrast: more) {
+  :root, html[data-theme="dark"] { --text-muted: var(--text); }
+}

@@ -23,6 +23,17 @@ export function useTheme(onNotice?: (message: string) => void) {
     };
   }, []);
   useEffect(() => {
+    // MW-82: paper does not print dark backgrounds, so a printout always uses the light theme.
+    const before = () => { applyTheme('light', false); };
+    const after = () => { applyTheme(preference, systemDark); };
+    globalThis.addEventListener('beforeprint', before);
+    globalThis.addEventListener('afterprint', after);
+    return () => {
+      globalThis.removeEventListener('beforeprint', before);
+      globalThis.removeEventListener('afterprint', after);
+    };
+  }, [preference, systemDark]);
+  useEffect(() => {
     const changed = (event: StorageEvent) => {
       if (event.key === THEME_KEY || event.key === null) setPreference(readTheme());
     };
