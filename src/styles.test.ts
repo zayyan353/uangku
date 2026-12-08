@@ -54,25 +54,11 @@ function singleSelectorRules(source: string, context = ''): string[] {
 }
 
 // MW-64: selektor yang masih ditulis di lebih dari satu aturan dalam konteks yang sama.
-// Menggabungkannya menggeser urutan cascade terhadap aturan lain berbobot sama
-// (misalnya `.review-scope strong` versi HP), jadi dibiarkan dengan sengaja.
+// `:root` dan `body` sengaja dibiarkan: token dikelompokkan per tema/area dan beberapa
+// tes membaca blok token itu.
 const ALLOWED_DUPLICATE_SELECTORS = [
   ' || :root',
   ' || body',
-  ' || .topbar-tools',
-  ' || .button.small',
-  ' || .demo-banner-copy strong',
-  ' || :is(.demo-banner, .backup-reminder) .button',
-  ' || .dashboard-columns',
-  ' || .panel-header p',
-  ' || .filter-fields > .select-input',
-  ' || .review-scope strong',
-  ' || .rate-preview strong',
-  ' || .breadcrumb strong',
-  ' || .currency-toolbar',
-  ' || .bulk-review-summary strong',
-  '@media (max-width: 760px) || .currency-toolbar .date-pill',
-  '@media (max-width: 760px) || .currency-toolbar .date-pill input',
 ];
 
 describe('styles.css', () => {

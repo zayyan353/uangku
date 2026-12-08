@@ -651,7 +651,7 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
     *Belum terbukti:* keadaan hover/fokus, dialog lain, halaman impor saat
     meninjau file, dan perangkat fisik tidak ada di sampel pembanding (cek
     statis cascade tetap mencakupnya). Tes browser Python hanya jalan di CI.
-  - [ ] **b.** 16 selektor sisa (14 di luar media query, 2 versi HP): `:root`, `body`, `.topbar-tools`,
+  - [x] **b.** 16 selektor sisa (14 di luar media query, 2 versi HP): `:root`, `body`, `.topbar-tools`,
     `.button.small`, `.demo-banner-copy strong`,
     `:is(.demo-banner, .backup-reminder) .button`, `.dashboard-columns`,
     `.panel-header p`, `.filter-fields > .select-input`, `.review-scope strong`,
@@ -664,6 +664,39 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
     jadi aturan lain itu harus dipindah dulu. `:root` dan `body` sengaja
     dibiarkan: token dikelompokkan per tema/area dan beberapa tes membaca blok
     token itu.
+    *Selesai (8 Desember 2026).* 14 selektor kini satu aturan per konteks;
+    `ALLOWED_DUPLICATE_SELECTORS` tinggal `:root` dan `body`. Ternyata tidak ada
+    aturan lain yang perlu dipindah dulu: untuk tiap selektor dipilih arah
+    gabung yang tidak melewati aturan berbobot sama yang mengenai elemen yang
+    sama dan mengatur properti yang sama.
+    Rinciannya: `.button.small`, `:is(.demo-banner, .backup-reminder) .button`,
+    `.panel-header p` dan `.rate-preview strong` mendapat ukuran huruf akhirnya
+    di aturan pertama (aturan antara yang mengenai elemen sama bernilai sama,
+    13px, atau tidak mengenai elemen itu: semua `.panel-header` anak langsung
+    `.panel`). `.topbar-tools`, `.demo-banner-copy strong`, `.breadcrumb strong`,
+    `.review-scope strong`, `.bulk-review-summary strong` dan
+    `.currency-toolbar .date-pill input` (HP) menerima deklarasi aturan kedua
+    yang tidak diatur aturan lain di antaranya. Tiga gabungan menyingkap
+    deklarasi mati di media query, yang ikut dibuang supaya nilainya tetap:
+    `.dashboard-columns` (`gap` 17px di 1190px dan `margin-bottom` 21px di 760px
+    selalu tertimpa `var(--block-gap)`), `.filter-fields > .select-input`
+    (`flex: 1` di 760px tertimpa `1 1 118px`), dan `.currency-toolbar`
+    (`flex-wrap: wrap` di 760px, nilainya sama). `.currency-toolbar .date-pill`
+    versi HP menjadi `padding: 0 8px; min-height: 44px`, dan aturan 370px-nya
+    hanya mengatur `padding-left/right: 6px`, karena atas/bawah 7px-nya selalu
+    tertimpa 0.
+    *Tes:* `src/styles.test.ts` gagal pada basis (14 selektor ganda di luar
+    daftar) dan lulus sesudahnya. `npm test` 133 berkas / 2600 tes, `npm run
+    build`, `npx knip`, `npm run arsitektur` lulus. Pembanding gaya terhitung
+    (Chromium lokal, build produksi `main` vs kandidat, alat sementara di luar
+    repo): 4 halaman, dialog tambah transaksi, Pindah uang dan menu akun di Ringkasan,
+    25 lebar di setiap sisi breakpoint (320–1550), tema terang dan gelap = 350
+    keadaan, 209.014 elemen; semua properti terhitung termasuk `::before` dan
+    `::after` berisi, serta posisi dan ukuran kotak, sama persis (0 beda).
+    Kontrol negatif (`.panel-header p` 13 → 14px) terdeteksi.
+    *Belum terbukti:* keadaan hover/fokus, dialog selain tambah transaksi dan
+    pindah uang, Kelola kategori, halaman impor saat meninjau file, dan
+    perangkat fisik tidak ada di sampel pembanding.
   - [ ] **c.** Satu blok per breakpoint. Belum dikerjakan: masih ada 17 blok
     `@media (max-width: 760px)` dan beberapa blok ganda lain. Menyatukannya
     memindah banyak aturan sekaligus melewati aturan dasar di antaranya; lebih
@@ -6507,3 +6540,67 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   gagal di CI; lokal `tsc -b` gagal dan dependency-cruiser memeriksa 0 modul.
   *Belum terbukti.* Bentuk `ignore` baru terbukti saat Dependabot berjalan
   sesudah merge. `@types/node` 26 tidak dicoba terpisah dengan TS 5.9.
+
+- [x] **MW-176 — Konflik “Jadikan aturan” saat tab lain mengubah kategori**
+  Dugaan: di CI WebKit, `merchant-rule-conflict` (`tests/category_browser.py`)
+  gagal sekali (run 47136750754 attempt 1, PR #210): dialog “Jadikan aturan”
+  tertutup dengan “Aturan saran tersimpan.” padahal tab lain baru menulis
+  pengaturan kategori. `merchant-rule-simple` juga pernah gagal
+  `to_be_focused` di WebKit (run 47010302646 attempt 1).
+  *Selesai.* Kesimpulan: kelemahan tes, bukan race di aplikasi.
+  (1) Token tidak diperbarui diam-diam: `CategoryAutomation` menyimpan
+  `basis` (pengaturan + teks mentah) sekali saat pratinjau dibuka
+  (`useState`) dan mengirim `basis.raw` sebagai `expectedRaw`; event storage
+  hanya mengubah prop `settingsRaw`, yang justru memblokir tombol
+  (“Pengaturan kategori berubah…”). `basis` hanya berganti sesudah simpan
+  aturan sendiri berhasil. (2) Tab yang tertinggal membaca teks lama di bawah
+  `CATEGORY_LOCK` memang bisa terjadi di WebKit (sinkronisasi localStorage
+  antarproses tidak seketika). Itu sebabnya setiap penulis kunci
+  `uangku:categories:v1` di aplikasi (`useCategorySettings.save`,
+  pemulihan cadangan, rollback jurnal pemulihan) memakai
+  `withMetadataClaims`: ia mengklaim nama lock untuk teks yang diganti dan
+  menahannya 30 detik, sehingga tab tertinggal ditolak dengan “Pengaturan
+  berubah di tab lain”. (3) Tes lama menulis `localStorage.setItem` mentah
+  tanpa klaim, sesuatu yang tidak pernah dilakukan aplikasi; saat WebKit
+  terlambat menyampaikan tulisan itu, tab utama sah-sah saja menyimpan.
+  Perbaikan tes: penulis tab kedua di `merchant-rule-conflict` kini meniru
+  protokol aplikasi (klaim teks yang diganti, `PEER_CLAIMED_WRITE`), dan
+  pembacaan akhir menunggu kondisi (`wait_for_function`), bukan sleep.
+  Kasus baru `merchant-rule-conflict-stale-view`: tab utama dipaksa membaca
+  teks lama (`STALE_VIEW`), tab kedua menyimpan lewat Kelola kategori yang
+  asli; simpan aturan ditolak, pengaturan tab kedua utuh, dan sesudah tab
+  utama mengejar, pratinjau menampilkan peringatan dan tombol simpan mati.
+  Fokus: `HistoryRuleDialog` ditutup dengan `Modal`, yang saat dilepas
+  mengembalikan fokus ke elemen yang fokus saat dialog dibuka. Fokus ke
+  pilihan kategori sebelumnya dipasang dengan `requestAnimationFrame`, yang
+  di WebKit bisa jalan sebelum cleanup itu dan lalu direbut. Kini fokus
+  dipasang di `useEffect` `CategoryAutomation` sesudah `ruleSource` kosong;
+  React menjalankan cleanup komponen yang dilepas sebelum efek baru pada
+  commit yang sama. `nav()` di tes kini menunggu salah satu navigasi tampil
+  dulu: tepat sesudah `page.reload()`, `.sidebar` belum ada sehingga tes
+  memilih `.mobile-nav` di layar desktop (gagal lokal di WebKit pada
+  `merchant-rule-capacity`/`-protected`).
+  *Keputusan agen.* Tidak mengubah jalur simpan aplikasi, karena tidak ada
+  celah yang ditemukan: semua penulis kunci kategori sudah berklaim dan
+  token berasal dari saat pratinjau dibuka. Penulis mentah tanpa klaim
+  (ekstensi, devtools) di luar jaminan aplikasi.
+  *Tes.* Probe lokal (skrip sementara, tidak di-commit) dengan tab utama
+  dipaksa tertinggal: penulis mentah tanpa klaim → aturan tersimpan dan
+  kategori tab kedua hilang (WebKit dan Chromium), sama dengan gejala CI;
+  penulis berklaim → “Pengaturan berubah di tab lain”, kategori tab kedua
+  utuh. `npm run tes-browser -- --tanpa-build category_browser.py --only
+  merchant-rule` dengan `UANGKU_BROWSER=webkit` lulus 8/8 lima kali
+  berturut-turut sesudah perbaikan `nav()` (sebelumnya 4 dari 5 putaran
+  gagal di `-capacity`/`-protected` karena `nav()`); Chromium 8/8 sekali.
+  Seluruh `category_browser.py` di WebKit lokal: 55/57 sebelum perbaikan
+  `nav()` (`merchant-rule-protected` dan `full-backup-desktop`), 57/57
+  sesudahnya.
+  Unit: tidak ada kasus baru; perilaku klaim untuk pembaca tertinggal sudah
+  diuji `metadataClaims.test.ts`.
+  *Belum terbukti.* Kegagalan fokus `merchant-rule-simple` tidak berhasil
+  direproduksi lokal sebelum perbaikan, jadi penyebabnya disimpulkan dari
+  kode (urutan rAF vs cleanup `Modal`), belum dibuktikan. Tidak ada tes unit
+  komponen (repo tanpa DOM test). Firefox tidak dijalankan lokal.
+  `full-backup-desktop` gagal sekali lokal di WebKit Windows (strict mode,
+  dua tombol “Pulihkan cadangan”), lulus di putaran berikutnya; di luar MW
+  ini dan tidak diselidiki.
