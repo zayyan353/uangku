@@ -751,7 +751,17 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
   *Tes:* tes baru di `src/styles.test.ts` menolak z-index di atas 1, radius
   berpiksel selain 2px, dan ukuran teks 10–16px yang ditulis langsung; gagal
   pada basis dan lulus sesudahnya. `src/lib/modalSheet.test.ts` tetap lulus
-  (radius lembar bawah `var(--radius) var(--radius) 0 0`). HASIL_66
+  (radius lembar bawah `var(--radius) var(--radius) 0 0`). `npm test` 133
+  berkas / 2601 tes dan `npm run build` lulus. Pembanding gaya terhitung
+  (Chromium lokal, build `main` vs kandidat; 98 keadaan pada 7 lebar 320–1440px
+  dan 28 keadaan dengan rekap per properti): yang berubah hanya properti radius
+  dan lencana `.nav-count` (huruf 10 → 11px, tinggi 17 → 18,5px); tidak ada kotak
+  elemen lain yang bergeser. Tangkapan CI (Bandingkan tampilan): 613–1.336
+  piksel beda per gambar; gambar beda hanya berisi sudut membulat dan angka
+  lencana.
+  *Belum terbukti:* perangkat fisik; z-index dan posisi toast hanya dicek
+  lewat nilai terhitung (nilainya tidak berubah), bukan lewat toast yang
+  sedang tampil.
 
 - [ ] **MW-67 — Breakpoint konsisten**
   Dipakai 370/420/540/600/760/1000/1190/1550px. Tetapkan set resmi (usul:
