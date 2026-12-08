@@ -70,6 +70,25 @@ describe('styles.css', () => {
     expect(duplicates.filter(key => !ALLOWED_DUPLICATE_SELECTORS.includes(key))).toEqual([]);
   });
 
+  it('uses only the documented breakpoints (MW-67)', () => {
+    const official = new Set(['max-width: 370px', 'max-width: 420px', 'max-width: 600px', 'max-width: 640px',
+      'min-width: 641px', 'max-width: 760px', 'min-width: 761px', 'max-width: 1000px', 'max-width: 1190px',
+      'max-width: 1320px', 'min-width: 1550px']);
+    const widths = [...css.matchAll(/@media[^{]*/g)].flatMap(match => [...match[0].matchAll(/\((m(?:ax|in)-width:\s*\d+px)\)/g)].map(part => part[1].replace(/\s+/g, ' ')));
+    expect(widths.length).toBeGreaterThan(50);
+    expect([...new Set(widths.filter(width => !official.has(width)))]).toEqual([]);
+    // Every official width is still in use, so the list at the top of styles.css stays honest.
+    expect([...official].filter(width => !widths.includes(width))).toEqual([]);
+  });
+
+  it('takes stacking, radius and body text sizes from the shared scale (MW-66)', () => {
+    const literal = (property: string) => [...css.matchAll(new RegExp(`(?<![-\\w])${property}:\\s*([^;}]+)`, 'g'))].map(match => match[1].trim());
+    // z-index 0 and 1 only order siblings inside one component; anything above that is a layer and has a token.
+    expect(literal('z-index').filter(value => !/^(0|1|var\(--z-[a-z-]+\))$/.test(value))).toEqual([]);
+    expect(literal('border-radius').filter(value => !value.split(/\s+/).every(part => /^(0|50%|2px|var\(--radius(-[a-z0-9]+)?\))$/.test(part)))).toEqual([]);
+    expect(literal('font-size').filter(value => /^1[0-6]px$/.test(value))).toEqual([]);
+  });
+
   it('keeps spacing of 16px and more on even values (MW-80)', () => {
     const values = [...css.matchAll(/(?<![-\w])(?:padding|margin|gap|row-gap|column-gap)(?:-[a-z]+)?:\s*([^;}]+)/g)]
       .flatMap(match => [...match[1].matchAll(/(?<![\d.-])(\d+)px/g)].map(part => Number(part[1])));

@@ -720,16 +720,79 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
   2.051 tes unit di 88 file dan build lulus.
   *Belum terbukti:* seluruh kombinasi keadaan halaman pada perangkat asli.
 
-- [ ] **MW-66 — Skala radius, ukuran teks, dan z-index**
+- [x] **MW-66 — Skala radius, ukuran teks, dan z-index**
   18 nilai radius (3–23px), ukuran teks 11–35px tersebar, z-index 30/40/60/100/150
   ditulis langsung. Jadikan token (`--radius-sm/md/lg`, `--text-xs…`, `--z-nav`,
   `--z-modal`, `--z-toast`) dan bulatkan nilai yang selisih 1px. Lebar sidebar
   (232/205px) juga jadi `--sidebar-width` supaya posisi toast
   (`left: calc(50% + 116px)`) tidak lagi angka ajaib.
+  *Selesai (8 Desember 2026).* Token baru di blok `:root` pertama
+  `src/styles.css`:
+  - **Radius:** `--radius-2xs` 4, `-xs` 6, `-sm` 8, `-md` 10, `-lg` 12, `-xl` 14,
+    `-2xl` 18px, `--radius-pill` 999px, dan `--radius` 22px yang sudah ada untuk
+    kartu. Semua 103 deklarasi radius berpiksel memakai token. Yang tetap literal:
+    `50%` (lingkaran) dan satu `2px`. Nilai yang selisih 1px dari skala
+    dibulatkan: 3/5 → 4, 7/9 → 8, 11/13 → 12, 15 → 14, 19 → 18, 21/23 → 22
+    (34 deklarasi, termasuk lembar bawah HP 21 → 22px).
+  - **Ukuran teks:** `--text-xs` 11, `-sm` 12, `-md` 13, `-base` 14, `-lg` 15,
+    `-xl` 16px untuk 318 deklarasi. Satu-satunya 10px (lencana jumlah di
+    navigasi bawah HP) naik ke 11px. Ukuran judul dan angka besar (17–35px,
+    `clamp()`) tetap literal karena diatur per komponen dan per breakpoint.
+  - **z-index:** `--z-sidebar` 30, `--z-nav` 40, `--z-popover` 60 (menu akun),
+    `--z-modal` 100, `--z-toast-over-modal` 120, `--z-toast` 150. `0` dan `1`
+    hanya mengurutkan elemen di dalam satu komponen dan tetap literal.
+  - **Sidebar:** `--sidebar-width` 232px, 205px di 1190px. Kolom grid, lebar
+    sidebar dan posisi toast (`calc(50% + var(--sidebar-width) / 2)`) memakai
+    token yang sama, jadi aturan toast 1190px dihapus.
+  *Keputusan agen (mudah dibatalkan):* skala radius 8 langkah, bukan 3, supaya
+  hanya nilai yang selisih 1px yang bergeser; 10px (14 kali) dan 6px tetap
+  punya langkah sendiri. Ukuran teks dan z-index tidak berubah nilai kecuali
+  lencana 10px.
+  *Tes:* tes baru di `src/styles.test.ts` menolak z-index di atas 1, radius
+  berpiksel selain 2px, dan ukuran teks 10–16px yang ditulis langsung; gagal
+  pada basis dan lulus sesudahnya. `src/lib/modalSheet.test.ts` tetap lulus
+  (radius lembar bawah `var(--radius) var(--radius) 0 0`). `npm test` 133
+  berkas / 2601 tes dan `npm run build` lulus. Pembanding gaya terhitung
+  (Chromium lokal, build `main` vs kandidat; 98 keadaan pada 7 lebar 320–1440px
+  dan 28 keadaan dengan rekap per properti): yang berubah hanya properti radius
+  dan lencana `.nav-count` (huruf 10 → 11px, tinggi 17 → 18,5px); tidak ada kotak
+  elemen lain yang bergeser. Tangkapan CI (Bandingkan tampilan): 613–1.336
+  piksel beda per gambar; gambar beda hanya berisi sudut membulat dan angka
+  lencana.
+  *Belum terbukti:* perangkat fisik; z-index dan posisi toast hanya dicek
+  lewat nilai terhitung (nilainya tidak berubah), bukan lewat toast yang
+  sedang tampil.
 
-- [ ] **MW-67 — Breakpoint konsisten**
+- [x] **MW-67 — Breakpoint konsisten**
   Dipakai 370/420/540/600/760/1000/1190/1550px. Tetapkan set resmi (usul:
   420, 600, 760, 1000, 1190), lebur 540 → 600, dan tulis di komentar atas file.
+  *Selesai (8 Desember 2026).* Pada `main` ternyata ada 11 lebar: 360, 370,
+  420, 540, 600, 640, 760, 1000, 1190, 1320 (`max-width`) serta 641, 761, 1550
+  (`min-width`). Dua dilebur: 540 → 600 (dua blok Kelola kategori dan
+  otomatisasi kategori) dan 360 → 370 (eyebrow disembunyikan, kontrol Rincian
+  arus). Set resmi beserta gunanya ditulis di komentar atas `src/styles.css`.
+  *Keputusan agen (mudah dibatalkan: kembalikan dua angka itu).* (1) 540 → 600
+  sesuai usul entri. Pada 541–600px dialog sudah menjadi lembar bawah selebar
+  layar (aturan 600px), jadi tata letak satu kolom Kelola kategori kini ikut
+  berlaku di lebar yang sama dengan lembar bawahnya. (2) 360 → 370, ke arah
+  tata letak yang lebih sempit: blok 370px sudah ada untuk Ringkasan, dan
+  layar 361–370px kini mendapat penyesuaian yang sama dengan 360px.
+  (3) 640 dan 1320 tetap. 640 dipakai 8 blok (kartu impor, navigasi bawah
+  dengan tombol catat, Kelola kategori); meleburnya ke 600 atau 760 menggeser
+  tata letak di rentang yang lebar. 1320 khusus topbar (penanda penyimpanan
+  persisten) dan dicatat sebagai pengecualian.
+  *Tes:* `src/styles.test.ts` mendapat tes yang menolak lebar di luar set
+  resmi dan lebar resmi yang tidak lagi dipakai; gagal pada basis (540px,
+  360px) dan lulus sesudahnya. `npm test` 133 berkas / 2601 tes dan `npm run
+  build` lulus. Pembanding gaya terhitung (Chromium lokal, build `main` vs
+  kandidat, 350 keadaan, 25 lebar 320–1550px, kedua tema; teks versi build
+  disamakan): beda hanya di lebar 361 dan 370px (Ringkasan beserta dua dialog
+  dan menu akun, Impor: eyebrow tersembunyi dan kontrol Rincian arus) serta 541
+  dan 600px (Transaksi: dua tombol toolbar kategori menjadi sama lebar dan
+  setinggi 44px). Lebar lain 0 beda. Tangkapan Kelola kategori di 570px: daftar
+  nama kategori menjadi satu kolom dan tombol bawah selebar layar.
+  *Belum terbukti:* perangkat fisik di 361–370px dan 541–600px; Kelola kategori
+  hanya diperiksa lewat satu tangkapan.
 
 - [x] **MW-68 — Selektor rapuh → class**
   `.segmented-control[aria-label="Jenis transaksi"]` (gaya ikut teks label),
