@@ -6489,3 +6489,67 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   gagal di CI; lokal `tsc -b` gagal dan dependency-cruiser memeriksa 0 modul.
   *Belum terbukti.* Bentuk `ignore` baru terbukti saat Dependabot berjalan
   sesudah merge. `@types/node` 26 tidak dicoba terpisah dengan TS 5.9.
+
+- [x] **MW-176 — Konflik “Jadikan aturan” saat tab lain mengubah kategori**
+  Dugaan: di CI WebKit, `merchant-rule-conflict` (`tests/category_browser.py`)
+  gagal sekali (run 47136750754 attempt 1, PR #210): dialog “Jadikan aturan”
+  tertutup dengan “Aturan saran tersimpan.” padahal tab lain baru menulis
+  pengaturan kategori. `merchant-rule-simple` juga pernah gagal
+  `to_be_focused` di WebKit (run 47010302646 attempt 1).
+  *Selesai.* Kesimpulan: kelemahan tes, bukan race di aplikasi.
+  (1) Token tidak diperbarui diam-diam: `CategoryAutomation` menyimpan
+  `basis` (pengaturan + teks mentah) sekali saat pratinjau dibuka
+  (`useState`) dan mengirim `basis.raw` sebagai `expectedRaw`; event storage
+  hanya mengubah prop `settingsRaw`, yang justru memblokir tombol
+  (“Pengaturan kategori berubah…”). `basis` hanya berganti sesudah simpan
+  aturan sendiri berhasil. (2) Tab yang tertinggal membaca teks lama di bawah
+  `CATEGORY_LOCK` memang bisa terjadi di WebKit (sinkronisasi localStorage
+  antarproses tidak seketika). Itu sebabnya setiap penulis kunci
+  `uangku:categories:v1` di aplikasi (`useCategorySettings.save`,
+  pemulihan cadangan, rollback jurnal pemulihan) memakai
+  `withMetadataClaims`: ia mengklaim nama lock untuk teks yang diganti dan
+  menahannya 30 detik, sehingga tab tertinggal ditolak dengan “Pengaturan
+  berubah di tab lain”. (3) Tes lama menulis `localStorage.setItem` mentah
+  tanpa klaim, sesuatu yang tidak pernah dilakukan aplikasi; saat WebKit
+  terlambat menyampaikan tulisan itu, tab utama sah-sah saja menyimpan.
+  Perbaikan tes: penulis tab kedua di `merchant-rule-conflict` kini meniru
+  protokol aplikasi (klaim teks yang diganti, `PEER_CLAIMED_WRITE`), dan
+  pembacaan akhir menunggu kondisi (`wait_for_function`), bukan sleep.
+  Kasus baru `merchant-rule-conflict-stale-view`: tab utama dipaksa membaca
+  teks lama (`STALE_VIEW`), tab kedua menyimpan lewat Kelola kategori yang
+  asli; simpan aturan ditolak, pengaturan tab kedua utuh, dan sesudah tab
+  utama mengejar, pratinjau menampilkan peringatan dan tombol simpan mati.
+  Fokus: `HistoryRuleDialog` ditutup dengan `Modal`, yang saat dilepas
+  mengembalikan fokus ke elemen yang fokus saat dialog dibuka. Fokus ke
+  pilihan kategori sebelumnya dipasang dengan `requestAnimationFrame`, yang
+  di WebKit bisa jalan sebelum cleanup itu dan lalu direbut. Kini fokus
+  dipasang di `useEffect` `CategoryAutomation` sesudah `ruleSource` kosong;
+  React menjalankan cleanup komponen yang dilepas sebelum efek baru pada
+  commit yang sama. `nav()` di tes kini menunggu salah satu navigasi tampil
+  dulu: tepat sesudah `page.reload()`, `.sidebar` belum ada sehingga tes
+  memilih `.mobile-nav` di layar desktop (gagal lokal di WebKit pada
+  `merchant-rule-capacity`/`-protected`).
+  *Keputusan agen.* Tidak mengubah jalur simpan aplikasi, karena tidak ada
+  celah yang ditemukan: semua penulis kunci kategori sudah berklaim dan
+  token berasal dari saat pratinjau dibuka. Penulis mentah tanpa klaim
+  (ekstensi, devtools) di luar jaminan aplikasi.
+  *Tes.* Probe lokal (skrip sementara, tidak di-commit) dengan tab utama
+  dipaksa tertinggal: penulis mentah tanpa klaim → aturan tersimpan dan
+  kategori tab kedua hilang (WebKit dan Chromium), sama dengan gejala CI;
+  penulis berklaim → “Pengaturan berubah di tab lain”, kategori tab kedua
+  utuh. `npm run tes-browser -- --tanpa-build category_browser.py --only
+  merchant-rule` dengan `UANGKU_BROWSER=webkit` lulus 8/8 lima kali
+  berturut-turut sesudah perbaikan `nav()` (sebelumnya 4 dari 5 putaran
+  gagal di `-capacity`/`-protected` karena `nav()`); Chromium 8/8 sekali.
+  Seluruh `category_browser.py` di WebKit lokal: 55/57 sebelum perbaikan
+  `nav()` (`merchant-rule-protected` dan `full-backup-desktop`), 57/57
+  sesudahnya.
+  Unit: tidak ada kasus baru; perilaku klaim untuk pembaca tertinggal sudah
+  diuji `metadataClaims.test.ts`.
+  *Belum terbukti.* Kegagalan fokus `merchant-rule-simple` tidak berhasil
+  direproduksi lokal sebelum perbaikan, jadi penyebabnya disimpulkan dari
+  kode (urutan rAF vs cleanup `Modal`), belum dibuktikan. Tidak ada tes unit
+  komponen (repo tanpa DOM test). Firefox tidak dijalankan lokal.
+  `full-backup-desktop` gagal sekali lokal di WebKit Windows (strict mode,
+  dua tombol “Pulihkan cadangan”), lulus di putaran berikutnya; di luar MW
+  ini dan tidak diselidiki.
