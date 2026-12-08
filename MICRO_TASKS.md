@@ -899,10 +899,33 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
   cadangan di bawah terpotong dan tidak bisa digulir. `.app-shell` memakai
   `100vh` (melompat di browser HP); ganti `100dvh` dengan fallback.
 
-- [ ] **MW-80 — Irama jarak**
+- [x] **MW-80 — Irama jarak**
   Padding/gap ganjil (17, 19, 21, 23, 27px) antar kartu dan panel. Rapikan ke
   kelipatan 4px lewat token jarak. Mengubah tata letak beberapa piksel; kerjakan
   per halaman dan cek tangkapan layar.
+  *Selesai (8 Desember 2026).* 59 nilai `padding`/`margin`/`gap` ganjil ≥ 17px
+  dibulatkan ke kelipatan 4 terdekat: 17 → 16, 19/21 → 20, 23/25 → 24,
+  27/29 → 28, 31 → 32, 37 → 36, 49 → 48px. Ruang bawah konten HP untuk
+  navigasi bawah 105 → 104px. Nilai di bawah 16px dan nilai negatif tidak
+  disentuh.
+  *Keputusan agen (mudah dibatalkan):* (1) Tanpa token jarak baru. Skalanya
+  cukup "kelipatan 4" dan dijaga tes; menulis setiap jarak lewat token akan
+  mengganti ratusan deklarasi tanpa mengubah tampilan. `--block-gap` yang
+  sudah ada tetap untuk jarak antarblok. (2) 18px (44 kali), 22px (17), 26, 30,
+  38 dan 42px dibiarkan: genap, dan membulatkannya menggeser 2px ke salah satu
+  arah, jadi lebih baik diputuskan per komponen bila ada cacat yang terlihat.
+  *Tes:* tes baru di `src/styles.test.ts` menolak jarak ganjil ≥ 16px; gagal
+  pada basis (11 nilai) dan lulus sesudahnya. Pembanding gaya terhitung
+  (Chromium lokal, build `main` vs kandidat): 88 keadaan (8 lebar 320–1440px,
+  kedua tema, empat halaman serta dialog Catat transaksi dan tambah dompet),
+  44.380 elemen. Properti yang berubah hanya padding, margin, gap, dan turunan
+  geometrinya (lebar, tinggi, posisi, `transform-origin`, kolom grid); tidak ada
+  warna, huruf, atau garis tepi. Nilai yang bergeser persis pemetaan di atas
+  (19→20, 27→28, 21→20, 25→24, 17→16, 49→48, 37→36, 31→32, 105→104px);
+  satu-satunya nilai lain adalah `margin-top: auto` `.sidebar-bottom` yang
+  bertambah 4px karena mengisi ruang sisa.
+  *Belum terbukti:* tidak ada tangkapan layar per halaman yang ditinjau mata di
+  luar laporan visual CI; perangkat fisik.
 
 - [x] **MW-81 — Modal di HP** *(opsional, menunggu pemilik)*
   Animasi buka 0,08–0,1 detik nyaris tak terasa; di ≤600px modal tetap kotak
