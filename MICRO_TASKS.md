@@ -6462,6 +6462,34 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   dipilih). Perilaku versi lama dibaca dari kode `origin/main`
   (`sourceKeys` menolak bidang tak dikenal), tidak dijalankan pada build lama.
 
+- [x] **MW-175 — Pembaruan dependensi mayor (Dependabot #209)**
+  Dependabot mengusulkan `@babel/core` 7.29.16 → 8.1.3, `@types/node`
+  24.10.0 → 26.6.11, dan `typescript` 5.9.3 → 7.0.2 (semuanya hanya dipakai
+  saat build/tes). CI merah di `scripts/react-compiler.test.mjs`:
+  `TransactionTable.tsx` gagal dikompilasi (“BuildHIR::lowerAssignment
+  Expected object property value to be an LVal, got: AssignmentPattern”).
+  *Selesai.* Ketiga paket kembali ke versi `main`; `package.json` dan
+  `package-lock.json` sama persis dengan `main`. `.github/dependabot.yml`
+  mendapat tiga pengecualian `ignore` dengan komentar alasannya.
+  *Keputusan agen (mudah dibatalkan: hapus entri `ignore`).*
+  (1) `@babel/core` 8 ditahan. `babel-plugin-react-compiler` 1.0.0 (versi
+  stabil terbaru) bergantung pada `@babel/types` ^7 dan tidak mengenali AST
+  Babel 8, jadi tabel transaksi tidak lagi dikompilasi (sama dengan temuan
+  MW-160a pada 8.1.4). (2) `typescript` 7.0 ditahan (`>=7.0.0 <7.1.0`).
+  TS 7.0 tidak punya API JavaScript yang dipakai dependency-cruiser:
+  `npm run arsitektur` memeriksa 0 modul lalu lulus palsu (peringatan
+  `missing-tsc-transpiler`, dukungan kembali mulai 7.1), dan `tsc -b` gagal di
+  `src/lib/dialogHistory.ts:190` karena tipe `navigation` di lib DOM baru.
+  Migrasi itu ditunda ke PR 7.1 nanti. (3) `@types/node` mayor ditahan supaya
+  tetap sama dengan Node 24 di workflow; naikkan bersama `node-version`.
+  *Ukuran:* tidak berubah, karena paketnya sama dengan `main`
+  (`dist/index.html` 1.218.501 byte; gzip Vite 362,10 kB).
+  *Tes.* `npm test` (133 berkas, 2600 kasus lulus), `npm run build`,
+  `npx knip`, `npm run arsitektur` (306 modul). Dengan paket PR: tes compiler
+  gagal di CI; lokal `tsc -b` gagal dan dependency-cruiser memeriksa 0 modul.
+  *Belum terbukti.* Bentuk `ignore` baru terbukti saat Dependabot berjalan
+  sesudah merge. `@types/node` 26 tidak dicoba terpisah dengan TS 5.9.
+
 - [x] **MW-176 — Konflik “Jadikan aturan” saat tab lain mengubah kategori**
   Dugaan: di CI WebKit, `merchant-rule-conflict` (`tests/category_browser.py`)
   gagal sekali (run 47136750754 attempt 1, PR #210): dialog “Jadikan aturan”
