@@ -43,7 +43,7 @@ export default function WalletEditor({ existing, prompt, defaultCurrency, usage,
     finally { saving.current = false; setBusy(false); }
   }
   return <Modal title={existing ? 'Atur dompet' : 'Tambah dompet'} subtitle="Satu dompet untuk satu tempat uang dan mata uang." onClose={guard.request}>
-    <form onSubmit={submit}><fieldset disabled={disabled || busy} style={{ display: 'contents' }}><div className="modal-body form-grid">
+    <form onSubmit={submit}><fieldset className="fieldset-contents" disabled={disabled || busy}><div className="modal-body form-grid">
       {prompt && <p className="notice full" role="status">{prompt}</p>}
       {disabledReason && <div className="notice warning full" role="status">{disabledReason}</div>}
       <label className="field full"><span className="field-label">Nama dompet</span><input required maxLength={60} className="field-input" value={name} onChange={event => setName(event.target.value)} placeholder="Contoh: Ziraat utama, Papara" /></label>
