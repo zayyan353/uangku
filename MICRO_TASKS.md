@@ -857,7 +857,16 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
   #566449, #5c7051; 5,4–6,4:1) jadi sedikit lebih gelap. Semuanya di atas
   4,5:1.
   *Tes:* tes baru di `src/styles.test.ts` menolak cadangan heksadesimal untuk
-  `--text-emphasis`; gagal pada basis (17 warna) dan lulus sesudahnya. HASIL_74
+  `--text-emphasis`; gagal pada basis (17 warna) dan lulus sesudahnya. `npm
+  test` dan `npm run build` lulus. Pembanding gaya terhitung (Chromium lokal,
+  build `main` vs kandidat, 4 halaman + dua dialog + menu akun di 390 dan
+  1440px, kedua tema): yang berubah hanya warna teks (dan warna turunan
+  `currentColor`) pada 260 elemen, semuanya di tema terang: judul halaman,
+  angka statistik, saldo kartu dompet, tombol rincian nominal → #263c33;
+  judul dialog, nama dan nominal dompet, judul transaksi, nilai kategori,
+  `strong` breadcrumb dan judul keadaan kosong → #4c6540. Tema gelap 0 beda.
+  *Belum terbukti:* elemen di halaman impor saat meninjau file dan Kelola
+  kategori tidak ada di sampel; perangkat fisik.
 
 - [x] **MW-75 — State hover/aktif tombol**
   *Selesai:* aturan tombol, ikon, tautan dan navigasi dari `00f1931` ada di
