@@ -694,9 +694,27 @@ perubahan tampilan yang disengaja, periksa gambar beda dan catat hasilnya.
   (232/205px) juga jadi `--sidebar-width` supaya posisi toast
   (`left: calc(50% + 116px)`) tidak lagi angka ajaib.
 
-- [ ] **MW-67 — Breakpoint konsisten**
+- [x] **MW-67 — Breakpoint konsisten**
   Dipakai 370/420/540/600/760/1000/1190/1550px. Tetapkan set resmi (usul:
   420, 600, 760, 1000, 1190), lebur 540 → 600, dan tulis di komentar atas file.
+  *Selesai (8 Desember 2026).* Pada `main` ternyata ada 11 lebar: 360, 370,
+  420, 540, 600, 640, 760, 1000, 1190, 1320 (`max-width`) serta 641, 761, 1550
+  (`min-width`). Dua dilebur: 540 → 600 (dua blok Kelola kategori dan
+  otomatisasi kategori) dan 360 → 370 (eyebrow disembunyikan, kontrol Rincian
+  arus). Set resmi beserta gunanya ditulis di komentar atas `src/styles.css`.
+  *Keputusan agen (mudah dibatalkan: kembalikan dua angka itu).* (1) 540 → 600
+  sesuai usul entri. Pada 541–600px dialog sudah menjadi lembar bawah selebar
+  layar (aturan 600px), jadi tata letak satu kolom Kelola kategori kini ikut
+  berlaku di lebar yang sama dengan lembar bawahnya. (2) 360 → 370, ke arah
+  tata letak yang lebih sempit: blok 370px sudah ada untuk Ringkasan, dan
+  layar 361–370px kini mendapat penyesuaian yang sama dengan 360px.
+  (3) 640 dan 1320 tetap. 640 dipakai 8 blok (kartu impor, navigasi bawah
+  dengan tombol catat, Kelola kategori); meleburnya ke 600 atau 760 menggeser
+  tata letak di rentang yang lebar. 1320 khusus topbar (penanda penyimpanan
+  persisten) dan dicatat sebagai pengecualian.
+  *Tes:* `src/styles.test.ts` mendapat tes yang menolak lebar di luar set
+  resmi dan lebar resmi yang tidak lagi dipakai; gagal pada basis (540px,
+  360px) dan lulus sesudahnya. HASIL_67
 
 - [x] **MW-68 — Selektor rapuh → class**
   `.segmented-control[aria-label="Jenis transaksi"]` (gaya ikut teks label),

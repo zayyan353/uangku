@@ -84,6 +84,17 @@ describe('styles.css', () => {
     expect(duplicates.filter(key => !ALLOWED_DUPLICATE_SELECTORS.includes(key))).toEqual([]);
   });
 
+  it('uses only the documented breakpoints (MW-67)', () => {
+    const official = new Set(['max-width: 370px', 'max-width: 420px', 'max-width: 600px', 'max-width: 640px',
+      'min-width: 641px', 'max-width: 760px', 'min-width: 761px', 'max-width: 1000px', 'max-width: 1190px',
+      'max-width: 1320px', 'min-width: 1550px']);
+    const widths = [...css.matchAll(/@media[^{]*/g)].flatMap(match => [...match[0].matchAll(/\((m(?:ax|in)-width:\s*\d+px)\)/g)].map(part => part[1].replace(/\s+/g, ' ')));
+    expect(widths.length).toBeGreaterThan(50);
+    expect([...new Set(widths.filter(width => !official.has(width)))]).toEqual([]);
+    // Every official width is still in use, so the list at the top of styles.css stays honest.
+    expect([...official].filter(width => !widths.includes(width))).toEqual([]);
+  });
+
   it('keeps !important only inside prefers-reduced-motion', () => {
     let rest = css;
     let motionBlocks = 0;
