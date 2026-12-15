@@ -18,16 +18,16 @@ dihitung). Berkas tes dan folder `testing` tidak digambar.
 ```mermaid
 flowchart TD
   src["src<br/>4 berkas"]
-  src_components["src/components<br/>39 berkas"]
-  src_hooks["src/hooks<br/>13 berkas"]
-  src_lib["src/lib<br/>103 berkas"]
-  src -->|32| src_components
+  src_components["src/components<br/>40 berkas"]
+  src_hooks["src/hooks<br/>14 berkas"]
+  src_lib["src/lib<br/>105 berkas"]
+  src -->|33| src_components
   src -->|8| src_hooks
   src -->|46| src_lib
-  src_components -->|13| src_hooks
-  src_components -->|164| src_lib
+  src_components -->|14| src_hooks
+  src_components -->|167| src_lib
   src_hooks -->|1| src_components
-  src_hooks -->|35| src_lib
+  src_hooks -->|38| src_lib
 ```
 
 Tidak ada panah dari `src/lib` ke `src/components` atau `src/hooks`: logika di `src/lib` tidak bergantung pada tampilan.
@@ -39,9 +39,9 @@ ada di `npm run arsitektur`; peta ini hanya gambaran.
 | Folder | Berkas kode | Berkas tes | Impor di dalam folder |
 |---|---:|---:|---:|
 | `src` | 4 | 2 | 2 |
-| `src/components` | 39 | 8 | 64 |
-| `src/hooks` | 13 | 1 | 2 |
-| `src/lib` | 103 | 118 | 294 |
+| `src/components` | 40 | 9 | 66 |
+| `src/hooks` | 14 | 1 | 2 |
+| `src/lib` | 105 | 119 | 301 |
 | `src/lib/testing` | 0 | 3 | 0 |
 
 ## Paket luar yang dipakai kode produksi

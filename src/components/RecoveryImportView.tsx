@@ -92,6 +92,7 @@ export default function RecoveryImportView({ data, state, demo, onStart, onImpor
   const suggestCategory = useMemo(() => createCategorySuggester(categorySettings), [categorySettings]);
   const settingsRef = useRef(categorySettings); settingsRef.current = categorySettings;
   const [automaticCategories, setAutomaticCategories] = useState<Record<string, string>>({});
+  const [historyFilled, setHistoryFilled] = useState<Record<string, string>>({});
   /** MW-177b: learned from saved history when the file was read; shown as a choice, never filled by itself. */
   const [historySuggestions, setHistorySuggestions] = useState<ReadonlyMap<string, ImportHistorySuggestion>>(new Map());
   const inputRef = useRef<HTMLInputElement>(null);
@@ -187,7 +188,7 @@ export default function RecoveryImportView({ data, state, demo, onStart, onImpor
     readGeneration.current += 1;
     reading.current = false;
     readAbort.current?.abort();
-    setResult(null); setRows([]); setAutomaticCategories({}); setHistorySuggestions(new Map()); setWalletSnapshot(null); setDecisions({}); setFilename('');
+    setResult(null); setRows([]); setAutomaticCategories({}); setHistoryFilled({}); setHistorySuggestions(new Map()); setWalletSnapshot(null); setDecisions({}); setFilename('');
     setError(''); batchRef.current = '';
     if (inputRef.current) inputRef.current.value = '';
   }
@@ -240,7 +241,7 @@ export default function RecoveryImportView({ data, state, demo, onStart, onImpor
     if (!currentWallet || isWalletArchived(latest, snapshot.id) || currentWallet.currency !== snapshot.currency) throw new Error('Dompet tujuan berubah. Pilih dompet terbaru dan baca ulang file.');
     // Make the batch id before any preview state changes: if it cannot be made, no preview appears and nothing can be saved with an old id.
     const batch = makeImportBatchId(latest);
-    setResult(null); setRows([]); setAutomaticCategories({}); setHistorySuggestions(new Map());
+    setResult(null); setRows([]); setAutomaticCategories({}); setHistoryFilled({}); setHistorySuggestions(new Map());
     setError(''); setDecisions({}); setPreviewQuery(''); setPreviewFilter('all'); setPreviewPage(1); setPreviewCategory('Belum dikategorikan');
     const checked = inspectSourcedImport(latest, snapshot, parsed);
     if (checked.error) throw new Error(checked.error);
@@ -257,9 +258,20 @@ export default function RecoveryImportView({ data, state, demo, onStart, onImpor
       automatic[row.id] = match.suggestions[0].reason;
       return { ...row, category: match.suggestions[0].category };
     });
-    setAutomaticCategories(automatic);
-    setHistorySuggestions(importHistorySuggestions(latest, categorized, settingsRef.current));
-    setWalletSnapshot(snapshot); setResult(parsed); setRows(categorized); setFilename(fileName); setLastImport(null);
+    // MW-177d: five of the last five saved entries agreeing fills the category; weaker evidence stays a suggestion.
+    const learned = importHistorySuggestions(latest, categorized, settingsRef.current);
+    const fromHistory: Record<string, string> = {};
+    const filled = categorized.map(row => {
+      const strong = learned.get(row.id);
+      if (!strong?.strong) return row;
+      delete automatic[row.id];
+      learned.delete(row.id);
+      fromHistory[row.id] = strong.reason;
+      return { ...row, category: strong.category };
+    });
+    setAutomaticCategories(automatic); setHistoryFilled(fromHistory);
+    setHistorySuggestions(learned);
+    setWalletSnapshot(snapshot); setResult(parsed); setRows(filled); setFilename(fileName); setLastImport(null);
     setUseOpening(!latest.state.entries.some(entry => entry.walletId === snapshot.id || entry.toWalletId === snapshot.id));
     batchRef.current = batch;
   }
@@ -387,7 +399,7 @@ export default function RecoveryImportView({ data, state, demo, onStart, onImpor
         <small className="field-help">Proyeksi mencakup seluruh catatan dompet, termasuk transaksi di luar periode file. Kesamaan saldo saja belum membuktikan histori lengkap.</small></div></div>
       <div className="import-filter-bar"><label className="search-input"><Search size={17} /><input aria-label="Cari mutasi" placeholder="Cari keterangan, tanggal, atau kategori…" value={previewQuery} disabled={controlsDisabled} onChange={event => setPreviewQuery(event.target.value)} /></label>
         <select className="select-input" aria-label="Tampilkan mutasi" value={previewFilter} disabled={controlsDisabled} onChange={event => setPreviewFilter(event.target.value)}><option value="all">Semua mutasi</option><option value="new">Mutasi baru</option><option value="pending">Perlu dirapikan</option><option value="type-pending">Jenis perlu dicek</option><option value="category-pending">Kategori belum diisi</option><option value="duplicate">Sudah diimpor</option><option value="selected">Yang dipilih</option></select><span className="import-filter-count">{visibleRows.length} terlihat · {selected.length} dipilih total</span></div>
-      <p className="field-help category-import-summary" role="status">{Object.keys(automaticCategories).length} kategori diisi aturan saat file dibaca. Yang ambigu ditawarkan sebagai saran; pilihan manual tetap dipakai.{historySuggestions.size > 0 && <> {historySuggestions.size} mutasi punya saran dari riwayat transaksi; kategorinya baru berubah bila sarannya dipilih.</>}{bankFormat && <> <details className="inline-details"><summary>Aturan bank yang dipakai</summary>{bankFormat.rules}</details></>}</p>
+      <p className="field-help category-import-summary" role="status">{Object.keys(automaticCategories).length} kategori diisi aturan saat file dibaca. Yang ambigu ditawarkan sebagai saran; pilihan manual tetap dipakai.{Object.keys(historyFilled).length > 0 && <> {Object.keys(historyFilled).length} kategori diisi dari riwayat karena 5 transaksi terakhir di tempat yang sama memakai kategori itu.</>}{historySuggestions.size > 0 && <> {historySuggestions.size} mutasi punya saran dari riwayat transaksi; kategorinya baru berubah bila sarannya dipilih.</>}{bankFormat && <> <details className="inline-details"><summary>Aturan bank yang dipakai</summary>{bankFormat.rules}</details></>}</p>
       <div className="import-bulk-category"><label className="field"><span className="field-label">Kategori untuk pilihan yang terlihat</span><select className="select-input" aria-label="Kategori mutasi terpilih" value={previewCategory} disabled={controlsDisabled} onChange={event => setPreviewCategory(event.target.value)}>{categoryChoices(categorySettings, previewCategory).map(name => <option key={name}>{name}</option>)}</select></label><button className="button secondary" disabled={controlsDisabled || !visibleSelected.length} onClick={applyPreviewCategory}><Tags size={16} /> Terapkan kategori ke {visibleSelected.length} mutasi</button>{visibleUntyped.length > 0 && <div className="import-bulk-type"><button className="button secondary" disabled={controlsDisabled} data-testid="import-bulk-type" onClick={applyPreviewTypes}><CheckCheck size={16} /> Tandai jenis {visibleUntyped.length} mutasi: masuk = pemasukan, keluar = pengeluaran</button><span className="field-help">Hanya untuk pilihan terlihat yang jenisnya masih “Perlu dicek”. Perpindahan antar-rekening tetap perlu kamu tandai sendiri di barisnya.</span></div>}</div>
       <div className="table-wrap"><table className="transactions-table import-table"><thead><tr><th className="import-select-all"><input type="checkbox" aria-label="Pilih semua transaksi baru" title="Pilih atau batalkan hanya mutasi baru yang terlihat" disabled={controlsDisabled || !visibleNewRows.length} checked={visibleNewRows.length > 0 && visibleNewRows.every(row => row.selected)} ref={input => { if (input) input.indeterminate = visibleSelected.length > 0 && visibleSelected.length < visibleNewRows.length; }} onChange={event => { const ids = new Set(visibleNewRows.map(row => row.id)); const checked = event.target.checked; setRows(current => current.map(row => ids.has(row.id) ? { ...row, selected: checked } : row)); }} /><span className="import-select-all-text">Pilih semua mutasi baru yang terlihat</span></th><th>Transaksi</th><th>Nominal</th><th>Jenis</th><th>Kategori</th></tr></thead>
         <tbody>{visibleRows.map(row => {
@@ -414,6 +426,7 @@ export default function RecoveryImportView({ data, state, demo, onStart, onImpor
             <td data-label="Jenis"><select className="select-input compact" aria-label={`Jenis transaksi ${row.id}`} disabled={controlsDisabled || row.duplicate} value={row.classification} onChange={event => updateRow(row.id, { classification: event.target.value as ImportRow['classification'] })}><option value="unreviewed">Perlu dicek</option><option value="movement">Perpindahan dana</option>{row.amount > 0 ? <option value="income">Pemasukan</option> : <option value="expense">Pengeluaran</option>}</select></td>
             <td data-label="Kategori"><select className="select-input compact import-row-category" aria-label={`Kategori mutasi ${row.id}`} disabled={controlsDisabled || row.duplicate} value={row.category} onChange={event => updateRow(row.id, { category: event.target.value })}>{categoryChoices(categorySettings, row.category).map(name => <option key={name}>{name}</option>)}</select>
               {automaticCategories[row.id] && <span className="field-help">Aturan saat dibaca: {hidden ? 'Kategori diisi otomatis' : automaticCategories[row.id]}. Pilihan tetap bisa diubah.</span>}
+              {historyFilled[row.id] && <span className="field-help" data-testid="import-history-filled">Riwayat saat dibaca: {hidden ? 'Kategori diisi dari riwayat' : historyFilled[row.id]}. Pilihan tetap bisa diubah.</span>}
               {!row.duplicate && !sourceReview && isUncategorized(row.category) && match.suggestions.length > 0 && <div className="category-row-suggestions"><span className="field-help">Saran (jenis tetap):</span>{match.suggestions.map(suggestion => <button key={suggestion.category} type="button" className="button secondary small" title={hidden ? undefined : suggestion.reason} disabled={controlsDisabled} onClick={() => updateRow(row.id, { category: suggestion.category })}>{suggestion.category}</button>)}</div>}
               {learned && <div className="category-row-suggestions" data-testid="import-history-suggestion"><span className="field-help">Saran dari riwayat:</span><button type="button" className="button secondary small" title={hidden ? undefined : learned.reason} disabled={controlsDisabled} onClick={() => updateRow(row.id, { category: learned.category })}>{learned.category}</button>{!hidden && <span className="field-help">{learned.reason}</span>}</div>}
             </td>

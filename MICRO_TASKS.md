@@ -5297,6 +5297,10 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
   transaksi terakhir dari penerima yang sama dalam ±180 hari dan memakai
   kategori yang muncul minimal 3 kali. Di Uangku hasilnya hanya **saran**,
   tidak pernah terisi sendiri, karena nama merchant saja bukan bukti.
+  *Pengecualian (keputusan pemilik 15 Desember 2026, MW-177d):* saat file
+  mutasi dibaca, riwayat yang sangat kuat (5 dari 5 transaksi terakhir sama)
+  mengisi kategori pratinjau; tetap bisa diubah sebelum Simpan. Dialog “Isi
+  kategori otomatis” tidak berubah.
   - [x] **a.** (S) `src/lib/merchantKey.ts` + tes: kunci merchant dari keterangan
     bank (lewat `normalizeBankDescription`) tanpa bagian yang berubah tiap
     transaksi: nomor referensi (`#F-0000000001`), nomor kartu tersamar
@@ -6880,7 +6884,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
 
 ## Tambahan 15 Desember 2026
 
-- [ ] **MW-177 — Saran kategori dari riwayat langsung saat impor mutasi**
+- [x] **MW-177 — Saran kategori dari riwayat langsung saat impor mutasi**
   Permintaan pemilik 15 Desember 2026: transaksi dari mutasi otomatis dapat
   kategori. Aturan kata kunci dan pola bank sudah mengisi kategori ketika file
   dibaca, tetapi kategori yang belajar dari riwayat (MW-147) baru muncul lewat
@@ -6924,10 +6928,21 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Tes:* lanjutan kasus `import-history-*` di `tests/category_browser.py`:
     tombol tampil, dialog terbuka, ditutup tanpa mengubah penyimpanan.
     *Belum terbukti:* tes browser tidak dijalankan lokal; buktinya dari CI.
-  - [ ] **d.** **butuh keputusan pemilik** (kebijakan kategori): saran riwayat
+  - [x] **d.** **butuh keputusan pemilik** (kebijakan kategori): saran riwayat
     yang sangat kuat (mis. 5 dari 5 transaksi terakhir) langsung mengisi
     kategori saat file dibaca, tetap bisa diubah sebelum Simpan. Ini
     mengubah aturan bagian H, jadi tidak dikerjakan tanpa jawaban pemilik.
+    *Keputusan:* pemilik memilih “Isi otomatis” (15 Desember 2026); catatan
+    pengecualian ditambahkan di bagian H (MW-147).
+    *Selesai:* `importHistorySuggestions` menandai saran `strong` bila 5 dari
+    5 transaksi terakhir (dalam 180 hari) sama. Pratinjau mengisi kategori
+    baris itu saat file dibaca, menggantikan kategori umum
+    (`fallbackCategory`), dan menulis “Riwayat saat dibaca: …”. Ringkasan
+    menyebut jumlahnya. Saran yang lebih lemah tetap tombol. Tidak ada yang
+    tersimpan sebelum Simpan.
+    *Tes:* unit `strong` (5 dari 5, 4 dari 5, satu di luar 180 hari); kasus
+    browser `import-history-*` diperluas dengan merchant 5 dari 5.
+    *Belum terbukti:* tes browser tidak dijalankan lokal; buktinya dari CI.
 
 - [ ] **MW-178 — Daftar utang dan cicilan**
   Permintaan pemilik 15 Desember 2026 (ide 1 dari daftar ide app keuangan
@@ -7013,3 +7028,27 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Belum terbukti:* tes browser tidak dijalankan lokal (Playwright Python
   tidak terpasang di sesi agen); buktinya dari CI. Transfer beda mata uang
   tidak dicari.
+
+- [x] **MW-181 — Selisih “Cek saldo” bisa jadi satu baris pengeluaran** (S)
+  Permintaan pemilik 15 Desember 2026: ada aplikasi wallet tanpa mutasi.
+  Cukup ketik saldo sekarang, selisihnya jadi satu baris “pengeluaran
+  wallet” dengan kategori yang bisa diubah.
+  *Selesai:* `src/lib/balanceDifference.ts` mengubah cek saldo baru menjadi
+  pengeluaran (saldo turun) atau pemasukan (saldo naik) dengan nominal
+  selisih, tanggal hari ini, kategori pilihan, dan keterangan bawaan
+  “Selisih saldo <nama dompet>”. Formulir Cek saldo memberi pilihan
+  “Selisihnya dicatat sebagai” (Pengeluaran/Pemasukan atau Penyesuaian
+  saldo) dan pilihan “Kategori selisih”. Saldo dompet sesudah disimpan tetap
+  sama dengan angka yang diketik. Cek saldo yang sudah ada dan mengubah cek
+  lama tidak berubah. Sesudah cek saldo baru tersimpan, tanggal cek dicatat
+  di kunci MW-116b yang sama, karena saldo saat itu cocok dengan catatan.
+  *Keputusan agen (mudah dibatalkan):* dompet jenis e-wallet bawaannya
+  “Pengeluaran/Pemasukan”; bank dan lainnya tetap “Penyesuaian saldo”.
+  Kategori bawaan “Lainnya” bila ada. Simpan ulang dari tab lain tidak
+  menerapkan ulang selisih ini, karena nominalnya bergantung pada saldo yang
+  dilihat formulir.
+  *Tes:* 4 kasus unit sintetis (`balanceDifference.test.ts`), termasuk saldo
+  akhir sama dengan angka diketik dan laporan arus menghitung 120.000 sebagai
+  pengeluaran. Kasus browser `ewallet-balance-check-counts-difference` di
+  `tests/wallet_browser.py`.
+  *Belum terbukti:* tes browser tidak dijalankan lokal; buktinya dari CI.
