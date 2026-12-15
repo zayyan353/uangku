@@ -147,6 +147,35 @@ export function debtStatus(debt: Debt, today: string): DebtStatus {
   return { left, remaining: debt.installment * left, nextDueOn, lastDueOn: installmentDueOn(debt, debt.total - 1), overdue: overdueCount > 0, overdueCount };
 }
 
+export interface DueInstallment {
+  debt: Debt;
+  /** Installment number, 1 = the first. */
+  installment: number;
+  dueOn: string;
+  overdue: boolean;
+  /** The first unpaid installment of its debt: the only one that "Sudah bayar" can mark next. */
+  next: boolean;
+}
+
+/**
+ * MW-178b: unpaid installments due up to the last day of `today`'s month (late ones from earlier months included),
+ * earliest first, for "Rutin bulan ini".
+ */
+export function installmentsDueThisMonth(debts: readonly Debt[], today: string): DueInstallment[] {
+  if (!isValidDate(today)) throw new Error('Tanggal hari ini tidak valid.');
+  const monthEnd = installmentDueOn({ dueDay: 31, firstMonth: today.slice(0, 7) }, 0);
+  const rows: DueInstallment[] = [];
+  for (const debt of debts) {
+    for (let index = debt.paid; index < debt.total; index += 1) {
+      const dueOn = installmentDueOn(debt, index);
+      if (dueOn > monthEnd) break;
+      rows.push({ debt, installment: index + 1, dueOn, overdue: dueOn < today, next: index === debt.paid });
+    }
+  }
+  // `sort` is stable: installments of one debt stay in order on the same day.
+  return rows.sort((a, b) => a.dueOn < b.dueOn ? -1 : a.dueOn > b.dueOn ? 1 : 0);
+}
+
 export interface DebtTotals {
   currency: Currency;
   /** Sum still to pay over the debts not yet paid off. */
