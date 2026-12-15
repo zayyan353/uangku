@@ -1477,6 +1477,52 @@ def debts(case):
     case.assert_unchanged()
 
 
+def safe_to_spend(case):
+    """MW-179a: today's bank balance minus unpaid installments this month, per day left; reading never changes ledger bytes."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    card = page.get_by_test_id('safe-to-spend')
+    per_day = card.get_by_test_id('safe-per-day')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    # Bank 10.000 + income 1.000.000 (minor units); the cash wallet is left out. 17 days from 15 to 31 December.
+    expect(card.get_by_test_id('safe-balance')).to_have_attribute('data-amount', '1010000')
+    expect(per_day).to_contain_text('17 hari termasuk hari ini')
+    expect(per_day).to_have_attribute('data-amount', '59411')
+    expect(card.get_by_test_id('safe-items')).to_have_count(0)
+    for target in [card, per_day]:
+        area = target.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    per_day.scroll_into_view_if_needed()
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'safe-to-spend'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    case.assert_unchanged()
+    # A debt saved on the same page is set aside at once: one installment of 50.000 falls this month.
+    debts = page.get_by_test_id('debts')
+    debts.scroll_into_view_if_needed()
+    debts.get_by_role('button', name='Tambah utang', exact=True).click()
+    debts.get_by_label('Nama utang', exact=True).fill('Paylater sintetis')
+    debts.get_by_label('Cicilan per bulan (TRY)', exact=True).fill('500')
+    debts.get_by_label('Jumlah cicilan', exact=True).fill('6')
+    debts.get_by_label('Cicilan yang sudah dibayar', exact=True).fill('2')
+    debts.get_by_label('Jatuh tempo cicilan berikutnya', exact=True).fill('2026-12-20')
+    debts.get_by_role('button', name='Simpan utang', exact=True).click()
+    expect(debts.get_by_test_id('debts-message')).to_contain_text('Utang tersimpan di browser ini.')
+    card.scroll_into_view_if_needed()
+    expect(card.get_by_test_id('safe-installments')).to_have_attribute('data-amount', '50000')
+    expect(card.get_by_test_id('safe-free')).to_have_attribute('data-amount', '960000')
+    expect(per_day).to_have_attribute('data-amount', '56470')
+    card.locator('summary').click()
+    expect(card.get_by_test_id('safe-items')).to_contain_text('Paylater sintetis · cicilan ke-3')
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    case.assert_unchanged()
+
+
 def monthly_age_fixture(outflow):
     wallets = [wallet(opening=0)]
     if outflow == 'legacy-cash':
@@ -1805,6 +1851,10 @@ def cases():
         result.append((f'fi-investment-{width}-{theme}', {'width': width, 'theme': theme, 'data': fi_data}, fi_investment))
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'debts-{width}-{theme}', {'width': width, 'theme': theme, 'data': fi_data}, debts))
+    safe_data = document([entry('pay', 1_000_000, 'income', date='2026-10-01')],
+        [wallet(), wallet('cash', 'Synthetic cash', opening=500_000, kind='cash')])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'safe-to-spend-{width}-{theme}', {'width': width, 'theme': theme, 'data': safe_data}, safe_to_spend))
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([

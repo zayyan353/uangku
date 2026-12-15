@@ -6968,6 +6968,27 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   - [ ] **c.** **butuh keputusan pemilik** (tempat penyimpanan data): daftar
     utang ikut file “Cadangkan semuanya” dan dipulihkan bersama data lain.
 
+- [ ] **MW-179 — Angka “aman dibelanjakan hari ini”**
+  Permintaan pemilik 15 Desember 2026 (ide 2 dari daftar ide app keuangan
+  lain): satu angka per hari di Ringkasan yang gampang dibaca sebelum jajan.
+  - [x] **a.** (M) Kartu “Aman dibelanjakan hari ini” sesudah ringkasan arus
+    rekening: saldo rekening dan e-wallet hari ini (tanpa cash), dikurangi
+    pengeluaran “Rutin bulan ini” yang belum dicatat (bernominal tetap,
+    mata uang yang sama) dan cicilan MW-178 yang belum ditandai dibayar
+    sampai akhir bulan (termasuk yang terlambat), dibagi sisa hari termasuk
+    hari ini. Bila saldo kurang, kartu menyebut kekurangannya dan angkanya 0.
+    Daftar “Yang disisihkan” bisa dibuka. Hanya baca; tidak ada yang dicatat.
+    Daftar utang yang disimpan di tab yang sama langsung ikut terhitung.
+    *Keputusan:* pemasukan yang belum masuk tidak dihitung (hanya uang yang
+    sudah ada); rutin tanpa nominal tetap dan transfer tidak disisihkan; pola
+    “Kelihatannya rutin” tidak ikut agar tidak dobel dengan rutin.
+    *Tes:* 9 tes unit baru (`src/lib/safeToSpend.test.ts`,
+    `src/components/SafeToSpendCard.test.tsx`); kasus browser
+    `safe-to-spend-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (S) Setoran target tabungan (ide 3) ikut disisihkan setelah
+    target tabungan ada.
+
 - [x] **MW-180 — Daftar “Transfer antar dompet”** (S–M)
   Permintaan pemilik 15 Desember 2026: uang yang cuma numpang lewat di
   rekening Rupiah jangan dihitung pemasukan atau pengeluaran. Transfer dan

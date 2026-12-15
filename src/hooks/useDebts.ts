@@ -3,6 +3,8 @@ import { browserLocks, finishInterruptedRestore, PROFILE_CHANGED } from '../lib/
 import { saveDebts } from '../lib/debtStore';
 import { DEBTS_KEY, parseStoredDebts, type Debt } from '../lib/debts';
 
+/** Same-tab signal: every card that reads the debt list reloads it after a save. */
+const DEBTS_SAVED = 'uangku:debts-saved';
 const unreadableDebts = 'Daftar utang tersimpan tidak dapat dibaca. Daftarnya dikunci agar isi lama tidak tertimpa.';
 
 function load(): { raw: string | null; debts: Debt[]; error: string } {
@@ -21,7 +23,12 @@ export function useDebts() {
     const changed = (event: StorageEvent) => { if (event.key === DEBTS_KEY || event.key === null) refresh(); };
     window.addEventListener('storage', changed);
     window.addEventListener(PROFILE_CHANGED, refresh);
-    return () => { window.removeEventListener('storage', changed); window.removeEventListener(PROFILE_CHANGED, refresh); };
+    window.addEventListener(DEBTS_SAVED, refresh);
+    return () => {
+      window.removeEventListener('storage', changed);
+      window.removeEventListener(PROFILE_CHANGED, refresh);
+      window.removeEventListener(DEBTS_SAVED, refresh);
+    };
   }, []);
   /** Resolves once the list is stored; rejects with a message for the card, leaving storage as it was. */
   async function save(next: readonly Debt[]): Promise<void> {
@@ -31,6 +38,7 @@ export function useDebts() {
       await finishInterruptedRestore(localStorage, locks);
       const saved = await saveDebts(localStorage, locks, next, snapshot.raw);
       setSnapshot({ ...saved, error: '' });
+      window.dispatchEvent(new Event(DEBTS_SAVED));
     } catch (error) {
       setSnapshot(load());
       throw error;
