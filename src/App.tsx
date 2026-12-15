@@ -714,7 +714,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     // MW-120c: a plain new expense, income or transfer does not depend on what else is stored, so after another tab's
     // save it is added again to the latest ledger instead of stopping at a conflict. An edit, a match that replaces
     // rows, a bank-sourced row or a balance adjustment (computed from the balance it saw) still stops there.
-    const isNewEntry = !txModal?.existing && removeIds.length === 0 && !entry.sourceKey && ['expense', 'income', 'transfer'].includes(entry.type);
+    // MW-181: a balance check's difference was computed from the balance it saw, so it is never re-added elsewhere.
+    const isNewEntry = !options?.balanceCheck && !txModal?.existing && removeIds.length === 0 && !entry.sourceKey && ['expense', 'income', 'transfer'].includes(entry.type);
     const reapply = isNewEntry ? (latest: StoredData) => {
       if (latest.state.entries.some(item => item.id === entry.id)) throw new Error('Transaksi ini sudah tersimpan.');
       if (isWalletArchived(latest, entry.walletId) || !!entry.toWalletId && isWalletArchived(latest, entry.toWalletId)) throw new Error('Dompet transaksi ini diarsipkan di tab lain.');
@@ -725,6 +726,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     const stored: { token?: string } = {};
     if (!await saveDocument(next, editorBaseToken.current, stored, reapply)) return false;
     editorBaseToken.current = stored.token ?? serializeBackup(next);
+    // MW-181: after a saved balance check the records equal the typed balance, so the wallet card can say when.
+    if (options?.balanceCheck && !data.demo) void balanceChecks.record(entry.walletId, entry.date);
     let shownCurrency = currency;
     if (!txModal?.existing && !entry.sourceKey) {
       const usedWallet = state.wallets.find(w => w.id === entry.walletId);
@@ -746,7 +749,9 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       // The row that opened the form may have left the list; the effect below keeps focus from falling to the page.
       focusListStatus.current = !!txModal?.existing;
       setTxModal(null);
-      notify(entry.type === 'transfer' ? `Transfer tersimpan${where}. Kedua saldo sudah diperbarui.` : went ? `Tersimpan${where}.` : 'Transaksi tersimpan.',
+      const checkedWallet = options?.balanceCheck ? state.wallets.find(w => w.id === entry.walletId)?.name : undefined;
+      notify(checkedWallet ? `Saldo ${checkedWallet} sudah sesuai. Selisihnya dicatat sebagai ${entry.type === 'expense' ? 'pengeluaran' : entry.type === 'income' ? 'pemasukan' : 'penyesuaian'}.`
+        : entry.type === 'transfer' ? `Transfer tersimpan${where}. Kedua saldo sudah diperbarui.` : went ? `Tersimpan${where}.` : 'Transaksi tersimpan.',
         went ? { label: 'Lihat', run: () => showSavedMonth(went, shownCurrency, entry.id) } : undefined);
     }
     return true;

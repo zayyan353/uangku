@@ -26,6 +26,7 @@ import { useUnloadWarning } from '../hooks/useUnloadWarning';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, PrivateValue, maskedMoney, usePrivacyAmounts } from './PrivacyAmounts';
 import SourceDetails from './SourceDetails';
+import { balanceCheckEntry, defaultDifferenceCategory, defaultDifferenceMode, type DifferenceMode } from '../lib/balanceDifference';
 export type TxMode = 'expense' | 'income' | 'transfer' | 'adjustment' | 'movement';
 const today = () => deviceDay();
 const yesterday = () => dayBefore(today());
@@ -33,7 +34,9 @@ const moneyInput = formatMoneyInput;
 const editableRate = new Intl.NumberFormat('id-ID', { useGrouping: false, maximumSignificantDigits: 17 });
 const typeLabels = { expense: 'Pengeluaran', income: 'Pemasukan', transfer: 'Transfer', movement: 'Perpindahan dana', adjustment: 'Penyesuaian', unreviewed: 'Perlu dicek' };
 const DUE_DAYS = Array.from({ length: 31 }, (_, index) => index + 1);
-export interface EntrySaveOptions { reason: string; sourceDate: string | null; destinationDate: string | null; declareDates?: true }
+export interface EntrySaveOptions { reason: string; sourceDate: string | null; destinationDate: string | null; declareDates?: true;
+  /** MW-181: the entry is a new balance check's difference, computed from the balance the form saw. */
+  balanceCheck?: true }
 
 export default function TransactionModal({ data, state, receipt, undatedWallets, initialMode, initialWallet, existing, onSave, onSaveTemplate, onRemoveTemplate, onRenameTemplate, onSetTemplateDueDay, onTemplateRecorded, initialTemplate, initialRepeat, templates = [], templatesError = '', budgets, onClose, onBalanceMatched, balanceNeedsRecovery = false, onDelete, onUnpair, disabled = false }: {
   receipt?: ReactNode;
@@ -111,7 +114,10 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   const [declareDates, setDeclareDates] = useState(false);
   const [reason, setReason] = useState('');
   const [note, setNote] = useState(existing?.note ?? '');
-  const [category, setCategory] = useState(existing?.category || 'Belum dikategorikan');
+  const [category, setCategory] = useState(() => existing?.category
+    || (!existing && initialMode === 'adjustment' ? defaultDifferenceCategory(categoryChoices(categorySettings, '')) : 'Belum dikategorikan'));
+  // MW-181: null follows the wallet's kind (e-wallet counts as spending); a press makes the choice explicit.
+  const [differenceChoice, setDifferenceChoice] = useState<DifferenceMode | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [pairId, setPairId] = useState('');
   // A new transfer starts with one date for both sides. An existing one always shows both: its dates can be
@@ -122,7 +128,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   useEffect(() => { if (error) { validationRef.current?.scrollIntoView({ block: 'nearest' }); validationRef.current?.focus({ preventScroll: true }); } }, [error]);
   const amountRef = useRef<HTMLInputElement>(null);
   const draft = { type, walletId, toWalletId, movementDirection, amount, received, rateInput, fxMode, fee,
-    date, destinationDate, sourceDate, declareDates, reason, note, category, confirmed, pairId };
+    date, destinationDate, sourceDate, declareDates, reason, note, category, confirmed, pairId, differenceChoice };
   const cleanDraft = useRef(draft);
   const saving = useRef(false);
   const [askDiscard, setAskDiscard] = useState(false);
@@ -240,6 +246,8 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   const adjustmentDifference = type === 'adjustment' && amount.trim() && minor !== null && adjustment?.beforeEdit != null ? minor - adjustment.beforeEdit : null;
   // A new balance check that finds no difference is a success with nothing to record: the main button says so and
   // closes. An existing check is left alone: there a zero difference means its record should go, which is not a close.
+  const differenceMode: DifferenceMode = differenceChoice ?? defaultDifferenceMode(source?.kind);
+  const countedDifference = lockedToday && differenceMode === 'counted' && !!adjustmentDifference;
   const balanceMatches = lockedToday && !!source && date === balanceDay && !isWalletArchived(data, walletId) && adjustmentDifference === 0 && !!onBalanceMatched;
   // A matching balance has nothing to record, but leaving can still discard a typed note.
   const hasUnsavedInput = () => JSON.stringify(draft) !== JSON.stringify(cleanDraft.current) && !(balanceMatches && !note.trim());
@@ -417,9 +425,11 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
       ...(existing?.importBatch ? { importBatch: existing.importBatch } : {}),
     };
     if (type === 'movement') entry.amount = movementDirection === 'out' ? -minor : minor;
+    let saved = entry;
     if (type === 'adjustment') {
       if (adjustment?.beforeEdit == null) return setError(adjustment?.error || 'Saldo aktual belum tersedia.');
       entry.amount = minor - adjustment.beforeEdit;
+      if (!existing) saved = balanceCheckEntry(entry, differenceMode, category, source.name);
     }
     if (type === 'transfer') {
       entry.toWalletId = toWalletId; entry.toAmount = toMinor ?? 0; entry.rate = effectiveRate; entry.fee = feeMinor;
@@ -427,7 +437,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
       else if (pair?.sourceKey) entry.toSourceKey = pair.sourceKey;
       else if (existing?.toSourceKey) entry.toSourceKey = existing.toSourceKey;
     }
-    const problem = validateEntry(cleanState, entry);
+    const problem = validateEntry(cleanState, saved);
     if (problem) return setError(problem);
     // The domain command and guarded storage validate all balances atomically.
     // Keep field checks here without scanning every wallet a second time.
@@ -437,13 +447,13 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
     const signed = entrySignedAmount;
     const changedMoney = existing && (existing.walletId !== entry.walletId || existing.date !== entry.date || signed(existing) !== signed(entry) || existing.toAmount !== entry.toAmount || existing.toWalletId !== entry.toWalletId || (existing.fee ?? 0) !== (entry.fee ?? 0));
     if (hasFacts && changedMoney && !reason.trim() && !pair) return setError('Isi alasan perubahan agar perbedaan dari data bank dapat ditelusuri.');
-    const options: EntrySaveOptions = { reason: reason.trim(), sourceDate: type === 'transfer' ? sourceDate || null : null, destinationDate: type === 'transfer' ? destinationDate || null : null, ...(declareDates || !existing || existing.type !== 'transfer' ? { declareDates: true } : {}) };
+    const options: EntrySaveOptions = { reason: reason.trim(), sourceDate: type === 'transfer' ? sourceDate || null : null, destinationDate: type === 'transfer' ? destinationDate || null : null, ...(declareDates || !existing || existing.type !== 'transfer' ? { declareDates: true } : {}), ...(lockedToday ? { balanceCheck: true } : {}) };
     saving.current = true;
     try {
-      const saved = await onSave(entry, removeIds, repeat, options);
+      const done = await onSave(saved, removeIds, repeat, options);
       const used = filledTemplate.current;
-      if (saved && used && used.type === entry.type) { filledTemplate.current = null; onTemplateRecorded?.(used.id, entry.date); }
-      if (saved && repeat) {
+      if (done && used && used.type === entry.type) { filledTemplate.current = null; onTemplateRecorded?.(used.id, entry.date); }
+      if (done && repeat) {
         cleanDraft.current = { ...draft, amount: '', note: '' };
         setAmount(''); setNote(''); setError('');
         // MW-133d: the copy is saved now, so "Belum ada yang dicatat" would no longer be true for the emptied form.
@@ -502,7 +512,20 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
         <label className="field"><span id="transaction-wallet-label" className="field-label">{type === 'transfer' ? 'Dari dompet' : 'Dompet'}</span><select required aria-labelledby="transaction-wallet-label" aria-invalid={invalid.wallet || undefined} className="select-input" value={walletId} disabled={importedPending && (!incomingPending || type !== 'transfer')} onChange={e => { setWallet(e.target.value); if (type === 'transfer' && !incomingPending) setToWallet(preferredDestination(activeWallets, e.target.value)); setPairId(''); setConfirmed(false); }}>{walletId && !activeWallets.some(wallet => wallet.id === walletId) && <option value={walletId} disabled>{source?.name ?? 'Dompet tidak tersedia'} (tidak aktif)</option>}{activeWallets.filter(w => !(incomingPending && type === 'transfer' && w.id === existing.walletId)).map(w => <option key={w.id} value={w.id}>{w.name} · {w.currency}</option>)}</select></label>
         {type === 'transfer' ? <label className="field"><span id="transaction-destination-label" className="field-label">Ke dompet</span><select required aria-labelledby="transaction-destination-label" className="select-input" value={toWalletId} disabled={!!incomingPending} onChange={e => { setToWallet(e.target.value); setPairId(''); setConfirmed(false); }}>{!toWalletId && <option value="" disabled>Pilih dompet tujuan</option>}{toWalletId && !activeWallets.some(wallet => wallet.id === toWalletId) && <option value={toWalletId} disabled>{destination?.name ?? 'Dompet tidak tersedia'} (tidak aktif)</option>}{activeWallets.filter(w => w.id !== walletId).map(w => <option key={w.id} value={w.id}>{w.name} · {w.currency}</option>)}</select></label> : <div className="field"><label className="field"><span id="transaction-date-label" className="field-label">Tanggal</span><input aria-labelledby="transaction-date-label" aria-describedby={lockedToday ? 'transaction-date-help' : undefined} required type="date" className="field-input" aria-invalid={invalid.date || undefined} value={date} disabled={!!importedPending || lockedToday} onChange={e => setDate(e.target.value)} />{lockedToday && <span id="transaction-date-help" className="field-help">Cek saldo selalu memakai tanggal hari ini.</span>}</label>{!importedPending && type !== 'adjustment' && <div className="date-shortcuts" role="group" aria-label="Tanggal cepat"><span className="field-help date-echo" data-testid="date-echo">{date ? formatDate(date) : ''}</span><button type="button" className="text-link" aria-pressed={date === today()} onClick={() => setDate(today())}>Hari ini</button><button type="button" className="text-link" aria-pressed={date === yesterday()} onClick={() => setDate(yesterday())}>Kemarin</button></div>}</div>}
         {type === 'movement' && <label className="field full"><span className="field-label">Arah perpindahan dana</span><select aria-label="Arah perpindahan dana" className="select-input" value={movementDirection} disabled={!!importedPending} onChange={e => setMovementDirection(e.target.value as 'in' | 'out')}><option value="out">Keluar dari rekening</option><option value="in">Masuk ke rekening</option></select></label>}
-        <label className="field full"><span className="field-label"><span id="transaction-amount-label">{type === 'adjustment' ? 'Saldo yang benar sekarang' : type === 'transfer' ? 'Nominal yang keluar' : 'Nominal'}</span> <span id="transaction-amount-currency" className="field-currency">{source?.currency}</span></span><input ref={amountRef} data-autofocus required autoComplete="off" className="field-input amount-input" inputMode="decimal" aria-labelledby="transaction-amount-label" aria-describedby="transaction-amount-currency" aria-invalid={invalid.amount || undefined} placeholder="0" value={amount} disabled={importedPending && (!incomingPending || type !== 'transfer')} onChange={e => { setAmount(e.target.value); setConfirmed(false); }} /><MoneyEcho text={amount} currency={source?.currency} />{source && currencyDigits(source.currency) !== 2 && <span className="field-help">{source.currency} memakai {currencyDigits(source.currency)} desimal.{currencyDigits(source.currency) > 0 ? ' Gunakan koma untuk desimal; titik tunggal dengan tiga digit ditolak karena ambigu.' : ' Isi nominal bulat tanpa pecahan.'}</span>}{type === 'adjustment' && source && <span className="field-help">{adjustment?.current != null ? <>Saldo catatan hari ini ({formatDate(balanceDay)}) {moneyText(adjustment.current, source.currency)}. <span data-testid="adjustment-difference" data-difference={hidden ? undefined : adjustmentDifference ?? ''}>{adjustmentDifference === null ? 'Isi saldo yang benar untuk melihat selisihnya.' : adjustmentDifference === 0 ? 'Sama dengan catatan, jadi tidak ada selisih untuk dicatat.' : `Selisih ${hidden ? '' : adjustmentDifference > 0 ? '+' : '−'}${moneyText(Math.abs(adjustmentDifference), source.currency)} akan dicatat sebagai penyesuaian.`}</span></> : adjustment?.error}</span>}</label>
+        <label className="field full"><span className="field-label"><span id="transaction-amount-label">{type === 'adjustment' ? 'Saldo yang benar sekarang' : type === 'transfer' ? 'Nominal yang keluar' : 'Nominal'}</span> <span id="transaction-amount-currency" className="field-currency">{source?.currency}</span></span><input ref={amountRef} data-autofocus required autoComplete="off" className="field-input amount-input" inputMode="decimal" aria-labelledby="transaction-amount-label" aria-describedby="transaction-amount-currency" aria-invalid={invalid.amount || undefined} placeholder="0" value={amount} disabled={importedPending && (!incomingPending || type !== 'transfer')} onChange={e => { setAmount(e.target.value); setConfirmed(false); }} /><MoneyEcho text={amount} currency={source?.currency} />{source && currencyDigits(source.currency) !== 2 && <span className="field-help">{source.currency} memakai {currencyDigits(source.currency)} desimal.{currencyDigits(source.currency) > 0 ? ' Gunakan koma untuk desimal; titik tunggal dengan tiga digit ditolak karena ambigu.' : ' Isi nominal bulat tanpa pecahan.'}</span>}{type === 'adjustment' && source && <span className="field-help">{adjustment?.current != null ? <>Saldo catatan hari ini ({formatDate(balanceDay)}) {moneyText(adjustment.current, source.currency)}. <span data-testid="adjustment-difference" data-difference={hidden ? undefined : adjustmentDifference ?? ''}>{adjustmentDifference === null ? 'Isi saldo yang benar untuk melihat selisihnya.' : adjustmentDifference === 0 ? 'Sama dengan catatan, jadi tidak ada selisih untuk dicatat.' : `Selisih ${hidden ? '' : adjustmentDifference > 0 ? '+' : '−'}${moneyText(Math.abs(adjustmentDifference), source.currency)} akan dicatat sebagai ${countedDifference ? adjustmentDifference < 0 ? 'pengeluaran' : 'pemasukan' : 'penyesuaian'}.`}</span></> : adjustment?.error}</span>}</label>
+        {lockedToday && !!adjustmentDifference && source && <div className="field full balance-difference" data-testid="balance-difference">
+          <span className="field-label" id="balance-difference-label">Selisihnya dicatat sebagai</span>
+          <div className="segmented-control compact" role="group" aria-labelledby="balance-difference-label">
+            <button type="button" aria-pressed={differenceMode === 'counted'} className={differenceMode === 'counted' ? 'active' : ''} onClick={() => setDifferenceChoice('counted')}>{adjustmentDifference < 0 ? 'Pengeluaran' : 'Pemasukan'}</button>
+            <button type="button" aria-pressed={differenceMode === 'adjustment'} className={differenceMode === 'adjustment' ? 'active' : ''} onClick={() => setDifferenceChoice('adjustment')}>Penyesuaian saldo</button>
+          </div>
+          <span className="field-help">{differenceMode === 'counted'
+            ? adjustmentDifference < 0
+              ? 'Cocok untuk dompet tanpa mutasi: semua yang terpakai sejak cek terakhir jadi satu baris pengeluaran dan masuk total belanja.'
+              : 'Jadi satu baris pemasukan. Kalau saldonya naik karena isi saldo dari rekeningmu sendiri, pilih Penyesuaian saldo atau catat sebagai transfer supaya tidak terhitung dua kali.'
+            : 'Hanya membetulkan saldo. Tidak dihitung sebagai pemasukan atau pengeluaran.'}</span>
+        </div>}
+        {countedDifference && <label className="field full"><span className="field-label">Kategori selisih</span><select className="select-input" aria-label="Kategori selisih" value={category} onChange={e => setCategory(e.target.value)}>{categoryChoices(categorySettings, category).map(c => <option key={c}>{c}</option>)}</select></label>}
         {crossCurrency && <div className="field full fx-section">
           <div className="segmented-control compact" role="group" aria-label="Cara mengisi kurs"><button type="button" aria-pressed={fxMode === 'rate'} className={fxMode === 'rate' ? 'active' : ''} disabled={!!incomingPending} onClick={() => { setFxMode('rate'); setConfirmed(false); }}>Isi kurs</button><button type="button" aria-pressed={fxMode === 'received'} className={fxMode === 'received' ? 'active' : ''} onClick={() => { setFxMode('received'); setConfirmed(false); }}>Isi jumlah diterima</button></div>
           {fxMode === 'rate' ? <>
