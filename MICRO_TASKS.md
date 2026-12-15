@@ -7081,6 +7081,32 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
   - [ ] **b.** (S) Tagihan tahunan (misalnya langganan setahun) sebagai
     target yang berulang tiap tahun.
+
+- [ ] **MW-184 — Kekayaan bersih**
+  Permintaan pemilik 15 Desember 2026 (ide 5 dari daftar ide app keuangan
+  lain): satu angka kekayaan bersih dari semua saldo, nilai investasi, dan
+  aset lain dikurangi utang, dengan grafik bulanan.
+  - [x] **a.** (M) Kartu “Kekayaan bersih” sebelum daftar utang. Per mata
+    uang (tidak dikonversi): saldo semua dompet pada hari ini, termasuk
+    tunai, ditambah nilai investasi MW-159b dan aset lain, dikurangi sisa
+    utang MW-178. Aset lain (misalnya emas atau kripto) diketik sendiri:
+    nama, mata uang, nilai sekarang, tanggal dicatat; disimpan di kunci
+    sendiri `uangku:assets:v1` (paling banyak 50 aset, 16 KiB). Bila salah
+    satu isian tersimpan tidak terbaca, totalnya tidak dihitung. Mode privasi
+    menyembunyikan nama aset dan jumlah. Aset ikut “Cadangkan semuanya” dan
+    pemulihannya; bagian “Kekayaan bersih” ditambahkan di Panduan.
+    *Keputusan pemilik 15 Desember 2026:* “Semuanya ke file cadangan”.
+    *Keputusan agen (mudah dibatalkan):* dompet tunai ikut dihitung; dompet
+    yang saldonya tidak diketahui pada hari ini membuat total mata uang itu
+    “Belum dapat dihitung”.
+    *Tes:* tes unit sintetis (`src/lib/assets.test.ts`,
+    `src/lib/netWorth.test.ts`, `src/components/NetWorthCard.test.tsx`),
+    cadangan lengkap di `fullBackup.test.ts` dan `persistence.test.ts`; kasus
+    browser `net-worth-*` di `tests/cashflow_browser.py`, serta isian baru di
+    `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (M) Grafik kekayaan bersih per bulan: saldo akhir bulan dari
+    buku besar, ditambah catatan bulanan nilai investasi dan aset lain.
 - [x] **MW-230 — Halaman Panduan untuk pengguna baru** (M)
   Permintaan pemilik 15 Desember 2026: fitur sudah banyak, perlu manual
   seperti untuk orang yang baru membuka aplikasi.

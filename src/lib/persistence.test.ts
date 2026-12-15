@@ -11,6 +11,7 @@ import { REFERENCE_RATES_KEY } from './referenceRates';
 import { INVESTMENT_VALUES_KEY } from './investmentValues';
 import { DEBTS_KEY } from './debts';
 import { SAVINGS_GOALS_KEY } from './savingsGoals';
+import { ASSETS_KEY } from './assets';
 import { parseRestoreFile } from './fullBackup';
 import { TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 
@@ -1012,6 +1013,8 @@ describe('coordinated full restore', () => {
     { key: DEBTS_KEY, section: { debts: [sampleDebt] }, replacement: { debts: [] } },
     // MW-182a: so do the savings goals.
     { key: SAVINGS_GOALS_KEY, section: { savingsGoals: [sampleGoal] }, replacement: { savingsGoals: [] } },
+    // MW-184a: and the other assets.
+    { key: ASSETS_KEY, section: { assets: [{ id: 'a1', name: 'Emas contoh', currency: 'TRY' as const, value: 25000, asOf: '2026-12-01' }] }, replacement: { assets: [] } },
   ])('MW-164c: stale $key after a restore changed that section alone', ({ key, section, replacement }) => {
     async function setup() {
       const origin = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after });
