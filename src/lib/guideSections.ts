@@ -233,6 +233,22 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'kekayaan-bersih',
+    title: 'Kekayaan bersih',
+    summary: 'Semua yang kamu punya dikurangi semua utang, per mata uang, dalam satu angka.',
+    open: 'overview',
+    steps: [
+      'Lihat kartu “Kekayaan bersih” di Ringkasan: saldo semua dompet (termasuk tunai), nilai investasi, dan aset lain, dikurangi sisa utang.',
+      'Punya emas, kripto, atau barang berharga lain di luar dompet? Pilih “Tambah aset lain”, isi nama dan perkiraan nilainya sekarang, lalu “Simpan aset”.',
+      'Kalau nilainya berubah, pilih “Ubah” di aset itu dan isi nilai barunya.',
+    ],
+    notes: [
+      'Nilai investasi diambil dari kartu “Angka kebebasan finansial”, sisa utang dari “Utang dan cicilan”.',
+      'Nilai aset lain adalah perkiraanmu sendiri; Uangku tidak mengambil harga dari mana pun.',
+      'Mata uang yang berbeda tidak dijumlahkan.',
+    ],
+  },
+  {
     id: 'periode-gajian',
     title: 'Periode gajian',
     summary: 'Hitung bulan anggaran dari tanggal gajian sampai sehari sebelum gajian berikutnya.',
@@ -279,7 +295,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
     ],
     notes: [
-      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, dan tanggal gajian.',
+      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, dan tanggal gajian.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
       '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',

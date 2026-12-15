@@ -7,6 +7,7 @@ import { serializeInvestmentValues } from './investmentValues';
 import { serializeDebts } from './debts';
 import { serializeSavingsGoals } from './savingsGoals';
 import { serializeCreditCards } from './creditCards';
+import { serializeAssets } from './assets';
 import { serializePayPeriod } from './payPeriod';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
@@ -409,6 +410,31 @@ describe('MW-183a: credit card settings in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, creditCards: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian kartu kredit di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-184a: other assets in full backups', () => {
+  // Sample data only.
+  const assets = [{ id: 'a1', name: 'Emas contoh', currency: 'IDR' as const, value: 500000000, asOf: '2026-12-01' }];
+
+  it('writes the assets last, in their stored text, and reads them back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { assets });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'assets']);
+    expect(text).toContain(`"assets":${serializeAssets(assets)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.assets).toEqual(assets);
+    expect(fullBackupExtraLabels(restored)).toEqual(['aset lain']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { assets: [] })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the assets are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [{ ...assets[0], value: 0 }], [{ ...assets[0], extra: 1 }]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, assets: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian aset lain di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });
