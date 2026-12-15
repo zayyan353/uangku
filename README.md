@@ -178,8 +178,8 @@ jaringan tidak terjangkau, dan footer lalu menulis "Offline · versi `<commit>`"
 - **Cadangkan semuanya** mengunduh satu file JSON berisi dompet, transaksi,
   fakta sumber, pengaturan mata uang, daftar kategori, dan aturan kategori,
   serta (bila diisi) anggaran, template, batas seluruh pengeluaran, kurs acuan,
-  nilai investasi, daftar utang, dan target tabungan. Tanggal cek saldo,
-  tampilan, dan pilihan perangkat tidak ikut.
+  nilai investasi, daftar utang, target tabungan, dan pengaturan kartu kredit.
+  Tanggal cek saldo, tampilan, dan pilihan perangkat tidak ikut.
 - Untuk memulihkannya, pilih **Pulihkan cadangan**, periksa jumlah tiap jenis
   data, lalu pilih **Pulihkan semuanya**. Catatan dan pengaturan kategori di
   browser tujuan akan diganti bersama; isian lain yang ada di file ikut
