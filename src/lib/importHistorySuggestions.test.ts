@@ -29,7 +29,7 @@ describe('history suggestions for an import preview (MW-177a)', () => {
     const rows = [row('new')];
     const before = structuredClone({ data, rows });
     const result = importHistorySuggestions(data, rows, settings);
-    expect([...result]).toEqual([['new', { category: food, merchant: 'warung contoh', reason: '3 dari 3 transaksi terakhir “warung contoh” memakai Makan & minum.' }]]);
+    expect([...result]).toEqual([['new', { category: food, merchant: 'warung contoh', reason: '3 dari 3 transaksi terakhir “warung contoh” memakai Makan & minum.', strong: false }]]);
     expect({ data, rows }).toEqual(before);
   });
 
@@ -66,5 +66,14 @@ describe('history suggestions for an import preview (MW-177a)', () => {
   it('needs three agreeing entries among the last five, like the existing history suggestions', () => {
     const mixed = [saved('1'), saved('2'), saved('3', { category: 'Belanja' }), saved('4', { category: 'Belanja' })];
     expect(importHistorySuggestions(document(mixed), [row('new')], settings).size).toBe(0);
+  });
+
+  it('marks a suggestion strong only when all of the last five entries agree (MW-177d)', () => {
+    const five = ['1', '2', '3', '4', '5'].map(id => saved(id));
+    expect(importHistorySuggestions(document(five), [row('new')], settings).get('new')).toMatchObject({ category: food, strong: true });
+    const four = [...five.slice(0, 4), saved('5', { category: 'Belanja', date: '2026-06-29' })];
+    expect(importHistorySuggestions(document(four), [row('new')], settings).get('new')).toMatchObject({ category: food, strong: false });
+    const older = [...five.slice(0, 4), saved('5', { date: '2025-12-01' })];
+    expect(importHistorySuggestions(document(older), [row('new')], settings).get('new')).toMatchObject({ category: food, strong: false });
   });
 });

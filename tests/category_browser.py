@@ -1163,6 +1163,11 @@ def import_history_fixture():
         data['state']['entries'].append({
             'id': f'warung-{index}', 'date': f'2026-10-{20 + index}', 'type': 'expense', 'walletId': 'bank',
             'amount': 2000, 'note': 'POS WARUNG CONTOH', 'category': 'Makan & minum'})
+    # MW-177d: five of five agreeing entries fill the category when the file is read.
+    for index in range(5):
+        data['state']['entries'].append({
+            'id': f'kantin-{index}', 'date': f'2026-10-{23 + index}', 'type': 'expense', 'walletId': 'bank',
+            'amount': 1500, 'note': 'POS KANTIN CONTOH', 'category': 'Makan & minum'})
     return data
 
 
@@ -1170,7 +1175,8 @@ def write_history_statement(path):
     rows = [['Synthetic only'], ['Currency', 'TL'], *[[] for _ in range(9)],
             ['Tarih', 'Fiş No', 'Açıklama', 'İşlem Tutarı', 'Bakiye'],
             ['31.10.2026', 'SYNTH-W', 'POS WARUNG CONTOH', -7, 93],
-            ['31.10.2026', 'SYNTH-U', 'POS UNKNOWN QRS', -5, 88]]
+            ['31.10.2026', 'SYNTH-U', 'POS UNKNOWN QRS', -5, 88],
+            ['31.10.2026', 'SYNTH-K', 'POS KANTIN CONTOH', -4, 84]]
     xml = ''.join('<row>' + ''.join(f'<c t="{"n" if isinstance(value, (int, float)) else "str"}"><v>{escape(str(value))}</v></c>' for value in row) + '</row>' for row in rows)
     ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
     with ZipFile(path, 'w', ZIP_DEFLATED) as archive:
@@ -1179,7 +1185,7 @@ def write_history_statement(path):
 
 
 def import_history(case):
-    """MW-177b: the import preview offers a category learned from saved history; nothing fills by itself."""
+    """MW-177b/d: the preview offers a category learned from saved history (3 of 3) and fills a strong one (5 of 5)."""
     p = case.page
     path = case.args.output / f'{case.name}-synthetic.xlsx'
     write_history_statement(path)
@@ -1191,22 +1197,29 @@ def import_history(case):
     rows = p.locator('.import-table tbody tr')
     warung = rows.filter(has_text='POS WARUNG CONTOH')
     unknown = rows.filter(has_text='POS UNKNOWN QRS')
+    kantin = rows.filter(has_text='POS KANTIN CONTOH')
     suggestion = warung.get_by_test_id('import-history-suggestion')
     expect(warung.locator('.import-row-category')).to_have_value(UNCAT)
     expect(suggestion).to_contain_text('Saran dari riwayat')
     expect(suggestion).to_contain_text('3 dari 3 transaksi terakhir')
     expect(unknown.get_by_test_id('import-history-suggestion')).to_have_count(0)
     expect(p.locator('.category-import-summary')).to_contain_text('1 mutasi punya saran dari riwayat')
+    expect(p.locator('.category-import-summary')).to_contain_text('1 kategori diisi dari riwayat')
+    expect(kantin.locator('.import-row-category')).to_have_value('Makan & minum')
+    expect(kantin.get_by_test_id('import-history-suggestion')).to_have_count(0)
+    expect(kantin.get_by_test_id('import-history-filled')).to_contain_text('Riwayat saat dibaca')
+    expect(unknown.get_by_test_id('import-history-filled')).to_have_count(0)
+    expect(warung.get_by_test_id('import-history-filled')).to_have_count(0)
     assert p.evaluate('(key)=>localStorage.getItem(key)', FINANCE) == raw_before, 'Preview changed financial storage'
     case.byte_comparisons += 1
     suggestion.get_by_role('button', name='Makan & minum', exact=True).click()
     expect(warung.locator('.import-row-category')).to_have_value('Makan & minum')
     expect(suggestion).to_have_count(0)
-    p.get_by_role('button', name='Simpan 2 transaksi', exact=True).click()
+    p.get_by_role('button', name='Simpan 3 transaksi', exact=True).click()
     expect(p.get_by_role('heading', name='Periksa sebelum disimpan', exact=True)).to_have_count(0)
     saved = stored_document(p)
-    imported = [row for row in saved['state']['entries'] if not row['id'].startswith('warung-')]
-    assert {row['note']: row['category'] for row in imported} == {'POS WARUNG CONTOH': 'Makan & minum', 'POS UNKNOWN QRS': UNCAT}, imported
+    imported = [row for row in saved['state']['entries'] if not row['id'].startswith(('warung-', 'kantin-'))]
+    assert {row['note']: row['category'] for row in imported} == {'POS WARUNG CONTOH': 'Makan & minum', 'POS UNKNOWN QRS': UNCAT, 'POS KANTIN CONTOH': 'Makan & minum'}, imported
     case.semantic_comparisons += 1
     # MW-177c: one saved record still has no category, so the result panel offers the existing dialog.
     autofill = p.get_by_test_id('import-result').get_by_test_id('import-result-autofill')

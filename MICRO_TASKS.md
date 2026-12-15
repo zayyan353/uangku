@@ -5297,6 +5297,10 @@ catatan, atau mengubah data tanpa pilihan pengguna. Tes memakai data sintetis.
   transaksi terakhir dari penerima yang sama dalam ±180 hari dan memakai
   kategori yang muncul minimal 3 kali. Di Uangku hasilnya hanya **saran**,
   tidak pernah terisi sendiri, karena nama merchant saja bukan bukti.
+  *Pengecualian (keputusan pemilik 15 Desember 2026, MW-177d):* saat file
+  mutasi dibaca, riwayat yang sangat kuat (5 dari 5 transaksi terakhir sama)
+  mengisi kategori pratinjau; tetap bisa diubah sebelum Simpan. Dialog “Isi
+  kategori otomatis” tidak berubah.
   - [x] **a.** (S) `src/lib/merchantKey.ts` + tes: kunci merchant dari keterangan
     bank (lewat `normalizeBankDescription`) tanpa bagian yang berubah tiap
     transaksi: nomor referensi (`#F-0000000001`), nomor kartu tersamar
@@ -6880,7 +6884,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
 
 ## Tambahan 15 Desember 2026
 
-- [ ] **MW-177 — Saran kategori dari riwayat langsung saat impor mutasi**
+- [x] **MW-177 — Saran kategori dari riwayat langsung saat impor mutasi**
   Permintaan pemilik 15 Desember 2026: transaksi dari mutasi otomatis dapat
   kategori. Aturan kata kunci dan pola bank sudah mengisi kategori ketika file
   dibaca, tetapi kategori yang belajar dari riwayat (MW-147) baru muncul lewat
@@ -6924,10 +6928,21 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Tes:* lanjutan kasus `import-history-*` di `tests/category_browser.py`:
     tombol tampil, dialog terbuka, ditutup tanpa mengubah penyimpanan.
     *Belum terbukti:* tes browser tidak dijalankan lokal; buktinya dari CI.
-  - [ ] **d.** **butuh keputusan pemilik** (kebijakan kategori): saran riwayat
+  - [x] **d.** **butuh keputusan pemilik** (kebijakan kategori): saran riwayat
     yang sangat kuat (mis. 5 dari 5 transaksi terakhir) langsung mengisi
     kategori saat file dibaca, tetap bisa diubah sebelum Simpan. Ini
     mengubah aturan bagian H, jadi tidak dikerjakan tanpa jawaban pemilik.
+    *Keputusan:* pemilik memilih “Isi otomatis” (15 Desember 2026); catatan
+    pengecualian ditambahkan di bagian H (MW-147).
+    *Selesai:* `importHistorySuggestions` menandai saran `strong` bila 5 dari
+    5 transaksi terakhir (dalam 180 hari) sama. Pratinjau mengisi kategori
+    baris itu saat file dibaca, menggantikan kategori umum
+    (`fallbackCategory`), dan menulis “Riwayat saat dibaca: …”. Ringkasan
+    menyebut jumlahnya. Saran yang lebih lemah tetap tombol. Tidak ada yang
+    tersimpan sebelum Simpan.
+    *Tes:* unit `strong` (5 dari 5, 4 dari 5, satu di luar 180 hari); kasus
+    browser `import-history-*` diperluas dengan merchant 5 dari 5.
+    *Belum terbukti:* tes browser tidak dijalankan lokal; buktinya dari CI.
 
 - [ ] **MW-178 — Daftar utang dan cicilan**
   Permintaan pemilik 15 Desember 2026 (ide 1 dari daftar ide app keuangan
