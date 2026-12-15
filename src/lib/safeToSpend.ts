@@ -1,11 +1,12 @@
 import { isValidDate, type Currency } from './finance';
 import { installmentDueOn, type Debt } from './debts';
+import { goalPlan, type SavingsGoal } from './savingsGoals';
 import type { MonthlyRoutine } from './transactionTemplates';
 
 /** One amount set aside from today's balance before the rest is spread over the days left. */
 interface SafeToSpendItem {
-  kind: 'routine' | 'debt';
-  /** Template id, or debt id with the installment number (`id#3`). */
+  kind: 'routine' | 'debt' | 'goal';
+  /** Template id, debt id with the installment number (`id#3`), or `goal:` and the savings goal id. */
   id: string;
   name: string;
   /** Installment number (1 = the first) for a debt; undefined for a routine. */
@@ -23,11 +24,16 @@ export interface SafeToSpend {
   days: number;
   /** Today's balance of the currency's bank and e-wallet accounts; `null` when it cannot be determined. */
   balance: number | null;
-  /** Expense routines not yet recorded this month, then unpaid installments due up to `monthEnd`; earliest first. */
+  /** Expense routines not yet recorded this month, unpaid installments due up to `monthEnd` and this month's
+   * savings goal deposits not yet marked; earliest first. */
   items: SafeToSpendItem[];
   routines: number;
   installments: number;
-  /** `routines + installments`; `null` when not representable. */
+  /** MW-179b: money already marked for savings goals of this currency (it stays in the balance). */
+  marked: number;
+  /** MW-179b: this month's savings goal deposits not yet marked (late goals: everything still missing). */
+  goals: number;
+  /** `routines + installments + marked + goals`; `null` when not representable. */
   reserved: number | null;
   /** `balance - reserved`; `null` when the balance is unknown or the sum is not representable. */
   free: number | null;
@@ -48,11 +54,13 @@ function lastDayOfMonth(date: string): string {
 /**
  * MW-179a "Aman dibelanjakan hari ini", read-only: today's balance of the bank and e-wallet accounts of one
  * currency, minus this month's expense routines not yet recorded and the installments still unpaid up to the end
- * of the month (late ones included), spread over the days left. Expected income is not counted: only money that
+ * of the month (late ones included), spread over the days left. MW-179b: money marked for savings goals and this
+ * month's goal deposits not yet marked are set aside too. Expected income is not counted: only money that
  * is already there. Transfers and income routines set nothing aside.
  */
-export function safeToSpend({ balance, currency, today, routines, debts }: {
+export function safeToSpend({ balance, currency, today, routines, debts, goals = [] }: {
   balance: number | null; currency: Currency; today: string; routines: readonly MonthlyRoutine[]; debts: readonly Debt[];
+  goals?: readonly SavingsGoal[];
 }): SafeToSpend {
   if (!isValidDate(today)) throw new RangeError('Tanggal hari ini tidak valid.');
   const monthEnd = lastDayOfMonth(today);
@@ -75,15 +83,27 @@ export function safeToSpend({ balance, currency, today, routines, debts }: {
       debtSum += BigInt(debt.installment);
     }
   }
+  // MW-179b: marked money is spoken for, and so is what this month's plan still asks to set aside.
+  let markedSum = 0n, goalSum = 0n;
+  for (const goal of goals) {
+    if (goal.currency !== currency) continue;
+    markedSum += BigInt(goal.saved);
+    const { thisMonth, state } = goalPlan(goal, today);
+    if (thisMonth <= 0) continue;
+    const dueOn = goal.dueOn < monthEnd ? goal.dueOn : monthEnd;
+    items.push({ kind: 'goal', id: `goal:${goal.id}`, name: goal.name, dueOn, amount: thisMonth, overdue: state === 'overdue' });
+    goalSum += BigInt(thisMonth);
+  }
   // `sort` is stable: routines keep their order before debts on the same day.
   items.sort((a, b) => a.dueOn < b.dueOn ? -1 : a.dueOn > b.dueOn ? 1 : 0);
-  const reservedBig = routineSum + debtSum;
+  const reservedBig = routineSum + debtSum + markedSum + goalSum;
   const reserved = toSafe(reservedBig);
   const free = balance === null || reserved === null ? null : toSafe(BigInt(balance) - reservedBig);
   const perDay = free === null ? null : free <= 0 ? 0 : Number(BigInt(free) / BigInt(days));
   return {
     monthEnd, days, balance, items,
     routines: toSafe(routineSum) ?? Number.MAX_SAFE_INTEGER, installments: toSafe(debtSum) ?? Number.MAX_SAFE_INTEGER,
+    marked: toSafe(markedSum) ?? Number.MAX_SAFE_INTEGER, goals: toSafe(goalSum) ?? Number.MAX_SAFE_INTEGER,
     reserved, free, perDay, withoutAmount,
   };
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CATEGORY_LOCK, RESTORE_JOURNAL } from './fullRestoreStorage';
 import {
-  addMonths, applyDebtInput, DEBTS_KEY, debtInput, debtStatus, debtTotals, extraPaymentPlan, installmentDueOn, markInstallment,
+  addMonths, applyDebtInput, DEBTS_KEY, debtInput, debtStatus, debtTotals, extraPaymentPlan, installmentDueOn, installmentsDueThisMonth, markInstallment,
   MAX_DEBTS, parseStoredDebts, remainingSchedule, removeDebt, serializeDebts, validateDebts, type Debt, type DebtInput,
 } from './debts';
 import { saveDebts } from './debtStore';
@@ -174,5 +174,26 @@ describe('MW-178a saving the debt list', () => {
     await expect(saveDebts(storage, locks, [phone], raw)).rejects.toThrow();
     expect(storage.values.get(DEBTS_KEY)).toBe(raw);
     await expect(saveDebts(storage, locks, [{ ...phone, total: 0 }], raw)).rejects.toThrow(/Daftar utang/);
+  });
+});
+
+describe('MW-178b installments due this month', () => {
+  const debt = (id: string, fields: Partial<Debt>): Debt =>
+    ({ id, name: id, currency: 'IDR', installment: 10_000_000, total: 6, paid: 0, dueDay: 8, firstMonth: '2026-12', ...fields });
+
+  it('lists unpaid installments up to the end of the month, late ones first, and marks the next of each debt', () => {
+    const rows = installmentsDueThisMonth([
+      debt('Telat', { firstMonth: '2026-10', paid: 1 }),
+      debt('Akhir', { dueDay: 31 }),
+      debt('Lunas', { firstMonth: '2026-10', total: 2, paid: 2 }),
+      debt('Nanti', { firstMonth: '2027-01' }),
+    ], '2026-12-15');
+    expect(rows.map(row => [row.debt.id, row.installment, row.dueOn, row.overdue, row.next])).toEqual([
+      ['Telat', 2, '2026-11-08', true, true], ['Telat', 3, '2026-12-08', true, false], ['Akhir', 1, '2026-12-31', false, true]]);
+  });
+
+  it('uses the last day of a short month and refuses an invalid day', () => {
+    expect(installmentsDueThisMonth([debt('Feb', { dueDay: 31, firstMonth: '2027-02' })], '2027-02-01')[0].dueOn).toBe('2027-02-28');
+    expect(() => installmentsDueThisMonth([], '2026-02-30')).toThrow('Tanggal hari ini tidak valid.');
   });
 });

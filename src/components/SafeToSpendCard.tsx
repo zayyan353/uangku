@@ -5,6 +5,7 @@ import type { SourceDocument } from '../lib/sourceModel';
 import type { MonthlyRoutine } from '../lib/transactionTemplates';
 import type { PostingContext } from '../lib/transferPostings';
 import { useDebts } from '../hooks/useDebts';
+import { useSavingsGoals } from '../hooks/useSavingsGoals';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; today: string; routines: readonly MonthlyRoutine[]; postings?: PostingContext }
@@ -20,24 +21,26 @@ export default function SafeToSpendCard(props: Props) {
 
 function SafeToSpendBody({ data, currency, today, routines, postings }: Props) {
   const debts = useDebts();
+  const goals = useSavingsGoals();
   const result = useMemo(() => {
     try {
       const balance = currentCurrencyBalances(data.state, today, postings).get(currency) ?? null;
-      return { value: safeToSpend({ balance, currency, today, routines, debts: debts.debts }) };
+      return { value: safeToSpend({ balance, currency, today, routines, debts: debts.debts, goals: goals.goals }) };
     } catch (error) { return { error: error instanceof Error ? error.message : 'Angka aman dibelanjakan belum dapat dihitung.' }; }
-  }, [data.state, today, postings, currency, routines, debts.debts]);
+  }, [data.state, today, postings, currency, routines, debts.debts, goals.goals]);
   return <section className="panel safe-spend" aria-labelledby="safe-spend-title" data-testid="safe-to-spend">
     <h2 className="stat-label" id="safe-spend-title">Aman dibelanjakan hari ini</h2>
-    {result.value ? <SafeToSpendView value={result.value} currency={currency} today={today} debtsUnreadable={!!debts.error} />
+    {result.value ? <SafeToSpendView value={result.value} currency={currency} today={today} debtsUnreadable={!!debts.error} goalsUnreadable={!!goals.error} />
       : <p className="notice warning" role="alert">{result.error}</p>}
   </section>;
 }
 
-function SafeToSpendView({ value, currency, today, debtsUnreadable }: { value: SafeToSpend; currency: Currency; today: string; debtsUnreadable: boolean }) {
+function SafeToSpendView({ value, currency, today, debtsUnreadable, goalsUnreadable }: { value: SafeToSpend; currency: Currency; today: string; debtsUnreadable: boolean; goalsUnreadable: boolean }) {
   const { hidden } = usePrivacyAmounts();
   const shown = (amount: number | null) => hidden || amount === null ? undefined : amount;
   const { balance, free, perDay, days, monthEnd, items } = value;
-  const counts = { routine: 0, debt: 0 };
+  const counts = { routine: 0, debt: 0, goal: 0 };
+  const kindLabel = { routine: 'Rutin', debt: 'Cicilan', goal: 'Target' } as const;
   const short = free !== null && free < 0 ? -free : 0;
   return <div className="safe-spend-body">
     <p className="forecast-total safe-spend-total" data-testid="safe-per-day" data-amount={shown(perDay)}>
@@ -48,17 +51,19 @@ function SafeToSpendView({ value, currency, today, debtsUnreadable }: { value: S
       <div><dt>Saldo rekening dan e-wallet hari ini · {formatDate(today)}</dt><dd data-testid="safe-balance" data-amount={shown(balance)}>{balance === null ? 'Belum dapat dipastikan' : <PrivateAmount value={balance} currency={currency} />}</dd></div>
       <div><dt>− Rutin bulan ini yang belum dicatat</dt><dd data-testid="safe-routines" data-amount={shown(value.routines)}><PrivateAmount value={value.routines} currency={currency} /></dd></div>
       <div><dt>− Cicilan yang belum dibayar sampai akhir bulan</dt><dd data-testid="safe-installments" data-amount={shown(value.installments)}><PrivateAmount value={value.installments} currency={currency} /></dd></div>
+      {value.marked > 0 && <div><dt>− Sudah ditandai untuk target tabungan</dt><dd data-testid="safe-marked" data-amount={shown(value.marked)}><PrivateAmount value={value.marked} currency={currency} /></dd></div>}
+      {value.goals > 0 && <div><dt>− Setoran target bulan ini yang belum ditandai</dt><dd data-testid="safe-goals" data-amount={shown(value.goals)}><PrivateAmount value={value.goals} currency={currency} /></dd></div>}
       <div><dt>Sisa bebas sampai {formatDate(monthEnd)}</dt><dd data-testid="safe-free" data-amount={shown(free)}>{free === null ? 'Belum dapat dihitung' : <PrivateAmount value={free} currency={currency} />}</dd></div>
     </dl>
     {balance === null && <p className="notice warning" role="status">Saldo hari ini belum dapat dipastikan, jadi angkanya belum bisa dihitung. Lihat “Saldo per mata uang” untuk penyebabnya.</p>}
-    {short > 0 && <p className="notice warning" role="status" data-testid="safe-short">Saldo hari ini kurang <PrivateAmount value={short} currency={currency} /> untuk rutin dan cicilan bulan ini, jadi belum ada yang aman dibelanjakan.</p>}
+    {short > 0 && <p className="notice warning" role="status" data-testid="safe-short">Saldo hari ini kurang <PrivateAmount value={short} currency={currency} /> untuk yang disisihkan bulan ini, jadi belum ada yang aman dibelanjakan.</p>}
     {items.length > 0 && <details className="safe-spend-details">
       <summary>Yang disisihkan · {items.length}</summary>
       <ul className="routine-list" data-testid="safe-items">{items.map(item => {
         counts[item.kind] += 1;
-        const name = hidden ? `${item.kind === 'routine' ? 'Rutin' : 'Cicilan'} ${counts[item.kind]}` : item.installment ? `${item.name} · cicilan ke-${item.installment}` : item.name;
+        const name = hidden ? `${kindLabel[item.kind]} ${counts[item.kind]}` : item.installment ? `${item.name} · cicilan ke-${item.installment}` : item.name;
         return <li key={item.id} data-kind={item.kind} data-overdue={item.overdue}>
-          <span className="routine-name"><strong>{name}</strong><span>{item.kind === 'routine' ? 'Rutin' : 'Cicilan'} · jatuh tempo {formatDate(item.dueOn)}</span></span>
+          <span className="routine-name"><strong>{name}</strong><span>{item.kind === 'goal' ? `Setoran target · sampai ${formatDate(item.dueOn)}` : `${kindLabel[item.kind]} · jatuh tempo ${formatDate(item.dueOn)}`}</span></span>
           {item.overdue && <span className="badge unreviewed">Terlambat</span>}
           <span className="safe-spend-amount" data-amount={shown(item.amount)}><PrivateAmount value={item.amount} currency={currency} /></span>
         </li>;
@@ -66,6 +71,7 @@ function SafeToSpendView({ value, currency, today, debtsUnreadable }: { value: S
     </details>}
     {value.withoutAmount > 0 && <p className="field-help" data-testid="safe-without-amount">{value.withoutAmount} rutin belum punya nominal tetap, jadi tidak ikut disisihkan.</p>}
     {debtsUnreadable && <p className="field-help">Daftar utang tersimpan tidak dapat dibaca, jadi cicilannya tidak ikut disisihkan.</p>}
-    <p className="field-help safe-spend-caption">Perkiraan kasar: saldo rekening dan e-wallet {currency} hari ini (tanpa cash), dikurangi pengeluaran di “Rutin bulan ini” yang belum dicatat dan cicilan di “Utang dan cicilan” yang belum ditandai dibayar sampai akhir bulan, lalu dibagi sisa hari. Pemasukan yang belum masuk tidak dihitung. Tagihan yang dicatat tanpa lewat “Catat” di rutin tetap dianggap belum dibayar.</p>
+    {goalsUnreadable && <p className="field-help">Target tabungan tersimpan tidak dapat dibaca, jadi setorannya tidak ikut disisihkan.</p>}
+    <p className="field-help safe-spend-caption">Perkiraan kasar: saldo rekening dan e-wallet {currency} hari ini (tanpa cash), dikurangi pengeluaran di “Rutin bulan ini” yang belum dicatat dan cicilan di “Utang dan cicilan” yang belum ditandai dibayar sampai akhir bulan, juga uang yang sudah ditandai untuk “Target tabungan” dan setoran target bulan ini yang belum ditandai, lalu dibagi sisa hari. Pemasukan yang belum masuk tidak dihitung. Tagihan yang dicatat tanpa lewat “Catat” di rutin tetap dianggap belum dibayar.</p>
   </div>;
 }
