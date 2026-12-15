@@ -1288,7 +1288,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         <SafeToSpendCard demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} postings={postingContext} />
         {isYearRecapVisible(clockDay) && <YearRecap data={data} currency={currency} today={clockDay} />}
         {mobileOverview && overviewRecent}
-        <MonthlyRoutines routines={routines} today={clockDay} onRecord={template => openTx(template.type, undefined, template)} />
+        <MonthlyRoutines demo={data.demo} routines={routines} today={clockDay} onRecord={template => openTx(template.type, undefined, template)} />
         <div className="dashboard-columns">
           <section className="panel wallet-panel">
             <div className="panel-header">

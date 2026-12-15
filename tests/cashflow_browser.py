@@ -1521,6 +1521,19 @@ def safe_to_spend(case):
     expect(card.get_by_test_id('safe-items')).to_contain_text('Paylater sintetis · cicilan ke-3')
     card.screenshot(path=str(case.args.output / f'{case.name}.png'))
     case.assert_unchanged()
+    # MW-178b: the same installment shows in "Rutin bulan ini"; "Sudah bayar" there only counts it in the debt list.
+    routines = page.get_by_test_id('monthly-routines')
+    routines.scroll_into_view_if_needed()
+    expect(routines).to_contain_text('1 cicilan belum dibayar')
+    pay = routines.get_by_role('button', name='Sudah bayar Paylater sintetis · cicilan ke-3', exact=True)
+    pay.click()
+    expect(routines.get_by_test_id('routine-message')).to_contain_text('Transaksinya tetap dicatat sendiri.')
+    expect(routines.get_by_test_id('routine-installment')).to_have_count(0)
+    assert json.loads(page.evaluate('(key) => localStorage.getItem(key)', 'uangku:debts:v1'))[0]['paid'] == 3
+    expect(card.get_by_test_id('safe-installments')).to_have_attribute('data-amount', '0')
+    expect(debts.get_by_test_id('debt-row')).to_contain_text('Cicilan ke-4 dari 6')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    case.assert_unchanged()
 
 
 def savings_goals(case):

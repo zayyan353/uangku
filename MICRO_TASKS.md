@@ -6963,8 +6963,17 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `src/components/DebtsCard.test.tsx`); kasus browser `debts-*` di
     `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S–M) Cicilan yang jatuh tempo bulan ini ikut tampil di
-    “Rutin bulan ini”.
+  - [x] **b.** (S–M) Cicilan yang belum dibayar sampai akhir bulan
+    (termasuk yang terlambat dari bulan sebelumnya) tampil di “Rutin bulan
+    ini” sesudah rutin, dengan jatuh tempo, nominal, dan tanda “Terlambat”.
+    Hanya cicilan berikutnya dari tiap utang punya tombol “Sudah bayar”, yang
+    sama seperti di kartu utang: hanya menghitung cicilan, transaksi tetap
+    dicatat sendiri. Panel juga muncul bila hanya ada cicilan; tidak muncul
+    di data contoh. Mode privasi menyembunyikan nama utang dan nominal.
+    *Tes:* tes unit `installmentsDueThisMonth` di `debts.test.ts` dan
+    `src/components/MonthlyRoutines.test.tsx`; kasus browser
+    `safe-to-spend-*` menandai cicilan dari panel rutin.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
   - [x] **c.** (S) Daftar utang ikut file “Cadangkan semuanya” sebagai
     bagian opsional `debts` (pola MW-174: ditulis hanya bila ada isinya,
     dengan teks yang sama seperti kunci `uangku:debts:v1`, sehingga file tanpa
