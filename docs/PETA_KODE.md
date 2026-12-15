@@ -20,7 +20,7 @@ flowchart TD
   src["src<br/>4 berkas"]
   src_components["src/components<br/>39 berkas"]
   src_hooks["src/hooks<br/>13 berkas"]
-  src_lib["src/lib<br/>102 berkas"]
+  src_lib["src/lib<br/>103 berkas"]
   src -->|32| src_components
   src -->|8| src_hooks
   src -->|46| src_lib
@@ -41,7 +41,7 @@ ada di `npm run arsitektur`; peta ini hanya gambaran.
 | `src` | 4 | 2 | 2 |
 | `src/components` | 39 | 8 | 64 |
 | `src/hooks` | 13 | 1 | 2 |
-| `src/lib` | 102 | 117 | 287 |
+| `src/lib` | 103 | 118 | 294 |
 | `src/lib/testing` | 0 | 3 | 0 |
 
 ## Paket luar yang dipakai kode produksi
