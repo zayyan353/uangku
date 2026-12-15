@@ -8,7 +8,7 @@
 .guide-section h2 { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--text-emphasis, var(--text)); font-size: var(--text-lg); font-weight: 600; scroll-margin-top: 80px; }
 .guide-section h2 svg { flex: none; color: var(--text-muted); }
 .guide-summary { margin: 6px 0 14px; color: var(--text-muted); font-size: var(--text-md); line-height: 1.6; }
-.guide-steps, .guide-notes { margin: 0 0 14px; padding-inline-start: 1.4rem; display: grid; gap: 6px; font-size: var(--text-base); line-height: 1.6; color: var(--text); }
+.guide-steps, .guide-notes { margin: 0 0 14px; padding-inline-start: 1.4rem; display: grid; gap: 6px; font-size: var(--text-base); line-height: 1.6; color: var(--text); overflow-wrap: anywhere; }
 .guide-notes { color: var(--text-muted); font-size: var(--text-md); }
 .guide-intro { margin-top: 6px; }
 .guide-intro > summary { cursor: pointer; font-weight: 600; color: var(--banner-text, var(--text)); }
