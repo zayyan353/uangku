@@ -6877,3 +6877,36 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   `full-backup-desktop` gagal sekali lokal di WebKit Windows (strict mode,
   dua tombol “Pulihkan cadangan”), lulus di putaran berikutnya; di luar MW
   ini dan tidak diselidiki.
+
+## Tambahan 15 Desember 2026
+
+- [ ] **MW-177 — Saran kategori dari riwayat langsung saat impor mutasi**
+  Permintaan pemilik 15 Desember 2026: transaksi dari mutasi otomatis dapat
+  kategori. Aturan kata kunci dan pola bank sudah mengisi kategori ketika file
+  dibaca, tetapi kategori yang belajar dari riwayat (MW-147) baru muncul lewat
+  tombol “Isi kategori otomatis” sesudah impor disimpan. Sesuai aturan bagian
+  H, saran riwayat tetap saran dan tidak terisi sendiri (kecuali MW-177d
+  disetujui pemilik).
+  - [x] **a.** (S) `src/lib/importHistorySuggestions.ts` + tes: saran kategori
+    dari riwayat tersimpan untuk baris pratinjau impor. Bukti sama dengan
+    MW-147b (pemasukan/pengeluaran berkategori di luar dompet cash dan arsip,
+    5 terbaru dalam 180 hari sampai tanggal baris, minimal 3 sama). Baris
+    yang memenuhi syarat: baru, bukan transfer atau perpindahan dana, tidak
+    cocok aturan, dan kategorinya masih kosong atau hanya kategori umum
+    (`fallbackCategory`, mis. “Lainnya” pada Jago).
+    *Selesai:* fungsi baca-saja; baris file itu sendiri tidak dihitung
+    sebagai bukti. Belum dipakai UI.
+    *Tes:* 5 kasus sintetis lulus; 2.617 tes unit di 136 berkas, build,
+    knip, dan aturan arsitektur lulus.
+    *Belum terbukti:* keterangan bank nyata selain format sintetis.
+  - [ ] **b.** (S–M) Pratinjau impor menampilkan “Saran dari riwayat:
+    <kategori>” beserta alasannya pada baris yang memenuhi syarat. Tombolnya
+    mengisi kategori baris itu; tanpa diklik kategori tidak berubah. Kasus
+    tes browser baru untuk impor Jago sintetis.
+  - [ ] **c.** (S) Ringkasan sesudah impor: bila catatan baru masih ada yang
+    belum berkategori, tombol “Isi kategori otomatis” membuka dialog yang
+    sudah ada (`CategoryAutomation`).
+  - [ ] **d.** **butuh keputusan pemilik** (kebijakan kategori): saran riwayat
+    yang sangat kuat (mis. 5 dari 5 transaksi terakhir) langsung mengisi
+    kategori saat file dibaca, tetap bisa diubah sebelum Simpan. Ini
+    mengubah aturan bagian H, jadi tidak dikerjakan tanpa jawaban pemilik.
