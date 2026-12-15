@@ -34,6 +34,8 @@ export interface RecoveryImportViewProps {
   /** After a saved import: open the review queue, or the history of the wallet that was imported into. */
   onOpenReview?: () => void;
   onOpenHistory?: (walletId: string) => void;
+  /** MW-177c: open the existing "Isi kategori otomatis" dialog after a saved import that left records without a category. */
+  onOpenCategoryAutomation?: () => void;
 }
 
 /** The opening sentence of a longer message, for a one-line summary; the full text is shown on demand. */
@@ -59,7 +61,7 @@ const preferredWallet = (wallets: readonly Wallet[], format: ImportFormat): Wall
   (format === 'generic' ? undefined : wallets.find(wallet => wallet.name.toLowerCase().includes(BANK_FORMATS[format].walletHint))) ?? wallets[0];
 
 /** New local orchestration around the exactly recovered importCommit module. */
-export default function RecoveryImportView({ data, state, demo, onStart, onImport, onBackup, notify, disabled = false, onAddWallet, preferredCurrency = 'TRY', onOpenReview, onOpenHistory }: RecoveryImportViewProps) {
+export default function RecoveryImportView({ data, state, demo, onStart, onImport, onBackup, notify, disabled = false, onAddWallet, preferredCurrency = 'TRY', onOpenReview, onOpenHistory, onOpenCategoryAutomation }: RecoveryImportViewProps) {
   const { hidden } = usePrivacyAmounts();
   // The Ziraat reader needs a TRY wallet. Without one, start on the general format instead of a dead end.
   const [importFormat, setImportFormat] = useState<ImportFormat>(() => {
@@ -67,7 +69,7 @@ export default function RecoveryImportView({ data, state, demo, onStart, onImpor
     return usable.length > 0 && !usable.some(wallet => wallet.currency === 'TRY') ? 'generic' : 'ziraat';
   });
   const [dragging, setDragging] = useState(false);
-  const [lastImport, setLastImport] = useState<{ count: number; pending: number; walletId: string; walletName: string; captureOnly: boolean } | null>(null);
+  const [lastImport, setLastImport] = useState<{ count: number; pending: number; uncategorized: number; walletId: string; walletName: string; captureOnly: boolean } | null>(null);
   const previewRef = useRef<HTMLElement>(null);
   const bankFormat = importFormat === 'generic' ? undefined : BANK_FORMATS[importFormat];
   const eligibleWallets = useMemo(() => state.wallets.filter(wallet => (importFormat === 'generic' || wallet.currency === BANK_FORMATS[importFormat].currency) && wallet.kind !== 'cash' && !isWalletArchived(data, wallet.id)), [state.wallets, data.metadata, importFormat]);
@@ -319,7 +321,8 @@ export default function RecoveryImportView({ data, state, demo, onStart, onImpor
       if (!mounted.current) return;
       if (saved) {
         resetPreview();
-        setLastImport({ count: prepared.entries.length, pending: reviewCounts(prepared.entries).total, walletId: request.walletSnapshot.id, walletName: request.walletSnapshot.name, captureOnly });
+        const counts = reviewCounts(prepared.entries);
+        setLastImport({ count: prepared.entries.length, pending: counts.total, uncategorized: counts.category, walletId: request.walletSnapshot.id, walletName: request.walletSnapshot.name, captureOnly });
         notify(captureOnly ? 'Isi file tersimpan tanpa menambahkan transaksi. Lihat “Periksa kelengkapan mutasi” di bawah untuk melengkapinya.' : `${prepared.entries.length} transaksi tersimpan. Jenis atau kategori yang belum jelas masuk daftar “Perlu dirapikan”.`);
       } else setError('Impor belum tersimpan. Pratinjau dan pilihan tetap tersedia. Periksa status penyimpanan sebelum mencoba lagi.');
     } catch (reason) {
@@ -343,7 +346,8 @@ export default function RecoveryImportView({ data, state, demo, onStart, onImpor
     try {
       const saved = await onImport(prepared.state, undefined, snapshot.id);
       if (saved && mounted.current) {
-        setLastImport({ count: prepared.entries.length, pending: reviewCounts(prepared.entries).total, walletId: snapshot.id, walletName: snapshot.name, captureOnly: false });
+        const counts = reviewCounts(prepared.entries);
+        setLastImport({ count: prepared.entries.length, pending: counts.total, uncategorized: counts.category, walletId: snapshot.id, walletName: snapshot.name, captureOnly: false });
         notify(`${prepared.entries.length} catatan biasa tersimpan. Saldo awal dompet tidak diubah.`);
       }
       if (!saved) throw new Error('Catatan belum tersimpan. Pratinjau tetap tersedia. Periksa status penyimpanan sebelum mencoba lagi.');
@@ -364,7 +368,7 @@ export default function RecoveryImportView({ data, state, demo, onStart, onImpor
     <div className="import-format-picker tab-group" role="group" aria-label="Format impor"><button className={importFormat === 'ziraat' ? 'active' : ''} aria-pressed={importFormat === 'ziraat'} disabled={controlsDisabled} onClick={() => changeImportFormat('ziraat')}>Ziraat TRY · otomatis</button><button className={importFormat === 'jago' ? 'active' : ''} aria-pressed={importFormat === 'jago'} disabled={controlsDisabled} onClick={() => changeImportFormat('jago')}>Bank Jago PDF · otomatis</button><button className={importFormat === 'generic' ? 'active' : ''} aria-pressed={importFormat === 'generic'} disabled={controlsDisabled} onClick={() => changeImportFormat('generic')}>CSV / Excel umum</button></div>{result && <p className="field-help" data-testid="format-change-warning">Mengganti format atau dompet membatalkan pratinjau yang belum disimpan.</p>}
     {lastImport && <section className="panel import-result" role="status" data-testid="import-result"><CheckCircle2 size={22} aria-hidden="true" /><div className="import-result-copy"><strong>{lastImport.captureOnly ? `Isi file tersimpan untuk ${lastImport.walletName}, tanpa menambah transaksi.` : `${lastImport.count} transaksi tersimpan ke ${lastImport.walletName}.`}</strong><span>{lastImport.captureOnly ? 'Catatan dan saldo tidak berubah. Lengkapi dari “Periksa kelengkapan mutasi” di bawah bila diperlukan.' : lastImport.pending > 0 ? `${lastImport.pending} di antaranya masih perlu dirapikan: jenis atau kategorinya belum jelas. Saldonya sudah tercatat.` : 'Semua sudah punya jenis dan kategori.'}</span></div><div className="import-result-actions">
         {onBackup && <button type="button" className="button secondary small" onClick={onBackup}>Cadangkan sekarang</button>}
-        {!lastImport.captureOnly && lastImport.pending > 0 && onOpenReview && <button className="button primary small" onClick={onOpenReview}>Rapikan {lastImport.pending} catatan <ArrowRight size={15} /></button>}{!lastImport.captureOnly && onOpenHistory && <button className="button secondary small" onClick={() => onOpenHistory(lastImport.walletId)}>Lihat transaksi</button>}<button className="icon-button" aria-label="Tutup ringkasan impor" onClick={() => setLastImport(null)}><X size={16} /></button></div></section>}
+        {!lastImport.captureOnly && lastImport.pending > 0 && onOpenReview && <button className="button primary small" onClick={onOpenReview}>Rapikan {lastImport.pending} catatan <ArrowRight size={15} /></button>}{!lastImport.captureOnly && lastImport.uncategorized > 0 && onOpenCategoryAutomation && <button className="button secondary small" data-testid="import-result-autofill" disabled={disabled} onClick={onOpenCategoryAutomation}><CheckCheck size={15} /> Isi kategori otomatis</button>}{!lastImport.captureOnly && onOpenHistory && <button className="button secondary small" onClick={() => onOpenHistory(lastImport.walletId)}>Lihat transaksi</button>}<button className="icon-button" aria-label="Tutup ringkasan impor" onClick={() => setLastImport(null)}><X size={16} /></button></div></section>}
     <div className={`import-layout${result ? ' has-preview' : ''}`}><section className="panel import-main"><div className="panel-header"><div><h2>Mutasi masuk, catatan beres.</h2><p>Satu unggahan untuk banyak transaksi.</p></div><span className="badge neutral">{bankFormat ? bankFormat.badge : 'CSV / Excel · pemetaan kolom'}</span></div>
       <label className="field"><span className="field-label">Simpan ke dompet</span><select aria-label="Dompet impor" className="select-input" value={walletId} disabled={controlsDisabled || !eligibleWallets.length} onChange={event => { resetPreview(); setWallet(event.target.value); }}>{!eligibleWallets.length && <option value="">Belum ada dompet {bankFormat ? `${bankFormat.currency} ` : ''}aktif</option>}{eligibleWallets.map(item => <option key={item.id} value={item.id}>{item.name} · {item.currency}</option>)}</select></label>
       {!wallet && <div className="notice warning">Belum ada dompet {bankFormat ? `${bankFormat.currency} ` : ''}aktif untuk format ini. Tambahkan dompet atau pulihkan dari Arsip.{onAddWallet && <button type="button" className="button secondary small" onClick={() => onAddWallet(formatCurrency(importFormat, preferredCurrency))}>{bankFormat ? `Tambah dompet ${bankFormat.currency}` : 'Tambah dompet'}</button>}</div>}
