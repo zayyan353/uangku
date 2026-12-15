@@ -1157,6 +1157,59 @@ def source_import(case):
     assert stored_document(p) == after
 
 
+def import_history_fixture():
+    data = fixture(empty=True)
+    for index in range(3):
+        data['state']['entries'].append({
+            'id': f'warung-{index}', 'date': f'2026-10-{20 + index}', 'type': 'expense', 'walletId': 'bank',
+            'amount': 2000, 'note': 'POS WARUNG CONTOH', 'category': 'Makan & minum'})
+    return data
+
+
+def write_history_statement(path):
+    rows = [['Synthetic only'], ['Currency', 'TL'], *[[] for _ in range(9)],
+            ['Tarih', 'Fiş No', 'Açıklama', 'İşlem Tutarı', 'Bakiye'],
+            ['31.10.2026', 'SYNTH-W', 'POS WARUNG CONTOH', -7, 93],
+            ['31.10.2026', 'SYNTH-U', 'POS UNKNOWN QRS', -5, 88]]
+    xml = ''.join('<row>' + ''.join(f'<c t="{"n" if isinstance(value, (int, float)) else "str"}"><v>{escape(str(value))}</v></c>' for value in row) + '</row>' for row in rows)
+    ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+    with ZipFile(path, 'w', ZIP_DEFLATED) as archive:
+        archive.writestr('xl/workbook.xml', f'<workbook {ns}><workbookPr date1904="0"/></workbook>')
+        archive.writestr('xl/worksheets/sheet1.xml', f'<worksheet {ns}><sheetData>{xml}</sheetData></worksheet>')
+
+
+def import_history(case):
+    """MW-177b: the import preview offers a category learned from saved history; nothing fills by itself."""
+    p = case.page
+    path = case.args.output / f'{case.name}-synthetic.xlsx'
+    write_history_statement(path)
+    nav(p, 'Impor mutasi')
+    p.get_by_label('Dompet impor', exact=True).select_option('bank')
+    raw_before = p.evaluate('(key)=>localStorage.getItem(key)', FINANCE)
+    p.get_by_label('File mutasi Ziraat', exact=True).set_input_files(path)
+    expect(p.get_by_role('heading', name='Periksa sebelum disimpan', exact=True)).to_be_visible()
+    rows = p.locator('.import-table tbody tr')
+    warung = rows.filter(has_text='POS WARUNG CONTOH')
+    unknown = rows.filter(has_text='POS UNKNOWN QRS')
+    suggestion = warung.get_by_test_id('import-history-suggestion')
+    expect(warung.locator('.import-row-category')).to_have_value(UNCAT)
+    expect(suggestion).to_contain_text('Saran dari riwayat')
+    expect(suggestion).to_contain_text('3 dari 3 transaksi terakhir')
+    expect(unknown.get_by_test_id('import-history-suggestion')).to_have_count(0)
+    expect(p.locator('.category-import-summary')).to_contain_text('1 mutasi punya saran dari riwayat')
+    assert p.evaluate('(key)=>localStorage.getItem(key)', FINANCE) == raw_before, 'Preview changed financial storage'
+    case.byte_comparisons += 1
+    suggestion.get_by_role('button', name='Makan & minum', exact=True).click()
+    expect(warung.locator('.import-row-category')).to_have_value('Makan & minum')
+    expect(suggestion).to_have_count(0)
+    p.get_by_role('button', name='Simpan 2 transaksi', exact=True).click()
+    expect(p.get_by_role('heading', name='Periksa sebelum disimpan', exact=True)).to_have_count(0)
+    saved = stored_document(p)
+    imported = [row for row in saved['state']['entries'] if not row['id'].startswith('warung-')]
+    assert {row['note']: row['category'] for row in imported} == {'POS WARUNG CONTOH': 'Makan & minum', 'POS UNKNOWN QRS': UNCAT}, imported
+    case.semantic_comparisons += 1
+
+
 def stale_settings(case, *, delayed_reads=False):
     p = case.page
     second = case.new_page()
@@ -1912,6 +1965,8 @@ def main():
              ('merchant-rule-protected', {'initial': merchant_history_fixture()}, protected_merchant_rule),
              ('source-import-desktop', {'empty': True}, source_import),
              ('source-import-mobile-dark', {'empty': True, 'width': 390, 'theme': 'dark'}, source_import),
+             ('import-history-desktop', {'initial': import_history_fixture()}, import_history),
+             ('import-history-mobile-dark', {'initial': import_history_fixture(), 'width': 390, 'theme': 'dark'}, import_history),
              ('settings-stale-tab-CAS', {}, stale_settings),
              ('settings-delayed-storage-CAS', {}, lambda case: stale_settings(case, delayed_reads=True)),
              ('settings-quota-retains-draft', {}, settings_quota),

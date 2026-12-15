@@ -6899,10 +6899,20 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Tes:* 5 kasus sintetis lulus; 2.617 tes unit di 136 berkas, build,
     knip, dan aturan arsitektur lulus.
     *Belum terbukti:* keterangan bank nyata selain format sintetis.
-  - [ ] **b.** (S–M) Pratinjau impor menampilkan “Saran dari riwayat:
+  - [x] **b.** (S–M) Pratinjau impor menampilkan “Saran dari riwayat:
     <kategori>” beserta alasannya pada baris yang memenuhi syarat. Tombolnya
-    mengisi kategori baris itu; tanpa diklik kategori tidak berubah. Kasus
-    tes browser baru untuk impor Jago sintetis.
+    mengisi kategori baris itu; tanpa diklik kategori tidak berubah.
+    *Selesai:* saran dihitung sekali saat file dibaca (bukan tiap render,
+    karena indeks riwayat bisa besar) dan dibuang bersama pratinjau. Saran
+    hilang bila baris sudah diberi kategori lain, punya saran aturan, sudah
+    diimpor, atau menunggu keputusan sumber. Ringkasan pratinjau menyebut
+    jumlah mutasi yang punya saran. Dengan mode privasi, alasan (berisi nama
+    merchant) disembunyikan, sama seperti saran aturan.
+    *Tes:* kasus `import-history-desktop` dan `import-history-mobile-dark` di
+    `tests/category_browser.py` (impor Ziraat sintetis). Unit 2.617 tes di 136
+    berkas, build, knip, dan aturan arsitektur lulus lokal.
+    *Belum terbukti:* tes browser tidak dijalankan lokal (Playwright Python
+    belum terpasang di sesi agen); buktinya dari CI di PR ini.
   - [ ] **c.** (S) Ringkasan sesudah impor: bila catatan baru masih ada yang
     belum berkategori, tombol “Isi kategori otomatis” membuka dialog yang
     sudah ada (`CategoryAutomation`).
