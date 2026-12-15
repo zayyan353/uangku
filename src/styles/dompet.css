@@ -23,3 +23,14 @@
 .archive-table td:first-child { white-space: nowrap; }
 .archive-table td:nth-child(2) { overflow-wrap: anywhere; }
 .archive-table :is(th, td):last-child { text-align: right; padding-right: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* MW-180: Transfer antar dompet */
+.notice.transfer-pairs-notice { align-items: center; flex-wrap: wrap; }
+.notice.transfer-pairs-notice > span { flex: 1 1 260px; }
+.transfer-pair-list { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.transfer-pair { border: 1px solid var(--notice-border, #e1e7d8); border-radius: var(--radius-lg); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.transfer-pair-amount { display: flex; flex-direction: column; gap: 2px; }
+.transfer-pair-sides { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; }
+.transfer-pair-sides > svg { color: var(--text-muted); }
+.transfer-pair-side { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.transfer-pair-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
