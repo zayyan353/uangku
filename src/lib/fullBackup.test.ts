@@ -5,6 +5,7 @@ import { BUDGETS_LIMIT, serializeTotalBudgets } from './budgets';
 import { REFERENCE_RATES_LIMIT, serializeReferenceRates } from './referenceRates';
 import { serializeInvestmentValues } from './investmentValues';
 import { serializeDebts } from './debts';
+import { serializeSavingsGoals } from './savingsGoals';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -357,6 +358,31 @@ describe('MW-178c: the debt list in full backups', () => {
       try { parseRestoreFile(JSON.stringify({ ...base, debts: bad })); } catch (error) { reason = error; }
       expect(reason, JSON.stringify(bad).slice(0, 80)).toBeInstanceOf(RestoreRefusal);
       expect(restoreFailure(reason).message).toBe('Bagian daftar utang di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-182a: savings goals in full backups', () => {
+  // Sample data only.
+  const savingsGoals = [{ id: 'g1', name: 'Tiket contoh', currency: 'IDR' as const, target: 1200000000, saved: 500000000, startMonth: '2026-07', dueOn: '2027-06-01' }];
+
+  it('writes the goals last, in their stored text, and reads them back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { savingsGoals });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'savingsGoals']);
+    expect(text).toContain(`"savingsGoals":${serializeSavingsGoals(savingsGoals)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.savingsGoals).toEqual(savingsGoals);
+    expect(fullBackupExtraLabels(restored)).toEqual(['target tabungan']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { savingsGoals: [] })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the goals are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [{ ...savingsGoals[0], saved: 1300000000 }], [{ ...savingsGoals[0], extra: 1 }]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, savingsGoals: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian target tabungan di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });

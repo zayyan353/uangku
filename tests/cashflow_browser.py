@@ -1523,6 +1523,91 @@ def safe_to_spend(case):
     case.assert_unchanged()
 
 
+def savings_goals(case):
+    """MW-182a: savings goals under their own key; marking a deposit never changes ledger bytes."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    key = 'uangku:savings-goals:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('savings-goals')
+    message = card.get_by_test_id('goals-message')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    card.get_by_role('button', name='Tambah target', exact=True).click()
+    card.get_by_label('Nama target', exact=True).fill('Tiket sintetis')
+    target = card.get_by_label('Jumlah target (TRY)', exact=True)
+    target.fill('12000')
+    card.get_by_label('Tanggal target', exact=True).fill('2026-12-01')
+    card.get_by_role('button', name='Simpan target', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    expect(message).to_contain_text('sudah lewat')
+    assert stored() is None
+    # Due at the end of November 2027: twelve months from December, 1.000.000 minor units a month.
+    card.get_by_label('Tanggal target', exact=True).fill('2027-11-30')
+    target.scroll_into_view_if_needed()
+    result = page.evaluate(CONTROL_CONTRAST_JS)
+    result['kind'] = 'goal-input'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.get_by_role('button', name='Simpan target', exact=True).click()
+    expect(message).to_contain_text('Target tersimpan di browser ini.')
+    saved = json.loads(stored())
+    assert [{k: v for k, v in row.items() if k != 'id'} for row in saved] == [{'name': 'Tiket sintetis', 'currency': 'TRY',
+        'target': 1_200_000, 'saved': 0, 'startMonth': '2026-12', 'dueOn': '2027-11-30'}], saved
+    case.assert_unchanged()
+    row = card.get_by_test_id('goal-row')
+    per_month = card.get_by_test_id('goal-per-month')
+    expect(row).to_have_attribute('data-state', 'onTrack')
+    expect(per_month).to_have_attribute('data-amount', '100000')
+    expect(per_month).to_contain_text('selama 12 bulan')
+    expect(card.get_by_test_id('goal-chart')).to_be_visible()
+    expect(card.get_by_test_id('goals-marked')).to_have_count(0)
+    # A deposit is only marked: this month is covered, so the rest spreads over the eleven months after it.
+    card.get_by_role('button', name='Tambah setoran Tiket sintetis', exact=True).click()
+    card.get_by_label('Setoran (TRY)', exact=True).fill('1000')
+    card.get_by_role('button', name='Tandai setoran', exact=True).click()
+    expect(message).to_contain_text('tidak ada transaksi yang dibuat')
+    expect(per_month).to_contain_text('selama 11 bulan')
+    marked = card.get_by_test_id('goals-marked')
+    expect(marked).to_have_attribute('data-over', 'false')
+    expect(marked.locator('dd').first).to_have_attribute('data-amount', '100000')
+    assert json.loads(stored())[0]['saved'] == 100_000
+    case.assert_unchanged()
+    for target_box in [card, row]:
+        area = target_box.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # More than the target stops at the target; then more is marked than the bank balance of 1.010.000 holds.
+    card.get_by_role('button', name='Tambah setoran Tiket sintetis', exact=True).click()
+    card.get_by_label('Setoran (TRY)', exact=True).fill('15000')
+    card.get_by_role('button', name='Tandai setoran', exact=True).click()
+    expect(row).to_have_attribute('data-state', 'done')
+    expect(card.get_by_test_id('goal-state')).to_have_text('Tercapai')
+    expect(marked).to_have_attribute('data-over', 'true')
+    expect(card.get_by_test_id('goal-chart')).to_have_count(0)
+    assert json.loads(stored())[0]['saved'] == 1_200_000
+    case.assert_unchanged()
+    # Kept after a reload; hidden amounts hide the name and the numbers.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(row).to_contain_text('Target 1')
+    assert 'Tiket sintetis' not in card.inner_text()
+    expect(marked.locator('dd').first).not_to_have_attribute('data-amount', re.compile('.'))
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    card.get_by_role('button', name='Ubah target Tiket sintetis', exact=True).click()
+    card.get_by_role('button', name='Hapus target', exact=True).click()
+    expect(message).to_contain_text('Target dihapus dari daftar.')
+    assert stored() is None
+    expect(card.get_by_test_id('goal-row')).to_have_count(0)
+    case.assert_unchanged()
+
 def monthly_age_fixture(outflow):
     wallets = [wallet(opening=0)]
     if outflow == 'legacy-cash':
@@ -1855,6 +1940,8 @@ def cases():
         [wallet(), wallet('cash', 'Synthetic cash', opening=500_000, kind='cash')])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'safe-to-spend-{width}-{theme}', {'width': width, 'theme': theme, 'data': safe_data}, safe_to_spend))
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'savings-goals-{width}-{theme}', {'width': width, 'theme': theme, 'data': safe_data}, savings_goals))
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([

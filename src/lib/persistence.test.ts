@@ -10,6 +10,7 @@ import { BUDGETS_KEY, TOTAL_BUDGETS_KEY, type BudgetMap } from './budgets';
 import { REFERENCE_RATES_KEY } from './referenceRates';
 import { INVESTMENT_VALUES_KEY } from './investmentValues';
 import { DEBTS_KEY } from './debts';
+import { SAVINGS_GOALS_KEY } from './savingsGoals';
 import { parseRestoreFile } from './fullBackup';
 import { TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 
@@ -999,6 +1000,7 @@ describe('coordinated full restore', () => {
 
   const template: TransactionTemplate = { id: 't1', name: 'Kopi', type: 'expense', walletId: 'bank', currency: 'TRY', category: 'Belanja', note: '' };
   const sampleDebt = { id: 'd1', name: 'Paylater sintetis', currency: 'TRY' as const, installment: 500, total: 6, paid: 2, dueDay: 20, firstMonth: '2026-10' };
+  const sampleGoal = { id: 'g1', name: 'Tiket contoh', currency: 'TRY' as const, target: 50000, saved: 1000, startMonth: '2026-07', dueOn: '2027-06-01' };
   describe.each([
     { key: TEMPLATES_KEY, section: { templates: [template] }, replacement: { templates: [] } },
     { key: BUDGETS_KEY, section: { budgets: { TRY: { Belanja: 300 } } }, replacement: { budgets: {} } },
@@ -1008,6 +1010,8 @@ describe('coordinated full restore', () => {
     { key: INVESTMENT_VALUES_KEY, section: { investmentValues: { TRY: { value: 90000, returnBp: 250, asOf: '2026-12-01' } } }, replacement: { investmentValues: {} } },
     // MW-178c: the debt list follows the same rule.
     { key: DEBTS_KEY, section: { debts: [sampleDebt] }, replacement: { debts: [] } },
+    // MW-182a: so do the savings goals.
+    { key: SAVINGS_GOALS_KEY, section: { savingsGoals: [sampleGoal] }, replacement: { savingsGoals: [] } },
   ])('MW-164c: stale $key after a restore changed that section alone', ({ key, section, replacement }) => {
     async function setup() {
       const origin = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after });
