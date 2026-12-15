@@ -20,6 +20,9 @@ EXTRAS = {
     # MW-178c: the debt list (sample data only).
     'uangku:debts:v1': ('debts', [{'id': 'd1', 'name': 'Paylater sintetis', 'currency': 'TRY', 'installment': 50_000,
                                    'total': 6, 'paid': 2, 'dueDay': 20, 'firstMonth': '2026-10'}]),
+    # MW-182a: the savings goals (sample data only).
+    'uangku:savings-goals:v1': ('savingsGoals', [{'id': 'g1', 'name': 'Tiket sintetis', 'currency': 'TRY', 'target': 500_000,
+                                                  'saved': 10_000, 'startMonth': '2026-07', 'dueOn': '2027-06-01'}]),
 }
 
 
@@ -170,7 +173,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
         for count, label in [(2, 'dompet'), (2, 'transaksi'), (3, 'kategori'), (2, 'aturan')]:
             expect(dialog).to_contain_text(re.compile(rf'\b{count}\s+{label}\b'))
         expect(dialog).to_contain_text('menggantikan')
-        expect(dialog).to_contain_text('Batas seluruh pengeluaran, kurs acuan, nilai investasi, dan daftar utang dari file juga menggantikan isian di browser ini.')
+        expect(dialog).to_contain_text('Batas seluruh pengeluaran, kurs acuan, nilai investasi, daftar utang, dan target tabungan dari file juga menggantikan isian di browser ini.')
         # The fixture's nine hand-typed records are not in the file, so the backup is put forward.
         expect_comparison(dialog, (9, 31), (2, 15), 9, 'Pulihkan semuanya')
         assert raw_pair(destination) == dest_before, 'Preview committed data'
@@ -241,7 +244,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
     # MW-174: a damaged extra section refuses the whole file in its own words; nothing is written.
     for name, value in [('totalBudgets', {'TRY': -1}), ('referenceRates', {'base': 'TRY', 'rates': {'TRY': '1'}}),
                         ('investmentValues', {'TRY': {'value': 1, 'returnBp': 300, 'asOf': '2026-12-01', 'extra': 1}}),
-                        ('debts', [{'id': 'd1'}])]:
+                        ('debts', [{'id': 'd1'}]), ('savingsGoals', [{'id': 'g1'}])]:
         close_toast(destination)
         pick_backup(destination, f'synthetic-bad-{name}.json', json.dumps({**full, name: value}).encode())
         toast = destination.locator('.toast.error')
@@ -318,7 +321,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
                                   arg=[CATEGORIES, 'z-qa'])
     assert stored_document(destination) == ledger, 'Restored ledger or source metadata changed'
     assert json.loads(raw_pair(destination)[1]) == settings
-    destination.wait_for_function('key => localStorage.getItem(key) !== null', arg='uangku:debts:v1')
+    destination.wait_for_function('key => localStorage.getItem(key) !== null', arg='uangku:savings-goals:v1')
     assert [json.loads(raw) for raw in stored_extras(destination)] == [value for _, value in EXTRAS.values()], 'MW-174 values not restored'
     manager = open_categories(destination)
     expect(manager.locator('.category-manager-names').get_by_text('Unused QA label', exact=True)).to_be_visible()

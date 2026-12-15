@@ -139,7 +139,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .recap-ranks strong { white-space: nowrap; }
 .recap-controls { align-items: center; justify-content: space-between; }
 
-.age-of-money, .fi-target, .debts-card, .safe-spend { margin-top: var(--block-gap); }
+.age-of-money, .fi-target, .debts-card, .safe-spend, .goals-card { margin-top: var(--block-gap); }
 .fi-investment { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .fi-investment > .button, .fi-investment > .notice { margin-top: 10px; }
 .fi-investment-form { display: grid; gap: 10px; min-width: 0; }
@@ -160,6 +160,12 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .debt-form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .debt-form-row .field { margin-bottom: 0; }
 .debt-form, .debts-body > .button, .debts-body > .notice { margin-top: 10px; }
+.goal-list { margin: 4px 0 12px; }
+.goal-list > li { flex-wrap: wrap; }
+.goal-meter { max-width: 260px; margin: 4px 0; }
+.goal-deposit, .goal-chart { flex-basis: 100%; }
+.goal-chart-dot { stroke: var(--text); stroke-width: 8; stroke-linecap: round; }
+.goal-form, .goals-body > .button, .goals-body > .notice { margin-top: 10px; }
 .fi-chart-axis { display: flex; justify-content: space-between; gap: 8px; font-size: var(--text-sm); color: var(--text-muted); }
 
 .cashflow-export { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: var(--block-gap); }
