@@ -13,6 +13,9 @@ Gunakan cadangan JSON untuk memindahkan catatan secara sengaja.
 
 ## Fitur
 
+Cara pakai setiap fitur, langkah demi langkah, ada di halaman **Panduan** di
+dalam aplikasi (sidebar, atau menu akun di HP).
+
 - **Tema:** Sistem, Terang, atau Gelap; pilihan diingat per browser.
 - **Dompet:** tambah rekening atau e-wallet dengan satu mata uang. Dompet yang
   sudah mempunyai histori dapat diarsipkan dan diaktifkan kembali. Penghapusan

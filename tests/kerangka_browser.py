@@ -4,7 +4,8 @@ Covered, on desktop 1440px and phone 390px with synthetic data:
 1.1.1 nickname, 1.6.2 wallet rows and "+N dompet lainnya", 1.7.2 category name
 opens its history, 1.7.3 "+N kategori lainnya", 1.10.2 start guide, 2.3.3
 "Riwayat" on a wallet card, 3.4.7 page turn scrolls to the list, 3.6.3 inline
-category in the review queue and "Semua sudah rapi".
+category in the review queue and "Semua sudah rapi", and MW-230 Panduan with
+its short intro on sample data.
 """
 from __future__ import annotations
 
@@ -311,6 +312,93 @@ def run_start_guide(browser, args, output, mobile):
         context.close()
 
 
+def run_guide(browser, args, output, mobile):
+    """MW-230: the Panduan page, its search and links, and the short intro on sample data."""
+    label = 'mobile' if mobile else 'desktop'
+    context, page, raw = open_context(browser, mobile, empty_fixture())
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    try:
+        page.goto(args.url, wait_until='networkidle')
+        # From the start guide, the way a new person meets it first.
+        page.get_by_test_id('start-guide').get_by_role('button', name='Baca panduan', exact=True).click()
+        guide = page.get_by_test_id('guide-page')
+        expect(guide).to_be_visible()
+        expect(title(page)).to_have_text('Cara pakai Uangku.')
+        assert page.evaluate('location.hash') == '#/panduan'
+        expect(guide.locator('.guide-quick-steps > li')).to_have_count(4)
+        sections = guide.locator('.guide-section')
+        total = sections.count()
+        assert total >= 15, total
+        # No month or currency controls on a page of text.
+        expect(page.locator('.currency-toolbar')).to_have_count(0)
+
+        search = guide.get_by_label('Cari di panduan', exact=True)
+        search.fill('frasa sandi')
+        expect(sections).to_have_count(1)
+        expect(sections.first.get_by_role('heading')).to_have_text(re.compile('Cadangan dan pindah perangkat'))
+        search.fill('tidak-ada-kata-ini')
+        expect(sections).to_have_count(0)
+        expect(guide.get_by_role('status')).to_have_text('Tidak ada topik yang cocok. Coba kata lain.')
+        search.fill('')
+        expect(sections).to_have_count(total)
+
+        # Index links scroll inside the page; the address stays on Panduan.
+        guide.locator('.guide-toc').get_by_role('button', name='Utang dan cicilan', exact=True).click()
+        expect(guide.get_by_role('heading', name='Utang dan cicilan', exact=True)).to_be_focused()
+        assert page.evaluate('location.hash') == '#/panduan'
+
+        page.reload(wait_until='networkidle')
+        expect(title(page)).to_have_text('Cara pakai Uangku.')
+        guide.locator('[data-guide="dompet"]').get_by_role('button', name='Buka Dompet', exact=True).click()
+        expect(title(page)).to_have_text('Semua dompetmu.')
+        page.go_back()
+        expect(title(page)).to_have_text('Cara pakai Uangku.')
+
+        # Desktop: the sidebar entry. Phone: the account menu, so the bottom tabs stay as they are.
+        if mobile:
+            expect(page.locator('.mobile-nav').get_by_role('button', name='Panduan')).to_have_count(0)
+            page.locator('.mobile-nav').get_by_role('button', name='Ringkasan', exact=True).click()
+            page.get_by_role('button', name='Menu akun', exact=True).click()
+            page.locator('.account-panel').get_by_role('button', name='Panduan', exact=True).click()
+        else:
+            entry = page.locator('.sidebar').get_by_role('button', name='Panduan', exact=True)
+            expect(entry).to_have_attribute('aria-current', 'page')
+            page.locator('.sidebar').get_by_role('button', name='Ringkasan', exact=True).click()
+            expect(entry).not_to_have_attribute('aria-current', 'page')
+            entry.click()
+        expect(title(page)).to_have_text('Cara pakai Uangku.')
+        assert page.evaluate('(key) => localStorage.getItem(key)', KEY) == raw, 'Panduan changed the stored ledger'
+
+        # Sample data, the state of every first visit: the intro sits in the sample banner.
+        sample = browser.new_context(viewport={'width': 390, 'height': 844} if mobile else {'width': 1440, 'height': 1000},
+                                     is_mobile=mobile, has_touch=mobile, timezone_id='Europe/Istanbul')
+        try:
+            first = new_page(sample)
+            first.goto(args.url, wait_until='networkidle')
+            intro = first.get_by_test_id('guide-intro')
+            expect(intro).to_be_visible()
+            before = first.evaluate('(key) => localStorage.getItem(key)', KEY)
+            steps = intro.locator('.start-steps > li')
+            expect(steps.first).to_be_hidden()
+            intro.get_by_text('Baru di sini? Lihat 4 langkah awal', exact=True).click()
+            expect(steps).to_have_count(4)
+            expect(steps.first).to_be_visible()
+            intro.get_by_role('button', name='Baca panduan lengkap', exact=True).click()
+            expect(title(first)).to_have_text('Cara pakai Uangku.')
+            expect(first.get_by_test_id('guide-intro')).to_have_count(0)
+            assert first.evaluate('(key) => localStorage.getItem(key)', KEY) == before, 'The intro changed the stored ledger'
+        finally:
+            sample.close()
+        assert not errors, errors
+        return {'name': f'{label}-guide', 'status': 'passed', 'checks': ['MW-230 Panduan', 'MW-230 intro on sample data']}
+    except Exception:
+        page.screenshot(path=str(output / f'{label}-guide-failure.png'), full_page=True)
+        raise
+    finally:
+        context.close()
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output', type=Path, required=True)
@@ -325,7 +413,7 @@ def main():
         version = browser.version
         try:
             for mobile in [False, True]:
-                for case in [run_main, run_start_guide, run_currency_search]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:
@@ -337,7 +425,7 @@ def main():
                     print(json.dumps(result, ensure_ascii=False), flush=True)
         finally:
             browser.close()
-    report = {'scope': 'docs/archive/KERANGKA_HALAMAN.md 1.1.1, 1.6.2, 1.7.2, 1.7.3, 1.10.2, 2.3.3, 3.4.7, 3.6.3; '
+    report = {'scope': 'docs/archive/KERANGKA_HALAMAN.md 1.1.1, 1.6.2, 1.7.2, 1.7.3, 1.10.2, 2.3.3, 3.4.7, 3.6.3; MW-230 Panduan; '
                        'desktop and phone emulation, synthetic data only',
               'synthetic_only': True, 'browser_version': version, 'dist_sha256': dist_sha,
               'results': results, 'passed': all(r['status'] == 'passed' for r in results)}

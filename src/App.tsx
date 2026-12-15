@@ -69,7 +69,8 @@ import { currencyInfo } from './lib/currencyCatalog';
 import { visibleCurrencyCodes, setVisibleCurrencies } from './lib/currencySettings';
 import { archiveWallet, restoreWallet, createWallet, editWallet, deleteUnusedWallet, walletUsage, isWalletArchived, archivedReadOnlyEntryIds, assertArchivedWalletsUnchanged } from './lib/walletLifecycle';
 import { PrivacyNotice } from './components/PrivacyNotice';
-import { AccountMenu, AppSidebar, MobileFooter, MobileNav, NAVIGATION, type Page } from './components/AppNavigation';
+import { AccountMenu, AppSidebar, GUIDE_LABEL, MobileFooter, MobileNav, NAVIGATION, type Page } from './components/AppNavigation';
+import GuidePage, { GuideIntro } from './components/GuidePage';
 import TransactionTable from './components/TransactionTable';
 import AmountDetailModal from './components/AmountDetailModal';
 import WalletsPage, { WalletSymbol, kindLabel } from './components/WalletsPage';
@@ -936,7 +937,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     setBackupCheck({ name, check: checkBackupFile(text, { browser: blocked ? null : data, fullBackup, settingsNewer: categoryPreferences.newerVersion }) });
   }
   const backupCheckCopy = backupCheck && backupFileCheckCopy(backupCheck.check);
-  const titles = { overview: [greeting(sanitizeNickname(nickname)), 'Uangmu di mana-mana. Catatannya cukup di sini.'], wallets: ['Semua dompetmu.', 'Rekening dan e-wallet. Cash tidak dibukukan.'], transactions: ['Catatan kecil, lebih tenang.', 'Lihat uang yang masuk, keluar, dan berpindah.'], import: ['Biar file yang bantu.', 'Kurangi ketik satu-satu. Mulai dari mutasi rekening.'] };
+  const titles = { overview: [greeting(sanitizeNickname(nickname)), 'Uangmu di mana-mana. Catatannya cukup di sini.'], wallets: ['Semua dompetmu.', 'Rekening dan e-wallet. Cash tidak dibukukan.'], transactions: ['Catatan kecil, lebih tenang.', 'Lihat uang yang masuk, keluar, dan berpindah.'], import: ['Biar file yang bantu.', 'Kurangi ketik satu-satu. Mulai dari mutasi rekening.'], guide: ['Cara pakai Uangku.', 'Semua fitur, langkah demi langkah. Cari nama tombol yang kamu lihat.'] };
   function navigate(next: Page) {
     if (mutationInFlight.current || next === page) return;
     showPage(next);
@@ -1008,7 +1009,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     <li><span className="start-step-text"><strong>Isi saldo awal dompet</strong><span>Tulis saldo yang ada sekarang supaya angka berikutnya berangkat dari titik yang benar.</span></span><button className="button secondary small" onClick={() => navigate('wallets')}>Buka Dompet <ArrowRight size={15} /></button></li>
     <li><span className="start-step-text"><strong>Catat transaksi pertama</strong><span>Satu catatan kecil sudah cukup untuk memulai.</span></span><button className="button secondary small" onClick={() => openTx('expense')}><Plus size={15} /> Catat sekarang</button></li>
     <li><span className="start-step-text"><strong>Atau impor mutasi rekening</strong><span>Biar file dari bank yang mengisi catatannya.</span></span><button className="button secondary small" onClick={() => navigate('import')}>Buka Impor mutasi <ArrowRight size={15} /></button></li>
-  </ol></section> : undefined;
+  </ol><p className="field-help guide-hint">Mau tahu fitur lain? <button type="button" className="text-link" onClick={() => navigate('guide')}>Baca panduan</button></p></section> : undefined;
   /** From a category row on Ringkasan: the same wallet and period, searched by the category's name. */
   function openCategoryHistory(name: string) {
     if (mutationInFlight.current) return;
@@ -1038,7 +1039,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     if (page === 'transactions') { historyStore.periodBeforeSearch.current = null; historyStore.setHistoryPeriod(next); }
     if (value !== 'all') setMonth(value);
   }
-  const monthControl = page !== 'wallets' && page !== 'import' ? <div className="month-stepper" role="group" aria-label="Periode laporan"><button type="button" className="icon-button" aria-label="Bulan sebelumnya" disabled={periodAll} onClick={() => setMonth(priorMonth(month))}><ChevronLeft size={16} /></button><label className="date-pill"><History size={15} aria-hidden="true" /><select aria-label={page === 'transactions' ? 'Periode transaksi' : 'Bulan laporan'} value={periodAll ? 'all' : month} onChange={e => choosePeriod(e.target.value)}><option value="all">Seluruh catatan</option>{monthChoices.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label><button type="button" className="icon-button" aria-label="Bulan berikutnya" disabled={periodAll} onClick={() => setMonth(nextMonth(month))}><ChevronRight size={16} /></button></div> : null;
+  const monthControl = page !== 'wallets' && page !== 'import' && page !== 'guide' ? <div className="month-stepper" role="group" aria-label="Periode laporan"><button type="button" className="icon-button" aria-label="Bulan sebelumnya" disabled={periodAll} onClick={() => setMonth(priorMonth(month))}><ChevronLeft size={16} /></button><label className="date-pill"><History size={15} aria-hidden="true" /><select aria-label={page === 'transactions' ? 'Periode transaksi' : 'Bulan laporan'} value={periodAll ? 'all' : month} onChange={e => choosePeriod(e.target.value)}><option value="all">Seluruh catatan</option>{monthChoices.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label><button type="button" className="icon-button" aria-label="Bulan berikutnya" disabled={periodAll} onClick={() => setMonth(nextMonth(month))}><ChevronRight size={16} /></button></div> : null;
   const versionNotice = showBuildUpdate && <div className={data.demo ? undefined : 'backup-reminder'} role="status" data-testid="build-update">
     <strong>Versi baru tersedia.</strong>{' '}
     <button className={data.demo ? 'text-link' : 'button ghost small'} onClick={() => {
@@ -1120,6 +1121,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           <span className={blocked ? 'demo-banner-alert' : page === 'import' ? 'demo-banner-import' : 'demo-banner-detail'}>{blocked ? 'Penyimpanan perlu dipulihkan. Yang tampil adalah contoh sementara.' : page === 'import' ? 'Mulai dengan data sendiri sebelum mengimpor mutasi asli.' : 'Transaksi yang kamu tambahkan di sini bisa dibawa saat mulai memakai data sendiri.'}</span>
           {versionNotice}
           <div><span>Punya file cadangan?</span>{' '}<button type="button" className="text-link" onClick={() => restoreRef.current?.click()}>Pulihkan cadangan</button></div>
+          {page !== 'guide' && <GuideIntro onOpenGuide={() => navigate('guide')} />}
         </div>
         <button className="button ghost small" disabled={ledger.pending || ledger.dirty} onClick={startOwn}>Mulai pakai data sendiri <ArrowRight size={16} /></button>
       </div>}
@@ -1176,7 +1178,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             size={13}
             aria-hidden="true"
           />
-          <strong>{NAVIGATION.find(n => n.page === page)?.label}</strong>
+          <strong>{page === 'guide' ? GUIDE_LABEL : NAVIGATION.find(n => n.page === page)?.label}</strong>
         </div>
         <div className="topbar-tools">
           <ThemePicker onNotice={notify} />
@@ -1227,6 +1229,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             onRestore={() => restoreRef.current?.click()}
             onCheckBackup={() => checkBackupRef.current?.click()}
             onPrivacy={() => setPrivacyOpen(true)}
+            onGuide={() => navigate('guide')}
             persistenceNote={persistenceNote}
             autoBackupNote={autoBackupNote}
           />
@@ -1244,7 +1247,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
               <span className="greeting-leaf">✳</span>}</h1>
             <p className="page-subtitle">{titles[page][1]}</p>
           </div>
-          <div className="page-actions">{page === 'wallets' ? <button
+          <div className="page-actions">{page === 'guide' ? null : page === 'wallets' ? <button
               className="button primary"
               onClick={() => openWallet('new')}
             >
@@ -1279,7 +1282,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       {!conflictInForm && saveProblem}
       {journalSetAside}
       {!phoneOverview && banners}
-      {page !== 'import' && !isReviewQueue && <div className="currency-toolbar"><div className="currency-tabs tab-group" role="group" aria-label="Mata uang">{shownCurrencyTabs.map(c => <button key={c.code} className={`currency-tab ${currency === c.code ? 'active' : ''}`} onClick={() => setCurrency(c.code)} aria-label={`${c.code === 'TRY' ? 'TL' : c.code} ${c.label}`} aria-pressed={currency === c.code}>{currencyFlag(c.code) && <span className="currency-flag" aria-hidden="true">{currencyFlag(c.code)}</span>}<span className="currency-code">{c.code === 'TRY' ? 'TL' : c.code}</span><span className="currency-label">{c.label}{!visibleCurrencies.includes(c.code) ? ' · riwayat' : ''}</span></button>)}</div>{!phoneOverview && currencyManageButton}{!phoneOverview && monthControl}</div>}
+      {page !== 'import' && page !== 'guide' && !isReviewQueue && <div className="currency-toolbar"><div className="currency-tabs tab-group" role="group" aria-label="Mata uang">{shownCurrencyTabs.map(c => <button key={c.code} className={`currency-tab ${currency === c.code ? 'active' : ''}`} onClick={() => setCurrency(c.code)} aria-label={`${c.code === 'TRY' ? 'TL' : c.code} ${c.label}`} aria-pressed={currency === c.code}>{currencyFlag(c.code) && <span className="currency-flag" aria-hidden="true">{currencyFlag(c.code)}</span>}<span className="currency-code">{c.code === 'TRY' ? 'TL' : c.code}</span><span className="currency-label">{c.label}{!visibleCurrencies.includes(c.code) ? ' · riwayat' : ''}</span></button>)}</div>{!phoneOverview && currencyManageButton}{!phoneOverview && monthControl}</div>}
       {phoneOverview && balanceCard}
       {page === 'overview' && <>
         <CashflowOverview {...cashflowResult} previous={previousFlow} startGuide={startGuide} monthControl={phoneOverview ? <>{currencyManageButton}{monthControl}</> : undefined} afterCards={<>{phoneOverview && banners}{currencyBalances}</>} balanceCard={!mobileOverview && balanceCard} currency={currency} month={month} period={cashflowPeriod} walletId={cashflowScope} wallets={currencyWallets} archivedWalletIds={new Set(archivedCurrencyWallets.map(wallet => wallet.id))} onPeriodChange={setCashflowPeriod} onWalletChange={setCashflowWallet} exportActions={<AiSummaryExport data={data} currency={currency} month={month} today={clockDay} budgets={monthlyBudgets} />} />
@@ -1399,6 +1402,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         onImport={() => navigate('import')}
       />}
       {page === 'import' && <>{categoryPreferences.error && <p className="notice warning">{categoryPreferences.error}</p>}<RecoveryImportView data={data} key={data.demo ? 'demo' : 'own'} state={state} demo={data.demo} onStart={startOwn} onImport={importState} onBackup={lastBackup?.fingerprint === currentFingerprint ? undefined : backupAll} notify={notify} disabled={ledger.pending || ledger.dirty || !ledger.supported || blocked} preferredCurrency={currency} onAddWallet={(requested) => { if (requested) setCurrency(requested); openWallet('new'); }} onOpenReview={() => openHistory('all', 'all', 'review')} onOpenCategoryAutomation={categoryPreferences.recovering ? undefined : openCategoryAutomation} onOpenHistory={walletId => { const target = state.wallets.find(item => item.id === walletId); if (target) setCurrency(target.currency); openHistory(target ? walletId : 'all', 'all'); }} /><StatementReview data={data} onCommit={saveDocument} disabled={ledger.pending || ledger.dirty || !ledger.supported || blocked} /></>}
+      {page === 'guide' && <GuidePage onOpen={navigate} />}
       <MobileFooter onBackupAll={data.demo || blocked ? undefined : () => void backupAll()} />
       </div>
     </main>

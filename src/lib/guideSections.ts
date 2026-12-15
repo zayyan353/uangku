@@ -1,0 +1,316 @@
+/**
+ * MW-230: isi halaman Panduan. Hanya teks; tidak membaca atau menyimpan data apa pun.
+ *
+ * Fitur baru cukup menambah satu objek di GUIDE_SECTIONS (atau satu baris `steps`/`notes` di bagian
+ * yang cocok). Halaman, daftar isi, dan pencarian di Panduan mengikuti daftar ini sendiri.
+ * Pakai nama tombol dan judul kartu persis seperti yang tertulis di aplikasi, supaya mudah dicari.
+ */
+
+/** Halaman yang bisa dibuka dari tombol "Buka …" sebuah bagian. */
+export type GuideTarget = 'overview' | 'wallets' | 'transactions' | 'import';
+
+export interface GuideSection {
+  /** Unik, huruf kecil dan tanda hubung; dipakai sebagai id elemen. */
+  id: string;
+  title: string;
+  /** Satu kalimat: fitur ini buat apa. */
+  summary: string;
+  /** Langkah berurutan, satu tindakan per baris. */
+  steps: readonly string[];
+  /** Catatan tambahan yang tidak berurutan. */
+  notes?: readonly string[];
+  /** Halaman tempat fitur ini berada. */
+  open?: GuideTarget;
+}
+
+/** Empat langkah yang juga dipakai pengenalan singkat di data contoh. */
+export const QUICK_START: readonly { title: string; text: string }[] = [
+  { title: 'Mulai pakai data sendiri', text: 'Tampilan awal berisi data contoh fiktif. Pilih “Mulai pakai data sendiri” kalau sudah siap mencatat uangmu.' },
+  { title: 'Tambah dompet dan saldo awal', text: 'Satu dompet untuk satu rekening atau e-wallet. Isi saldo yang ada sekarang.' },
+  { title: 'Catat atau impor', text: 'Pakai “Catat transaksi” untuk satu-satu, atau “Impor mutasi” biar file dari bank yang mengisi.' },
+  { title: 'Cadangkan', text: 'Catatan hanya ada di browser ini. Pilih “Cadangkan semuanya” secara berkala dan simpan filenya.' },
+];
+
+export const GUIDE_SECTIONS: readonly GuideSection[] = [
+  {
+    id: 'dompet',
+    title: 'Dompet dan saldo awal',
+    summary: 'Dompet adalah tempat uangmu: rekening bank atau e-wallet, masing-masing satu mata uang.',
+    open: 'wallets',
+    steps: [
+      'Buka Dompet, pilih “Tambah dompet”.',
+      'Isi nama, jenis (rekening atau e-wallet), mata uang, dan saldo awal.',
+      'Saldo awal adalah saldo sebelum transaksi pertama yang mau dicatat. Kalau mulai dari hari ini, pakai saldo hari ini.',
+    ],
+    notes: [
+      'Dompet yang sudah punya riwayat bisa diarsipkan lalu diaktifkan lagi. Hapus permanen hanya untuk dompet kosong.',
+      'Cash tidak dibukukan. Catatan cash lama tetap bisa dibaca lewat “Arsip cash lama”.',
+      'Mata uang yang belum terlihat bisa ditambah lewat “Kelola mata uang”.',
+    ],
+  },
+  {
+    id: 'catat',
+    title: 'Catat transaksi dan pindah uang',
+    summary: 'Pemasukan, pengeluaran, dan perpindahan uang antar dompetmu sendiri.',
+    open: 'overview',
+    steps: [
+      'Pilih “Catat transaksi” (di HP: tombol + di tengah navigasi bawah).',
+      'Pilih jenis, dompet, nominal, tanggal, kategori, dan keterangan, lalu simpan.',
+      'Untuk uang yang pindah antar dompetmu, pakai “Pindah uang”. Biaya transfer dan kurs bisa diisi di sana.',
+    ],
+    notes: [
+      'Pindah uang tidak dihitung sebagai pemasukan atau pengeluaran.',
+      'Nominal panjang dibaca ulang di bawah kolomnya (mis. Rp 2.400.000) supaya gampang dicek.',
+      'Buka rincian sebuah transaksi lalu pilih “Catat lagi seperti ini” untuk mengulang transaksi yang sama hari ini.',
+      'Transaksi bertanggal masa depan boleh, tapi ditampilkan terpisah dari saldo hari ini.',
+    ],
+  },
+  {
+    id: 'template-rutin',
+    title: 'Template dan “Rutin bulan ini”',
+    summary: 'Simpan transaksi yang sering berulang supaya tinggal sekali klik.',
+    open: 'overview',
+    steps: [
+      'Di formulir Catat transaksi, pilih “Simpan sebagai template”.',
+      'Beri tanggal jatuh tempo tiap bulan kalau perlu (mis. kos tanggal 5).',
+      'Template bertanggal muncul di “Rutin bulan ini” di Ringkasan. Pilih Catat untuk membuka formulirnya yang sudah terisi.',
+    ],
+    notes: ['Tidak ada yang dicatat otomatis. Transaksi baru tersimpan setelah kamu menekan Simpan.'],
+  },
+  {
+    id: 'cek-saldo',
+    title: 'Cek saldo',
+    summary: 'Samakan saldo di Uangku dengan saldo asli di aplikasi bank atau e-wallet.',
+    open: 'wallets',
+    steps: [
+      'Di halaman Dompet, pilih “Cek saldo” pada dompet yang mau dicek.',
+      'Ketik saldo yang terlihat sekarang di aplikasi bank atau e-wallet.',
+      'Pilih bagaimana selisihnya dicatat, lalu simpan.',
+    ],
+    notes: [
+      'Untuk e-wallet tanpa mutasi, selisihnya bisa langsung jadi satu baris pengeluaran atau pemasukan dengan kategori pilihanmu.',
+      'Untuk rekening, bawaannya “Penyesuaian saldo”, yang tidak dihitung sebagai belanja.',
+      'Tanggal cek terakhir tiap dompet terlihat di halaman Dompet.',
+    ],
+  },
+  {
+    id: 'impor',
+    title: 'Impor mutasi bank',
+    summary: 'Biar file mutasi dari bank yang mengisi catatan, tanpa ketik satu-satu.',
+    open: 'import',
+    steps: [
+      'Buka Impor mutasi dan pilih dompet tujuan dengan mata uang yang sama.',
+      'Pilih format: Ziraat (XLSX), Bank Jago (PDF riwayat transaksi), atau CSV/Excel umum.',
+      'Untuk CSV/Excel umum, petakan kolom tanggal, keterangan, nominal, dan saldo.',
+      'Periksa pratinjau: jenis, kategori, dan baris yang mungkin dobel.',
+      'Tekan Simpan. Memilih file saja belum menyimpan apa-apa.',
+    ],
+    notes: [
+      'File maksimal 8 MiB, satu rekening dan satu mata uang per file.',
+      'File tanpa kolom saldo bisa diimpor dengan mencentang “File ini tidak punya kolom saldo”; saldonya dicek sendiri sesudahnya.',
+      'Mengimpor file yang sama atau periode yang tumpang tindih menandai baris lama sebagai duplikat.',
+      'Baris yang belum jelas jenisnya ditandai “Perlu dicek”. Pilih “Rapikan … catatan” untuk meninjaunya.',
+    ],
+  },
+  {
+    id: 'kategori',
+    title: 'Kategori otomatis',
+    summary: 'Uangku mengisi kategori dari aturan kata kunci dan dari kebiasaanmu sendiri.',
+    open: 'transactions',
+    steps: [
+      'Saat file impor dibaca, kategori diisi dari aturan kata kunci dan pola bank.',
+      'Kalau 5 dari 5 transaksi terakhir di tempat yang sama berkategori sama, kategorinya langsung terisi (“Riwayat saat dibaca”).',
+      'Yang belum sekuat itu muncul sebagai “Saran dari riwayat”. Tekan tombolnya untuk memakai saran itu.',
+      'Sesudah impor, “Isi kategori otomatis” merapikan catatan yang kategorinya masih kosong.',
+    ],
+    notes: [
+      'Semua kategori di pratinjau tetap bisa diubah sebelum Simpan.',
+      'Pilih “Jadikan aturan” supaya keterangan yang sama selalu masuk kategori itu.',
+      '“Kelola kategori” punya tab Kategori, Anggaran, Aturan, dan Berkas (ekspor dan impor pengaturan kategori).',
+    ],
+  },
+  {
+    id: 'transfer-antar-dompet',
+    title: 'Transfer antar dompet',
+    summary: 'Uang yang cuma numpang lewat antar dompetmu jangan dihitung pemasukan atau pengeluaran.',
+    open: 'wallets',
+    steps: [
+      'Kalau ada pasangan uang keluar dan masuk yang nominalnya sama, halaman Dompet menampilkan pemberitahuan.',
+      'Pilih “Periksa” untuk melihat daftar pasangannya.',
+      'Pilih “Gabung jadi transfer” kalau memang cuma pindah dompet, atau “Bukan transfer” kalau bukan.',
+    ],
+    notes: ['Pasangan yang punya calon lain diberi tanda “Pastikan pasangannya benar”.'],
+  },
+  {
+    id: 'riwayat',
+    title: 'Halaman Transaksi',
+    summary: 'Semua catatan, lengkap dengan pencarian dan filter.',
+    open: 'transactions',
+    steps: [
+      'Pilih periode di atas: satu bulan atau “Seluruh catatan”.',
+      'Cari keterangan, kategori, atau nominal di kolom pencarian.',
+      'Saring per dompet, jenis, atau kategori. Pilih beberapa baris untuk memberi kategori sekaligus.',
+      'Klik judul transaksi untuk melihat rincian, mengubah, atau mencatatnya lagi.',
+    ],
+  },
+  {
+    id: 'anggaran',
+    title: 'Anggaran bulanan',
+    summary: 'Batas belanja per kategori, atau satu batas untuk seluruh pengeluaran.',
+    open: 'overview',
+    steps: [
+      'Buka “Kelola kategori”, lalu tab Anggaran.',
+      'Isi batas per bulan untuk kategori yang mau dijaga, atau batas seluruh pengeluaran.',
+      'Pemakaiannya terlihat di kartu “Kategori pengeluaran terkonfirmasi” di Ringkasan.',
+    ],
+    notes: ['Saat pemakaian mencapai 80% atau lebih, Ringkasan menampilkan peringatan.'],
+  },
+  {
+    id: 'ringkasan',
+    title: 'Kartu di Ringkasan',
+    summary: 'Gambaran uangmu bulan ini. Semua kartu hanya membaca; tidak ada yang dicatat sendiri.',
+    open: 'overview',
+    steps: [
+      'Pilih mata uang dan bulan di bagian atas. Tiap mata uang punya laporan sendiri.',
+      'Baca kartu saldo, lalu rincian arus rekening: pemasukan dan pengeluaran yang sudah terkonfirmasi.',
+      'Buka kartu lain yang kamu butuhkan; kartu yang bisa dilipat cukup diklik judulnya.',
+    ],
+    notes: [
+      '“Aman dibelanjakan hari ini”: saldo rekening dan e-wallet dikurangi rutin dan cicilan yang belum dibayar bulan ini, dibagi sisa hari.',
+      '“Kelihatannya rutin”: tagihan dan pemasukan yang tampak berulang dari riwayat.',
+      '“Perkiraan saldo akhir bulan”: saldo hari ini ditambah pola rutin yang belum lewat.',
+      '“Tren 6 bulan” dan “Kalender pengeluaran”: naik turunnya belanja dari bulan ke bulan dan dari hari ke hari.',
+      '“Umur uang”: rata-rata waktu dari uang diterima sampai dipakai.',
+      '“Angka kebebasan finansial”: perkiraan kasar, dan nilai investasimu bisa diisi di kartu itu.',
+      'Pada Desember dan Januari muncul rekap tahunan.',
+    ],
+  },
+  {
+    id: 'utang',
+    title: 'Utang dan cicilan',
+    summary: 'Paylater, pinjaman, dan cicilan kartu, lengkap dengan sisa dan perkiraan lunas.',
+    open: 'overview',
+    steps: [
+      'Di kartu “Utang dan cicilan” di Ringkasan, pilih “Tambah utang”.',
+      'Isi nama, mata uang, cicilan per bulan, jumlah cicilan, yang sudah dibayar, dan tanggal jatuh tempo.',
+      'Tiap kali membayar, pilih “Sudah bayar”. Salah tandai? Pilih “Batalkan satu bayar”.',
+    ],
+    notes: [
+      'Menandai “Sudah bayar” hanya menghitung cicilan. Transaksi pembayarannya tetap dicatat sendiri.',
+      'Cicilan yang lewat tanggal ditandai “Terlambat”.',
+      'Coba “Kalau bayar lebih tiap bulan, lunas kapan?” untuk melihat efek bayar lebih.',
+    ],
+  },
+  {
+    id: 'target-tabungan',
+    title: 'Target tabungan',
+    summary: 'Sisihkan uang untuk tujuan bertanggal, misalnya tiket pulang, dan lihat apakah masih sesuai jadwal.',
+    open: 'overview',
+    steps: [
+      'Di kartu “Target tabungan” di Ringkasan, pilih “Tambah target”.',
+      'Isi nama, mata uang, jumlah target, yang sudah disisihkan, dan tanggal target, lalu “Simpan target”.',
+      'Tiap kali menyisihkan uang, pilih “Tambah setoran”, isi jumlahnya, lalu “Tandai setoran”.',
+    ],
+    notes: [
+      'Kartu menghitung berapa yang perlu disisihkan tiap bulan dan menandai statusnya, misalnya “Sesuai jadwal”, “Lebih cepat”, atau “Telat”.',
+      'Uangnya tidak dipindah dan tidak ada transaksi yang dibuat. Target hanya menandai sebagian saldo rekening dan e-wallet.',
+    ],
+  },
+  {
+    id: 'kartu-kredit',
+    title: 'Kartu kredit',
+    summary: 'Pisahkan tagihan yang harus dibayar dari belanja kartu yang masuk tagihan berikutnya.',
+    open: 'overview',
+    steps: [
+      'Buat satu dompet untuk kartunya. Catat belanja kartu sebagai pengeluaran dari dompet itu, dan pembayaran tagihan sebagai transfer ke dompet itu.',
+      'Di kartu “Kartu kredit” di Ringkasan, pilih “Tambah kartu kredit”.',
+      'Pilih dompet kartunya, isi tanggal cetak tagihan dan tanggal jatuh tempo, lalu “Simpan kartu”.',
+    ],
+    notes: [
+      'Kartu menampilkan tagihan yang dicetak, yang sudah dibayar, sisa tagihan dengan jatuh temponya, dan belanja berjalan yang masuk tagihan berikutnya.',
+      'Status tagihan: “Belum dibayar”, “Lunas”, atau “Terlambat” kalau sudah lewat jatuh tempo.',
+      'Uangku tidak membayar apa pun. Pengaturan kartu ikut “Cadangkan semuanya”.',
+    ],
+  },
+  {
+    id: 'mata-uang',
+    title: 'Beberapa mata uang',
+    summary: 'Rupiah, Lira, dan mata uang lain dicatat terpisah, tidak dijumlahkan langsung.',
+    open: 'overview',
+    steps: [
+      'Pilih “Kelola mata uang” untuk menampilkan atau menyembunyikan mata uang.',
+      'Pindah antar mata uang lewat tab di atas Ringkasan, Dompet, dan Transaksi.',
+      'Kalau mau perkiraan total semua mata uang, pilih “Atur kurs acuan” di kartu “Semua mata uang” dan ketik kursnya sendiri.',
+    ],
+    notes: ['Impor tidak menukar mata uang. Perkiraan total selalu diberi label perkiraan.'],
+  },
+  {
+    id: 'privasi',
+    title: 'Privasi',
+    summary: 'Catatanmu hanya ada di browser ini. Tidak ada akun dan tidak ada server.',
+    steps: [
+      'Tekan ikon mata di bagian atas untuk menyamarkan semua nominal, mis. saat layar dilihat orang lain.',
+      'Ketuk nominal yang disamarkan untuk mengintipnya sebentar.',
+      'Pilih “Lokal & pribadi” untuk melihat tempat catatan disimpan dan berapa ruang yang terpakai.',
+    ],
+    notes: ['Browser, perangkat, mode privat, dan alamat yang berbeda punya penyimpanan sendiri-sendiri.'],
+  },
+  {
+    id: 'cadangan',
+    title: 'Cadangan dan pindah perangkat',
+    summary: 'Satu-satunya cara supaya catatanmu tidak hilang dan bisa dibawa ke perangkat lain.',
+    steps: [
+      'Pilih “Cadangkan semuanya” (di sidebar, atau di menu akun pada HP) dan simpan file JSON-nya.',
+      'Di perangkat atau browser lain, pilih “Pulihkan cadangan”, pilih file tadi, periksa jumlahnya, lalu “Pulihkan semuanya”.',
+      '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
+    ],
+    notes: [
+      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, dan kartu kredit.',
+      '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
+      'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
+      '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',
+    ],
+  },
+  {
+    id: 'layar-utama',
+    title: 'Pasang di HP',
+    summary: 'Uangku bisa dibuka seperti aplikasi, bahkan tanpa internet setelah pernah dibuka.',
+    steps: [
+      'iPhone: buka di Safari, pilih Bagikan, lalu “Tambah ke Layar Utama”.',
+      'Android: buka di Chrome, pilih menu ⋮, lalu “Instal aplikasi”.',
+      'Di iPhone, aplikasi dari Layar Utama punya penyimpanan terpisah dari Safari. Pindahkan catatan dengan “Cadangkan semuanya” di Safari lalu “Pulihkan cadangan” di aplikasinya.',
+    ],
+    notes: ['Setelah itu, catat di satu tempat saja supaya catatan tidak terpecah.'],
+  },
+  {
+    id: 'ekspor',
+    title: 'Ringkasan untuk AI dan diagram arus',
+    summary: 'Bawa angka bulananmu ke alat lain tanpa mengirim file mutasi.',
+    open: 'overview',
+    steps: [
+      'Di Ringkasan, pilih “Salin ringkasan untuk AI”, periksa isinya, lalu “Salin teks” dan tempel di chat AI.',
+      'Pilih “Salin untuk SankeyMATIC” untuk membuat diagram aliran uang di situs SankeyMATIC.',
+    ],
+    notes: ['Teks yang disalin hanya berisi angka ringkasan yang terlihat di pratinjaunya.'],
+  },
+  {
+    id: 'tampilan',
+    title: 'Tampilan dan sapaan',
+    summary: 'Atur Uangku supaya nyaman dipakai.',
+    steps: [
+      'Pilih tema Sistem, Terang, atau Gelap lewat tombol tema di bagian atas.',
+      'Isi nama panggilan di menu akun (huruf bulat di kanan atas) untuk sapaan di Ringkasan.',
+    ],
+    notes: ['Tema dan nama panggilan hanya tersimpan di browser ini dan tidak ikut cadangan.'],
+  },
+];
+
+/** Bagian yang judul, ringkasan, langkah, atau catatannya memuat semua kata dalam `query`. */
+export function filterGuideSections(query: string, sections: readonly GuideSection[] = GUIDE_SECTIONS): readonly GuideSection[] {
+  const words = query.toLocaleLowerCase('id-ID').split(/\s+/).filter(Boolean);
+  if (!words.length) return sections;
+  return sections.filter(section => {
+    const text = [section.title, section.summary, ...section.steps, ...(section.notes ?? [])].join(' ').toLocaleLowerCase('id-ID');
+    return words.every(word => text.includes(word));
+  });
+}

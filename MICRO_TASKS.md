@@ -7098,6 +7098,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     yang masuk tagihan berikutnya. Bulan pendek memakai tanggal terakhirnya.
     Mode privasi menyembunyikan nama dompet dan jumlah. Pengaturan ikut
     “Cadangkan semuanya” dan pemulihannya. Format buku besar tidak berubah.
+    Bagian “Kartu kredit” ditambahkan di Panduan.
     *Keputusan pemilik 15 Desember 2026:* “Pengaturan terpisah”, dan
     “Semuanya ke file cadangan”.
     *Keputusan agen (mudah dibatalkan):* jatuh tempo adalah tanggal jatuh
@@ -7111,3 +7112,27 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
   - [ ] **b.** (S) Sisa tagihan kartu ikut disisihkan di “Aman
     dibelanjakan” dan muncul di “Rutin bulan ini”.
+
+- [x] **MW-230 — Halaman Panduan untuk pengguna baru** (M)
+  Permintaan pemilik 15 Desember 2026: fitur sudah banyak, perlu manual
+  seperti untuk orang yang baru membuka aplikasi.
+  *Selesai:* halaman **Panduan** (`#/panduan`) berisi “Mulai cepat” (4
+  langkah), pencarian, daftar isi, dan 17 bagian: dompet, catat dan pindah
+  uang, template dan rutin, cek saldo, impor, kategori otomatis, transfer antar
+  dompet, Transaksi, anggaran, kartu Ringkasan, utang dan cicilan, mata uang,
+  privasi, cadangan, pasang di HP, ekspor, dan tampilan. Isi ada di
+  `src/lib/guideSections.ts`: fitur baru cukup menambah satu objek atau satu
+  baris. Masuknya lewat sidebar (di bawah empat halaman utama) dan menu akun di
+  HP, supaya navigasi bawah tetap empat tab; kartu “Mulai dari sini” juga
+  menautkannya. Pengenalan singkat berada di spanduk data contoh (keadaan
+  setiap kunjungan pertama) sebagai “Baru di sini? Lihat 4 langkah awal”.
+  *Keputusan agen (mudah dibatalkan):* pengenalan ikut hilang bersama
+  spanduk data contoh, jadi tidak perlu kunci penyimpanan “sudah dilihat”;
+  tidak ada data baru, jadi “Cadangkan semuanya” tidak berubah.
+  *Tes:* `guideSections.test.ts` juga memeriksa bahwa setiap label yang
+  dikutip panduan dengan tanda “…” masih ada di kode aplikasi, supaya panduan
+  tidak basi saat tombol berganti nama. `GuidePage.test.tsx`, `pageRoute`
+  diperluas; kasus browser `desktop-guide` dan `mobile-guide` di
+  `tests/kerangka_browser.py`.
+  *Belum terbukti:* tes browser hanya dijalankan di CI (Playwright tidak bisa
+  dipasang di sesi agen).
