@@ -6913,9 +6913,17 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     berkas, build, knip, dan aturan arsitektur lulus lokal.
     *Belum terbukti:* tes browser tidak dijalankan lokal (Playwright Python
     belum terpasang di sesi agen); buktinya dari CI di PR ini.
-  - [ ] **c.** (S) Ringkasan sesudah impor: bila catatan baru masih ada yang
+  - [x] **c.** (S) Ringkasan sesudah impor: bila catatan baru masih ada yang
     belum berkategori, tombol “Isi kategori otomatis” membuka dialog yang
     sudah ada (`CategoryAutomation`).
+    *Selesai:* tombol muncul di panel hasil impor (impor mutasi dan catatan
+    biasa) hanya bila ada catatan baru yang kategorinya masih kosong, dan
+    memakai pembuka dialog yang sama dengan tombol di halaman Transaksi
+    (data terbaru, cakupan semua periode). Tombol mati selama penyimpanan
+    belum aman; tidak tampil saat pengaturan kategori sedang dipulihkan.
+    *Tes:* lanjutan kasus `import-history-*` di `tests/category_browser.py`:
+    tombol tampil, dialog terbuka, ditutup tanpa mengubah penyimpanan.
+    *Belum terbukti:* tes browser tidak dijalankan lokal; buktinya dari CI.
   - [ ] **d.** **butuh keputusan pemilik** (kebijakan kategori): saran riwayat
     yang sangat kuat (mis. 5 dari 5 transaksi terakhir) langsung mengisi
     kategori saat file dibaca, tetap bisa diubah sebelum Simpan. Ini

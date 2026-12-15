@@ -1208,6 +1208,17 @@ def import_history(case):
     imported = [row for row in saved['state']['entries'] if not row['id'].startswith('warung-')]
     assert {row['note']: row['category'] for row in imported} == {'POS WARUNG CONTOH': 'Makan & minum', 'POS UNKNOWN QRS': UNCAT}, imported
     case.semantic_comparisons += 1
+    # MW-177c: one saved record still has no category, so the result panel offers the existing dialog.
+    autofill = p.get_by_test_id('import-result').get_by_test_id('import-result-autofill')
+    expect(autofill).to_have_text('Isi kategori otomatis')
+    raw_saved = p.evaluate('(key)=>localStorage.getItem(key)', FINANCE)
+    autofill.click()
+    dialog = p.get_by_role('dialog', name='Isi kategori otomatis', exact=True)
+    expect(dialog).to_be_visible()
+    dialog.locator('.modal-footer').get_by_role('button', name=re.compile(r'^(Batal|Tutup)$')).click()
+    expect(dialog).to_have_count(0)
+    assert p.evaluate('(key)=>localStorage.getItem(key)', FINANCE) == raw_saved, 'Opening the dialog changed financial storage'
+    case.byte_comparisons += 1
 
 
 def stale_settings(case, *, delayed_reads=False):
