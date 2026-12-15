@@ -30,7 +30,7 @@ export interface Debt {
 }
 
 export const DEBTS_KEY = 'uangku:debts:v1';
-const DEBTS_LIMIT = 32 * 1024;
+export const DEBTS_LIMIT = 32 * 1024;
 export const MAX_DEBTS = 50;
 const MAX_INSTALLMENTS = 600;
 const MAX_NAME = 60;

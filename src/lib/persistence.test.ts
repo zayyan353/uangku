@@ -9,6 +9,7 @@ import { newerVersionMessage } from './newerVersion';
 import { BUDGETS_KEY, TOTAL_BUDGETS_KEY, type BudgetMap } from './budgets';
 import { REFERENCE_RATES_KEY } from './referenceRates';
 import { INVESTMENT_VALUES_KEY } from './investmentValues';
+import { DEBTS_KEY } from './debts';
 import { parseRestoreFile } from './fullBackup';
 import { TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 
@@ -997,6 +998,7 @@ describe('coordinated full restore', () => {
   });
 
   const template: TransactionTemplate = { id: 't1', name: 'Kopi', type: 'expense', walletId: 'bank', currency: 'TRY', category: 'Belanja', note: '' };
+  const sampleDebt = { id: 'd1', name: 'Paylater sintetis', currency: 'TRY' as const, installment: 500, total: 6, paid: 2, dueDay: 20, firstMonth: '2026-10' };
   describe.each([
     { key: TEMPLATES_KEY, section: { templates: [template] }, replacement: { templates: [] } },
     { key: BUDGETS_KEY, section: { budgets: { TRY: { Belanja: 300 } } }, replacement: { budgets: {} } },
@@ -1004,6 +1006,8 @@ describe('coordinated full restore', () => {
     { key: TOTAL_BUDGETS_KEY, section: { totalBudgets: { TRY: 5000 } }, replacement: { totalBudgets: {} } },
     { key: REFERENCE_RATES_KEY, section: { referenceRates: { base: 'TRY' as const, rates: { IDR: '0.002' } } }, replacement: { referenceRates: { base: 'TRY' as const, rates: { IDR: '0.0021' } } } },
     { key: INVESTMENT_VALUES_KEY, section: { investmentValues: { TRY: { value: 90000, returnBp: 250, asOf: '2026-12-01' } } }, replacement: { investmentValues: {} } },
+    // MW-178c: the debt list follows the same rule.
+    { key: DEBTS_KEY, section: { debts: [sampleDebt] }, replacement: { debts: [] } },
   ])('MW-164c: stale $key after a restore changed that section alone', ({ key, section, replacement }) => {
     async function setup() {
       const origin = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after });
@@ -1090,6 +1094,38 @@ describe('coordinated full restore', () => {
       expect(origin.durable.get(TOTAL_BUDGETS_KEY)).toBe(stored[TOTAL_BUDGETS_KEY]);
       expect(origin.durable.has(REFERENCE_RATES_KEY)).toBe(false);
       expect(tab.controller.getSnapshot().error).toBe('Catatan dan kategori sudah dipulihkan, tetapi kurs acuan dan nilai investasi dari cadangan belum tersimpan. Periksa ruang penyimpanan browser.');
+    });
+  });
+
+  describe('MW-178c: the debt list', () => {
+    const stored = { [DEBTS_KEY]: JSON.stringify([sampleDebt]) };
+
+    it('round-trips through Cadangkan semuanya and Pulihkan into another browser', async () => {
+      const source = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after, ...stored });
+      const file = await source.tab('source').controller.exportFullBackup(after);
+      const backup = parseRestoreFile(file);
+      if (backup.kind !== 'full') throw new Error('expected full backup');
+      expect(backup.debts).toEqual([sampleDebt]);
+      const target = new Origin(text(['other']), { [CATEGORY_SETTINGS_KEY]: before });
+      const tab = target.tab('target');
+      const { ledger, categorySettings, kind: _kind, ...sections } = backup;
+      expect(await tab.controller.setCandidate(ledger, '', { restoreCategories: { settings: categorySettings, expectedRaw: before, ...sections } })).toBe(true);
+      expect(target.durable.get(DEBTS_KEY)).toBe(stored[DEBTS_KEY]);
+      expect(await tab.controller.exportFullBackup(after)).toBe(file);
+    });
+
+    it('keeps the stored list when an older file has no such section', async () => {
+      const origin = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after, ...stored });
+      expect(await origin.tab('tab').controller.setCandidate(data(['restored']), '', { restoreCategories: { settings, expectedRaw: after } })).toBe(true);
+      expect(origin.durable.get(DEBTS_KEY)).toBe(stored[DEBTS_KEY]);
+    });
+
+    it('refuses a backup, in words, while the stored list cannot be read', async () => {
+      const origin = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after, [DEBTS_KEY]: '[{"id":"d1"}]' });
+      const durable = new Map(origin.durable);
+      await expect(origin.tab('tab').controller.exportFullBackup(after)).rejects.toThrow(/^Cadangan lengkap belum dapat dibuat\. Daftar utang: .*Cadangkan transaksi saja/);
+      expect(origin.durable).toEqual(durable);
+      expect(origin.locks.held()).toEqual([]);
     });
   });
 

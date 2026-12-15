@@ -17,6 +17,9 @@ EXTRAS = {
     'uangku:budget-total:v1': ('totalBudgets', {'TRY': 99_999_999_900}),
     'uangku:reference-rates:v1': ('referenceRates', {'base': 'TRY', 'rates': {'IDR': '0.002'}}),
     'uangku:investments:v1': ('investmentValues', {'TRY': {'value': 9_000_000, 'returnBp': 300, 'asOf': '2026-12-01'}}),
+    # MW-178c: the debt list (sample data only).
+    'uangku:debts:v1': ('debts', [{'id': 'd1', 'name': 'Paylater sintetis', 'currency': 'TRY', 'installment': 50_000,
+                                   'total': 6, 'paid': 2, 'dueDay': 20, 'firstMonth': '2026-10'}]),
 }
 
 
@@ -132,7 +135,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
     assert all(dest_before) and stored_document(destination) != ledger
     assert json.loads(dest_before[1]) != settings
     extras_before = stored_extras(destination)
-    assert extras_before == [None, None, None], extras_before
+    assert extras_before == [None] * len(EXTRAS), extras_before
     browser = destination.context.browser
     extras = {key: value for key, (_, value) in EXTRAS.items()}
     with synthetic_page(browser, url, width, ledger, settings, route=route, verify=verify, extras=extras) as source:
@@ -158,7 +161,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
     # MW-174: the overall limit, the reference rates and the investment values ride along, after the earlier sections.
     for name, value in EXTRAS.values():
         assert full[name] == value, name
-    assert list(full)[-3:] == [name for name, _ in EXTRAS.values()], list(full)
+    assert list(full)[-len(EXTRAS):] == [name for name, _ in EXTRAS.values()], list(full)
 
     def full_preview():
         pick_backup(destination, 'synthetic-full.json', file_bytes)
@@ -167,7 +170,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
         for count, label in [(2, 'dompet'), (2, 'transaksi'), (3, 'kategori'), (2, 'aturan')]:
             expect(dialog).to_contain_text(re.compile(rf'\b{count}\s+{label}\b'))
         expect(dialog).to_contain_text('menggantikan')
-        expect(dialog).to_contain_text('Batas seluruh pengeluaran, kurs acuan, dan nilai investasi dari file juga menggantikan isian di browser ini.')
+        expect(dialog).to_contain_text('Batas seluruh pengeluaran, kurs acuan, nilai investasi, dan daftar utang dari file juga menggantikan isian di browser ini.')
         # The fixture's nine hand-typed records are not in the file, so the backup is put forward.
         expect_comparison(dialog, (9, 31), (2, 15), 9, 'Pulihkan semuanya')
         assert raw_pair(destination) == dest_before, 'Preview committed data'
@@ -237,7 +240,8 @@ def round_trip(destination, url, width, *, route=None, verify=None):
         assert raw_pair(destination) == dest_before, f'{name} changed stored data'
     # MW-174: a damaged extra section refuses the whole file in its own words; nothing is written.
     for name, value in [('totalBudgets', {'TRY': -1}), ('referenceRates', {'base': 'TRY', 'rates': {'TRY': '1'}}),
-                        ('investmentValues', {'TRY': {'value': 1, 'returnBp': 300, 'asOf': '2026-12-01', 'extra': 1}})]:
+                        ('investmentValues', {'TRY': {'value': 1, 'returnBp': 300, 'asOf': '2026-12-01', 'extra': 1}}),
+                        ('debts', [{'id': 'd1'}])]:
         close_toast(destination)
         pick_backup(destination, f'synthetic-bad-{name}.json', json.dumps({**full, name: value}).encode())
         toast = destination.locator('.toast.error')
@@ -314,7 +318,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
                                   arg=[CATEGORIES, 'z-qa'])
     assert stored_document(destination) == ledger, 'Restored ledger or source metadata changed'
     assert json.loads(raw_pair(destination)[1]) == settings
-    destination.wait_for_function('key => localStorage.getItem(key) !== null', arg='uangku:investments:v1')
+    destination.wait_for_function('key => localStorage.getItem(key) !== null', arg='uangku:debts:v1')
     assert [json.loads(raw) for raw in stored_extras(destination)] == [value for _, value in EXTRAS.values()], 'MW-174 values not restored'
     manager = open_categories(destination)
     expect(manager.locator('.category-manager-names').get_by_text('Unused QA label', exact=True)).to_be_visible()

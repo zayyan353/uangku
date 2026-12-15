@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { browserLocks, finishInterruptedRestore, PROFILE_CHANGED } from '../lib/fullRestoreStorage';
+import { BACKUP_EXTRAS_SAVED, browserLocks, finishInterruptedRestore, PROFILE_CHANGED } from '../lib/fullRestoreStorage';
 import { saveDebts } from '../lib/debtStore';
 import { DEBTS_KEY, parseStoredDebts, type Debt } from '../lib/debts';
 
@@ -39,6 +39,8 @@ export function useDebts() {
       const saved = await saveDebts(localStorage, locks, next, snapshot.raw);
       setSnapshot({ ...saved, error: '' });
       window.dispatchEvent(new Event(DEBTS_SAVED));
+      // MW-178c: the automatic backup file rewrites itself, as it does after the other values in the full backup.
+      window.dispatchEvent(new Event(BACKUP_EXTRAS_SAVED));
     } catch (error) {
       setSnapshot(load());
       throw error;

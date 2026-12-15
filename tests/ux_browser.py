@@ -845,7 +845,10 @@ def auto_backup_case(browser, args, output, mobile):
         # MW-174: the values kept beside the ledger are part of the file the automatic backup writes.
         extras = {'uangku:budget-total:v1': ('totalBudgets', {'TRY': 99_999_999_900}),
                   'uangku:reference-rates:v1': ('referenceRates', {'base': 'TRY', 'rates': {'IDR': '0.002'}}),
-                  'uangku:investments:v1': ('investmentValues', {'TRY': {'value': 9_000_000, 'returnBp': 300, 'asOf': '2026-12-01'}})}
+                  'uangku:investments:v1': ('investmentValues', {'TRY': {'value': 9_000_000, 'returnBp': 300, 'asOf': '2026-12-01'}}),
+                  # MW-178c: the debt list too (sample data only).
+                  'uangku:debts:v1': ('debts', [{'id': 'd1', 'name': 'Paylater sintetis', 'currency': 'TRY', 'installment': 50_000,
+                                                 'total': 6, 'paid': 2, 'dueDay': 20, 'firstMonth': '2026-10'}])}
         page.evaluate('items => items.forEach(([key, value]) => localStorage.setItem(key, value))',
                       [[key, json.dumps(value)] for key, (_, value) in extras.items()])
         section.get_by_role('button', name='Pilih file cadangan otomatis', exact=True).click()

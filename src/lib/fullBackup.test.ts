@@ -4,6 +4,7 @@ import { fullBackupExtraLabels, parseRestoreFile, restoreFailure, RestoreRefusal
 import { BUDGETS_LIMIT, serializeTotalBudgets } from './budgets';
 import { REFERENCE_RATES_LIMIT, serializeReferenceRates } from './referenceRates';
 import { serializeInvestmentValues } from './investmentValues';
+import { serializeDebts } from './debts';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -318,5 +319,44 @@ describe('MW-174: overall limit, reference rates and investment values in full b
     if (restored.kind !== 'full') throw new Error('expected full backup');
     expect(restored.totalBudgets).toEqual({});
     expect(restored.investmentValues).toEqual({});
+  });
+});
+
+describe('MW-178c: the debt list in full backups', () => {
+  // Sample data only.
+  const debts = [
+    { id: 'd1', name: 'Paylater sintetis', currency: 'IDR' as const, installment: 5000000, total: 6, paid: 2, dueDay: 20, firstMonth: '2026-10' },
+    { id: 'd2', name: 'Kartu contoh', currency: 'TRY' as const, installment: 12000, total: 3, paid: 0, dueDay: 31, firstMonth: '2026-12' },
+  ];
+
+  it('writes the list last, in its stored text, and reads it back', () => {
+    const investmentValues = { IDR: { value: 5000000000, returnBp: 300, asOf: '2026-12-03' } };
+    const text = serializeFullBackup(ledger(), categories, {}, [], { investmentValues, debts });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'investmentValues', 'debts']);
+    expect(text).toContain(`"debts":${serializeDebts(debts)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.debts).toEqual(debts);
+    expect(serializeFullBackup(restored.ledger, restored.categorySettings, restored.budgets, restored.templates, restored)).toBe(text);
+    expect(fullBackupExtraLabels(restored)).toEqual(['nilai investasi', 'daftar utang']);
+  });
+
+  it('adds no section for an empty list and leaves it undefined in an older file', () => {
+    const earlier = serializeFullBackup(ledger(), categories);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { debts: [] })).toBe(earlier);
+    const restored = parseRestoreFile(earlier);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect('debts' in restored).toBe(false);
+  });
+
+  it('refuses the whole file, in words, when the list is damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, null, [{ ...debts[0], paid: 7 }], [{ ...debts[0], extra: 1 }], [debts[0], debts[0]],
+      Array.from({ length: 51 }, (_, i) => ({ ...debts[0], id: `d${i}` }))]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, debts: bad })); } catch (error) { reason = error; }
+      expect(reason, JSON.stringify(bad).slice(0, 80)).toBeInstanceOf(RestoreRefusal);
+      expect(restoreFailure(reason).message).toBe('Bagian daftar utang di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
   });
 });

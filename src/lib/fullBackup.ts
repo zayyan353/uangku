@@ -5,6 +5,7 @@ import { TEMPLATES_LIMIT, validateTemplates, type TransactionTemplate } from './
 import { serializeTotalBudgets, TOTAL_BUDGETS_LIMIT, validateTotalBudgets, type TotalBudgets } from './budgets';
 import { REFERENCE_RATES_LIMIT, serializeReferenceRates, validateReferenceRates, type ReferenceRates } from './referenceRates';
 import { INVESTMENT_VALUES_LIMIT, serializeInvestmentValues, validateInvestmentValues, type InvestmentValues } from './investmentValues';
+import { DEBTS_LIMIT, serializeDebts, validateDebts, type Debt } from './debts';
 import { NewerVersionError, rejectNewerVersion } from './newerVersion';
 import { sourceKeys } from './sourceModel';
 import { MAX_RESTORE_BYTES, serializeBackup, readLedgerEnvelope, type StoredData } from './storage';
@@ -14,7 +15,8 @@ const FULL_BACKUP_FIELDS = ['app', 'version', 'ledger', 'categorySettings'] as c
 // Optional and written only when non-empty, so files without budgets or
 // templates stay byte-identical to earlier backups.
 // MW-174: the overall spending limit, the reference rates and the investment values follow the same rule.
-const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues'] as const;
+// MW-178c: so does the debt list.
+const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts'] as const;
 
 /**
  * MW-174: values kept under their own keys beside the ledger. Each is undefined when the file has no such section
@@ -24,6 +26,7 @@ export interface FullBackupExtras {
   totalBudgets?: TotalBudgets;
   referenceRates?: ReferenceRates;
   investmentValues?: InvestmentValues;
+  debts?: Debt[];
 }
 
 export type RestoreFile =
@@ -42,6 +45,7 @@ export function fullBackupExtraLabels(file: FullBackupExtras): string[] {
     ...(file.totalBudgets ? ['batas seluruh pengeluaran'] : []),
     ...(file.referenceRates ? ['kurs acuan'] : []),
     ...(file.investmentValues ? ['nilai investasi'] : []),
+    ...(file.debts ? ['daftar utang'] : []),
   ];
 }
 
@@ -58,7 +62,8 @@ export function serializeFullBackup(ledger: StoredData, categorySettings: Catego
   // The same canonical text each value is stored with; an empty value has no stored key and no section.
   const extraSections = section('totalBudgets', serializeTotalBudgets(extras.totalBudgets ?? {}))
     + section('referenceRates', serializeReferenceRates(extras.referenceRates ?? null))
-    + section('investmentValues', serializeInvestmentValues(extras.investmentValues ?? {}));
+    + section('investmentValues', serializeInvestmentValues(extras.investmentValues ?? {}))
+    + section('debts', serializeDebts(extras.debts ?? []));
   // Embed the existing financial wire JSON directly, including its codec version.
   return `{"app":"${FULL_BACKUP_APP}","version":1,"ledger":${serializeBackup(ledger)},"categorySettings":${JSON.stringify(settings)}${budgetSection}${templateSection}${extraSections}}`;
 }
@@ -119,5 +124,7 @@ export function parseRestoreFile(text: string): RestoreFile {
   if (referenceRates) extras.referenceRates = referenceRates;
   const investmentValues = extra('investmentValues', INVESTMENT_VALUES_LIMIT, 'nilai investasi', validateInvestmentValues);
   if (investmentValues) extras.investmentValues = investmentValues;
+  const debts = extra('debts', DEBTS_LIMIT, 'daftar utang', validateDebts);
+  if (debts) extras.debts = debts;
   return { kind: 'full', ledger: readLedgerEnvelope(full.ledger), categorySettings, ...(budgets ? { budgets } : {}), ...(templates ? { templates } : {}), ...extras };
 }
