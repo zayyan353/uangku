@@ -1,0 +1,20 @@
+/* MW-230: halaman Panduan dan pengenalan singkat di data contoh. */
+.sidebar .nav-guide { margin-top: 6px; padding-top: 10px; padding-bottom: 10px; font-size: var(--text-md); border-top: 1px solid #ffffff1a; border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+.guide-page { display: grid; gap: var(--block-gap); }
+.guide-quick-steps { margin: 0; }
+.guide-search { display: block; margin: 0 0 14px; max-width: 420px; }
+.guide-toc { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.guide-toc .text-link { white-space: normal; text-align: left; color: var(--text-accent, var(--text)); }
+.guide-section h2 { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--text-emphasis, var(--text)); font-size: var(--text-lg); font-weight: 600; scroll-margin-top: 80px; }
+.guide-section h2 svg { flex: none; color: var(--text-muted); }
+.guide-summary { margin: 6px 0 14px; color: var(--text-muted); font-size: var(--text-md); line-height: 1.6; }
+.guide-steps, .guide-notes { margin: 0 0 14px; padding-inline-start: 1.4rem; display: grid; gap: 6px; font-size: var(--text-base); line-height: 1.6; color: var(--text); }
+.guide-notes { color: var(--text-muted); font-size: var(--text-md); }
+.guide-intro { margin-top: 6px; }
+.guide-intro > summary { cursor: pointer; font-weight: 600; color: var(--banner-text, var(--text)); }
+.guide-intro[open] > .start-steps { margin: 10px 0; }
+.guide-intro .start-steps li { padding: 10px 12px; }
+.guide-hint { margin: 14px 0 0; }
+@media (max-width: 600px) {
+  .guide-search { max-width: none; }
+}
