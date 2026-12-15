@@ -1,0 +1,85 @@
+import { describe, expect, it, vi } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import type { CreditCardSetting } from '../lib/creditCards';
+import type { Entry } from '../lib/finance';
+import type { SourceDocument } from '../lib/sourceModel';
+
+const privacy = vi.hoisted(() => ({ hidden: false }));
+const stored = vi.hoisted(() => ({ cards: [] as CreditCardSetting[], error: '' }));
+vi.mock('./PrivacyAmounts', async () => {
+  const { formatMoney } = await import('../lib/finance');
+  return {
+    usePrivacyAmounts: () => ({ hidden: privacy.hidden }),
+    PrivateAmount: ({ value, currency }: { value: number; currency: import('../lib/finance').Currency }) => privacy.hidden ? `${currency} •••••` : formatMoney(value, currency),
+  };
+});
+vi.mock('../hooks/useCreditCards', () => ({
+  useCreditCards: () => ({ cards: stored.cards, raw: null, error: stored.error, save: vi.fn() }),
+}));
+const { default: CreditCardsCard } = await import('./CreditCardsCard');
+
+// Sample data only.
+const entries = [
+  { id: 'e1', type: 'expense', date: '2026-12-10', walletId: 'card', amount: 50_000_000, category: 'Belanja', note: '' },
+  { id: 'e2', type: 'expense', date: '2026-12-18', walletId: 'card', amount: 15_000_000, category: 'Belanja', note: '' },
+  { id: 'e3', type: 'transfer', date: '2026-12-19', walletId: 'bank', toWalletId: 'card', amount: 20_000_000, toAmount: 20_000_000, category: '', note: '' },
+] as Entry[];
+const data: SourceDocument = {
+  app: 'uangku', version: 1, demo: false,
+  state: { version: 1, entries, wallets: [
+    { id: 'bank', name: 'Bank contoh', currency: 'IDR', kind: 'bank', openingBalance: 1_000_000_000 },
+    { id: 'card', name: 'Kartu contoh', currency: 'IDR', kind: 'bank', openingBalance: 0 },
+    { id: 'cash', name: 'Tunai', currency: 'IDR', kind: 'cash', openingBalance: 0 },
+  ] },
+} as SourceDocument;
+const card: CreditCardSetting = { walletId: 'card', statementDay: 15, dueDay: 5 };
+const render = (demo = false, today = '2026-12-20') => renderToStaticMarkup(<CreditCardsCard demo={demo} data={data} today={today} />);
+
+describe('MW-183a credit cards card', () => {
+  it('explains how to record a card and offers to add one, and nothing with sample data', () => {
+    stored.cards = []; stored.error = ''; privacy.hidden = false;
+    const html = render();
+    expect(html).toContain('Tambah kartu kredit');
+    expect(html).toContain('pembayaran tagihan sebagai transfer ke dompet itu');
+    const demo = render(true);
+    expect(demo).toContain('bisa diatur setelah kamu memakai data sendiri');
+    expect(demo).not.toContain('Tambah kartu kredit');
+  });
+
+  it('shows the bill, what was paid, what is left and the running spending', () => {
+    stored.cards = [card]; privacy.hidden = false;
+    const html = render();
+    expect(html).toContain('Kartu contoh');
+    expect(html).toContain('Cetak tagihan tiap tanggal 15 · jatuh tempo tiap tanggal 5');
+    expect(html).toContain('data-testid="card-row" data-state="open"');
+    expect(html).toContain('Belum dibayar');
+    expect(html).toContain('Tagihan dicetak 15 Des 2026');
+    expect(html).toContain('data-testid="card-billed" data-amount="50000000"');
+    expect(html).toContain('data-testid="card-paid" data-amount="20000000"');
+    expect(html).toContain('jatuh tempo 5 Jan 2027');
+    expect(html).toContain('data-testid="card-due" data-amount="30000000"');
+    expect(html).toContain('masuk tagihan 15 Jan 2027');
+    expect(html).toContain('data-testid="card-current" data-amount="15000000"');
+  });
+
+  it('marks a bill past its due day as late', () => {
+    stored.cards = [card]; privacy.hidden = false;
+    expect(render(false, '2027-01-06')).toContain('Terlambat');
+  });
+
+  it('hides the wallet name and amounts while amounts are hidden', () => {
+    stored.cards = [card]; privacy.hidden = true;
+    const html = render();
+    expect(html).toContain('Kartu 1');
+    expect(html).not.toContain('Kartu contoh');
+    expect(html).not.toContain('data-amount=');
+    expect(html).toContain('IDR •••••');
+  });
+
+  it('shows the stored-value error and offers nothing to change', () => {
+    stored.cards = []; stored.error = 'Kartu kredit tersimpan tidak dapat dibaca.'; privacy.hidden = false;
+    const html = render();
+    expect(html).toContain('role="alert"');
+    expect(html).not.toContain('Tambah kartu kredit');
+  });
+});

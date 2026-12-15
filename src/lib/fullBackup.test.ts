@@ -6,6 +6,7 @@ import { REFERENCE_RATES_LIMIT, serializeReferenceRates } from './referenceRates
 import { serializeInvestmentValues } from './investmentValues';
 import { serializeDebts } from './debts';
 import { serializeSavingsGoals } from './savingsGoals';
+import { serializeCreditCards } from './creditCards';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -383,6 +384,30 @@ describe('MW-182a: savings goals in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, savingsGoals: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian target tabungan di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-183a: credit card settings in full backups', () => {
+  const creditCards = [{ walletId: 'bank', statementDay: 15, dueDay: 5 }];
+
+  it('writes the cards last, in their stored text, and reads them back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { creditCards });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'creditCards']);
+    expect(text).toContain(`"creditCards":${serializeCreditCards(creditCards)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.creditCards).toEqual(creditCards);
+    expect(fullBackupExtraLabels(restored)).toEqual(['kartu kredit']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { creditCards: [] })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the cards are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [{ ...creditCards[0], dueDay: 15 }], [{ ...creditCards[0], extra: 1 }]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, creditCards: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian kartu kredit di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });
