@@ -3,7 +3,7 @@ import type { Entry } from './finance';
 import { merchantKey } from './merchantKey';
 
 const HISTORY_WINDOW = 180 * 86_400_000;
-const SAMPLE_SIZE = 5;
+export const SAMPLE_SIZE = 5;
 const MIN_MATCHES = 3;
 
 /** Index eligible rows once. A late import can put entries in any order. */
@@ -38,7 +38,8 @@ export function createHistorySuggester(entries: readonly Entry[], descriptionOf:
     for (const row of recent) counts.set(row.category, (counts.get(row.category) ?? 0) + 1);
     for (const [category, count] of counts) {
       if (count >= MIN_MATCHES && valid.has(category)) return {
-        merchant, category, reason: `${count} dari ${recent.length} transaksi terakhir “${merchant}” memakai ${category}.`,
+        merchant, category, matches: count, sample: recent.length,
+        reason: `${count} dari ${recent.length} transaksi terakhir “${merchant}” memakai ${category}.`,
       };
     }
   };

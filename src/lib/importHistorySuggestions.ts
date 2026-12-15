@@ -1,12 +1,13 @@
 import { indexBankWording } from './bankWording';
-import { createHistorySuggester } from './categoryLearning';
+import { createHistorySuggester, SAMPLE_SIZE } from './categoryLearning';
 import { isUncategorized, type CategorySettings } from './categorySettings';
 import { createCategorySuggester } from './categorySuggestions';
 import type { ImportRow } from './importer';
 import type { SourceDocument } from './sourceModel';
 import { archivedReadOnlyEntryIds } from './walletLifecycle';
 
-export interface ImportHistorySuggestion { category: string; reason: string; merchant: string }
+/** `strong`: every one of the last five saved entries for this merchant agrees (MW-177d). */
+export interface ImportHistorySuggestion { category: string; reason: string; merchant: string; strong: boolean }
 
 /**
  * MW-177a: categories learned from saved history, for rows of an import preview.
@@ -17,6 +18,9 @@ export interface ImportHistorySuggestion { category: string; reason: string; mer
  * A row qualifies when it is new, its type is not a transfer or a movement between
  * own accounts, no keyword or bank rule matches it, and its category is still
  * empty or only the general fallback category given while reading the file.
+ * MW-177d (owner's decision, 15 Dec 2026): a `strong` suggestion, five of the last
+ * five agreeing, is filled in by the preview when the file is read; the owner can
+ * still change it before saving. Weaker ones stay suggestions.
  */
 export function importHistorySuggestions(data: SourceDocument, rows: readonly ImportRow[], settings: CategorySettings): Map<string, ImportHistorySuggestion> {
   const result = new Map<string, ImportHistorySuggestion>();
@@ -34,7 +38,7 @@ export function importHistorySuggestions(data: SourceDocument, rows: readonly Im
   const history = createHistorySuggester(evidence, entry => wording.get(entry.id)?.description ?? entry.note, settings.names);
   for (const row of candidates) {
     const learned = history(row.originalDescription ?? row.description, row.date);
-    if (learned && learned.category !== row.category) result.set(row.id, { category: learned.category, reason: learned.reason, merchant: learned.merchant });
+    if (learned && learned.category !== row.category) result.set(row.id, { category: learned.category, reason: learned.reason, merchant: learned.merchant, strong: learned.matches >= SAMPLE_SIZE });
   }
   return result;
 }
