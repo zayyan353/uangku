@@ -9,6 +9,7 @@ import { INVESTMENT_VALUES_KEY, parseStoredInvestmentValues, serializeInvestment
 import { DEBTS_KEY, parseStoredDebts, serializeDebts } from './debts';
 import { SAVINGS_GOALS_KEY, parseStoredSavingsGoals, serializeSavingsGoals } from './savingsGoals';
 import { CREDIT_CARDS_KEY, parseStoredCreditCards, serializeCreditCards } from './creditCards';
+import { ASSETS_KEY, parseStoredAssets, serializeAssets } from './assets';
 import { EVENTS_KEY, parseStoredEvents, serializeEvents } from './events';
 import { parseStoredTemplates, serializeTemplates, TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 import { BASE_CLAIM_MS, LEDGER_LOCK, CATEGORY_LOCK, RESTORE_JOURNAL, baseClaimName, recoverProfile, restorePending, withProfileLocks, writeRestoredProfile } from './fullRestoreStorage';
@@ -370,7 +371,7 @@ export class LedgerPersistenceController {
     catch (error) { this.update({ error: error instanceof Error ? error.message : 'Template pada cadangan tidak valid.' }); return false; }
     // MW-174: null removes the key, as the value's own save does when nothing is left.
     let nextTotals: string | null | undefined, nextRates: string | null | undefined, nextInvestments: string | null | undefined;
-    let nextDebts: string | null | undefined, nextGoals: string | null | undefined, nextCards: string | null | undefined, nextEvents: string | null | undefined;
+    let nextDebts: string | null | undefined, nextGoals: string | null | undefined, nextCards: string | null | undefined, nextAssets: string | null | undefined, nextEvents: string | null | undefined;
     try {
       if (categories.totalBudgets) nextTotals = serializeTotalBudgets(categories.totalBudgets);
       if (categories.referenceRates) nextRates = serializeReferenceRates(categories.referenceRates);
@@ -378,6 +379,7 @@ export class LedgerPersistenceController {
       if (categories.debts) nextDebts = serializeDebts(categories.debts);
       if (categories.savingsGoals) nextGoals = serializeSavingsGoals(categories.savingsGoals);
       if (categories.creditCards) nextCards = serializeCreditCards(categories.creditCards);
+      if (categories.assets) nextAssets = serializeAssets(categories.assets);
       if (categories.events) nextEvents = serializeEvents(categories.events);
     } catch (error) { this.update({ error: error instanceof Error ? error.message : 'Isian pada cadangan tidak valid.' }); return false; }
     const unsavedSections: string[] = [];
@@ -409,6 +411,7 @@ export class LedgerPersistenceController {
             { key: DEBTS_KEY, label: 'daftar utang', next: nextDebts },
             { key: SAVINGS_GOALS_KEY, label: 'target tabungan', next: nextGoals },
             { key: CREDIT_CARDS_KEY, label: 'kartu kredit', next: nextCards },
+            { key: ASSETS_KEY, label: 'aset lain', next: nextAssets },
             { key: EVENTS_KEY, label: 'acara', next: nextEvents },
           ];
           const sections = listed.map(section => ({ ...section, raw: locks.claim && section.next !== undefined ? storage.getItem(section.key) : undefined }));
@@ -482,14 +485,14 @@ export class LedgerPersistenceController {
       verify();
       const budgets = storage.getItem(BUDGETS_KEY), templates = storage.getItem(TEMPLATES_KEY);
       const totals = storage.getItem(TOTAL_BUDGETS_KEY), rates = storage.getItem(REFERENCE_RATES_KEY), investments = storage.getItem(INVESTMENT_VALUES_KEY);
-      const debts = storage.getItem(DEBTS_KEY), goals = storage.getItem(SAVINGS_GOALS_KEY), cards = storage.getItem(CREDIT_CARDS_KEY), events = storage.getItem(EVENTS_KEY);
+      const debts = storage.getItem(DEBTS_KEY), goals = storage.getItem(SAVINGS_GOALS_KEY), cards = storage.getItem(CREDIT_CARDS_KEY), assets = storage.getItem(ASSETS_KEY), events = storage.getItem(EVENTS_KEY);
       const serialize = () => {
         // MW-174: an unreadable stored value refuses the backup, as an unreadable budget does, rather than leaving it out unseen.
         let extras: FullBackupExtras;
         try {
           const referenceRates = parseStoredReferenceRates(rates);
           extras = { totalBudgets: parseStoredTotalBudgets(totals), investmentValues: parseStoredInvestmentValues(investments), ...(referenceRates ? { referenceRates } : {}),
-            debts: parseStoredDebts(debts), savingsGoals: parseStoredSavingsGoals(goals), creditCards: parseStoredCreditCards(cards), events: parseStoredEvents(events) };
+            debts: parseStoredDebts(debts), savingsGoals: parseStoredSavingsGoals(goals), creditCards: parseStoredCreditCards(cards), assets: parseStoredAssets(assets), events: parseStoredEvents(events) };
         } catch (error) {
           throw new Error(`Cadangan lengkap belum dapat dibuat. ${error instanceof Error ? error.message : 'Isian tersimpan tidak dapat dibaca.'} Nilai itu tidak ditimpa. Sementara itu, “Cadangkan transaksi saja” tetap bisa dipakai.`);
         }
@@ -509,6 +512,7 @@ export class LedgerPersistenceController {
         { key: DEBTS_KEY, raw: debts, message },
         { key: SAVINGS_GOALS_KEY, raw: goals, message },
         { key: CREDIT_CARDS_KEY, raw: cards, message },
+        { key: ASSETS_KEY, raw: assets, message },
         { key: EVENTS_KEY, raw: events, message },
       ], serialize);
     };
