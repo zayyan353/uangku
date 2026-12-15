@@ -7132,6 +7132,34 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   - [ ] **b.** (S) Sisa tagihan kartu ikut disisihkan di “Aman
     dibelanjakan” dan muncul di “Rutin bulan ini”.
 
+- [ ] **MW-189 — Periode anggaran ikut tanggal gajian**
+  Permintaan pemilik 15 Desember 2026 (ide 10 dari daftar ide app keuangan
+  lain): bulan anggaran mulai dari tanggal gajian, bukan tanggal 1.
+  - [x] **a.** (M) Kartu “Periode gajian” sesudah “Kelihatannya rutin”.
+    Tanggal gajian disimpan di kunci sendiri `uangku:pay-period:v1`
+    (`startDay` 2 sampai 31; tanggal 1 berarti bulan biasa dan kuncinya
+    dihapus). Kartu menampilkan rentang periode sekarang (dari hari gajian
+    sampai sehari sebelum gajian berikutnya; bulan pendek memakai tanggal
+    terakhirnya), sisa hari ke gajian berikutnya, pengeluaran terkonfirmasi
+    rekening dan e-wallet di periode itu, sisa batas seluruh pengeluaran, dan
+    sisa anggaran tiap kategori yang dihitung untuk periode itu.
+    `buildCashflowReport` menerima `startDay`. Ikut “Cadangkan semuanya” dan
+    pemulihannya. Bagian “Periode gajian” ditambahkan di Panduan.
+    *Keputusan pemilik 15 Desember 2026:* “Pengaturan terpisah”, dan
+    “Semuanya ke file cadangan”.
+    *Keputusan agen (mudah dibatalkan):* periode diberi nama bulan tempat
+    hari gajiannya; pilihan bulan di Ringkasan, peringatan anggaran, dan
+    halaman Transaksi tetap memakai bulan kalender dulu supaya halaman
+    Transaksi tidak ikut bergeser.
+    *Tes:* `payPeriod.test.ts`, tes `startDay` di `cashflowReport.test.ts`,
+    `PayPeriodCard.test.tsx`, bagian baru di `fullBackup.test.ts` dan
+    `persistence.test.ts`; kasus browser `pay-period-*` di
+    `tests/cashflow_browser.py`, serta isian baru di
+    `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (M) Pilihan bulan di Ringkasan, anggaran kategori, dan
+    peringatan anggaran ikut periode gajian.
+
 - [x] **MW-230 — Halaman Panduan untuk pengguna baru** (M)
   Permintaan pemilik 15 Desember 2026: fitur sudah banyak, perlu manual
   seperti untuk orang yang baru membuka aplikasi.

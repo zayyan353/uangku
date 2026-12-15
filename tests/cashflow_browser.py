@@ -1695,6 +1695,67 @@ def credit_cards(case):
     case.assert_unchanged()
 
 
+def pay_period(case):
+    """MW-189a: the payday under its own key; the pay period's spending and limits never change ledger bytes."""
+    page = case.page
+    page.evaluate('(value) => localStorage.setItem("uangku:budgets:v1", value)', compact({'TRY': {'Makan': 5_000}}))
+    page.evaluate('(value) => localStorage.setItem("uangku:budget-total:v1", value)', compact({'TRY': 10_000}))
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.reload(wait_until='networkidle')
+    key = 'uangku:pay-period:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('pay-period')
+    message = card.get_by_test_id('pay-period-message')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    card.get_by_role('button', name='Atur tanggal gajian', exact=True).click()
+    day = card.get_by_label('Tanggal gajian', exact=True)
+    day.fill('32')
+    card.get_by_role('button', name='Simpan tanggal gajian', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    expect(message).to_contain_text('Isi tanggal gajian dengan angka 1 sampai 31.')
+    assert stored() is None
+    day.fill('25')
+    day.scroll_into_view_if_needed()
+    result = page.evaluate(CONTROL_CONTRAST_JS)
+    result['kind'] = 'pay-period-input'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.get_by_role('button', name='Simpan tanggal gajian', exact=True).click()
+    expect(message).to_contain_text('Periode gajian mulai tiap tanggal 25.')
+    assert json.loads(stored()) == {'startDay': 25}, stored()
+    case.assert_unchanged()
+    # 25 November to 24 December: the meal of the 24th is in the period before, the two after payday are in this one.
+    expect(card.get_by_test_id('pay-period-range')).to_have_text('25 Nov 2026 sampai 24 Des 2026')
+    expect(card.get_by_test_id('pay-period-next')).to_contain_text('10 hari lagi')
+    expect(card.get_by_test_id('pay-period-spent')).to_have_attribute('data-amount', '7000')
+    expect(card.get_by_test_id('pay-period-total-left')).to_have_attribute('data-amount', '3000')
+    budget = card.get_by_test_id('pay-period-budget')
+    expect(budget).to_have_attribute('data-over', 'true')
+    expect(budget).to_contain_text('Makan: lewat')
+    area = card.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # Kept after a reload; hidden amounts hide the numbers.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(card.get_by_test_id('pay-period-spent')).not_to_have_attribute('data-amount', re.compile('.'))
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    card.get_by_role('button', name='Ubah tanggal gajian', exact=True).click()
+    card.get_by_label('Tanggal gajian', exact=True).fill('1')
+    card.get_by_role('button', name='Simpan tanggal gajian', exact=True).click()
+    expect(message).to_contain_text('Periode gajian kembali ke tanggal 1.')
+    assert stored() is None
+    expect(card.get_by_test_id('pay-period-range')).to_have_count(0)
+    case.assert_unchanged()
+
+
 def monthly_age_fixture(outflow):
     wallets = [wallet(opening=0)]
     if outflow == 'legacy-cash':
@@ -2036,6 +2097,13 @@ def cases():
     ], [wallet(opening=1_000_000), wallet('card', 'Synthetic card', opening=0)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'credit-cards-{width}-{theme}', {'width': width, 'theme': theme, 'data': card_data}, credit_cards))
+    pay_data = document([
+        entry('pay-old', 9_000, 'expense', date='2026-11-24', category='Makan'),
+        entry('pay-meal', 6_000, 'expense', date='2026-11-26', category='Makan'),
+        entry('pay-fun', 1_000, 'expense', date='2026-12-10', category='Hiburan'),
+    ], [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'pay-period-{width}-{theme}', {'width': width, 'theme': theme, 'data': pay_data}, pay_period))
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([

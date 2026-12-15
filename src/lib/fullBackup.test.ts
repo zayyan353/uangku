@@ -7,6 +7,7 @@ import { serializeInvestmentValues } from './investmentValues';
 import { serializeDebts } from './debts';
 import { serializeSavingsGoals } from './savingsGoals';
 import { serializeCreditCards } from './creditCards';
+import { serializePayPeriod } from './payPeriod';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -408,6 +409,29 @@ describe('MW-183a: credit card settings in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, creditCards: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian kartu kredit di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-189a: the payday in full backups', () => {
+  const payPeriod = { startDay: 25 };
+
+  it('writes the payday last, in its stored text, and reads it back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { payPeriod });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'payPeriod']);
+    expect(text).toContain(`"payPeriod":${serializePayPeriod(payPeriod)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.payPeriod).toEqual(payPeriod);
+    expect(fullBackupExtraLabels(restored)).toEqual(['tanggal gajian']);
+  });
+
+  it('refuses the whole file, in words, when the payday is damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [[], { startDay: 1 }, { startDay: 25, extra: 1 }]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, payPeriod: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian tanggal gajian di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });

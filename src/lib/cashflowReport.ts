@@ -3,6 +3,7 @@ import { isCurrencyCode } from './currencyCatalog';
 import type { SourceDocument, SourceFact } from './sourceModel';
 import { interpretBankDescription, normalizeBankDescription } from './bankDescription';
 import { entryFingerprintVersion, indexBankWording } from './bankWording';
+import { payPeriodRange } from './payPeriod';
 import { actualBalanceProblem, createPostingDateIndex, entryPostings, isExpensePosting, type EntryPosting } from './transferPostings';
 
 export interface CashflowQuery {
@@ -11,6 +12,8 @@ export interface CashflowQuery {
   today: string;
   period: 'month' | 'all';
   walletId?: string;
+  /** MW-189a: payday, 1 to 31. A month then runs from that day to the day before the next payday. Default 1. */
+  startDay?: number;
 }
 interface CashflowBreakdown {
   id: string;
@@ -115,7 +118,8 @@ function operationGroup(entry: Entry, posting: EntryPosting, wording: string, fi
 export function buildCashflowReport(data: SourceDocument, query: CashflowQuery): CashflowReport {
   if (!isCurrencyCode(query.currency) || !['month', 'all'].includes(query.period)
     || typeof query.month !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(query.month)
-    || !calendar(query.today)) throw new RangeError('Cakupan atau tanggal laporan arus rekening tidak valid.');
+    || !calendar(query.today)
+    || (query.startDay !== undefined && (!Number.isInteger(query.startDay) || query.startDay < 1 || query.startDay > 31))) throw new RangeError('Cakupan atau tanggal laporan arus rekening tidak valid.');
   const walletById = new Map(data.state.wallets.map(wallet => [wallet.id, wallet]));
   if (walletById.size !== data.state.wallets.length) throw new RangeError('Identitas dompet laporan berulang.');
   if (query.walletId !== undefined) {
@@ -128,9 +132,10 @@ export function buildCashflowReport(data: SourceDocument, query: CashflowQuery):
     && (query.walletId === undefined || wallet.id === query.walletId));
   const scopeWalletIds = wallets.map(wallet => wallet.id), scope = new Set(scopeWalletIds);
   const index = createPostingDateIndex(data.metadata);
-  const periodStart = query.period === 'month' ? `${query.month}-01` : null;
+  const payRange = query.period === 'month' && query.startDay !== undefined && query.startDay > 1 ? payPeriodRange(query.month, query.startDay) : null;
+  const periodStart = query.period === 'month' ? payRange?.start ?? `${query.month}-01` : null;
   const notStarted = periodStart !== null && periodStart > query.today;
-  const end = query.period === 'month' ? monthEnd(query.month) : query.today;
+  const end = query.period === 'month' ? payRange?.end ?? monthEnd(query.month) : query.today;
   const periodEnd = end < query.today ? end : query.today;
   const openingThrough = periodStart === null || notStarted ? null : previousDay(periodStart);
   const warnings = new Set<string>();

@@ -25,6 +25,8 @@ EXTRAS = {
                                                   'saved': 10_000, 'startMonth': '2026-07', 'dueOn': '2027-06-01'}]),
     # MW-183a: the credit card settings (sample data only).
     'uangku:credit-cards:v1': ('creditCards', [{'walletId': 'bank', 'statementDay': 15, 'dueDay': 5}]),
+    # MW-189a: the payday (sample data only).
+    'uangku:pay-period:v1': ('payPeriod', {'startDay': 25}),
 }
 
 
@@ -175,7 +177,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
         for count, label in [(2, 'dompet'), (2, 'transaksi'), (3, 'kategori'), (2, 'aturan')]:
             expect(dialog).to_contain_text(re.compile(rf'\b{count}\s+{label}\b'))
         expect(dialog).to_contain_text('menggantikan')
-        expect(dialog).to_contain_text('Batas seluruh pengeluaran, kurs acuan, nilai investasi, daftar utang, target tabungan, dan kartu kredit dari file juga menggantikan isian di browser ini.')
+        expect(dialog).to_contain_text('Batas seluruh pengeluaran, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, dan tanggal gajian dari file juga menggantikan isian di browser ini.')
         # The fixture's nine hand-typed records are not in the file, so the backup is put forward.
         expect_comparison(dialog, (9, 31), (2, 15), 9, 'Pulihkan semuanya')
         assert raw_pair(destination) == dest_before, 'Preview committed data'
@@ -247,7 +249,8 @@ def round_trip(destination, url, width, *, route=None, verify=None):
     for name, value in [('totalBudgets', {'TRY': -1}), ('referenceRates', {'base': 'TRY', 'rates': {'TRY': '1'}}),
                         ('investmentValues', {'TRY': {'value': 1, 'returnBp': 300, 'asOf': '2026-12-01', 'extra': 1}}),
                         ('debts', [{'id': 'd1'}]), ('savingsGoals', [{'id': 'g1'}]),
-                        ('creditCards', [{'walletId': 'bank', 'statementDay': 5, 'dueDay': 5}])]:
+                        ('creditCards', [{'walletId': 'bank', 'statementDay': 5, 'dueDay': 5}]),
+                        ('payPeriod', {'startDay': 1})]:
         close_toast(destination)
         pick_backup(destination, f'synthetic-bad-{name}.json', json.dumps({**full, name: value}).encode())
         toast = destination.locator('.toast.error')

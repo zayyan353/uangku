@@ -345,3 +345,19 @@ describe('MW-128b confirmed income total', () => {
     expect(report(data([{ ...ordinary('bought', 40, 'expense'), category: 'Belanja' }])).incomeTotal).toBe(0);
   });
 });
+
+describe('MW-189a pay period start day', () => {
+  it('runs a month from payday to the day before the next payday', () => {
+    const source = data([
+      ordinary('before', 100, 'expense', '', '2026-10-24'),
+      ordinary('payday', 200, 'expense', '', '2026-10-25'),
+      ordinary('last', 300, 'expense', '', '2026-11-24'),
+      ordinary('next', 400, 'expense', '', '2026-11-25'),
+    ]);
+    const result = report(source, { startDay: 25, today: '2026-12-31' });
+    expect([result.periodStart, result.periodEnd]).toEqual(['2026-10-25', '2026-11-24']);
+    expect(result.outflow).toBe(500);
+    expect(report(source, { startDay: 1, today: '2026-12-31' }).periodStart).toBe('2026-10-01');
+    expect(() => report(source, { startDay: 0 })).toThrow(RangeError);
+  });
+});
