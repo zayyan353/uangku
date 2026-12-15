@@ -6979,3 +6979,27 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Belum terbukti:* tes browser tidak dijalankan lokal (Playwright Python
   tidak terpasang di sesi agen); buktinya dari CI. Transfer beda mata uang
   tidak dicari.
+
+- [x] **MW-181 — Selisih “Cek saldo” bisa jadi satu baris pengeluaran** (S)
+  Permintaan pemilik 15 Desember 2026: ada aplikasi wallet tanpa mutasi.
+  Cukup ketik saldo sekarang, selisihnya jadi satu baris “pengeluaran
+  wallet” dengan kategori yang bisa diubah.
+  *Selesai:* `src/lib/balanceDifference.ts` mengubah cek saldo baru menjadi
+  pengeluaran (saldo turun) atau pemasukan (saldo naik) dengan nominal
+  selisih, tanggal hari ini, kategori pilihan, dan keterangan bawaan
+  “Selisih saldo <nama dompet>”. Formulir Cek saldo memberi pilihan
+  “Selisihnya dicatat sebagai” (Pengeluaran/Pemasukan atau Penyesuaian
+  saldo) dan pilihan “Kategori selisih”. Saldo dompet sesudah disimpan tetap
+  sama dengan angka yang diketik. Cek saldo yang sudah ada dan mengubah cek
+  lama tidak berubah. Sesudah cek saldo baru tersimpan, tanggal cek dicatat
+  di kunci MW-116b yang sama, karena saldo saat itu cocok dengan catatan.
+  *Keputusan agen (mudah dibatalkan):* dompet jenis e-wallet bawaannya
+  “Pengeluaran/Pemasukan”; bank dan lainnya tetap “Penyesuaian saldo”.
+  Kategori bawaan “Lainnya” bila ada. Simpan ulang dari tab lain tidak
+  menerapkan ulang selisih ini, karena nominalnya bergantung pada saldo yang
+  dilihat formulir.
+  *Tes:* 4 kasus unit sintetis (`balanceDifference.test.ts`), termasuk saldo
+  akhir sama dengan angka diketik dan laporan arus menghitung 120.000 sebagai
+  pengeluaran. Kasus browser `ewallet-balance-check-counts-difference` di
+  `tests/wallet_browser.py`.
+  *Belum terbukti:* tes browser tidak dijalankan lokal; buktinya dari CI.

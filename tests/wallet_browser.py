@@ -759,6 +759,37 @@ def transfer_pairs(case):
     case.semantic_checks+=1
 
 
+def wallet_difference(case):
+    """MW-181: Cek saldo on an e-wallet records a drop as one expense in Lainnya by default; a bank keeps the
+    balance adjustment as its default, and the choice can be switched before saving."""
+    p=case.page
+    p.locator('[data-wallet-id="peer"]').get_by_role('button',name='Cek saldo',exact=True).click()
+    dialog=p.get_by_role('dialog',name='Cek saldo',exact=True)
+    dialog.get_by_label('Saldo yang benar sekarang',exact=True).fill('90')
+    choice=dialog.get_by_test_id('balance-difference')
+    expect(choice.get_by_role('button',name='Penyesuaian saldo',pressed=True,exact=True)).to_be_visible()
+    expect(dialog.get_by_label('Kategori selisih',exact=True)).to_have_count(0)
+    p.keyboard.press('Escape')
+    p.get_by_role('button',name='Buang isian',exact=True).click()
+    expect(dialog).to_have_count(0)
+    case.unchanged()
+    p.locator('[data-wallet-id="dana"]').get_by_role('button',name='Cek saldo',exact=True).click()
+    dialog=p.get_by_role('dialog',name='Cek saldo',exact=True)
+    dialog.get_by_label('Saldo yang benar sekarang',exact=True).fill('420')
+    choice=dialog.get_by_test_id('balance-difference')
+    expect(choice.get_by_role('button',name='Pengeluaran',pressed=True,exact=True)).to_be_visible()
+    expect(dialog.get_by_test_id('adjustment-difference')).to_contain_text('akan dicatat sebagai pengeluaran')
+    expect(dialog.get_by_label('Kategori selisih',exact=True)).to_have_value('Lainnya')
+    dialog.get_by_role('button',name='Simpan transaksi',exact=True).click()
+    expect(dialog).to_have_count(0)
+    expect(p.locator('.toast')).to_contain_text('Selisihnya dicatat sebagai pengeluaran')
+    rows=case.saved()['state']['entries']
+    assert [(r['type'],r['walletId'],r['amount'],r['category'],r['note'],r['date']) for r in rows]==[
+        ('expense','dana',8000,'Lainnya','Selisih saldo Synthetic e-wallet','2026-10-31')],rows
+    expect(p.locator('[data-wallet-id="dana"] .wallet-card-balance')).to_contain_text('420')
+    case.semantic_checks+=1
+
+
 def cases():
     unknown = document(entries=[
         entry('split', 100, 'transfer', toWalletId='peer', toAmount=100, date='2026-10-30', category=''),
@@ -799,6 +830,8 @@ def cases():
         ('old-format-cannot-smuggle-archive-metadata',{},reject_legacy_archive_restore),
         ('transfer-pairs-join-and-skip',{'data':document(entries=[entry('pair-out',1500,date='2026-10-30'),
             entry('pair-in',1500,'income','peer',category='Gaji')])},transfer_pairs),
+        ('ewallet-balance-check-counts-difference',{'data':document(wallets=[wallet('bank',BANK,10000),
+            wallet('peer',PEER,5000),wallet('dana','Synthetic e-wallet',50000,kind='ewallet')])},wallet_difference),
         ('visual-320-dark-wallet-controls',{'data':history_fixture(),'width':320,'theme':'dark'},visual),
         ('visual-320-light-wallet-controls',{'data':history_fixture(),'width':320,'theme':'light'},visual),
     ]
