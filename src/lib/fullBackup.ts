@@ -7,6 +7,8 @@ import { REFERENCE_RATES_LIMIT, serializeReferenceRates, validateReferenceRates,
 import { INVESTMENT_VALUES_LIMIT, serializeInvestmentValues, validateInvestmentValues, type InvestmentValues } from './investmentValues';
 import { DEBTS_LIMIT, serializeDebts, validateDebts, type Debt } from './debts';
 import { SAVINGS_GOALS_LIMIT, serializeSavingsGoals, validateSavingsGoals, type SavingsGoal } from './savingsGoals';
+import { CREDIT_CARDS_LIMIT, serializeCreditCards, validateCreditCards, type CreditCardSetting } from './creditCards';
+import { ASSETS_LIMIT, serializeAssets, validateAssets, type ManualAsset } from './assets';
 import { NewerVersionError, rejectNewerVersion } from './newerVersion';
 import { sourceKeys } from './sourceModel';
 import { MAX_RESTORE_BYTES, serializeBackup, readLedgerEnvelope, type StoredData } from './storage';
@@ -17,7 +19,7 @@ const FULL_BACKUP_FIELDS = ['app', 'version', 'ledger', 'categorySettings'] as c
 // templates stay byte-identical to earlier backups.
 // MW-174: the overall spending limit, the reference rates and the investment values follow the same rule.
 // MW-178c: so does the debt list, and MW-182a the savings goals.
-const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals'] as const;
+const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets'] as const;
 
 /**
  * MW-174: values kept under their own keys beside the ledger. Each is undefined when the file has no such section
@@ -29,6 +31,8 @@ export interface FullBackupExtras {
   investmentValues?: InvestmentValues;
   debts?: Debt[];
   savingsGoals?: SavingsGoal[];
+  creditCards?: CreditCardSetting[];
+  assets?: ManualAsset[];
 }
 
 export type RestoreFile =
@@ -49,6 +53,8 @@ export function fullBackupExtraLabels(file: FullBackupExtras): string[] {
     ...(file.investmentValues ? ['nilai investasi'] : []),
     ...(file.debts ? ['daftar utang'] : []),
     ...(file.savingsGoals ? ['target tabungan'] : []),
+    ...(file.creditCards ? ['kartu kredit'] : []),
+    ...(file.assets ? ['aset lain'] : []),
   ];
 }
 
@@ -67,7 +73,9 @@ export function serializeFullBackup(ledger: StoredData, categorySettings: Catego
     + section('referenceRates', serializeReferenceRates(extras.referenceRates ?? null))
     + section('investmentValues', serializeInvestmentValues(extras.investmentValues ?? {}))
     + section('debts', serializeDebts(extras.debts ?? []))
-    + section('savingsGoals', serializeSavingsGoals(extras.savingsGoals ?? []));
+    + section('savingsGoals', serializeSavingsGoals(extras.savingsGoals ?? []))
+    + section('creditCards', serializeCreditCards(extras.creditCards ?? []))
+    + section('assets', serializeAssets(extras.assets ?? []));
   // Embed the existing financial wire JSON directly, including its codec version.
   return `{"app":"${FULL_BACKUP_APP}","version":1,"ledger":${serializeBackup(ledger)},"categorySettings":${JSON.stringify(settings)}${budgetSection}${templateSection}${extraSections}}`;
 }
@@ -132,5 +140,9 @@ export function parseRestoreFile(text: string): RestoreFile {
   if (debts) extras.debts = debts;
   const savingsGoals = extra('savingsGoals', SAVINGS_GOALS_LIMIT, 'target tabungan', validateSavingsGoals);
   if (savingsGoals) extras.savingsGoals = savingsGoals;
+  const creditCards = extra('creditCards', CREDIT_CARDS_LIMIT, 'kartu kredit', validateCreditCards);
+  if (creditCards) extras.creditCards = creditCards;
+  const assets = extra('assets', ASSETS_LIMIT, 'aset lain', validateAssets);
+  if (assets) extras.assets = assets;
   return { kind: 'full', ledger: readLedgerEnvelope(full.ledger), categorySettings, ...(budgets ? { budgets } : {}), ...(templates ? { templates } : {}), ...extras };
 }

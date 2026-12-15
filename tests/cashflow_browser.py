@@ -1630,6 +1630,141 @@ def savings_goals(case):
     expect(card.get_by_test_id('goal-row')).to_have_count(0)
     case.assert_unchanged()
 
+def net_worth(case):
+    """MW-184a: net worth from every wallet, the other assets under their own key, and the debts; ledger bytes never change."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    key = 'uangku:assets:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('net-worth')
+    message = card.get_by_test_id('assets-message')
+    total = card.get_by_test_id('net-worth-total')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    # The bank's 10.000 and the cash wallet's 500 both count.
+    expect(total).to_have_attribute('data-amount', '1050000')
+    expect(card.get_by_test_id('net-worth-wallets')).to_have_attribute('data-amount', '1050000')
+    card.get_by_role('button', name='Tambah aset lain', exact=True).click()
+    card.get_by_label('Nama aset', exact=True).fill('Emas sintetis')
+    value = card.get_by_label('Nilai sekarang (TRY)', exact=True)
+    value.fill('0')
+    card.get_by_role('button', name='Simpan aset', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    expect(message).to_contain_text('isi nominal positif')
+    assert stored() is None
+    value.fill('2500')
+    value.scroll_into_view_if_needed()
+    result = page.evaluate(CONTROL_CONTRAST_JS)
+    result['kind'] = 'asset-input'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.get_by_role('button', name='Simpan aset', exact=True).click()
+    expect(message).to_contain_text('Aset tersimpan di browser ini.')
+    saved = json.loads(stored())
+    assert [{k: v for k, v in row.items() if k != 'id'} for row in saved] == [{'name': 'Emas sintetis', 'currency': 'TRY',
+        'value': 250_000, 'asOf': '2026-12-15'}], saved
+    case.assert_unchanged()
+    expect(card.get_by_test_id('net-worth-assets')).to_have_attribute('data-amount', '250000')
+    expect(total).to_have_attribute('data-amount', '1300000')
+    for target_box in [card, card.get_by_test_id('asset-row')]:
+        area = target_box.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # A debt from "Utang dan cicilan" is taken off: 4 installments of 500 left.
+    page.evaluate('([key, value]) => localStorage.setItem(key, value)', ['uangku:debts:v1', json.dumps([{'id': 'd1',
+        'name': 'Paylater sintetis', 'currency': 'TRY', 'installment': 50_000, 'total': 6, 'paid': 2, 'dueDay': 20, 'firstMonth': '2026-10'}])])
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(card.get_by_test_id('net-worth-debts')).to_have_attribute('data-amount', '200000')
+    expect(total).to_have_attribute('data-amount', '1100000')
+    case.assert_unchanged()
+    # Hidden amounts hide the asset's name and the numbers.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(card.get_by_test_id('asset-row')).to_contain_text('Aset 1')
+    assert 'Emas sintetis' not in card.inner_text()
+    expect(total).not_to_have_attribute('data-amount', re.compile('.'))
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    card.get_by_role('button', name='Ubah aset Emas sintetis', exact=True).click()
+    card.get_by_role('button', name='Hapus aset', exact=True).click()
+    expect(message).to_contain_text('Aset dihapus dari daftar.')
+    assert stored() is None
+    expect(card.get_by_test_id('asset-row')).to_have_count(0)
+    case.assert_unchanged()
+
+
+def credit_cards(case):
+    """MW-183a: credit card settings under their own key; the bill and the running spending never change ledger bytes."""
+    page = case.page
+    page.clock.set_system_time('2026-12-20T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    key = 'uangku:credit-cards:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('credit-cards')
+    message = card.get_by_test_id('cards-message')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    card.get_by_role('button', name='Tambah kartu kredit', exact=True).click()
+    card.get_by_label('Dompet kartu', exact=True).select_option(label='Synthetic card · TRY')
+    statement = card.get_by_label('Tanggal cetak tagihan', exact=True)
+    statement.fill('15')
+    card.get_by_label('Tanggal jatuh tempo kartu', exact=True).fill('15')
+    card.get_by_role('button', name='Simpan kartu', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    expect(message).to_contain_text('harus berbeda')
+    assert stored() is None
+    card.get_by_label('Tanggal jatuh tempo kartu', exact=True).fill('5')
+    statement.scroll_into_view_if_needed()
+    result = page.evaluate(CONTROL_CONTRAST_JS)
+    result['kind'] = 'card-input'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.get_by_role('button', name='Simpan kartu', exact=True).click()
+    expect(message).to_contain_text('Kartu kredit tersimpan di browser ini.')
+    assert json.loads(stored()) == [{'walletId': 'card', 'statementDay': 15, 'dueDay': 5}], stored()
+    case.assert_unchanged()
+    # Printed on 15 December: 500 spent before it is the bill, 200 paid since leaves 300 due on 5 January,
+    # and the 150 spent after it waits for the statement of 15 January.
+    row = card.get_by_test_id('card-row')
+    expect(row).to_have_attribute('data-state', 'open')
+    expect(card.get_by_test_id('card-state')).to_have_text('Belum dibayar')
+    expect(card.get_by_test_id('card-billed')).to_have_attribute('data-amount', '50000')
+    expect(card.get_by_test_id('card-paid')).to_have_attribute('data-amount', '20000')
+    expect(card.get_by_test_id('card-due')).to_have_attribute('data-amount', '30000')
+    expect(card.get_by_test_id('card-current')).to_have_attribute('data-amount', '15000')
+    expect(row).to_contain_text('jatuh tempo 5 Jan 2027')
+    for target_box in [card, row]:
+        area = target_box.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # Kept after a reload; hidden amounts hide the wallet name and the numbers.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(row).to_contain_text('Kartu 1')
+    assert 'Synthetic card' not in card.inner_text()
+    expect(card.get_by_test_id('card-due')).not_to_have_attribute('data-amount', re.compile('.'))
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    card.get_by_role('button', name='Ubah kartu Synthetic card', exact=True).click()
+    card.get_by_role('button', name='Hapus kartu', exact=True).click()
+    expect(message).to_contain_text('Kartu dihapus dari daftar.')
+    assert stored() is None
+    expect(card.get_by_test_id('card-row')).to_have_count(0)
+    case.assert_unchanged()
+
+
 def monthly_age_fixture(outflow):
     wallets = [wallet(opening=0)]
     if outflow == 'legacy-cash':
@@ -1964,6 +2099,16 @@ def cases():
         result.append((f'safe-to-spend-{width}-{theme}', {'width': width, 'theme': theme, 'data': safe_data}, safe_to_spend))
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'savings-goals-{width}-{theme}', {'width': width, 'theme': theme, 'data': safe_data}, savings_goals))
+    card_data = document([
+        entry('card-buy-1', 50_000, 'expense', wallet_id='card', date='2026-12-10', category='Belanja'),
+        entry('card-buy-2', 15_000, 'expense', wallet_id='card', date='2026-12-18', category='Belanja'),
+        entry('card-pay', 20_000, 'transfer', date='2026-12-19', toWalletId='card', toAmount=20_000),
+    ], [wallet(opening=1_000_000), wallet('card', 'Synthetic card', opening=0)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'credit-cards-{width}-{theme}', {'width': width, 'theme': theme, 'data': card_data}, credit_cards))
+    worth_data = document([], [wallet(opening=1_000_000), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash')])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'net-worth-{width}-{theme}', {'width': width, 'theme': theme, 'data': worth_data}, net_worth))
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([
