@@ -6963,8 +6963,17 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `src/components/DebtsCard.test.tsx`); kasus browser `debts-*` di
     `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S–M) Cicilan yang jatuh tempo bulan ini ikut tampil di
-    “Rutin bulan ini”.
+  - [x] **b.** (S–M) Cicilan yang belum dibayar sampai akhir bulan
+    (termasuk yang terlambat dari bulan sebelumnya) tampil di “Rutin bulan
+    ini” sesudah rutin, dengan jatuh tempo, nominal, dan tanda “Terlambat”.
+    Hanya cicilan berikutnya dari tiap utang punya tombol “Sudah bayar”, yang
+    sama seperti di kartu utang: hanya menghitung cicilan, transaksi tetap
+    dicatat sendiri. Panel juga muncul bila hanya ada cicilan; tidak muncul
+    di data contoh. Mode privasi menyembunyikan nama utang dan nominal.
+    *Tes:* tes unit `installmentsDueThisMonth` di `debts.test.ts` dan
+    `src/components/MonthlyRoutines.test.tsx`; kasus browser
+    `safe-to-spend-*` menandai cicilan dari panel rutin.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
   - [x] **c.** (S) Daftar utang ikut file “Cadangkan semuanya” sebagai
     bagian opsional `debts` (pola MW-174: ditulis hanya bila ada isinya,
     dengan teks yang sama seperti kunci `uangku:debts:v1`, sehingga file tanpa
@@ -6999,8 +7008,18 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `src/components/SafeToSpendCard.test.tsx`); kasus browser
     `safe-to-spend-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Setoran target tabungan MW-182 bulan ini yang belum
-    ditandai ikut disisihkan.
+  - [x] **b.** (S) Target tabungan MW-182 ikut disisihkan: uang yang sudah
+    ditandai untuk target dengan mata uang yang sama, ditambah setoran bulan
+    ini yang belum ditandai (untuk target yang lewat tanggal: seluruh
+    kekurangannya). Baris “Sudah ditandai untuk target tabungan” dan
+    “Setoran target bulan ini yang belum ditandai” hanya muncul bila ada
+    isinya; setoran muncul di “Yang disisihkan” sebagai “Target”.
+    *Keputusan agen (mudah dibatalkan):* uang yang sudah ditandai ikut
+    dikurangi, karena masih ada di saldo tetapi sudah punya tujuan.
+    *Tes:* tes unit di `safeToSpend.test.ts` dan
+    `SafeToSpendCard.test.tsx`; kasus browser `savings-goals-*` memeriksa
+    angka di kartu aman dibelanjakan sebelum dan sesudah setoran ditandai.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
 - [x] **MW-180 — Daftar “Transfer antar dompet”** (S–M)
   Permintaan pemilik 15 Desember 2026: uang yang cuma numpang lewat di
