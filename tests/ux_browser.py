@@ -1713,6 +1713,52 @@ def repeat_entry_close_case(browser, args, output, width):
         context.close()
 
 
+def quick_entry_case(browser, args, output, mobile):
+    """MW-185a: a #/catat address opens a filled form, records nothing by itself, and is not reopened by a reload."""
+    label = 'quick-entry-mobile' if mobile else 'quick-entry-desktop'
+    raw = json.dumps(fixture(), ensure_ascii=False, separators=(',', ':'))
+    context, page, errors = storage_page(browser, mobile, raw)
+    try:
+        page.goto(args.url + '#/catat?jenis=keluar&nominal=25&kategori=belanja&catatan=Kopi%20sintetis&dompet=synthetic+try',
+                  wait_until='networkidle')
+        dialog = page.get_by_role('dialog')
+        expect(dialog.get_by_test_id('quick-entry-notice')).to_have_text(
+            'Formulir diisi dari alamat Catat cepat dengan tanggal hari ini. Belum ada yang dicatat; periksa lalu simpan.')
+        expect(dialog.get_by_label('Dompet', exact=True)).to_have_value('try-bank')
+        expect(dialog.get_by_label('Nominal', exact=True)).to_have_value('25')
+        expect(dialog.get_by_label(re.compile('Keterangan'))).to_have_value('Kopi sintetis')
+        assert '#/catat' not in page.url, page.url
+        before = stored_document(page)
+        assert not any(entry['note'] == 'Kopi sintetis' for entry in before['state']['entries'])
+        dialog.get_by_role('button', name='Simpan transaksi', exact=True).click()
+        expect(dialog).to_have_count(0)
+        saved = [entry for entry in stored_document(page)['state']['entries'] if entry['note'] == 'Kopi sintetis']
+        assert [(entry['type'], entry['walletId'], entry['amount'], entry['category']) for entry in saved] == [('expense', 'try-bank', 2500, 'Belanja')], saved
+        page.reload(wait_until='networkidle')
+        expect(page.get_by_role('dialog')).to_have_count(0)
+        # A shortcut opened while the app is already on screen arrives as a hash change.
+        page.evaluate("() => { location.hash = '#/catat?jenis=masuk&nominal=abc&dompet=Tidak%20ada'; }")
+        notice = page.get_by_role('dialog').get_by_test_id('quick-entry-notice')
+        expect(notice).to_contain_text('Dompet “Tidak ada” tidak ditemukan. Periksa dompet sebelum menyimpan.')
+        expect(notice).to_contain_text('Nominal “abc” belum bisa dibaca. Isi nominal di formulir.')
+        expect(page.get_by_role('dialog').get_by_label('Nominal', exact=True)).to_have_value('')
+        page.get_by_role('dialog').get_by_role('button', name='Tutup', exact=True).click()
+        # The filled form counts as unsaved input, so closing may ask first.
+        discard = page.get_by_role('button', name='Buang isian', exact=True)
+        page.wait_for_timeout(300)
+        if discard.count():
+            discard.click()
+        expect(page.get_by_role('dialog')).to_have_count(0)
+        assert len(stored_document(page)['state']['entries']) == len(before['state']['entries']) + 1
+        assert not errors, errors
+        return {'name': label, 'status': 'passed'}
+    except Exception:
+        page.screenshot(path=str(output / f'{label}-failure.png'), full_page=True)
+        raise
+    finally:
+        context.close()
+
+
 def receipt_keyboard_case(browser, args, output, mobile):
     data = fixture()
     data['state']['entries'] = []
@@ -1965,6 +2011,8 @@ def main():
                                        ('repeat-entry-close-320', repeat_entry_close_case, 320),
                                        ('repeat-entry-close-390', repeat_entry_close_case, 390),
                                        ('receipt-keyboard', receipt_keyboard_case, True),
+                                       ('quick-entry-desktop', quick_entry_case, False),
+                                       ('quick-entry-mobile', quick_entry_case, True),
                                        ('statement-reminder-storage-recovery', statement_storage_case, False),
                                        ('statement-reminder-desktop', statement_reminder_case, False),
                                        ('statement-reminder-mobile', statement_reminder_case, True),

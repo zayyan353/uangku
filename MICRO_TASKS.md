@@ -7100,6 +7100,31 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
   - [ ] **b.** (S) Tagihan tahunan (misalnya langganan setahun) sebagai
     target yang berulang tiap tahun.
+- [ ] **MW-185 — Catat cepat dari iPhone**
+  Permintaan pemilik 15 Desember 2026 (ide 6 dari daftar ide app keuangan
+  lain): alamat khusus yang membuka formulir transaksi terisi, untuk app
+  Pintasan, ditambah pintasan di ikon aplikasi.
+  - [x] **a.** (S) Alamat `#/catat?jenis=…&nominal=…&kategori=…&catatan=…&dompet=…`
+    membuka formulir pengeluaran atau pemasukan baru yang terisi, dengan
+    pemberitahuan “Formulir diisi dari alamat Catat cepat”. Nama kategori dan
+    dompet dicocokkan tanpa membedakan huruf besar; yang tidak cocok, nominal
+    yang tidak terbaca, dan jenis yang tidak dikenal disebutkan sebagai
+    peringatan dan tidak ditebak. Alamat langsung dikembalikan ke halaman
+    biasa, jadi muat ulang atau Kembali tidak membuka formulir lagi; tidak ada
+    yang tersimpan sebelum Simpan ditekan, dan rutin tidak ikut ditandai.
+    Manifest punya `shortcuts` “Catat pengeluaran” dan “Catat pemasukan”.
+    Bagian Panduan “Catat cepat dari iPhone” dan README ikut ditambah.
+    *Keputusan agen (mudah dibatalkan):* nama isian berbahasa Indonesia;
+    dompet cash tidak bisa dipilih lewat alamat (sama seperti formulir);
+    alamat tidak menyimpan data baru, jadi “Cadangkan semuanya” tidak berubah.
+    *Tes:* `src/lib/quickEntry.test.ts` (termasuk isi manifest); kasus
+    browser `quick-entry-desktop` dan `quick-entry-mobile` di
+    `tests/ux_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI. Safari iPhone tidak
+    menampilkan `shortcuts` manifest; di sana jalannya lewat app Pintasan, dan
+    belum dicoba di iPhone sungguhan.
+  - [ ] **b.** (S) Tombol “Salin alamat Catat cepat” di Panduan atau di
+    formulir, supaya alamatnya tidak perlu diketik.
 - [x] **MW-230 — Halaman Panduan untuk pengguna baru** (M)
   Permintaan pemilik 15 Desember 2026: fitur sudah banyak, perlu manual
   seperti untuk orang yang baru membuka aplikasi.
