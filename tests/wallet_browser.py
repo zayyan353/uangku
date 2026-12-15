@@ -729,6 +729,36 @@ def visual(case):
     assert archives(after)=={'bank'};case.semantic_checks+=1
 
 
+def transfer_pairs(case):
+    """MW-180: a spending row and an income row of the same amount in two own wallets are offered as one transfer.
+    "Bukan transfer" hides the pair until reload and stores nothing; "Gabung jadi transfer" joins them."""
+    p=case.page
+    notice=p.get_by_test_id('transfer-pairs-notice')
+    expect(notice).to_contain_text('Ada 1 pasangan')
+    notice.get_by_role('button',name='Periksa',exact=True).click()
+    dialog=p.get_by_role('dialog',name='Transfer antar dompet',exact=True)
+    expect(dialog.get_by_test_id('transfer-pair')).to_have_count(1)
+    expect(dialog.get_by_test_id('transfer-pair')).to_contain_text(BANK)
+    expect(dialog.get_by_test_id('transfer-pair')).to_contain_text(PEER)
+    dialog.get_by_role('button',name='Bukan transfer',exact=True).click()
+    expect(dialog.get_by_test_id('transfer-pairs-empty')).to_be_visible()
+    case.unchanged()
+    dialog.get_by_role('button',name='Tutup',exact=True).click()
+    expect(notice).to_have_count(0)
+    case.page.reload(wait_until='networkidle');nav(p,'Dompet')
+    p.get_by_test_id('transfer-pairs-notice').get_by_role('button',name='Periksa',exact=True).click()
+    dialog=p.get_by_role('dialog',name='Transfer antar dompet',exact=True)
+    dialog.get_by_role('button',name='Gabung jadi transfer',exact=True).click()
+    data=case.saved()
+    rows=data['state']['entries']
+    assert [(row['id'],row['type'],row['walletId'],row.get('toWalletId'),row['amount'],row.get('toAmount')) for row in rows]==[
+        ('pair-out','transfer','bank','peer',1500,1500)],rows
+    expect(dialog.get_by_test_id('transfer-pairs-empty')).to_be_visible()
+    dialog.get_by_role('button',name='Tutup',exact=True).click()
+    expect(p.get_by_test_id('transfer-pairs-notice')).to_have_count(0)
+    case.semantic_checks+=1
+
+
 def cases():
     unknown = document(entries=[
         entry('split', 100, 'transfer', toWalletId='peer', toAmount=100, date='2026-10-30', category=''),
@@ -767,6 +797,8 @@ def cases():
         ('import-target-TRY-revalidates-after-archive',{'data':import_data},import_revalidation),
         ('missing-locks-write-controls-disabled',{'init':"Object.defineProperty(navigator,'locks',{configurable:true,get:()=>undefined});"},missing_locks),
         ('old-format-cannot-smuggle-archive-metadata',{},reject_legacy_archive_restore),
+        ('transfer-pairs-join-and-skip',{'data':document(entries=[entry('pair-out',1500,date='2026-10-30'),
+            entry('pair-in',1500,'income','peer',category='Gaji')])},transfer_pairs),
         ('visual-320-dark-wallet-controls',{'data':history_fixture(),'width':320,'theme':'dark'},visual),
         ('visual-320-light-wallet-controls',{'data':history_fixture(),'width':320,'theme':'light'},visual),
     ]

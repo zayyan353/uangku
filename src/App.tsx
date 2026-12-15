@@ -1,6 +1,8 @@
 import Modal, { ModalConflictContext, ModalOpenedContext } from './components/Modal';
 import StartOwnModal from './components/StartOwnModal';
 import ManualMergeModal from './components/ManualMergeModal';
+import TransferPairFinder from './components/TransferPairFinder';
+import { findTransferPairs, pairKey, transferFromPair, type TransferPairSuggestion } from './lib/transferPairFinder';
 import TransactionModal, { type TxMode, type EntrySaveOptions } from './components/TransactionModal';
 import { Activity, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
@@ -183,6 +185,9 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     void requestPersistentStorage().then(setPersistence);
   }, [data.demo]);
   const [cashArchiveOpen, setCashArchiveOpen] = useState(false);
+  const [pairFinderOpen, setPairFinderOpen] = useState(false);
+  // MW-180: pairs set aside with "Bukan transfer" stay hidden for this visit only; nothing is stored.
+  const [skippedPairs, setSkippedPairs] = useState<ReadonlySet<string>>(() => new Set());
   const cashCleanupAttempt = useRef<StoredData | null>(null);
   const [walletModal, setWalletModal] = useState<Wallet | 'new' | null>(null);
   const [walletPrompt, setWalletPrompt] = useState('');
@@ -214,6 +219,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const state = data.state;
   const activeState = useMemo(() => activeAccountState(state), [state]);
   const readOnlyEntryIds = useMemo(() => archivedReadOnlyEntryIds(data), [data]);
+  const transferPairs = useMemo(() => data.demo ? [] : findTransferPairs(data, readOnlyEntryIds, { skipped: skippedPairs }), [data, readOnlyEntryIds, skippedPairs]);
   const availableWallets = useMemo(() => activeState.wallets.filter(wallet => !isWalletArchived(data, wallet.id)), [activeState.wallets, data.metadata]);
   const cashWallets = useMemo(() => state.wallets.filter(wallet => wallet.kind === 'cash'), [state.wallets]);
   const postingContext = useMemo(() => createPostingDateIndex(data.metadata), [data.metadata]);
@@ -744,6 +750,16 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         went ? { label: 'Lihat', run: () => showSavedMonth(went, shownCurrency, entry.id) } : undefined);
     }
     return true;
+  }
+  /** MW-180: joins one confirmed pair from "Transfer antar dompet" with the same command as a pair chosen in the form. */
+  async function joinTransferPair(pair: TransferPairSuggestion) {
+    if (mutationInFlight.current) return;
+    let entry: Entry;
+    try { entry = transferFromPair(data, pair); }
+    catch (error) { notifyError(error instanceof Error ? error.message : 'Pasangan transfer belum bisa digabung.'); return; }
+    const debit = data.state.entries.find(row => row.id === pair.debitId)!, credit = data.state.entries.find(row => row.id === pair.creditId)!;
+    editorBaseToken.current = ledger.revisionToken;
+    await saveEntry(entry, [pair.debitId, pair.creditId], false, { reason: 'Pengguna mengonfirmasi pasangan dari daftar Transfer antar dompet.', sourceDate: debit.date, destinationDate: credit.date, declareDates: true });
   }
   /** Opens Transaksi on the month a saved transaction went to, with the filters that could hide it cleared, on the page that holds it. */
   function showSavedMonth(target: string, shown: Currency, entryId: string) {
@@ -1345,6 +1361,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         <FinancialIndependenceCard data={data} currency={currency} today={clockDay} />
       </>}
       {page === 'wallets' && currencyBalances}
+      {page === 'wallets' && walletView === 'active' && transferPairs.length > 0 && <div className="notice transfer-pairs-notice" data-testid="transfer-pairs-notice"><span>Ada {transferPairs.length} pasangan catatan yang mungkin cuma pindah antar dompetmu sendiri. Kalau digabung jadi transfer, tidak dihitung pemasukan atau pengeluaran.</span><button type="button" className="button secondary small" onClick={() => setPairFinderOpen(true)}>Periksa</button></div>}
       {page === 'wallets' && <WalletsPage hasCashArchive={cashWallets.length > 0} onOpenCashArchive={() => setCashArchiveOpen(true)} walletView={walletView} onWalletViewChange={setWalletView} activeCount={availableCurrencyWallets.length} archivedCount={archivedCurrencyWallets.length} currency={currency} currencyName={currencyLabel(currency)} clockDay={clockDay} total={walletPageTotal} wallets={displayedWallets} actualBalance={actualBalance} freshness={walletFreshnessRows} checkedOn={walletId => data.demo ? null : balanceCheckedOn(balanceChecks.checks, walletId, clockDay)} onOpenWallet={openWallet} onRecord={walletId => openTx('expense', walletId)} onCheckBalance={walletId => openTx('adjustment', walletId)} onShowHistory={w => { setCurrency(w.currency); openHistory(w.id, 'all'); }} onRestore={w => requestWalletAction(w, 'restore')} />}
       {page === 'transactions' && <TransactionsPage
         store={historyStore}
@@ -1436,6 +1453,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     {cashArchiveOpen && <CashArchive data={data} onClose={() => setCashArchiveOpen(false)} />}
     {privacyOpen && <PrivacyNotice persistence={persistence} usage={storageUsage} autoBackup={autoBackup && { state: autoBackup.state, eligible: autoBackup.eligible, onChoose: () => void chooseAutoBackup(), onAllow: () => void allowAutoBackup(), onRetry: () => void autoBackup.retry(), onStop: () => void stopAutoBackup() }} onClose={() => setPrivacyOpen(false)} />}
     {demoReview && <StartOwnModal data={demoReview.data} persisted={demoReview.token !== null} busy={ledger.pending} onClose={() => { if (!mutationInFlight.current) setDemoReview(null); }} onCarry={ids => void finishStartOwn(demoReview, ids)} onEmpty={walletIds => void finishStartOwn(demoReview, undefined, false, walletIds)} />}
+    {pairFinderOpen && <TransferPairFinder data={data} pairs={transferPairs} busy={ledger.pending || ledger.dirty || blocked || !ledger.supported} onJoin={pair => void joinTransferPair(pair)} onSkip={pair => setSkippedPairs(previous => new Set(previous).add(pairKey(pair.debitId, pair.creditId)))} onClose={() => { if (!mutationInFlight.current) setPairFinderOpen(false); }} />}
     {manualMerge && <ManualMergeModal browser={manualMerge.base} file={manualMerge.file} fileName={manualMerge.fileName} busy={ledger.pending} onClose={() => { if (!mutationInFlight.current) setManualMerge(null); }} onMerge={ids => void mergeManual(ids)} />}
     {confirm &&
     <Modal

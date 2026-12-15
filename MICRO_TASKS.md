@@ -6952,3 +6952,30 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     “Rutin bulan ini”.
   - [ ] **c.** **butuh keputusan pemilik** (tempat penyimpanan data): daftar
     utang ikut file “Cadangkan semuanya” dan dipulihkan bersama data lain.
+
+- [x] **MW-180 — Daftar “Transfer antar dompet”** (S–M)
+  Permintaan pemilik 15 Desember 2026: uang yang cuma numpang lewat di
+  rekening Rupiah jangan dihitung pemasukan atau pengeluaran. Transfer dan
+  pemasangan dua mutasi sudah ada, tetapi hanya satu baris sekaligus lewat
+  formulir “Cek transaksi ini”.
+  *Selesai:* `src/lib/transferPairFinder.ts` mencari pasangan di seluruh buku:
+  satu catatan keluar dan satu masuk, nominal sama, mata uang sama, dompet
+  berbeda (bukan cash, bukan arsip, bukan baris baca-saja), selisih tanggal
+  paling lama 3 hari. Yang ikut: “Perlu dicek”, perpindahan dana, dan juga
+  pemasukan/pengeluaran yang sudah dikonfirmasi (sumber kebisingan utama).
+  Tiap catatan dipakai sekali, tanggal terdekat dulu; pasangan yang punya
+  calon lain diberi tanda “Pastikan pasangannya benar”. Halaman Dompet
+  menampilkan pemberitahuan jumlah pasangan; “Periksa” membuka daftar.
+  “Gabung jadi transfer” memakai perintah pasangan yang sama dengan formulir
+  (`saveTransferEntry`), jadi sumber bank, anotasi, dan tanggal kedua sisi
+  tetap tercatat. “Bukan transfer” hanya menyembunyikan pasangan sampai
+  halaman dimuat ulang.
+  *Keputusan agen (mudah dibatalkan):* daftar “Bukan transfer” tidak
+  disimpan, supaya tidak ada kunci penyimpanan baru tanpa pemilik. Data
+  contoh tidak diberi pemberitahuan.
+  *Tes:* 7 kasus unit sintetis (`transferPairFinder.test.ts`), termasuk
+  laporan arus: pemasukan dan pengeluaran 100.000 jadi 0 sesudah digabung.
+  Kasus browser `transfer-pairs-join-and-skip` di `tests/wallet_browser.py`.
+  *Belum terbukti:* tes browser tidak dijalankan lokal (Playwright Python
+  tidak terpasang di sesi agen); buktinya dari CI. Transfer beda mata uang
+  tidak dicari.
