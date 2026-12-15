@@ -6920,3 +6920,27 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     yang sangat kuat (mis. 5 dari 5 transaksi terakhir) langsung mengisi
     kategori saat file dibaca, tetap bisa diubah sebelum Simpan. Ini
     mengubah aturan bagian H, jadi tidak dikerjakan tanpa jawaban pemilik.
+
+- [ ] **MW-178 — Daftar utang dan cicilan**
+  Permintaan pemilik 15 Desember 2026 (ide 1 dari daftar ide app keuangan
+  lain): paylater, pinjaman online, dan cicilan kartu dicatat dengan sisa,
+  jatuh tempo berikutnya, dan perkiraan lunas.
+  - [x] **a.** (M) Kartu “Utang dan cicilan” di Ringkasan. Utang disimpan di
+    kunci sendiri `uangku:debts:v1` (pola MW-159b: validasi ketat, disimpan
+    di bawah kunci kategori, ditolak saat jurnal pemulihan ada, kunci dihapus
+    bila daftar kosong). Tiap utang: nama, mata uang, cicilan per bulan,
+    jumlah cicilan, sudah dibayar, tanggal jatuh tempo. Menampilkan total sisa
+    dan cicilan per bulan per mata uang, tanda “Terlambat”, grafik sisa utang
+    sampai nol, dan hitungan “kalau bayar lebih tiap bulan, lunas kapan”.
+    “Sudah bayar” hanya menghitung cicilan; transaksi tetap dicatat sendiri.
+    Mode sembunyikan nominal menyembunyikan nama, angka, dan grafik.
+    *Keputusan:* bunga tidak dihitung terpisah (sisa = cicilan × cicilan
+    belum dibayar); daftar belum ikut “Cadangkan semuanya” (lihat c).
+    *Tes:* 17 tes unit baru (`src/lib/debts.test.ts`,
+    `src/components/DebtsCard.test.tsx`); kasus browser `debts-*` di
+    `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (S–M) Cicilan yang jatuh tempo bulan ini ikut tampil di
+    “Rutin bulan ini”.
+  - [ ] **c.** **butuh keputusan pemilik** (tempat penyimpanan data): daftar
+    utang ikut file “Cadangkan semuanya” dan dipulihkan bersama data lain.

@@ -139,7 +139,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .recap-ranks strong { white-space: nowrap; }
 .recap-controls { align-items: center; justify-content: space-between; }
 
-.age-of-money, .fi-target { margin-top: var(--block-gap); }
+.age-of-money, .fi-target, .debts-card { margin-top: var(--block-gap); }
 .fi-investment { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .fi-investment > .button, .fi-investment > .notice { margin-top: 10px; }
 .fi-investment-form { display: grid; gap: 10px; min-width: 0; }
@@ -151,6 +151,11 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .fi-chart-income { fill: none; stroke: var(--text); stroke-width: 2.5; }
 .fi-chart-spending { stroke: var(--text-muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
 .fi-chart-cross { stroke: var(--text-muted); stroke-width: 1; stroke-opacity: .5; }
+.debt-list { margin: 4px 0 12px; }
+.debt-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.debt-form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.debt-form-row .field { margin-bottom: 0; }
+.debt-form, .debts-body > .button, .debts-body > .notice { margin-top: 10px; }
 .fi-chart-axis { display: flex; justify-content: space-between; gap: 8px; font-size: var(--text-sm); color: var(--text-muted); }
 
 .cashflow-export { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: var(--block-gap); }

@@ -49,6 +49,7 @@ import YearRecap from './components/YearRecap';
 import AiSummaryExport from './components/AiSummaryExport';
 import AgeOfMoneyCard from './components/AgeOfMoneyCard';
 import FinancialIndependenceCard from './components/FinancialIndependenceCard';
+import DebtsCard from './components/DebtsCard';
 import MonthlyTrendPanel from './components/MonthlyTrendPanel';
 import RecurringPanel from './components/RecurringPanel';
 import BalanceForecastCard from './components/BalanceForecastCard';
@@ -1332,6 +1333,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         {!mobileOverview && overviewRecent}
         <MonthlyTrendPanel data={data} currency={currency} today={clockDay} />
         <RecurringPanel data={data} currency={currency} today={clockDay} />
+        <DebtsCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
         <BalanceForecastCard data={data} currency={currency} today={clockDay} postings={postingContext} />
         <SpendingCalendar data={data} currency={currency} today={clockDay} onOpenMonth={targetMonth => {
           if (mutationInFlight.current) return;

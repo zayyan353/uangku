@@ -1,0 +1,40 @@
+import { useEffect, useState } from 'react';
+import { browserLocks, finishInterruptedRestore, PROFILE_CHANGED } from '../lib/fullRestoreStorage';
+import { saveDebts } from '../lib/debtStore';
+import { DEBTS_KEY, parseStoredDebts, type Debt } from '../lib/debts';
+
+const unreadableDebts = 'Daftar utang tersimpan tidak dapat dibaca. Daftarnya dikunci agar isi lama tidak tertimpa.';
+
+function load(): { raw: string | null; debts: Debt[]; error: string } {
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(DEBTS_KEY);
+    return { raw, debts: parseStoredDebts(raw), error: '' };
+  } catch { return { raw, debts: [], error: unreadableDebts }; }
+}
+
+/** MW-178a: the debt list under its own key, outside the ledger. Saving is refused while the stored text is unreadable. */
+export function useDebts() {
+  const [snapshot, setSnapshot] = useState(load);
+  useEffect(() => {
+    const refresh = () => setSnapshot(load());
+    const changed = (event: StorageEvent) => { if (event.key === DEBTS_KEY || event.key === null) refresh(); };
+    window.addEventListener('storage', changed);
+    window.addEventListener(PROFILE_CHANGED, refresh);
+    return () => { window.removeEventListener('storage', changed); window.removeEventListener(PROFILE_CHANGED, refresh); };
+  }, []);
+  /** Resolves once the list is stored; rejects with a message for the card, leaving storage as it was. */
+  async function save(next: readonly Debt[]): Promise<void> {
+    if (snapshot.error) throw new Error(snapshot.error);
+    try {
+      const locks = browserLocks();
+      await finishInterruptedRestore(localStorage, locks);
+      const saved = await saveDebts(localStorage, locks, next, snapshot.raw);
+      setSnapshot({ ...saved, error: '' });
+    } catch (error) {
+      setSnapshot(load());
+      throw error;
+    }
+  }
+  return { ...snapshot, save };
+}
