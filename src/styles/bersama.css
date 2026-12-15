@@ -234,6 +234,9 @@ html[data-theme="dark"] .spending-calendar {
 .recurring-meta, .recurring-status { margin: 3px 0 0; font-size: var(--text-md); line-height: 1.5; color: var(--text-muted); overflow-wrap: anywhere; }
 .recurring-row[data-status="awaited"] .recurring-status { color: var(--text); font-weight: 600; }
 .recurring-caption { margin: 12px 0 0; }
+.recurring-yearly-total { margin: 0 0 12px; font-size: var(--text-md); line-height: 1.5; color: var(--text); }
+.recurring-yearly { margin: 3px 0 0; font-size: var(--text-md); line-height: 1.5; color: var(--text-muted); }
+.recurring-rise { margin: 3px 0 0; font-size: var(--text-md); line-height: 1.5; font-weight: 600; color: var(--danger-text, #a2473b); overflow-wrap: anywhere; }
 .forecast-panel { margin-top: var(--block-gap); }
 .forecast-total { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; margin: 0 0 12px; }
 .forecast-total-label { font-size: var(--text-md); color: var(--text-muted); }

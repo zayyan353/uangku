@@ -1059,6 +1059,12 @@ def recurring_panel(case):
     expect(items.nth(2).locator('.recurring-meta')).to_have_text('Pengeluaran tiap bulan · Synthetic bank alpha · 3 kali berturut-turut')
     expect(items.nth(1).locator('.recurring-meta')).to_have_text('Pemasukan tiap minggu · Synthetic ewallet · 3 kali berturut-turut')
     panel = page.locator('.recurring-panel')
+    # MW-187a: a year of each bill and their total; no price went up in this fixture.
+    total = panel.get_by_test_id('recurring-yearly-total')
+    expect(total).to_have_attribute('data-amount', '3060000')
+    expect(total).to_contain_text('(2 tagihan, dengan harga terbaru)')
+    assert items.evaluate_all('rows => rows.map(row => row.querySelector(".recurring-yearly")?.dataset.amount || "")') == ['60000', '', '3000000']
+    expect(panel.get_by_test_id('price-rise')).to_have_count(0)
     expect(panel.locator('.recurring-caption')).to_contain_text('tidak ada catatan yang dibuat atau diubah')
     # Read-only: the fold toggle is the panel's only control.
     expect(panel.locator('button, input, select, a')).to_have_count(1)
@@ -1070,6 +1076,21 @@ def recurring_panel(case):
     press()
     expect(toggle).to_have_attribute('aria-expanded', 'false')
     expect(items).to_have_count(0)
+    case.assert_unchanged()
+
+
+def recurring_price_rise(case):
+    """MW-187a: the newest charge of a bill costs more than the one before."""
+    page = case.page
+    toggle = page.get_by_role('button', name=re.compile('^Kelihatannya rutin'))
+    toggle.click()
+    rise = page.get_by_test_id('price-rise')
+    expect(rise).to_have_count(1)
+    expect(rise).to_contain_text('Harga naik dari')
+    expect(rise).to_contain_text('5 Okt 2026')
+    expect(page.locator('.recurring-yearly')).to_have_attribute('data-amount', '3120000')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
+    page.locator('.recurring-panel').screenshot(path=str(case.args.output / f'{case.name}.png'))
     case.assert_unchanged()
 
 
@@ -1920,6 +1941,12 @@ def cases():
          wallet('usd', 'Synthetic dollar bank', currency='USD', opening=900_000)])
     for width, theme in [(1440, 'light'), (1440, 'dark'), (390, 'light'), (320, 'dark')]:
         result.append((f'recurring-panel-{width}-{theme}', {'width': width, 'theme': theme, 'data': recurring_data}, recurring_panel))
+    rise_data = document(
+        [entry(f'rent-{month}', amount, 'expense', date=f'2026-{month}-05', category='Tagihan', note='Sewa kamar sintetis')
+         for month, amount in [('08', 250_000), ('09', 250_000), ('10', 260_000)]],
+        [wallet(opening=5_000_000)])
+    for width, theme in [(1440, 'light'), (320, 'dark')]:
+        result.append((f'recurring-price-rise-{width}-{theme}', {'width': width, 'theme': theme, 'data': rise_data}, recurring_price_rise))
     result.append(('recurring-panel-empty-currency', {'data': document([entry('try-only', 300, 'expense', category='Makan')],
         [wallet(), wallet('usd', 'Synthetic dollar bank', currency='USD', opening=0)]), 'currency': 'USD'}, recurring_panel_empty))
     forecast_data = copy.deepcopy(recurring_data)
