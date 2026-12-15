@@ -7100,6 +7100,64 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
   - [ ] **b.** (S) Tagihan tahunan (misalnya langganan setahun) sebagai
     target yang berulang tiap tahun.
+
+- [ ] **MW-183 — Siklus kartu kredit**
+  Permintaan pemilik 15 Desember 2026 (ide 4 dari daftar ide app keuangan
+  lain): kartu kredit punya tanggal cetak tagihan dan tanggal jatuh tempo,
+  supaya tagihan yang harus dibayar terpisah dari belanja berjalan.
+  - [x] **a.** (L) Kartu “Kartu kredit” sesudah target tabungan. Kartunya
+    tetap dompet biasa (belanja dicatat sebagai pengeluaran dari dompet itu,
+    pembayaran sebagai transfer ke dompet itu); pengaturannya disimpan di
+    kunci sendiri `uangku:credit-cards:v1` (dompet, tanggal cetak, tanggal
+    jatuh tempo; paling banyak 20 kartu, 16 KiB). Tagihan = utang kartu pada
+    akhir tanggal cetak terakhir; pembayaran sesudah tanggal cetak mengurangi
+    tagihan dulu, lalu belanja berjalan. Ditampilkan: tagihan dicetak,
+    sudah dibayar sejak cetak, sisa tagihan dan jatuh temponya (Belum
+    dibayar, Lunas, Terlambat, Tidak ada tagihan), serta belanja berjalan
+    yang masuk tagihan berikutnya. Bulan pendek memakai tanggal terakhirnya.
+    Mode privasi menyembunyikan nama dompet dan jumlah. Pengaturan ikut
+    “Cadangkan semuanya” dan pemulihannya. Format buku besar tidak berubah.
+    Bagian “Kartu kredit” ditambahkan di Panduan.
+    *Keputusan pemilik 15 Desember 2026:* “Pengaturan terpisah”, dan
+    “Semuanya ke file cadangan”.
+    *Keputusan agen (mudah dibatalkan):* jatuh tempo adalah tanggal jatuh
+    tempo pertama sesudah tanggal cetak; tanggal cetak dan jatuh tempo harus
+    berbeda; dompet cash tidak bisa dipilih.
+    *Tes:* tes unit sintetis (`src/lib/creditCards.test.ts`,
+    `src/components/CreditCardsCard.test.tsx`), cadangan lengkap di
+    `fullBackup.test.ts` dan `persistence.test.ts`; kasus browser
+    `credit-cards-*` di `tests/cashflow_browser.py`, serta isian baru di
+    `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (S) Sisa tagihan kartu ikut disisihkan di “Aman
+    dibelanjakan” dan muncul di “Rutin bulan ini”.
+
+- [ ] **MW-184 — Kekayaan bersih**
+  Permintaan pemilik 15 Desember 2026 (ide 5 dari daftar ide app keuangan
+  lain): satu angka kekayaan bersih dari semua saldo, nilai investasi, dan
+  aset lain dikurangi utang, dengan grafik bulanan.
+  - [x] **a.** (M) Kartu “Kekayaan bersih” sebelum daftar utang. Per mata
+    uang (tidak dikonversi): saldo semua dompet pada hari ini, termasuk
+    tunai, ditambah nilai investasi MW-159b dan aset lain, dikurangi sisa
+    utang MW-178. Aset lain (misalnya emas atau kripto) diketik sendiri:
+    nama, mata uang, nilai sekarang, tanggal dicatat; disimpan di kunci
+    sendiri `uangku:assets:v1` (paling banyak 50 aset, 16 KiB). Bila salah
+    satu isian tersimpan tidak terbaca, totalnya tidak dihitung. Mode privasi
+    menyembunyikan nama aset dan jumlah. Aset ikut “Cadangkan semuanya” dan
+    pemulihannya; bagian “Kekayaan bersih” ditambahkan di Panduan.
+    *Keputusan pemilik 15 Desember 2026:* “Semuanya ke file cadangan”.
+    *Keputusan agen (mudah dibatalkan):* dompet tunai ikut dihitung; dompet
+    yang saldonya tidak diketahui pada hari ini membuat total mata uang itu
+    “Belum dapat dihitung”.
+    *Tes:* tes unit sintetis (`src/lib/assets.test.ts`,
+    `src/lib/netWorth.test.ts`, `src/components/NetWorthCard.test.tsx`),
+    cadangan lengkap di `fullBackup.test.ts` dan `persistence.test.ts`; kasus
+    browser `net-worth-*` di `tests/cashflow_browser.py`, serta isian baru di
+    `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (M) Grafik kekayaan bersih per bulan: saldo akhir bulan dari
+    buku besar, ditambah catatan bulanan nilai investasi dan aset lain.
+
 - [ ] **MW-187 — Langganan: biaya setahun dan harga naik**
   Permintaan pemilik 15 Desember 2026 (ide 8 dari daftar ide app keuangan
   lain): tahu berapa langganan dan tagihan rutin makan uang setahun, dan

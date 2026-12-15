@@ -217,6 +217,38 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'kartu-kredit',
+    title: 'Kartu kredit',
+    summary: 'Pisahkan tagihan yang harus dibayar dari belanja kartu yang masuk tagihan berikutnya.',
+    open: 'overview',
+    steps: [
+      'Buat satu dompet untuk kartunya. Catat belanja kartu sebagai pengeluaran dari dompet itu, dan pembayaran tagihan sebagai transfer ke dompet itu.',
+      'Di kartu “Kartu kredit” di Ringkasan, pilih “Tambah kartu kredit”.',
+      'Pilih dompet kartunya, isi tanggal cetak tagihan dan tanggal jatuh tempo, lalu “Simpan kartu”.',
+    ],
+    notes: [
+      'Kartu menampilkan tagihan yang dicetak, yang sudah dibayar, sisa tagihan dengan jatuh temponya, dan belanja berjalan yang masuk tagihan berikutnya.',
+      'Status tagihan: “Belum dibayar”, “Lunas”, atau “Terlambat” kalau sudah lewat jatuh tempo.',
+      'Uangku tidak membayar apa pun. Pengaturan kartu ikut “Cadangkan semuanya”.',
+    ],
+  },
+  {
+    id: 'kekayaan-bersih',
+    title: 'Kekayaan bersih',
+    summary: 'Semua yang kamu punya dikurangi semua utang, per mata uang, dalam satu angka.',
+    open: 'overview',
+    steps: [
+      'Lihat kartu “Kekayaan bersih” di Ringkasan: saldo semua dompet (termasuk tunai), nilai investasi, dan aset lain, dikurangi sisa utang.',
+      'Punya emas, kripto, atau barang berharga lain di luar dompet? Pilih “Tambah aset lain”, isi nama dan perkiraan nilainya sekarang, lalu “Simpan aset”.',
+      'Kalau nilainya berubah, pilih “Ubah” di aset itu dan isi nilai barunya.',
+    ],
+    notes: [
+      'Nilai investasi diambil dari kartu “Angka kebebasan finansial”, sisa utang dari “Utang dan cicilan”.',
+      'Nilai aset lain adalah perkiraanmu sendiri; Uangku tidak mengambil harga dari mana pun.',
+      'Mata uang yang berbeda tidak dijumlahkan.',
+    ],
+  },
+  {
     id: 'mata-uang',
     title: 'Beberapa mata uang',
     summary: 'Rupiah, Lira, dan mata uang lain dicatat terpisah, tidak dijumlahkan langsung.',
@@ -249,7 +281,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
     ],
     notes: [
-      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, dan target tabungan.',
+      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, dan aset lain.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
       '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',
