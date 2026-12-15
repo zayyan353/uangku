@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Debt } from './debts';
 import { safeToSpend } from './safeToSpend';
+import type { SavingsGoal } from './savingsGoals';
 import { monthlyRoutines, type TransactionTemplate } from './transactionTemplates';
 
 // Sample data only.
@@ -73,5 +74,40 @@ describe('MW-179a safe to spend today', () => {
     expect(lira.items.map(item => item.name)).toEqual(['Kredi', 'Pulsa']);
     expect(lira.reserved).toBe(110_000);
     expect(lira.perDay).toBe(52_352);
+  });
+});
+
+describe('MW-179b savings goals in safe to spend', () => {
+  const goal = (id: string, fields: Partial<SavingsGoal>): SavingsGoal =>
+    ({ id, name: id, currency: 'IDR', target: 1_200_000_000, saved: 0, startMonth: '2026-12', dueOn: '2027-11-30', ...fields });
+  const goals: SavingsGoal[] = [
+    goal('Tiket', {}),
+    goal('Laptop', { target: 600_000_000, saved: 50_000_000, dueOn: '2027-05-31' }),
+    goal('Telat', { target: 100_000_000, saved: 40_000_000, startMonth: '2026-11', dueOn: '2026-12-10' }),
+    goal('Lunas', { target: 100_000_000, saved: 100_000_000 }),
+    goal('Lira', { currency: 'TRY', target: 1_000_000 }),
+  ];
+  const withGoals = (list: readonly SavingsGoal[]) =>
+    safeToSpend({ balance: 1_000_000_000, currency: 'IDR', today, routines: monthlyRoutines(templates, today), debts, goals: list });
+
+  it('sets aside marked money and the part of this month not yet marked', () => {
+    const value = withGoals(goals);
+    expect(value.marked).toBe(190_000_000);
+    expect(value.goals).toBe(210_000_000);
+    expect(value.items.filter(item => item.kind === 'goal').map(item => [item.name, item.dueOn, item.amount, item.overdue])).toEqual([
+      ['Telat', '2026-12-10', 60_000_000, true], ['Tiket', '2026-12-31', 100_000_000, false], ['Laptop', '2026-12-31', 50_000_000, false]]);
+    const before = withGoals([]);
+    expect(before.marked).toBe(0);
+    expect(before.goals).toBe(0);
+    expect(value.reserved).toBe(before.reserved! + 400_000_000);
+    expect(value.free).toBe(before.free! - 400_000_000);
+    expect(value.perDay).toBe(Math.floor(value.free! / 17));
+  });
+
+  it('sets nothing more aside once this month is marked', () => {
+    const value = withGoals([goal('Tiket', { saved: 100_000_000 })]);
+    expect(value.marked).toBe(100_000_000);
+    expect(value.goals).toBe(0);
+    expect(value.items.some(item => item.kind === 'goal')).toBe(false);
   });
 });
