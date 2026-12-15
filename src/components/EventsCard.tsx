@@ -29,6 +29,8 @@ function EventList({ data, today }: Omit<Props, 'demo'>) {
   const [form, setForm] = useState<Form | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  /** The box the person just changed shows its new state while the list saves, so a tap answers at once. */
+  const [toggling, setToggling] = useState<{ event: string; entry: string; checked: boolean } | null>(null);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const label = (event: MoneyEvent, index: number) => hidden ? `Acara ${index + 1}` : event.name;
 
@@ -41,12 +43,12 @@ function EventList({ data, today }: Omit<Props, 'demo'>) {
       if (closeForm) setForm(null);
     } catch (error) {
       setMessage({ text: error instanceof Error ? error.message : 'Acara belum tersimpan.', ok: false });
-    } finally { setPending(false); }
+    } finally { setPending(false); setToggling(null); }
   }
   function apply(change: () => MoneyEvent[], done: string, closeForm = true) {
     let next: MoneyEvent[];
     try { next = change(); }
-    catch (error) { setMessage({ text: error instanceof Error ? error.message : 'Isian belum dapat dibaca.', ok: false }); return; }
+    catch (error) { setToggling(null); setMessage({ text: error instanceof Error ? error.message : 'Isian belum dapat dibaca.', ok: false }); return; }
     void persist(next, done, closeForm);
   }
   function submit(event: FormEvent) {
@@ -89,14 +91,15 @@ function EventList({ data, today }: Omit<Props, 'demo'>) {
             onClick={() => setOpen(expanded ? null : event.id)}>
             {expanded ? 'Sembunyikan transaksi' : `Lihat ${summary.entries.length} transaksi (${summary.counted} ikut acara)`}</button>}
           <div id={listId} hidden={!expanded}>{expanded && <ul className="event-entries" data-testid="event-entries">
-            {summary.entries.map(({ entry, currency, included }) => {
+            {summary.entries.map(({ entry, currency, included: stored }) => {
+              const included = toggling && toggling.event === event.id && toggling.entry === entry.id ? toggling.checked : stored;
               const what = hidden ? entry.category || 'Tanpa kategori' : [entry.category || 'Tanpa kategori', entry.note].filter(Boolean).join(' · ');
               return <li key={entry.id} data-testid="event-entry" data-included={included}>
                 <label className="checkbox-row">
                   <input type="checkbox" checked={included} disabled={pending || !!store.error}
                     aria-label={`Ikut ${name}: ${formatDate(entry.date)}, ${what}`}
-                    onChange={change => apply(() => toggleEventEntry(store.events, event.id, entry.id, change.target.checked),
-                      change.target.checked ? 'Transaksi masuk lagi ke acara.' : 'Transaksi dikeluarkan dari acara. Transaksinya sendiri tidak berubah.', false)} />
+                    onChange={change => { if (pending) return; const checked = change.target.checked; setToggling({ event: event.id, entry: entry.id, checked }); apply(() => toggleEventEntry(store.events, event.id, entry.id, checked),
+                      checked ? 'Transaksi masuk lagi ke acara.' : 'Transaksi dikeluarkan dari acara. Transaksinya sendiri tidak berubah.', false); }} />
                   <span>{formatDate(entry.date)} · {what}</span>
                   <span className="event-entry-amount"><PrivateAmount value={entry.amount} currency={currency} /></span>
                 </label>
