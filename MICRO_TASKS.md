@@ -6943,15 +6943,28 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     “Sudah bayar” hanya menghitung cicilan; transaksi tetap dicatat sendiri.
     Mode sembunyikan nominal menyembunyikan nama, angka, dan grafik.
     *Keputusan:* bunga tidak dihitung terpisah (sisa = cicilan × cicilan
-    belum dibayar); daftar belum ikut “Cadangkan semuanya” (lihat c).
+    belum dibayar); daftar ikut “Cadangkan semuanya” sejak c.
     *Tes:* 17 tes unit baru (`src/lib/debts.test.ts`,
     `src/components/DebtsCard.test.tsx`); kasus browser `debts-*` di
     `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
   - [ ] **b.** (S–M) Cicilan yang jatuh tempo bulan ini ikut tampil di
     “Rutin bulan ini”.
-  - [ ] **c.** **butuh keputusan pemilik** (tempat penyimpanan data): daftar
-    utang ikut file “Cadangkan semuanya” dan dipulihkan bersama data lain.
+  - [x] **c.** (S) Daftar utang ikut file “Cadangkan semuanya” sebagai
+    bagian opsional `debts` (pola MW-174: ditulis hanya bila ada isinya,
+    dengan teks yang sama seperti kunci `uangku:debts:v1`, sehingga file tanpa
+    utang tetap sama byte demi byte dengan format sebelumnya). “Pulihkan
+    semuanya” menggantinya; cadangan lama tanpa bagian itu membiarkan daftar
+    di browser. Bagian yang rusak menolak seluruh file dengan kalimatnya
+    sendiri; daftar tersimpan yang tak terbaca menolak pembuatan cadangan.
+    Uji file cadangan dan dialog pemulihan menyebut “daftar utang”; cadangan
+    otomatis ditulis ulang setelah daftar disimpan.
+    *Keputusan pemilik 15 Desember 2026:* “Masukin ke cadangan”, lalu
+    “Semuanya ke file cadangan” (data fitur baru berikutnya juga ikut).
+    *Tes:* tes unit di `fullBackup.test.ts`, `backupFileCheck.test.ts`,
+    `persistence.test.ts`; `tests/full_backup_browser.py` dan cadangan
+    otomatis di `tests/ux_browser.py` ikut memuat daftar utang.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
 - [ ] **MW-179 — Angka “aman dibelanjakan hari ini”**
   Permintaan pemilik 15 Desember 2026 (ide 2 dari daftar ide app keuangan

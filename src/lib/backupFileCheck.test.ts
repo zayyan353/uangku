@@ -44,6 +44,18 @@ describe('checkBackupFile', () => {
     expect(checkBackupFile(serializeFullBackup(browser, settings), base(browser))).toMatchObject({ match: 'identical', extras: [] });
   });
 
+  it('MW-178c: names the debt list and compares it too', () => {
+    const browser = ledger(three);
+    const debts = [{ id: 'd1', name: 'Paylater sintetis', currency: 'TRY' as const, installment: 500, total: 6, paid: 2, dueDay: 20, firstMonth: '2026-10' }];
+    const file = serializeFullBackup(browser, settings, {}, [], { debts });
+    const check = checkBackupFile(file, { browser, fullBackup: file });
+    expect(check).toMatchObject({ readable: true, match: 'identical', extras: ['daftar utang'] });
+    expect(backupFileCheckCopy(check).lines[0]).toBe('Cadangan lengkap: 1 dompet, 3 transaksi, 2 kategori, dan 1 aturan. Juga berisi daftar utang.');
+    // One more installment marked paid in the browser: the file no longer matches a backup made now.
+    const now = serializeFullBackup(browser, settings, {}, [], { debts: [{ ...debts[0], paid: 3 }] });
+    expect(checkBackupFile(file, { browser, fullBackup: now })).toMatchObject({ match: 'different' });
+  });
+
   it('is not misled by formatting: the same content with other whitespace is still identical', () => {
     const browser = ledger(three);
     const pretty = JSON.stringify(JSON.parse(serializeFullBackup(browser, settings)), null, 2);

@@ -6,6 +6,7 @@ import { listWords, serializeFullBackup, type FullBackupExtras } from './fullBac
 import { BUDGETS_KEY, parseStoredBudgets, parseStoredTotalBudgets, serializeBudgets, serializeTotalBudgets, TOTAL_BUDGETS_KEY, type BudgetMap } from './budgets';
 import { parseStoredReferenceRates, REFERENCE_RATES_KEY, serializeReferenceRates } from './referenceRates';
 import { INVESTMENT_VALUES_KEY, parseStoredInvestmentValues, serializeInvestmentValues } from './investmentValues';
+import { DEBTS_KEY, parseStoredDebts, serializeDebts } from './debts';
 import { parseStoredTemplates, serializeTemplates, TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 import { BASE_CLAIM_MS, LEDGER_LOCK, CATEGORY_LOCK, RESTORE_JOURNAL, baseClaimName, recoverProfile, restorePending, withProfileLocks, writeRestoredProfile } from './fullRestoreStorage';
 import { recordBackup } from './backupReminder';
@@ -366,10 +367,12 @@ export class LedgerPersistenceController {
     catch (error) { this.update({ error: error instanceof Error ? error.message : 'Template pada cadangan tidak valid.' }); return false; }
     // MW-174: null removes the key, as the value's own save does when nothing is left.
     let nextTotals: string | null | undefined, nextRates: string | null | undefined, nextInvestments: string | null | undefined;
+    let nextDebts: string | null | undefined;
     try {
       if (categories.totalBudgets) nextTotals = serializeTotalBudgets(categories.totalBudgets);
       if (categories.referenceRates) nextRates = serializeReferenceRates(categories.referenceRates);
       if (categories.investmentValues) nextInvestments = serializeInvestmentValues(categories.investmentValues);
+      if (categories.debts) nextDebts = serializeDebts(categories.debts);
     } catch (error) { this.update({ error: error instanceof Error ? error.message : 'Isian pada cadangan tidak valid.' }); return false; }
     const unsavedSections: string[] = [];
     const expectedSettings = categories.expectedRaw;
@@ -397,6 +400,7 @@ export class LedgerPersistenceController {
             { key: TOTAL_BUDGETS_KEY, label: 'batas seluruh pengeluaran', next: nextTotals },
             { key: REFERENCE_RATES_KEY, label: 'kurs acuan', next: nextRates },
             { key: INVESTMENT_VALUES_KEY, label: 'nilai investasi', next: nextInvestments },
+            { key: DEBTS_KEY, label: 'daftar utang', next: nextDebts },
           ];
           const sections = listed.map(section => ({ ...section, raw: locks.claim && section.next !== undefined ? storage.getItem(section.key) : undefined }));
           const bases = [{ key: CATEGORY_SETTINGS_KEY, raw: expectedSettings, message: profileChangedMessage }];
@@ -469,12 +473,14 @@ export class LedgerPersistenceController {
       verify();
       const budgets = storage.getItem(BUDGETS_KEY), templates = storage.getItem(TEMPLATES_KEY);
       const totals = storage.getItem(TOTAL_BUDGETS_KEY), rates = storage.getItem(REFERENCE_RATES_KEY), investments = storage.getItem(INVESTMENT_VALUES_KEY);
+      const debts = storage.getItem(DEBTS_KEY);
       const serialize = () => {
         // MW-174: an unreadable stored value refuses the backup, as an unreadable budget does, rather than leaving it out unseen.
         let extras: FullBackupExtras;
         try {
           const referenceRates = parseStoredReferenceRates(rates);
-          extras = { totalBudgets: parseStoredTotalBudgets(totals), investmentValues: parseStoredInvestmentValues(investments), ...(referenceRates ? { referenceRates } : {}) };
+          extras = { totalBudgets: parseStoredTotalBudgets(totals), investmentValues: parseStoredInvestmentValues(investments), ...(referenceRates ? { referenceRates } : {}),
+            debts: parseStoredDebts(debts) };
         } catch (error) {
           throw new Error(`Cadangan lengkap belum dapat dibuat. ${error instanceof Error ? error.message : 'Isian tersimpan tidak dapat dibaca.'} Nilai itu tidak ditimpa. Sementara itu, “Cadangkan transaksi saja” tetap bisa dipakai.`);
         }
@@ -491,6 +497,7 @@ export class LedgerPersistenceController {
         { key: TOTAL_BUDGETS_KEY, raw: totals, message },
         { key: REFERENCE_RATES_KEY, raw: rates, message },
         { key: INVESTMENT_VALUES_KEY, raw: investments, message },
+        { key: DEBTS_KEY, raw: debts, message },
       ], serialize);
     };
     if (!locks) return exportCurrent();
