@@ -202,6 +202,21 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'target-tabungan',
+    title: 'Target tabungan',
+    summary: 'Sisihkan uang untuk tujuan bertanggal, misalnya tiket pulang, dan lihat apakah masih sesuai jadwal.',
+    open: 'overview',
+    steps: [
+      'Di kartu “Target tabungan” di Ringkasan, pilih “Tambah target”.',
+      'Isi nama, mata uang, jumlah target, yang sudah disisihkan, dan tanggal target, lalu “Simpan target”.',
+      'Tiap kali menyisihkan uang, pilih “Tambah setoran”, isi jumlahnya, lalu “Tandai setoran”.',
+    ],
+    notes: [
+      'Kartu menghitung berapa yang perlu disisihkan tiap bulan dan menandai statusnya, misalnya “Sesuai jadwal”, “Lebih cepat”, atau “Telat”.',
+      'Uangnya tidak dipindah dan tidak ada transaksi yang dibuat. Target hanya menandai sebagian saldo rekening dan e-wallet.',
+    ],
+  },
+  {
     id: 'mata-uang',
     title: 'Beberapa mata uang',
     summary: 'Rupiah, Lira, dan mata uang lain dicatat terpisah, tidak dijumlahkan langsung.',
@@ -234,7 +249,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
     ],
     notes: [
-      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, dan daftar utang.',
+      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, dan target tabungan.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
       '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',

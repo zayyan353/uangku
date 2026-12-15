@@ -6999,8 +6999,8 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `src/components/SafeToSpendCard.test.tsx`); kasus browser
     `safe-to-spend-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Setoran target tabungan (ide 3) ikut disisihkan setelah
-    target tabungan ada.
+  - [ ] **b.** (S) Setoran target tabungan MW-182 bulan ini yang belum
+    ditandai ikut disisihkan.
 
 - [x] **MW-180 — Daftar “Transfer antar dompet”** (S–M)
   Permintaan pemilik 15 Desember 2026: uang yang cuma numpang lewat di
@@ -7053,6 +7053,34 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   `tests/wallet_browser.py`.
   *Belum terbukti:* tes browser tidak dijalankan lokal; buktinya dari CI.
 
+- [ ] **MW-182 — Target tabungan dengan tanggal**
+  Permintaan pemilik 15 Desember 2026 (ide 3 dari daftar ide app keuangan
+  lain): target seperti tiket pulang atau biaya ikamet, dengan jumlah yang
+  perlu disisihkan tiap bulan dan status sesuai jadwal, lebih cepat, atau
+  telat. Uangnya tidak dipindah, hanya ditandai dari saldo rekening.
+  - [x] **a.** (M) Kartu “Target tabungan” sesudah daftar utang. Tiap target
+    punya nama, mata uang, jumlah, yang sudah disisihkan, dan tanggal target;
+    disimpan di kunci sendiri `uangku:savings-goals:v1` (paling banyak 50
+    target, 32 KiB). Rencana lurus dari bulan target dibuat sampai bulan
+    tanggal target: “Sisihkan X/bulan selama N bulan”, status Tercapai,
+    Lebih cepat, Sesuai jadwal, Telat, atau Lewat tanggal, garis putus-putus
+    jadwal dan titik posisi sekarang. “Tambah setoran” hanya menandai
+    (tidak ada transaksi yang dibuat). Jumlah yang ditandai per mata uang
+    dibandingkan dengan saldo rekening dan e-wallet sekarang (tanpa cash),
+    dengan peringatan bila lebih besar. Mode privasi menyembunyikan nama,
+    jumlah, dan grafik. Target ikut “Cadangkan semuanya” dan pemulihannya.
+    *Keputusan pemilik 15 Desember 2026:* “Semuanya ke file cadangan”.
+    *Keputusan agen (mudah dibatalkan):* bulan pertama rencana adalah bulan
+    target dibuat dan tetap sama saat diubah; target baru tidak boleh
+    bertanggal lewat; setoran berhenti di jumlah target.
+    *Tes:* tes unit sintetis (`src/lib/savingsGoals.test.ts`,
+    `src/components/SavingsGoalsCard.test.tsx`), cadangan lengkap di
+    `fullBackup.test.ts` dan `persistence.test.ts`; kasus browser
+    `savings-goals-*` di `tests/cashflow_browser.py`, serta isian baru di
+    `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (S) Tagihan tahunan (misalnya langganan setahun) sebagai
+    target yang berulang tiap tahun.
 - [x] **MW-230 — Halaman Panduan untuk pengguna baru** (M)
   Permintaan pemilik 15 Desember 2026: fitur sudah banyak, perlu manual
   seperti untuk orang yang baru membuka aplikasi.
