@@ -1404,6 +1404,79 @@ def fi_investment(case):
     case.assert_unchanged()
 
 
+def debts(case):
+    """MW-178a: installment debts under their own key; counting a payment never changes ledger bytes."""
+    page = case.page
+    key = 'uangku:debts:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('debts')
+    message = card.get_by_test_id('debts-message')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    expect(card.get_by_test_id('debt-row')).to_have_count(0)
+    card.get_by_role('button', name='Tambah utang', exact=True).click()
+    card.get_by_label('Nama utang', exact=True).fill('Paylater sintetis')
+    expect(card.get_by_label('Mata uang utang', exact=True)).to_have_value('TRY')
+    installment = card.get_by_label('Cicilan per bulan (TRY)', exact=True)
+    installment.fill('500')
+    card.get_by_label('Jumlah cicilan', exact=True).fill('6')
+    card.get_by_label('Cicilan yang sudah dibayar', exact=True).fill('7')
+    card.get_by_label('Jatuh tempo cicilan berikutnya', exact=True).fill('2026-11-08')
+    card.get_by_role('button', name='Simpan utang', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    assert stored() is None
+    card.get_by_label('Cicilan yang sudah dibayar', exact=True).fill('2')
+    installment.scroll_into_view_if_needed()
+    result = page.evaluate(CONTROL_CONTRAST_JS)
+    result['kind'] = 'debt-input'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.get_by_role('button', name='Simpan utang', exact=True).click()
+    expect(message).to_contain_text('Utang tersimpan di browser ini.')
+    saved = json.loads(stored())
+    assert [{k: v for k, v in row.items() if k != 'id'} for row in saved] == [{'name': 'Paylater sintetis', 'currency': 'TRY',
+        'installment': 50_000, 'total': 6, 'paid': 2, 'dueDay': 8, 'firstMonth': '2026-09'}], saved
+    case.assert_unchanged()
+    total = card.get_by_test_id('debts-total').locator('dd').first
+    row = card.get_by_test_id('debt-row')
+    expect(total).to_have_attribute('data-amount', '200000')
+    expect(row).to_contain_text('Cicilan ke-3 dari 6')
+    expect(card.get_by_test_id('debt-chart')).to_be_visible()
+    expect(card.get_by_test_id('debt-extra-result')).to_contain_text('Tanpa tambahan: 4 cicilan lagi')
+    card.get_by_label('Tambahan per bulan (TRY)', exact=True).fill('500')
+    expect(card.get_by_test_id('debt-extra-result')).to_have_attribute('data-months', '2')
+    for target in [card, row]:
+        area = target.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # Counting a payment only moves the debt forward; the ledger stays as it was.
+    card.get_by_role('button', name='Sudah bayar cicilan Paylater sintetis', exact=True).click()
+    expect(message).to_contain_text('Transaksinya tetap dicatat sendiri.')
+    expect(total).to_have_attribute('data-amount', '150000')
+    assert json.loads(stored())[0]['paid'] == 3
+    case.assert_unchanged()
+    # Kept after a reload; hidden amounts hide the name, the numbers and the chart.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(row).to_contain_text('Utang 1')
+    assert 'Paylater sintetis' not in card.inner_text()
+    expect(total).not_to_have_attribute('data-amount', re.compile('.'))
+    expect(card.get_by_test_id('debt-chart')).to_have_count(0)
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    card.get_by_role('button', name='Ubah utang Paylater sintetis', exact=True).click()
+    card.get_by_role('button', name='Hapus utang', exact=True).click()
+    expect(message).to_contain_text('Utang dihapus dari daftar.')
+    assert stored() is None
+    expect(card.get_by_test_id('debt-row')).to_have_count(0)
+    case.assert_unchanged()
+
+
 def monthly_age_fixture(outflow):
     wallets = [wallet(opening=0)]
     if outflow == 'legacy-cash':
@@ -1730,6 +1803,8 @@ def cases():
         result.append((f'fi-target-{width}-{theme}', {'width': width, 'theme': theme, 'data': fi_data}, fi_target))
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'fi-investment-{width}-{theme}', {'width': width, 'theme': theme, 'data': fi_data}, fi_investment))
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'debts-{width}-{theme}', {'width': width, 'theme': theme, 'data': fi_data}, debts))
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([
