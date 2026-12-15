@@ -1,9 +1,12 @@
-import { ArrowLeftRight, ChevronRight, Download, FileCheck, History, Info, LayoutDashboard, Leaf, Lock, Plus, Share2, ShieldCheck, Upload, Wallet as WalletIcon } from 'lucide-react';
+import { ArrowLeftRight, BookOpen, ChevronRight, Download, FileCheck, History, Info, LayoutDashboard, Leaf, Lock, Plus, Share2, ShieldCheck, Upload, Wallet as WalletIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { NICKNAME_MAX } from '../lib/nickname';
 import { buildLabel, servedFromCache } from '../lib/offlineMode';
 
-export type Page = 'overview' | 'wallets' | 'transactions' | 'import';
+export type Page = 'overview' | 'wallets' | 'transactions' | 'import' | 'guide';
+
+/** MW-230: Panduan is reached from the sidebar and the account menu, not from the four main tabs. */
+export const GUIDE_LABEL = 'Panduan';
 
 export const NAVIGATION: { page: Page; label: string; icon: typeof WalletIcon }[] = [{ page: 'overview', label: 'Ringkasan', icon: LayoutDashboard }, { page: 'wallets', label: 'Dompet', icon: WalletIcon }, { page: 'transactions', label: 'Transaksi', icon: ArrowLeftRight }, { page: 'import', label: 'Impor mutasi', icon: Upload }];
 
@@ -23,7 +26,7 @@ export function AppSidebar({ page, pendingCount, lastBackupText, initial, onNavi
   pendingCount: number;
   onNavigate: (page: Page) => void;
 }) {
-  return <aside className="sidebar"><a className="brand" href="#" onClick={e => { e.preventDefault(); onNavigate('overview'); }} aria-label="Uangku beranda"><span className="brand-mark">u<span /></span><span className="brand-copy">uangku<span>uangmu, lebih rapi.</span></span></a><span className="nav-caption">RUANG UANGMU</span><nav>{NAVIGATION.map(({ page: p, label, icon: Icon }) => <button key={p} className={`nav-item ${page === p ? 'active' : ''}`} onClick={() => onNavigate(p)} aria-current={page === p ? 'page' : undefined} {...(p === 'transactions' && pendingCount > 0 ? { title: `${pendingCount} catatan perlu dirapikan`, 'aria-description': `${pendingCount} catatan perlu dirapikan` } : {})}><Icon size={20} /><span>{label}</span>{p === 'transactions' && pendingCount > 0 && <span className="nav-count">{pendingCount}</span>}{page === p && <ChevronRight className="nav-chevron" size={15} />}</button>)}</nav>
+  return <aside className="sidebar"><a className="brand" href="#" onClick={e => { e.preventDefault(); onNavigate('overview'); }} aria-label="Uangku beranda"><span className="brand-mark">u<span /></span><span className="brand-copy">uangku<span>uangmu, lebih rapi.</span></span></a><span className="nav-caption">RUANG UANGMU</span><nav>{NAVIGATION.map(({ page: p, label, icon: Icon }) => <button key={p} className={`nav-item ${page === p ? 'active' : ''}`} onClick={() => onNavigate(p)} aria-current={page === p ? 'page' : undefined} {...(p === 'transactions' && pendingCount > 0 ? { title: `${pendingCount} catatan perlu dirapikan`, 'aria-description': `${pendingCount} catatan perlu dirapikan` } : {})}><Icon size={20} /><span>{label}</span>{p === 'transactions' && pendingCount > 0 && <span className="nav-count">{pendingCount}</span>}{page === p && <ChevronRight className="nav-chevron" size={15} />}</button>)}<button className={`nav-item nav-guide ${page === 'guide' ? 'active' : ''}`} onClick={() => onNavigate('guide')} aria-current={page === 'guide' ? 'page' : undefined}><BookOpen size={20} /><span>{GUIDE_LABEL}</span>{page === 'guide' && <ChevronRight className="nav-chevron" size={15} />}</button></nav>
     <div className="sidebar-bottom"><div className="sidebar-tip"><Leaf size={23} /><strong>Nggak harus sempurna.</strong><p>Satu catatan hari ini lebih baik daripada menunggu lengkap.</p></div><div className="backup-tools"><button onClick={onBackupAll}><Download size={16} /> Cadangkan semuanya</button><button onClick={onRestore}><History size={16} /> Pulihkan cadangan</button><p className="backup-last" data-testid="last-backup">{lastBackupText}</p><button className="backup-secondary" title="Hanya dompet dan transaksi, tanpa pengaturan kategori. Tidak dihitung sebagai cadangan terakhir." onClick={onBackupCurrent}>Cadangkan transaksi saja</button></div><div className="sidebar-user"><span className="avatar">{initial}</span><div><strong>Ruang pribadi</strong><span>Data di browser ini</span></div><ShieldCheck size={18} /></div></div>
   </aside>;
 }
@@ -36,7 +39,7 @@ export function MobileFooter({ onBackupAll }: { onBackupAll?: () => void }) {
 }
 
 /** Avatar button in the topbar that opens backup, restore and privacy actions. */
-export function AccountMenu({ lastBackupText, nickname, initial, onNicknameChange, onBackupAll, onShareBackup, onBackupLocked, onBackupCurrent, onRestore, onCheckBackup, onPrivacy, persistenceNote = null, autoBackupNote = null }: BackupActions & { /** Present only where the browser can share a backup file (MW-105c). */ onShareBackup?: () => void; /** MW-108: the full backup locked with a passphrase; absent for sample data or an unreadable store. */ onBackupLocked?: () => void; /** Reads a saved backup file and reports on it; writes nothing (MW-105d). */ onCheckBackup: () => void; onPrivacy: () => void; nickname: string; initial: string; onNicknameChange: (value: string) => void; persistenceNote?: { full: string; hint: string } | null; /** MW-100d: shown only while the automatic backup file is not being written. */ autoBackupNote?: { full: string; hint: string } | null }) {
+export function AccountMenu({ lastBackupText, nickname, initial, onNicknameChange, onGuide, onBackupAll, onShareBackup, onBackupLocked, onBackupCurrent, onRestore, onCheckBackup, onPrivacy, persistenceNote = null, autoBackupNote = null }: BackupActions & { /** Present only where the browser can share a backup file (MW-105c). */ onShareBackup?: () => void; /** MW-108: the full backup locked with a passphrase; absent for sample data or an unreadable store. */ onBackupLocked?: () => void; /** Reads a saved backup file and reports on it; writes nothing (MW-105d). */ onCheckBackup: () => void; onPrivacy: () => void; /** MW-230: opens the Panduan page. */ onGuide?: () => void; nickname: string; initial: string; onNicknameChange: (value: string) => void; persistenceNote?: { full: string; hint: string } | null; /** MW-100d: shown only while the automatic backup file is not being written. */ autoBackupNote?: { full: string; hint: string } | null }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -61,6 +64,7 @@ export function AccountMenu({ lastBackupText, nickname, initial, onNicknameChang
       <button type="button" onClick={run(onRestore)}><History size={16} /> Pulihkan cadangan</button>
       <button type="button" title="Pilih file cadangan yang sudah disimpan untuk diperiksa. File hanya dibaca; catatan di browser ini tidak diubah." onClick={run(onCheckBackup)}><FileCheck size={16} /> Uji file cadangan</button>
       <button type="button" onClick={run(onPrivacy)}><ShieldCheck size={16} /> Privasi</button>
+      {onGuide && <button type="button" onClick={run(onGuide)}><BookOpen size={16} /> {GUIDE_LABEL}</button>}
       {persistenceNote && <button type="button" title={persistenceNote.hint} data-testid="persistence-menu" onClick={run(onPrivacy)}><Info size={16} /> {persistenceNote.full}</button>}
       {autoBackupNote && <button type="button" title={autoBackupNote.hint} data-testid="auto-backup-menu" onClick={run(onPrivacy)}><Info size={16} /> {autoBackupNote.full}</button>}
       <p className="backup-last" data-testid="last-backup-menu">{lastBackupText}</p>

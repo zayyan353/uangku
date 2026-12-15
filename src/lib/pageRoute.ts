@@ -2,11 +2,11 @@
  * The page a URL names. Routes live in the hash so the single-file build needs no server rules,
  * and the Ringkasan page keeps the plain address.
  */
-export type RoutePage = 'overview' | 'wallets' | 'transactions' | 'import';
+export type RoutePage = 'overview' | 'wallets' | 'transactions' | 'import' | 'guide';
 
-const HASHES: Readonly<Record<RoutePage, string>> = { overview: '', wallets: '#/dompet', transactions: '#/transaksi', import: '#/impor' };
+const HASHES: Readonly<Record<RoutePage, string>> = { overview: '', wallets: '#/dompet', transactions: '#/transaksi', import: '#/impor', guide: '#/panduan' };
 
-/** '' for Ringkasan, otherwise '#/dompet', '#/transaksi' or '#/impor'. */
+/** '' for Ringkasan, otherwise '#/dompet', '#/transaksi', '#/impor' or '#/panduan'. */
 export function hashForPage(page: RoutePage): string {
   return HASHES[page];
 }
