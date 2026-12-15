@@ -743,7 +743,7 @@ def transfer_pairs(case):
     dialog.get_by_role('button',name='Bukan transfer',exact=True).click()
     expect(dialog.get_by_test_id('transfer-pairs-empty')).to_be_visible()
     case.unchanged()
-    dialog.get_by_role('button',name='Tutup',exact=True).click()
+    dialog.get_by_role('button',name='Selesai',exact=True).click()
     expect(notice).to_have_count(0)
     case.page.reload(wait_until='networkidle');nav(p,'Dompet')
     p.get_by_test_id('transfer-pairs-notice').get_by_role('button',name='Periksa',exact=True).click()
@@ -754,7 +754,7 @@ def transfer_pairs(case):
     assert [(row['id'],row['type'],row['walletId'],row.get('toWalletId'),row['amount'],row.get('toAmount')) for row in rows]==[
         ('pair-out','transfer','bank','peer',1500,1500)],rows
     expect(dialog.get_by_test_id('transfer-pairs-empty')).to_be_visible()
-    dialog.get_by_role('button',name='Tutup',exact=True).click()
+    dialog.get_by_role('button',name='Selesai',exact=True).click()
     expect(p.get_by_test_id('transfer-pairs-notice')).to_have_count(0)
     case.semantic_checks+=1
 

@@ -52,7 +52,7 @@ export default function TransferPairFinder({ data, pairs, busy, onJoin, onSkip, 
     </div>
     <div className="modal-footer">
       {busy && <span className="field-help" role="status">Sedang menyimpan…</span>}
-      <button type="button" className="button secondary" data-autofocus onClick={onClose}>Tutup</button>
+      <button type="button" className="button secondary" data-autofocus onClick={onClose}>Selesai</button>
     </div>
   </Modal>;
 }
