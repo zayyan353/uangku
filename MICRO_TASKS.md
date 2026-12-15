@@ -7132,6 +7132,35 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   - [ ] **b.** (S) Sisa tagihan kartu ikut disisihkan di “Aman
     dibelanjakan” dan muncul di “Rutin bulan ini”.
 
+- [ ] **MW-188 — Acara dan trip**
+  Permintaan pemilik 15 Desember 2026 (ide 9 dari daftar ide app keuangan
+  lain): kelompokkan transaksi dari kategori berbeda jadi satu acara,
+  misalnya trip Bali, lalu lihat totalnya per kategori dan per mata uang.
+  - [x] **a.** (M) Kartu “Acara dan trip” sesudah kartu kredit. Acara
+    disimpan di kunci sendiri `uangku:events:v1` (nama, tanggal mulai,
+    tanggal selesai, daftar transaksi yang dikeluarkan; paling banyak 50
+    acara, 400 hari per acara, 500 transaksi dikeluarkan, 64 KiB). Semua
+    pengeluaran di rentang tanggal itu sampai hari ini, dari dompet mana pun
+    termasuk cash, ikut dihitung kecuali yang dikeluarkan lewat “Lihat
+    transaksi”. Total per mata uang (tidak dikonversi) dan per kategori.
+    Mode privasi menyembunyikan nama acara, catatan transaksi, dan jumlah.
+    Acara ikut “Cadangkan semuanya” dan pemulihannya. Format buku besar
+    tidak berubah, jadi transaksi tidak mendapat kolom baru. Bagian “Acara
+    dan trip” ditambahkan di Panduan.
+    *Keputusan pemilik 15 Desember 2026:* “Pengaturan terpisah” (berlaku
+    juga untuk ide sesudahnya), dan “Semuanya ke file cadangan”.
+    *Keputusan agen (mudah dibatalkan):* acara memakai rentang tanggal
+    dengan pengecualian, bukan tanda per transaksi, supaya buku besar tidak
+    berubah; hanya pengeluaran yang dihitung (pemasukan, transfer, dan
+    biaya transfer tidak).
+    *Tes:* `events.test.ts`, `EventsCard.test.tsx`, bagian baru di
+    `fullBackup.test.ts` dan `persistence.test.ts`; kasus browser
+    `events-trip` di `tests/cashflow_browser.py`, serta isian baru di
+    `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (S) Pengembalian dana (refund) di rentang acara mengurangi
+    total acara, dan transaksi di luar rentang bisa dimasukkan.
+
 - [x] **MW-230 — Halaman Panduan untuk pengguna baru** (M)
   Permintaan pemilik 15 Desember 2026: fitur sudah banyak, perlu manual
   seperti untuk orang yang baru membuka aplikasi.

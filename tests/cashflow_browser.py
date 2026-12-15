@@ -1695,6 +1695,80 @@ def credit_cards(case):
     case.assert_unchanged()
 
 
+def events_trip(case):
+    """MW-188a: events under their own key; totals per currency and category never change ledger bytes."""
+    page = case.page
+    page.clock.set_system_time('2026-12-20T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    key = 'uangku:events:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('events')
+    message = card.get_by_test_id('events-message')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    card.get_by_role('button', name='Tambah acara', exact=True).click()
+    name = card.get_by_label('Nama acara', exact=True)
+    name.fill('Trip sintetis')
+    card.get_by_label('Tanggal mulai acara', exact=True).fill('2026-10-14')
+    card.get_by_label('Tanggal selesai acara', exact=True).fill('2026-10-10')
+    card.get_by_role('button', name='Simpan acara', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    expect(message).to_contain_text('Tanggal selesai tidak boleh sebelum tanggal mulai.')
+    assert stored() is None
+    card.get_by_label('Tanggal mulai acara', exact=True).fill('2026-10-10')
+    card.get_by_label('Tanggal selesai acara', exact=True).fill('2026-10-14')
+    name.scroll_into_view_if_needed()
+    result = page.evaluate(CONTROL_CONTRAST_JS)
+    result['kind'] = 'event-input'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.get_by_role('button', name='Simpan acara', exact=True).click()
+    expect(message).to_contain_text('Acara tersimpan di browser ini.')
+    saved = json.loads(stored())
+    assert [(item['name'], item['from'], item['to'], item['excluded']) for item in saved] == [('Trip sintetis', '2026-10-10', '2026-10-14', [])], saved
+    case.assert_unchanged()
+    # The hotel from the bank and the meal in cash both count; the dollar souvenir has its own total.
+    row = card.get_by_test_id('event-row')
+    expect(row).to_contain_text('10 Okt 2026 sampai 14 Okt 2026 · 5 hari')
+    lira = card.locator('[data-testid="event-currency"][data-currency="TRY"]')
+    expect(lira.get_by_test_id('event-total')).to_have_attribute('data-amount', '20000')
+    expect(card.locator('[data-testid="event-currency"][data-currency="USD"]').get_by_test_id('event-total')).to_have_attribute('data-amount', '2500')
+    expect(lira.get_by_test_id('event-category')).to_have_count(3)
+    # Taking the groceries out of the trip changes only the event.
+    card.get_by_test_id('event-entries-toggle').click()
+    groceries = card.get_by_test_id('event-entry').filter(has_text='trip-groceries')
+    groceries.get_by_role('checkbox').uncheck()
+    expect(message).to_contain_text('Transaksi dikeluarkan dari acara.')
+    expect(groceries).to_have_attribute('data-included', 'false')
+    assert json.loads(stored())[0]['excluded'] == ['trip-groceries'], stored()
+    expect(lira.get_by_test_id('event-total')).to_have_attribute('data-amount', '17000')
+    expect(lira.get_by_test_id('event-category')).to_have_count(2)
+    case.assert_unchanged()
+    for target_box in [card, row]:
+        area = target_box.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # Kept after a reload; hidden amounts hide the event name, the notes and the numbers.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(row).to_contain_text('Acara 1')
+    assert 'Trip sintetis' not in card.inner_text()
+    expect(lira.get_by_test_id('event-total')).not_to_have_attribute('data-amount', re.compile('.'))
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    card.get_by_role('button', name='Ubah acara Trip sintetis', exact=True).click()
+    card.get_by_role('button', name='Hapus acara', exact=True).click()
+    expect(message).to_contain_text('Acara dihapus.')
+    assert stored() is None
+    expect(card.get_by_test_id('event-row')).to_have_count(0)
+    case.assert_unchanged()
+
+
 def monthly_age_fixture(outflow):
     wallets = [wallet(opening=0)]
     if outflow == 'legacy-cash':
@@ -2036,6 +2110,17 @@ def cases():
     ], [wallet(opening=1_000_000), wallet('card', 'Synthetic card', opening=0)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'credit-cards-{width}-{theme}', {'width': width, 'theme': theme, 'data': card_data}, credit_cards))
+    trip_data = document([
+        entry('trip-hotel', 15_000, 'expense', date='2026-10-10', category='Penginapan'),
+        entry('trip-groceries', 3_000, 'expense', date='2026-10-11', category='Belanja'),
+        entry('trip-meal', 2_000, 'expense', wallet_id='cash', date='2026-10-12', category='Makan'),
+        entry('trip-souvenir', 2_500, 'expense', wallet_id='usd', date='2026-10-13', category='Oleh-oleh'),
+        entry('trip-before', 1_000, 'expense', date='2026-10-09', category='Makan'),
+        entry('trip-pay', 90_000, 'income', date='2026-10-11', category='Gaji'),
+    ], [wallet(opening=1_000_000), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash'),
+        wallet('usd', 'Synthetic dollar bank', currency='USD', opening=100_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'events-trip-{width}-{theme}', {'width': width, 'theme': theme, 'data': trip_data}, events_trip))
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([

@@ -139,7 +139,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .recap-ranks strong { white-space: nowrap; }
 .recap-controls { align-items: center; justify-content: space-between; }
 
-.age-of-money, .fi-target, .debts-card, .safe-spend, .goals-card, .cards-card { margin-top: var(--block-gap); }
+.age-of-money, .fi-target, .debts-card, .safe-spend, .goals-card, .cards-card, .events-card { margin-top: var(--block-gap); }
 .fi-investment { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .fi-investment > .button, .fi-investment > .notice { margin-top: 10px; }
 .fi-investment-form { display: grid; gap: 10px; min-width: 0; }
@@ -163,9 +163,14 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .goal-list { margin: 4px 0 12px; }
 .goal-list > li { flex-wrap: wrap; }
 .goal-meter { max-width: 260px; margin: 4px 0; }
-.goal-deposit, .goal-chart, .card-cycle { flex-basis: 100%; }
+.goal-deposit, .goal-chart, .card-cycle, .event-totals { flex-basis: 100%; }
 .goal-chart-dot { stroke: var(--text); stroke-width: 8; stroke-linecap: round; }
-.goal-form, .goals-body > .button, .goals-body > .notice, .cards-body > .button, .cards-body > .notice { margin-top: 10px; }
+.goal-form, .goals-body > .button, .goals-body > .notice, .cards-body > .button, .cards-body > .notice, .events-body > .button, .events-body > .notice { margin-top: 10px; }
+.event-totals .forecast-steps { margin: 6px 0; }
+.event-total dt, .event-total dd { font-weight: 600; }
+.event-entries { list-style: none; margin: 6px 0 0; padding: 0; }
+.event-entries .checkbox-row { margin: 0; line-height: 1.6; }
+.event-entry-amount { margin-left: auto; white-space: nowrap; }
 .fi-chart-axis { display: flex; justify-content: space-between; gap: 8px; font-size: var(--text-sm); color: var(--text-muted); }
 
 .cashflow-export { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: var(--block-gap); }

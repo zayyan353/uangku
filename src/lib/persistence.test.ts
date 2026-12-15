@@ -12,6 +12,7 @@ import { INVESTMENT_VALUES_KEY } from './investmentValues';
 import { DEBTS_KEY } from './debts';
 import { SAVINGS_GOALS_KEY } from './savingsGoals';
 import { CREDIT_CARDS_KEY } from './creditCards';
+import { EVENTS_KEY } from './events';
 import { parseRestoreFile } from './fullBackup';
 import { TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 
@@ -1015,6 +1016,8 @@ describe('coordinated full restore', () => {
     { key: SAVINGS_GOALS_KEY, section: { savingsGoals: [sampleGoal] }, replacement: { savingsGoals: [] } },
     // MW-183a: and the credit card settings.
     { key: CREDIT_CARDS_KEY, section: { creditCards: [{ walletId: 'bank', statementDay: 15, dueDay: 5 }] }, replacement: { creditCards: [] } },
+    // MW-188a: and the events.
+    { key: EVENTS_KEY, section: { events: [{ id: 'trip', name: 'Trip contoh', from: '2026-10-10', to: '2026-10-14', excluded: [] }] }, replacement: { events: [] } },
   ])('MW-164c: stale $key after a restore changed that section alone', ({ key, section, replacement }) => {
     async function setup() {
       const origin = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after });

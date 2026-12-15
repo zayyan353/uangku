@@ -233,6 +233,21 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'acara',
+    title: 'Acara dan trip',
+    summary: 'Kumpulkan pengeluaran satu acara, misalnya trip Bali, dan lihat totalnya per kategori dan per mata uang.',
+    open: 'overview',
+    steps: [
+      'Di kartu “Acara dan trip” di Ringkasan, pilih “Tambah acara”.',
+      'Isi nama acara, tanggal mulai, dan tanggal selesai, lalu “Simpan acara”.',
+      'Kalau ada pengeluaran di tanggal itu yang bukan untuk acara, buka “Lihat transaksi” lalu hapus centangnya.',
+    ],
+    notes: [
+      'Semua pengeluaran di rentang tanggal acara ikut dihitung, dari dompet dan kategori mana pun, termasuk cash.',
+      'Total dipisah per mata uang dan tidak dikonversi. Transaksinya sendiri tidak berubah, dan acara ikut “Cadangkan semuanya”.',
+    ],
+  },
+  {
     id: 'mata-uang',
     title: 'Beberapa mata uang',
     summary: 'Rupiah, Lira, dan mata uang lain dicatat terpisah, tidak dijumlahkan langsung.',
@@ -265,7 +280,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
     ],
     notes: [
-      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, dan kartu kredit.',
+      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, dan acara.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
       '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',

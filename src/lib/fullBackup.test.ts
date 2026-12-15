@@ -7,6 +7,7 @@ import { serializeInvestmentValues } from './investmentValues';
 import { serializeDebts } from './debts';
 import { serializeSavingsGoals } from './savingsGoals';
 import { serializeCreditCards } from './creditCards';
+import { serializeEvents } from './events';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -408,6 +409,30 @@ describe('MW-183a: credit card settings in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, creditCards: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian kartu kredit di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-188a: events in full backups', () => {
+  const events = [{ id: 'trip', name: 'Trip contoh', from: '2026-10-10', to: '2026-10-14', excluded: ['e2'] }];
+
+  it('writes the events last, in their stored text, and reads them back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { events });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'events']);
+    expect(text).toContain(`"events":${serializeEvents(events)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.events).toEqual(events);
+    expect(fullBackupExtraLabels(restored)).toEqual(['acara']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { events: [] })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the events are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [{ ...events[0], to: '2026-10-01' }], [{ ...events[0], extra: 1 }]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, events: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian acara di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });
