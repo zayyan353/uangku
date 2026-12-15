@@ -7100,6 +7100,26 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
   - [ ] **b.** (S) Tagihan tahunan (misalnya langganan setahun) sebagai
     target yang berulang tiap tahun.
+- [ ] **MW-186 — Garis laju belanja dalam sebulan**
+  Permintaan pemilik 15 Desember 2026 (ide 7 dari daftar ide app keuangan
+  lain): lihat sekilas apakah belanja bulan ini lebih cepat dari anggaran.
+  - [x] **a.** (S–M) Di bawah “Batas seluruh pengeluaran” di Ringkasan
+    (periode bulanan, semua dompet) ada grafik kecil: garis putus-putus untuk
+    laju ideal dari 0 sampai batas di akhir bulan, garis penuh untuk
+    pengeluaran terkonfirmasi kumulatif per hari sampai hari ini. Kalimat di
+    bawahnya: lebih cepat, sesuai, atau di bawah laju, dengan selisihnya.
+    `buildCashflowReport` kini juga memberi `expenseByDay` (aturan yang sama
+    dengan total kategori). Mode privasi menyembunyikan grafik dan nominal.
+    *Keputusan agen (mudah dibatalkan):* hanya muncul bila batas seluruh
+    pengeluaran diisi (tidak menjumlahkan batas kategori); selisih di bawah 5%
+    dari batas disebut “sesuai laju”; bulan yang akan datang tidak digambar.
+    Tidak ada data baru, jadi “Cadangkan semuanya” tidak berubah.
+    *Tes:* `src/lib/spendingPace.test.ts`,
+    `src/components/SpendingPaceChart.test.tsx`, `cashflowReport.test.ts`;
+    kasus browser `budget-total-*` di `tests/category_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (S) Garis laju per kategori yang punya anggaran sendiri.
+
 - [x] **MW-230 — Halaman Panduan untuk pengguna baru** (M)
   Permintaan pemilik 15 Desember 2026: fitur sudah banyak, perlu manual
   seperti untuk orang yang baru membuka aplikasi.

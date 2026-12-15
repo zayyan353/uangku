@@ -319,3 +319,7 @@ fieldset.fieldset-contents { display: contents; }
 @media (prefers-contrast: more) {
   :root, html[data-theme="dark"] { --text-muted: var(--text); }
 }
+/* MW-186a: spending pace under the overall monthly limit. */
+.spending-pace { display: block; margin-top: 10px; }
+.spending-pace .pace-chart svg { height: 96px; }
+.spending-pace.pace-ahead .category-budget-note { color: var(--danger-text, #a2473b); }
