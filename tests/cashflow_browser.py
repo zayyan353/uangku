@@ -1565,6 +1565,11 @@ def savings_goals(case):
     expect(per_month).to_contain_text('selama 12 bulan')
     expect(card.get_by_test_id('goal-chart')).to_be_visible()
     expect(card.get_by_test_id('goals-marked')).to_have_count(0)
+    # MW-179b: this month's deposit not yet marked is set aside in "Aman dibelanjakan hari ini" (bank 1.010.000).
+    safe = page.get_by_test_id('safe-to-spend')
+    expect(safe.get_by_test_id('safe-goals')).to_have_attribute('data-amount', '100000')
+    expect(safe.get_by_test_id('safe-marked')).to_have_count(0)
+    expect(safe.get_by_test_id('safe-free')).to_have_attribute('data-amount', '910000')
     # A deposit is only marked: this month is covered, so the rest spreads over the eleven months after it.
     card.get_by_role('button', name='Tambah setoran Tiket sintetis', exact=True).click()
     card.get_by_label('Setoran (TRY)', exact=True).fill('1000')
@@ -1575,6 +1580,10 @@ def savings_goals(case):
     expect(marked).to_have_attribute('data-over', 'false')
     expect(marked.locator('dd').first).to_have_attribute('data-amount', '100000')
     assert json.loads(stored())[0]['saved'] == 100_000
+    # Once marked, the same 100.000 stays set aside as marked money, and nothing more is due this month.
+    expect(safe.get_by_test_id('safe-marked')).to_have_attribute('data-amount', '100000')
+    expect(safe.get_by_test_id('safe-goals')).to_have_count(0)
+    expect(safe.get_by_test_id('safe-free')).to_have_attribute('data-amount', '910000')
     case.assert_unchanged()
     for target_box in [card, row]:
         area = target_box.bounding_box()

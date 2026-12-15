@@ -6999,8 +6999,18 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `src/components/SafeToSpendCard.test.tsx`); kasus browser
     `safe-to-spend-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Setoran target tabungan MW-182 bulan ini yang belum
-    ditandai ikut disisihkan.
+  - [x] **b.** (S) Target tabungan MW-182 ikut disisihkan: uang yang sudah
+    ditandai untuk target dengan mata uang yang sama, ditambah setoran bulan
+    ini yang belum ditandai (untuk target yang lewat tanggal: seluruh
+    kekurangannya). Baris “Sudah ditandai untuk target tabungan” dan
+    “Setoran target bulan ini yang belum ditandai” hanya muncul bila ada
+    isinya; setoran muncul di “Yang disisihkan” sebagai “Target”.
+    *Keputusan agen (mudah dibatalkan):* uang yang sudah ditandai ikut
+    dikurangi, karena masih ada di saldo tetapi sudah punya tujuan.
+    *Tes:* tes unit di `safeToSpend.test.ts` dan
+    `SafeToSpendCard.test.tsx`; kasus browser `savings-goals-*` memeriksa
+    angka di kartu aman dibelanjakan sebelum dan sesudah setoran ditandai.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
 - [x] **MW-180 — Daftar “Transfer antar dompet”** (S–M)
   Permintaan pemilik 15 Desember 2026: uang yang cuma numpang lewat di
