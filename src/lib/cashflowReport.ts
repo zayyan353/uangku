@@ -3,6 +3,7 @@ import { isCurrencyCode } from './currencyCatalog';
 import type { SourceDocument, SourceFact } from './sourceModel';
 import { interpretBankDescription, normalizeBankDescription } from './bankDescription';
 import { entryFingerprintVersion, indexBankWording } from './bankWording';
+import { payPeriodRange } from './payPeriod';
 import { actualBalanceProblem, createPostingDateIndex, entryPostings, isExpensePosting, type EntryPosting } from './transferPostings';
 
 export interface CashflowQuery {
@@ -11,6 +12,8 @@ export interface CashflowQuery {
   today: string;
   period: 'month' | 'all';
   walletId?: string;
+  /** MW-189a: payday, 1 to 31. A month then runs from that day to the day before the next payday. Default 1. */
+  startDay?: number;
 }
 interface CashflowBreakdown {
   id: string;
@@ -43,6 +46,8 @@ export interface CashflowReport {
   /** Confirmed expense purpose only; deliberately narrower than all bank debits. */
   categoryTotals: Array<[string, number]>;
   categoryExpenseTotal: number;
+  /** MW-186a: the same confirmed spending by posting date, oldest first; only days with spending. Sums to categoryExpenseTotal. */
+  expenseByDay: Array<[string, number]>;
   /** Confirmed income only: no transfers in, no one-sided movements, no rows that still wait for a check. */
   incomeTotal: number;
 }
@@ -115,7 +120,8 @@ function operationGroup(entry: Entry, posting: EntryPosting, wording: string, fi
 export function buildCashflowReport(data: SourceDocument, query: CashflowQuery): CashflowReport {
   if (!isCurrencyCode(query.currency) || !['month', 'all'].includes(query.period)
     || typeof query.month !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(query.month)
-    || !calendar(query.today)) throw new RangeError('Cakupan atau tanggal laporan arus rekening tidak valid.');
+    || !calendar(query.today)
+    || (query.startDay !== undefined && (!Number.isInteger(query.startDay) || query.startDay < 1 || query.startDay > 31))) throw new RangeError('Cakupan atau tanggal laporan arus rekening tidak valid.');
   const walletById = new Map(data.state.wallets.map(wallet => [wallet.id, wallet]));
   if (walletById.size !== data.state.wallets.length) throw new RangeError('Identitas dompet laporan berulang.');
   if (query.walletId !== undefined) {
@@ -128,9 +134,10 @@ export function buildCashflowReport(data: SourceDocument, query: CashflowQuery):
     && (query.walletId === undefined || wallet.id === query.walletId));
   const scopeWalletIds = wallets.map(wallet => wallet.id), scope = new Set(scopeWalletIds);
   const index = createPostingDateIndex(data.metadata);
-  const periodStart = query.period === 'month' ? `${query.month}-01` : null;
+  const payRange = query.period === 'month' && query.startDay !== undefined && query.startDay > 1 ? payPeriodRange(query.month, query.startDay) : null;
+  const periodStart = query.period === 'month' ? payRange?.start ?? `${query.month}-01` : null;
   const notStarted = periodStart !== null && periodStart > query.today;
-  const end = query.period === 'month' ? monthEnd(query.month) : query.today;
+  const end = query.period === 'month' ? payRange?.end ?? monthEnd(query.month) : query.today;
   const periodEnd = end < query.today ? end : query.today;
   const openingThrough = periodStart === null || notStarted ? null : previousDay(periodStart);
   const warnings = new Set<string>();
@@ -139,6 +146,7 @@ export function buildCashflowReport(data: SourceDocument, query: CashflowQuery):
   let unknownDatePostings = 0, openingUnavailable = false, closingUnavailable = false;
   const groups = new Map<GroupId, { inflow: bigint; outflow: bigint; entries: Set<string> }>();
   const categories = new Map<string, bigint>();
+  const expenseDays = new Map<string, bigint>();
   let income = 0n;
   const descriptions = indexBankWording(data);
   for (const wallet of wallets) {
@@ -188,6 +196,7 @@ export function buildCashflowReport(data: SourceDocument, query: CashflowQuery):
       if (isExpensePosting(entry, posting)) {
         const category = posting.role === 'fee' ? 'Biaya transfer' : entry.category.trim() || 'Belum dikategorikan';
         categories.set(category, (categories.get(category) ?? 0n) - amount);
+        expenseDays.set(posting.date, (expenseDays.get(posting.date) ?? 0n) - amount);
       }
       if (amount > 0n && posting.role === 'ordinary' && entry.type === 'income') income += amount;
     }
@@ -214,6 +223,7 @@ export function buildCashflowReport(data: SourceDocument, query: CashflowQuery):
     categoryTotals: [...categories].map(([name, amount]): [string, number] => [name, safeNumber(amount)])
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])),
     categoryExpenseTotal: safeNumber([...categories.values()].reduce((sum, amount) => sum + amount, 0n)),
+    expenseByDay: [...expenseDays].sort((a, b) => a[0].localeCompare(b[0])).map(([day, amount]): [string, number] => [day, safeNumber(amount)]),
     incomeTotal: safeNumber(income),
   };
 }

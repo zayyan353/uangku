@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createHistoryIndex, otherCurrencyMatches, HISTORY_PAGE_SIZE, historyPostingInfo, monthLabel, pageOfEntry, paginateHistory, queryHistory, type HistoryQuery } from './historyView';
+import { createHistoryIndex, otherCurrencyMatches, HISTORY_PAGE_SIZE, historyPostingInfo, monthLabel, pageOfEntry, paginateHistory, queryHistory, sameDayLastMonth, type HistoryQuery } from './historyView';
 import type { Entry, State } from './finance';
 
 const entry = (id: string, date: string, extra: Partial<Entry> = {}): Entry => ({ id, date, walletId: 'try', type: 'expense', amount: 500, category: 'Belanja', note: 'Kopi', ...extra });
@@ -249,5 +249,23 @@ describe('history search and category filter', () => {
     expect(ids({ category: 'Makan & minum' })).toEqual(['coffee']);
     expect(ids({ category: 'Belum dikategorikan' })).toEqual(['fare']);
     expect(ids({ category: 'Belanja', query: 'pos' })).toEqual(['bank']);
+  });
+});
+
+describe('MW-190a: sameDayLastMonth', () => {
+  it('cuts last month at the same day while this month runs', () => {
+    expect(sameDayLastMonth('2026-12', '2026-12-15')).toBe('2026-11-15');
+    expect(sameDayLastMonth('2026-12', '2026-12-01')).toBe('2026-11-01');
+    expect(sameDayLastMonth('2026-01', '2026-01-10')).toBe('2025-12-10');
+  });
+
+  it('compares with the whole month once the day reaches its end, or outside the running month', () => {
+    expect(sameDayLastMonth('2026-12', '2026-12-30')).toBeNull(); // November has 30 days
+    expect(sameDayLastMonth('2026-12', '2026-12-31')).toBeNull();
+    expect(sameDayLastMonth('2027-03', '2027-03-28')).toBeNull(); // February 2027 has 28 days
+    expect(sameDayLastMonth('2028-03', '2028-03-28')).toBe('2028-02-28'); // 2028 is a leap year
+    expect(sameDayLastMonth('2026-11', '2026-12-15')).toBeNull();
+    expect(sameDayLastMonth('2027-01', '2026-12-15')).toBeNull();
+    expect(sameDayLastMonth('bukan', '2026-12-15')).toBeNull();
   });
 });
