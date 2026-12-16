@@ -7710,6 +7710,20 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     "Perlu dirapikan" karena antrean itu mencampur mata uang dan periode;
     hitungan "hasil di mata uang lain" tidak memakai rentang nominal.
 
+- [ ] **MW-209 — Batalkan hapus atau ubah transaksi** (ide 37)
+  Pilihan pemilik 16 Desember 2026. Urungkan untuk hapus sudah ada sejak
+  MW-126b; yang belum ada untuk ubah dan kategori.
+  - [x] **MW-209a — Urungkan ubah transaksi dan kategori** (S)
+    *Selesai:* sesudah mengubah transaksi, memberi kategori massal, atau
+    memberi kategori dari antrean "Perlu dirapikan", pesan yang muncul punya
+    tombol Urungkan. Cara kerjanya sama dengan Urungkan hapus: dokumen
+    sebelum simpan ditulis kembali hanya bila catatan yang tersimpan masih
+    yang ditinggalkan simpan itu. Bila tombol Lihat juga ada (tanggal pindah
+    bulan), keduanya tampil.
+    *Keputusan agen (mudah dibatalkan):* baris dari mutasi bank tidak
+    ditawari Urungkan, sama seperti hapusnya, karena riwayat sumbernya
+    disimpan sendiri; begitu juga cek saldo dan pencocokan transfer.
+
 - [x] **MW-240 — Panduan desain anti-slop** (S)
   Permintaan pemilik 16 Desember 2026: tampilan Uangku tidak boleh terasa
   seperti hasil AI yang asal jadi; skill anti-slop dan unslop di GitHub dicek,
