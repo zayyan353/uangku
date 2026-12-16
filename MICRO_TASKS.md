@@ -7255,6 +7255,24 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   - [ ] **b.** (S) Pengembalian dana (refund) di rentang acara mengurangi
     total acara, dan transaksi di luar rentang bisa dimasukkan.
 
+- [ ] **MW-197 — Hitungan pembulatan**
+  Permintaan pemilik 15 Desember 2026 (ide 21 dari daftar ide app keuangan
+  lain): “kalau tiap belanja dibulatkan ke Rp5.000, bulan ini kamu bisa
+  menyisihkan Rp X”.
+  - [x] **a.** (S) Kartu “Hitungan pembulatan” di Ringkasan: pengeluaran
+    terkonfirmasi bulan ini dalam mata uang yang ditampilkan, tiap transaksi
+    dibulatkan ke atas ke kelipatan yang dipilih (Rupiah Rp1.000, Rp5.000,
+    Rp10.000; mata uang lain 1, 5, 10). Tidak ada yang disimpan atau dipindah,
+    jadi tidak ada isian baru untuk “Cadangkan semuanya”. Panduan mendapat
+    bagian sendiri.
+    *Keputusan agen (mudah dibatalkan):* bawaan Rp5.000 (kelipatan kedua);
+    pilihan kelipatan tidak diingat setelah halaman dibuka ulang.
+    *Tes:* `src/lib/roundUp.test.ts`, `src/components/RoundUpCard.test.tsx`;
+    kasus browser `round-up-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (S) Tombol untuk mencatat jumlah itu sebagai transfer ke
+    rekening tabungan.
+
 - [x] **MW-230 — Halaman Panduan untuk pengguna baru** (M)
   Permintaan pemilik 15 Desember 2026: fitur sudah banyak, perlu manual
   seperti untuk orang yang baru membuka aplikasi.
