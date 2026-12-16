@@ -31,6 +31,8 @@ import { carryDemo } from './lib/demoTransition';
 import type { CandidateOptions } from './lib/persistence';
 import { budgetAlert, categoryBudgetRows, type BudgetMap, type TotalBudgets } from './lib/budgets';
 import { useBuildUpdate } from './hooks/useBuildUpdate';
+import { applySuggestedBudgets, suggestBudgets } from './lib/budgetSuggest';
+import BudgetSuggest from './components/BudgetSuggest';
 import { useLedgerStorage } from './hooks/useLedgerStorage';
 import { useTransactionTemplates } from './hooks/useTransactionTemplates';
 import { monthlyRoutines, type TransactionTemplate } from './lib/transactionTemplates';
@@ -587,6 +589,29 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const totalLimit = Object.hasOwn(categoryPreferences.totals, currency) ? categoryPreferences.totals[currency] : undefined;
   const budgetsHidden = !budgetsShown && ((!!monthlyBudgets && Object.keys(monthlyBudgets).length > 0) || totalLimit !== undefined);
   const budgetMonth = cashflowPeriod === 'month' ? month : clockDay.slice(0, 7);
+  // MW-193a: suggested limits from the three months before the shown one, and from last month alone.
+  const budgetSuggestions = useMemo(() => {
+    if (data.demo || !budgetsShown) return null;
+    try {
+      const months: Array<ReadonlyArray<readonly [string, number]>> = [];
+      let cursor: string | null = budgetMonth;
+      for (let step = 0; step < 3 && cursor; step += 1) {
+        cursor = previousMonth(cursor);
+        const report = cursor ? buildCashflowReport(data, { currency, month: cursor, today: clockDay, period: 'month' }) : null;
+        if (!report || report.notStarted) break;
+        months.push(report.categoryTotals);
+      }
+      if (!months.length) return { average: null, lastMonth: null };
+      return {
+        average: { label: months.length === 3 ? 'Rata-rata 3 bulan terakhir' : `Rata-rata ${months.length} bulan terakhir`, limits: suggestBudgets(months, currency) },
+        lastMonth: { label: `Pengeluaran ${monthLabel(previousMonth(budgetMonth)!)}`, limits: suggestBudgets(months.slice(0, 1), currency) },
+      };
+    } catch { return null; }
+  }, [data, budgetsShown, budgetMonth, currency, clockDay]);
+  async function applyBudgetSuggestion(limits: Record<string, number>) {
+    await categoryPreferences.save(categoryPreferences.settings, categoryPreferences.raw,
+      { budgets: applySuggestedBudgets(categoryPreferences.budgets, currency, limits), expectedRaw: categoryPreferences.budgetsRaw });
+  }
   const buildUpdate = useBuildUpdate();
   // Import can hold a file preview. Leave reloading to a deliberate action on another page.
   const showBuildUpdate = buildUpdate && page !== 'import' && !blocked && !ledger.dirty && !ledger.pending
@@ -1379,7 +1404,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             const used = limit !== undefined ? `${displayMoney(row.spent, currency)} / ${displayMoney(limit, currency)}` : displayMoney(row.spent, currency);
             const status = limit === undefined ? '' : row.over ? `Lewat ${displayMoney(-(row.remaining ?? 0), currency)} dari anggaran` : `Sisa ${displayMoney(row.remaining ?? 0, currency)}`;
             return <div className={`category-row${limit !== undefined ? ' budgeted' : ''}${row.over ? ' over-budget' : ''}`} key={row.name}><div className="category-labels"><button type="button" className="category-name category-open" title={`Lihat transaksi ${row.name}`} onClick={() => openCategoryHistory(row.name)}><span className="category-dot" style={{ background: color }} />{row.name}<ChevronRight size={13} aria-hidden="true" /></button><strong className="category-value">{used}</strong></div>{!hidden && <div className="category-track" {...(limit !== undefined ? { role: 'progressbar', 'aria-label': `Anggaran ${row.name}`, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(width), 'aria-valuetext': `${used}. ${status}` } : {})}><span className="category-fill" style={{ width: `${width}%`, ...(row.over ? {} : { background: color }) }} /></div>}{status && <span className="category-budget-note">{status}</span>}</div>;
-          })}{(categoryRows.hidden > 0 || allCategoriesShown) && <button type="button" className="text-link category-more" data-testid="category-more" aria-expanded={allCategoriesShown} onClick={() => setAllCategoriesShown(shown => !shown)}>{allCategoriesShown ? 'Tampilkan lebih sedikit' : `+${categoryRows.hidden} kategori lainnya`}</button>}</div> : <div className="empty-state compact"><Leaf size={27} /><p>Belum ada pengeluaran terkonfirmasi dalam cakupan ini.</p></div>}{budgetsHidden && <p className="field-help category-budget-hint">Anggaran bulanan tampil saat periode bulanan dan semua rekening dipilih.</p>}{cashflowResult.report && <p className="category-legend">Hanya kategori pengeluaran terkonfirmasi. Semua debit rekening tetap dihitung pada arus di atas.</p>}</div></section></div>
+          })}{(categoryRows.hidden > 0 || allCategoriesShown) && <button type="button" className="text-link category-more" data-testid="category-more" aria-expanded={allCategoriesShown} onClick={() => setAllCategoriesShown(shown => !shown)}>{allCategoriesShown ? 'Tampilkan lebih sedikit' : `+${categoryRows.hidden} kategori lainnya`}</button>}</div> : <div className="empty-state compact"><Leaf size={27} /><p>Belum ada pengeluaran terkonfirmasi dalam cakupan ini.</p></div>}{budgetSuggestions && !categoryPreferences.budgetsError && !categoryPreferences.error && !categoryPreferences.recovering && !isUnreadableCategorySettings(categoryPreferences.raw) && <BudgetSuggest currency={currency} current={monthlyBudgets} average={budgetSuggestions.average} lastMonth={budgetSuggestions.lastMonth} onApply={applyBudgetSuggestion} />}{budgetsHidden && <p className="field-help category-budget-hint">Anggaran bulanan tampil saat periode bulanan dan semua rekening dipilih.</p>}{cashflowResult.report && <p className="category-legend">Hanya kategori pengeluaran terkonfirmasi. Semua debit rekening tetap dihitung pada arus di atas.</p>}</div></section></div>
         {!mobileOverview && overviewRecent}
         <MonthlyTrendPanel data={data} currency={currency} today={clockDay} />
         <RecurringPanel data={data} currency={currency} today={clockDay} />

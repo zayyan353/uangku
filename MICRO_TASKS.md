@@ -7184,6 +7184,30 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   - [ ] **b.** (S) Tombol “Salin alamat Catat cepat” di Panduan atau di
     formulir, supaya alamatnya tidak perlu diketik.
 
+- [ ] **MW-193 — Isi anggaran dari riwayat**
+  Permintaan pemilik 15 Desember 2026 (ide 14 dari daftar ide app keuangan
+  lain): satu tombol untuk mengisi batas anggaran dari rata-rata 3 bulan
+  terakhir, atau menyalin bulan lalu.
+  - [x] **a.** (S) “Isi batas anggaran dari riwayat” di bawah daftar
+    kategori Ringkasan (periode bulanan, semua rekening). Pilihan “Rata-rata
+    3 bulan” memakai pengeluaran terkonfirmasi tiap kategori di tiga bulan
+    sebelum bulan yang dilihat (bulan tanpa catatan dihitung nol; bila
+    catatan baru mulai, rata-rata dari bulan yang ada), “Bulan lalu” memakai
+    bulan sebelumnya saja. Usulan dibulatkan ke atas ke tiga angka
+    penting, misalnya Rp1.234.567 jadi Rp1.240.000, dan tiap baris
+    menyebut batas yang digantinya. “Pakai batas ini” menyimpan batas itu
+    untuk mata uang yang dilihat; kategori lain tetap. Tidak ada kunci baru,
+    jadi cadangan tetap lewat bagian anggaran yang sudah ada. Pengelola
+    kategori tidak diubah supaya tidak bertabrakan dengan pekerjaan kategori
+    otomatis. Panduan Anggaran mendapat catatan.
+    *Keputusan agen (mudah dibatalkan):* tombolnya di Ringkasan, bukan di tab
+    Anggaran pada Kelola kategori.
+    *Tes:* `src/lib/budgetSuggest.test.ts`, `src/components/BudgetSuggest.test.tsx`;
+    kasus browser `budget-suggest-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (S) Tombol yang sama di tab Anggaran pada Kelola kategori,
+    mengisi kolom tanpa langsung menyimpan.
+
 - [x] **MW-230 — Halaman Panduan untuk pengguna baru** (M)
   Permintaan pemilik 15 Desember 2026: fitur sudah banyak, perlu manual
   seperti untuk orang yang baru membuka aplikasi.

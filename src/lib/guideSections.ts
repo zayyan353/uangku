@@ -181,7 +181,10 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Isi batas per bulan untuk kategori yang mau dijaga, atau batas seluruh pengeluaran.',
       'Pemakaiannya terlihat di kartu “Kategori pengeluaran terkonfirmasi” di Ringkasan.',
     ],
-    notes: ['Saat pemakaian mencapai 80% atau lebih, Ringkasan menampilkan peringatan.'],
+    notes: [
+      'Saat pemakaian mencapai 80% atau lebih, Ringkasan menampilkan peringatan.',
+      'Belum tahu angkanya? Buka “Isi batas anggaran dari riwayat” di bawah daftar kategori, pilih rata-rata 3 bulan atau bulan lalu, lalu “Pakai batas ini”.',
+    ],
   },
   {
     id: 'ringkasan',
