@@ -18,6 +18,7 @@ import { MERCHANT_WATCH_KEY, parseStoredMerchantWatches, serializeMerchantWatche
 import { FRIEND_SPLITS_KEY, parseStoredFriendSplits, serializeFriendSplits } from './friendSplits';
 import { WORK_HOURS_KEY, parseStoredWorkHours, serializeWorkHours } from './workHours';
 import { EMERGENCY_FUND_KEY, parseStoredEmergencyFund, serializeEmergencyFund } from './emergencyFund';
+import { OFFICIAL_INFLATION_KEY, parseStoredOfficialInflation, serializeOfficialInflation } from './personalInflation';
 import { parseStoredTemplates, serializeTemplates, TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 import { BASE_CLAIM_MS, LEDGER_LOCK, CATEGORY_LOCK, RESTORE_JOURNAL, baseClaimName, recoverProfile, restorePending, withProfileLocks, writeRestoredProfile } from './fullRestoreStorage';
 import { recordBackup } from './backupReminder';
@@ -384,6 +385,7 @@ export class LedgerPersistenceController {
     let nextSplits: string | null | undefined;
     let nextWork: string | null | undefined;
     let nextFund: string | null | undefined;
+    let nextInflation: string | null | undefined;
     try {
       if (categories.totalBudgets) nextTotals = serializeTotalBudgets(categories.totalBudgets);
       if (categories.referenceRates) nextRates = serializeReferenceRates(categories.referenceRates);
@@ -400,6 +402,7 @@ export class LedgerPersistenceController {
       if (categories.friendSplits) nextSplits = serializeFriendSplits(categories.friendSplits);
       if (categories.workHours) nextWork = serializeWorkHours(categories.workHours);
       if (categories.emergencyFund) nextFund = serializeEmergencyFund(categories.emergencyFund);
+      if (categories.officialInflation) nextInflation = serializeOfficialInflation(categories.officialInflation);
     } catch (error) { this.update({ error: error instanceof Error ? error.message : 'Isian pada cadangan tidak valid.' }); return false; }
     const unsavedSections: string[] = [];
     const expectedSettings = categories.expectedRaw;
@@ -439,6 +442,7 @@ export class LedgerPersistenceController {
             { key: FRIEND_SPLITS_KEY, label: 'patungan', next: nextSplits },
             { key: WORK_HOURS_KEY, label: 'jam kerja', next: nextWork },
             { key: EMERGENCY_FUND_KEY, label: 'dana darurat', next: nextFund },
+            { key: OFFICIAL_INFLATION_KEY, label: 'inflasi resmi', next: nextInflation },
           ];
           const sections = listed.map(section => ({ ...section, raw: locks.claim && section.next !== undefined ? storage.getItem(section.key) : undefined }));
           const bases = [{ key: CATEGORY_SETTINGS_KEY, raw: expectedSettings, message: profileChangedMessage }];
@@ -517,6 +521,7 @@ export class LedgerPersistenceController {
       const splits = storage.getItem(FRIEND_SPLITS_KEY);
       const work = storage.getItem(WORK_HOURS_KEY);
       const fund = storage.getItem(EMERGENCY_FUND_KEY);
+      const inflation = storage.getItem(OFFICIAL_INFLATION_KEY);
       const serialize = () => {
         // MW-174: an unreadable stored value refuses the backup, as an unreadable budget does, rather than leaving it out unseen.
         let extras: FullBackupExtras;
@@ -528,7 +533,8 @@ export class LedgerPersistenceController {
             categoryIcons: parseStoredCategoryIcons(icons), events: parseStoredEvents(events), ...(payPeriod ? { payPeriod } : {}),
             budgetRollover: parseStoredBudgetRollover(rollover),
             merchantWatches: parseStoredMerchantWatches(watches),
-            friendSplits: parseStoredFriendSplits(splits), ...(workHours ? { workHours } : {}), emergencyFund: parseStoredEmergencyFund(fund) };
+            friendSplits: parseStoredFriendSplits(splits), ...(workHours ? { workHours } : {}), emergencyFund: parseStoredEmergencyFund(fund),
+            officialInflation: parseStoredOfficialInflation(inflation) };
         } catch (error) {
           throw new Error(`Cadangan lengkap belum dapat dibuat. ${error instanceof Error ? error.message : 'Isian tersimpan tidak dapat dibaca.'} Nilai itu tidak ditimpa. Sementara itu, “Cadangkan transaksi saja” tetap bisa dipakai.`);
         }
@@ -557,6 +563,7 @@ export class LedgerPersistenceController {
         { key: FRIEND_SPLITS_KEY, raw: splits, message },
         { key: WORK_HOURS_KEY, raw: work, message },
         { key: EMERGENCY_FUND_KEY, raw: fund, message },
+        { key: OFFICIAL_INFLATION_KEY, raw: inflation, message },
       ], serialize);
     };
     if (!locks) return exportCurrent();

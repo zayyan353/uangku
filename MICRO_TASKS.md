@@ -7536,6 +7536,35 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
   - [ ] **b.** (S) Garis selisih (pemasukan dikurangi pengeluaran) di grafik.
 
+- [ ] **MW-202 — Inflasi pribadi**
+  Pilihan pemilik 16 Desember 2026 (ide 28, putaran kedua daftar ide):
+  seberapa naik harga yang dibayar pemilik sendiri, dibanding angka resmi.
+  - [x] **a.** (M) Kartu “Inflasi pribadi” sesudah kartu kebebasan
+    finansial. Tiga bulan penuh terakhir dibanding tiga bulan yang sama
+    setahun sebelumnya; tanpa belanja setahun lalu, dibanding tiga bulan
+    sebelumnya lalu dihitung untuk setahun. Satu tempat dihitung bila ada
+    belanja di kedua periode (kunci tempat dari `merchantKey`); perubahan
+    harganya = nilai tengah nominal sesudah dibanding sebelum, dan perubahan
+    di atas 5× ke dua arah dilewati. Tempat dirata-rata per kategori menurut
+    belanja sebelumnya, kategori menurut porsinya di periode sebelumnya.
+    Minimal 3 tempat. Hanya rekening dan e-wallet, tanpa biaya transfer.
+    Inflasi resmi per mata uang yang diketik pemilik disimpan di kunci
+    sendiri `uangku:official-inflation:v1` (basis poin per tahun, −50% sampai
+    1.000%), ikut “Cadangkan semuanya” dan pemulihannya. Bagian “Inflasi
+    pribadi” ditambahkan di Panduan.
+    *Keputusan pemilik 15 Desember 2026:* “Pengaturan terpisah”, dan
+    “Semuanya ke file cadangan”.
+    *Keputusan agen (mudah dibatalkan):* tiga tempat minimum dan batas 5×;
+    kartu belum mengisi kartu kebebasan finansial sendiri, hanya memberi
+    petunjuk cara memakainya.
+    *Tes:* `personalInflation.test.ts`, `PersonalInflationCard.test.tsx`,
+    bagian baru di `fullBackup.test.ts` dan `persistence.test.ts`; kasus
+    browser `personal-inflation-*` di `tests/cashflow_browser.py`, serta
+    isian baru di `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (S) Isi otomatis imbal hasil setelah inflasi di kartu
+    kebebasan finansial dari angka ini, bila pemilik mau.
+
 - [x] **MW-230 — Halaman Panduan untuk pengguna baru** (M)
   Permintaan pemilik 15 Desember 2026: fitur sudah banyak, perlu manual
   seperti untuk orang yang baru membuka aplikasi.

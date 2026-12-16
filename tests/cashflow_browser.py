@@ -2782,6 +2782,66 @@ def emergency_fund(case):
     case.assert_unchanged()
 
 
+def personal_inflation(case):
+    """MW-202a: the owner's own price change from repeated places; the official rate under its own key; ledger bytes never change."""
+    page = case.page
+    page.clock.set_system_time('2026-12-16T12:00:00Z')
+    page.reload(wait_until='networkidle')
+    key = 'uangku:official-inflation:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('personal-inflation')
+    message = card.get_by_test_id('inflation-message')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    # Makan (+10%) weighs 8 of 10 in September to November 2025, Transport (+20%) 2 of 10: 12% a year.
+    expect(card.get_by_test_id('inflation-annual')).to_have_attribute('data-basis', '1200')
+    expect(card.get_by_test_id('inflation-window')).to_contain_text('dari September–November 2025 ke September–November 2026')
+    expect(card.get_by_test_id('inflation-place')).to_have_count(3)
+    expect(card.get_by_test_id('inflation-place').first).to_contain_text('Synthetic ride')
+    card.get_by_role('button', name='Isi inflasi resmi', exact=True).click()
+    rate = card.get_by_label('Inflasi resmi per tahun · TRY (%)', exact=True)
+    rate.fill('abc')
+    card.get_by_role('button', name='Simpan inflasi resmi', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    assert stored() is None
+    rate.fill('10')
+    rate.scroll_into_view_if_needed()
+    result = page.evaluate(CONTROL_CONTRAST_JS)
+    result['kind'] = 'personal-inflation-input'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.get_by_role('button', name='Simpan inflasi resmi', exact=True).click()
+    expect(message).to_contain_text('Inflasi resmi TRY disimpan: 10,0% per tahun.')
+    assert json.loads(stored()) == {'TRY': 1000}, stored()
+    expect(card.get_by_test_id('inflation-official-compare')).to_contain_text('Inflasimu lebih tinggi 2,0 poin.')
+    case.assert_unchanged()
+    area = card.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    contrast = page.evaluate(TEXT_CONTRAST_JS)
+    contrast['kind'] = 'personal-inflation'
+    case.contrasts.append(contrast)
+    assert contrast['samples'] > 0, 'No visible contrast samples'
+    assert not contrast['failures'], contrast['failures']
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # Hidden amounts hide the places and their prices, not the rate.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(card.get_by_test_id('inflation-annual')).to_have_attribute('data-basis', '1200')
+    expect(card).not_to_contain_text('Synthetic ride')
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    card.get_by_role('button', name='Hapus inflasi resmi', exact=True).click()
+    expect(message).to_contain_text('Inflasi resmi dihapus.')
+    assert stored() is None
+    expect(card.get_by_test_id('inflation-official-compare')).to_have_count(0)
+    case.assert_unchanged()
+
+
 def monthly_age_fixture(outflow):
     wallets = [wallet(opening=0)]
     if outflow == 'legacy-cash':
@@ -3242,6 +3302,15 @@ def cases():
     ], [wallet(opening=1_000_000), wallet('savings', 'Synthetic savings', opening=150_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'emergency-fund-{width}-{theme}', {'width': width, 'theme': theme, 'data': fund_data}, emergency_fund))
+    inflation_rows = []
+    for place, category, before, after in [('Synthetic coffee', 'Makan', 3_000, 3_300), ('Synthetic bakery', 'Makan', 5_000, 5_500),
+                                           ('Synthetic ride', 'Transport', 2_000, 2_400)]:
+        slug = place.split()[1]
+        inflation_rows.append({**entry(f'{slug}-2025', before, 'expense', date='2025-10-10', category=category), 'note': place})
+        inflation_rows.append({**entry(f'{slug}-2026', after, 'expense', date='2026-10-10', category=category), 'note': place})
+    inflation_data = document(inflation_rows, [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'personal-inflation-{width}-{theme}', {'width': width, 'theme': theme, 'data': inflation_data}, personal_inflation))
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([
