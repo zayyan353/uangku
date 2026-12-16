@@ -364,6 +364,22 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'pantau-tempat-belanja',
+    title: 'Pantau tempat belanja',
+    summary: 'Batas sendiri buat satu tempat atau layanan, misalnya GoFood atau kantin, di luar anggaran kategori.',
+    open: 'overview',
+    steps: [
+      'Di kartu “Pantau tempat belanja” di Ringkasan, pilih “Tambah pantauan”.',
+      'Isi nama tempatnya dan batas per bulan. Kalau di catatan transaksinya tertulis lain, misalnya hanya kata gofood di mutasi GoPay, isi “Kata yang dicari”.',
+      'Pilih “Simpan pantauan”. Kartunya menunjukkan berapa yang sudah keluar di tempat itu bulan ini dan sisanya.',
+    ],
+    notes: [
+      'Yang dihitung hanya pengeluaran terkonfirmasi yang catatan atau keterangan banknya memuat kata itu, tanpa membedakan huruf besar kecil.',
+      'Transaksinya tidak dipindah kategori, jadi anggaran kategori tetap seperti biasa.',
+      'Pantauan ikut “Cadangkan semuanya”.',
+    ],
+  },
+  {
     id: 'mata-uang',
     title: 'Beberapa mata uang',
     summary: 'Rupiah, Lira, dan mata uang lain dicatat terpisah, tidak dijumlahkan langsung.',
@@ -396,7 +412,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
     ],
     notes: [
-      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, dan pengaturan anggaran berlanjut.',
+      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, dan pantauan tempat belanja.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
       '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',

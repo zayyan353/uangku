@@ -139,7 +139,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .recap-ranks strong { white-space: nowrap; }
 .recap-controls { align-items: center; justify-content: space-between; }
 
-.age-of-money, .fi-target, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card { margin-top: var(--block-gap); }
+.age-of-money, .fi-target, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card { margin-top: var(--block-gap); }
 .fi-investment { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .fi-investment > .button, .fi-investment > .notice { margin-top: 10px; }
 .fi-investment-form { display: grid; gap: 10px; min-width: 0; }
@@ -371,3 +371,11 @@ fieldset.fieldset-contents { display: contents; }
 .upcoming-name { overflow-wrap: anywhere; font-size: var(--text-md); }
 .upcoming-amount { font-weight: 600; }
 .upcoming-kind { font-size: var(--text-sm); color: var(--text-muted); }
+
+/* MW-195a: pantau tempat belanja */
+.merchant-list > li { flex-wrap: wrap; }
+.merchant-amount { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; text-align: right; }
+.merchant-row .merchant-track { flex: 1 0 100%; margin: 0; grid-column: auto; }
+.merchant-row .category-budget-note { flex: 1 1 auto; margin: 0; }
+.merchant-row.over-budget .category-fill { background: #b4583f; }
+.merchant-row.over-budget .category-budget-note { color: var(--error-text); }

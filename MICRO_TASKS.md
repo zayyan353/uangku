@@ -7434,6 +7434,30 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
   - [ ] **b.** (S) Tombol “Catat” atau “Sudah bayar” langsung dari strip.
 
+- [ ] **MW-195 — Pantau satu tempat belanja**
+  Permintaan pemilik 15 Desember 2026 (ide 16 dari daftar ide app keuangan
+  lain): batas sendiri buat satu toko atau layanan, misalnya GoFood atau
+  kantin, di luar anggaran kategori.
+  - [x] **a.** (S–M) Kartu “Pantau tempat belanja” di Ringkasan: nama tempat,
+    kata yang dicari (kosong berarti nama tempat), mata uang, dan batas per
+    bulan, disimpan di kunci sendiri `uangku:merchant-watch:v1` (paling banyak
+    20). Pengeluaran terkonfirmasi bulan ini di dompet bermata uang itu,
+    termasuk tunai, yang catatan atau keterangan banknya memuat kata itu
+    dihitung terhadap batasnya; lewat batas ditandai. Transaksi tidak diubah
+    atau dipindah kategori. Ikut “Cadangkan semuanya” dan pemulihannya
+    (keputusan pemilik “Semuanya ke file cadangan”). Panduan mendapat bagian
+    sendiri.
+    *Keputusan agen (mudah dibatalkan):* pencocokan sederhana berisi kata,
+    tanpa membedakan huruf besar kecil; biaya transfer tidak dihitung.
+    *Tes:* `src/lib/merchantWatch.test.ts`,
+    `src/components/MerchantWatchCard.test.tsx`, bagian cadangan di
+    `src/lib/fullBackup.test.ts` dan `src/lib/persistence.test.ts`; kasus
+    browser `merchant-watch-*` di `tests/cashflow_browser.py`, serta isian
+    tambahan di `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (S) Peringatan saat mencatat transaksi yang membuat satu tempat
+    lewat batas.
+
 - [x] **MW-230 — Halaman Panduan untuk pengguna baru** (M)
   Permintaan pemilik 15 Desember 2026: fitur sudah banyak, perlu manual
   seperti untuk orang yang baru membuka aplikasi.

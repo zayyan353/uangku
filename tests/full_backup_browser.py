@@ -35,6 +35,8 @@ EXTRAS = {
     'uangku:pay-period:v1': ('payPeriod', {'startDay': 25}),
     # MW-192a: the budget rollover setting (sample data only).
     'uangku:budget-rollover:v1': ('budgetRollover', ['TRY']),
+    # MW-195a: the watched places (sample data only).
+    'uangku:merchant-watch:v1': ('merchantWatches', [{'id': 'm1', 'name': 'Kantin sintetis', 'keyword': 'kantin', 'currency': 'TRY', 'limit': 30_000}]),
 }
 
 
@@ -185,7 +187,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
         for count, label in [(2, 'dompet'), (2, 'transaksi'), (3, 'kategori'), (2, 'aturan')]:
             expect(dialog).to_contain_text(re.compile(rf'\b{count}\s+{label}\b'))
         expect(dialog).to_contain_text('menggantikan')
-        expect(dialog).to_contain_text('Batas seluruh pengeluaran, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, dan anggaran berlanjut dari file juga menggantikan isian di browser ini.')
+        expect(dialog).to_contain_text('Batas seluruh pengeluaran, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, anggaran berlanjut, dan pantauan tempat belanja dari file juga menggantikan isian di browser ini.')
         # The fixture's nine hand-typed records are not in the file, so the backup is put forward.
         expect_comparison(dialog, (9, 31), (2, 15), 9, 'Pulihkan semuanya')
         assert raw_pair(destination) == dest_before, 'Preview committed data'
@@ -261,7 +263,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
                         ('assets', [{'id': 'a1'}]), ('categoryIcons', [{'name': 'Belanja'}]),
                         ('events', [{'id': 'trip', 'name': 'Trip', 'from': '2026-10-10', 'to': '2026-10-01', 'excluded': []}]),
                         ('payPeriod', {'startDay': 1}),
-                        ('budgetRollover', ['XXX'])]:
+                        ('budgetRollover', ['XXX']), ('merchantWatches', [{'id': 'm1'}])]:
         close_toast(destination)
         pick_backup(destination, f'synthetic-bad-{name}.json', json.dumps({**full, name: value}).encode())
         toast = destination.locator('.toast.error')
