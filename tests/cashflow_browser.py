@@ -3331,10 +3331,10 @@ def subcategories(case):
         dialog.get_by_role('button', name='Simpan transaksi', exact=True).click()
         expect(dialog).to_have_count(0)
     rows = page.locator('.transactions-table tbody tr')
-    expect(rows.filter(has_text='Sub kopi').locator('.transaction-note').first).to_have_text('Makan › Kopi')
+    expect(rows.filter(has_text='Sub kopi').locator('.transaction-note').first).to_have_text('Makan & minum › Kopi')
     stored = page.evaluate('(key)=>JSON.parse(localStorage.getItem(key))', FINANCE)
     assert stored['codec'] == 'table-tuples-v7', stored.get('codec')
-    page.get_by_label('Filter kategori', exact=True).select_option('Makan')
+    page.get_by_label('Filter kategori', exact=True).select_option('Makan & minum')
     sub = page.get_by_label('Filter sub-kategori', exact=True)
     expect(sub.locator('option')).to_have_text(['Semua sub-kategori', 'Kopi', 'Siang', 'Tanpa sub-kategori'])
     sub.select_option(label='Kopi')
@@ -3351,7 +3351,7 @@ def subcategories(case):
     page.reload(wait_until='networkidle')
     nav(page, 'Transaksi')
     page.get_by_label('Periode transaksi', exact=True).select_option('2026-12')
-    expect(page.locator('.transactions-table tbody tr').filter(has_text='Sub siang').locator('.transaction-note').first).to_have_text('Makan › Siang')
+    expect(page.locator('.transactions-table tbody tr').filter(has_text='Sub siang').locator('.transaction-note').first).to_have_text('Makan & minum › Siang')
 
 
 def monthly_age_fixture(outflow):
@@ -3871,9 +3871,9 @@ def cases():
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'history-range-{width}-{theme}', {'width': width, 'theme': theme, 'data': range_data}, history_range))
     sub_data = document([
-        entry('sub-kopi', 3_000, 'expense', date='2026-12-03', category='Makan', note='Sub kopi'),
-        entry('sub-siang', 9_000, 'expense', date='2026-12-05', category='Makan', note='Sub siang'),
-        entry('sub-polos', 4_000, 'expense', date='2026-12-07', category='Makan', note='Sub polos'),
+        entry('sub-kopi', 3_000, 'expense', date='2026-12-03', category='Makan & minum', note='Sub kopi'),
+        entry('sub-siang', 9_000, 'expense', date='2026-12-05', category='Makan & minum', note='Sub siang'),
+        entry('sub-polos', 4_000, 'expense', date='2026-12-07', category='Makan & minum', note='Sub polos'),
     ], [wallet(opening=100_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'subcategories-{width}-{theme}', {'width': width, 'theme': theme, 'data': sub_data}, subcategories))
