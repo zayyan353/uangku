@@ -23,6 +23,7 @@ import { backupFileCheckCopy, checkBackupFile, type BackupFileCheck } from './li
 import { measureStorageUsage } from './lib/storageUsage';
 import { describeFailure, failureClause } from './lib/failureText';
 import { addressForPage, pageFromHash } from './lib/pageRoute';
+import { isQuickEntryHash, quickEntryFromHash, type QuickEntry } from './lib/quickEntry';
 import { staleStatements, walletFreshness } from './lib/walletFreshness';
 import { dialogHistory } from './lib/dialogHistory';
 import { monthOutsideView } from './lib/savedPeriod';
@@ -204,7 +205,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const [manualMerge, setManualMerge] = useState<{ file: StoredData; fileName: string; base: StoredData; token: string | null } | null>(null);
   const [walletView, setWalletView] = useState<'active' | 'archive'>('active');
   const walletEditorBase = useRef<{ data: StoredData; token: string | null; editingId?: string } | null>(null);
-  const [txModal, setTxModal] = useState<{ type: TxMode; walletId?: string; existing?: Entry; template?: TransactionTemplate; repeat?: Entry } | null>(null);
+  const [txModal, setTxModal] = useState<{ type: TxMode; walletId?: string; existing?: Entry; template?: TransactionTemplate; repeat?: Entry; quick?: QuickEntry } | null>(null);
   const [confirm, setConfirm] = useState<{ title: string; text: string; detail?: ReactNode; label: string; danger?: boolean; requireReason?: boolean; allowBankAnnotations?: boolean; extra?: { label: string; primary?: boolean; run: () => void }; action: (reason?: string, useBankAnnotations?: boolean) => void | Promise<void> } | null>(null);
   const [confirmReason, setConfirmReason] = useState('');
   const [confirmBankAnnotations, setConfirmBankAnnotations] = useState(false);
@@ -663,7 +664,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     } catch (error) { notifyError(error instanceof Error ? error.message : 'Catatan belum dapat disimpan.'); }
     finally { setDemoReview(null); }
   }
-  function openTx(type: TxMode, walletId = activityWalletId, template?: TransactionTemplate, repeat?: Entry) {
+  function openTx(type: TxMode, walletId = activityWalletId, template?: TransactionTemplate, repeat?: Entry, quick?: QuickEntry) {
     if (mutationInFlight.current) return;
     if (walletId && isWalletArchived(data, walletId)) { notify('Dompet diarsipkan. Pulihkan sebelum mencatat transaksi baru.'); return; }
     if (!availableWallets.length) { openWallet('new', 'Tambahkan satu dompet terlebih dahulu.'); return; }
@@ -673,7 +674,23 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     catch (error) { notifyError(error instanceof Error ? error.message : 'Saldo aktual belum dapat dipastikan.'); return; }
     }
     editorBaseToken.current = ledger.revisionToken;
-    setTxModal({ type, walletId: walletId ?? preferredWallet(availableWallets, currency, preferences), ...(template ? { template } : {}), ...(repeat ? { repeat } : {}) });
+    setTxModal({ type, walletId: walletId ?? preferredWallet(availableWallets, currency, preferences), ...(template ? { template } : {}), ...(repeat ? { repeat } : {}), ...(quick ? { quick } : {}) });
+  }
+  /**
+   * MW-185a: a '#/catat?…' address (iPhone Shortcuts, the installed app's long-press shortcut) opens a new
+   * expense or income form filled from it. The address is put back to the page first, so a reload or Back
+   * does not open the form again; nothing is recorded until the user presses Simpan.
+   */
+  function openQuickEntry(): boolean {
+    if (!isQuickEntryHash(window.location.hash)) return false;
+    const hash = window.location.hash;
+    try { window.history.replaceState(window.history.state, '', addressForPage(window.location.href, page)); } catch { /* the form still opens */ }
+    if (txModal || walletModal || mutationInFlight.current) { notify('Tutup formulir yang sedang terbuka, lalu buka alamat Catat cepat lagi.'); return true; }
+    const wallets = availableWallets.filter(wallet => wallet.kind !== 'cash');
+    const quick = quickEntryFromHash(hash, wallets, categoryPreferences.settings.names, activityWalletId ?? preferredWallet(availableWallets, currency, preferences));
+    if (!quick) { openTx('expense'); return true; }
+    openTx(quick.template.type, quick.template.walletId, undefined, undefined, quick);
+    return true;
   }
   // MW-133b: routines are the user's own reminders, so sample data shows none and marks none.
   const routines = useMemo(() => data.demo ? [] : monthlyRoutines(transactionTemplates.templates, clockDay), [data.demo, transactionTemplates.templates, clockDay]);
@@ -985,6 +1002,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   followAddress.current = () => {
     // Back with a dialog open closes the dialog and leaves the address where it was (src/lib/dialogHistory.ts).
     dialogHistory().moved();
+    if (openQuickEntry()) return;
     const next = pageFromHash(window.location.hash);
     if (next === page) return;
     // A save is running and the page must not change under it: put the address back to where the app is.
@@ -1015,6 +1033,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       document.removeEventListener('keydown', escape);
     };
   }, []);
+  // MW-185a: the app was opened on a quick-entry address. After the history keeper has started.
+  useEffect(() => { openQuickEntry(); }, []);
   function openHistory(walletId: string, period: HistoryPeriod, scope: 'history' | 'review' = 'history') {
     if (mutationInFlight.current) return;
     historyScrollY.current = 0;
@@ -1457,6 +1477,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       onTemplateRecorded={routineRecorded}
       initialTemplate={txModal.template}
       initialRepeat={txModal.repeat}
+      initialQuick={txModal.quick}
       templates={transactionTemplates.templates}
       templatesError={transactionTemplates.error}
       budgets={data.demo ? undefined : categoryPreferences.budgets}
