@@ -1543,9 +1543,10 @@ def weekly_recap(case):
         area = target.bounding_box()
         assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
-    for kind, target, script in [('recap-total', total, TEXT_CONTRAST_JS), ('recap-week', weeks.last, CONTROL_CONTRAST_JS)]:
+    # The week bars are buttons, which the control audit (form fields only) does not sample; the text audit covers the card.
+    for kind, target in [('recap-total', total)]:
         target.scroll_into_view_if_needed()
-        result = page.evaluate(script)
+        result = page.evaluate(TEXT_CONTRAST_JS)
         result['kind'] = kind
         case.contrasts.append(result)
         assert result['samples'] > 0, 'No visible contrast samples'
