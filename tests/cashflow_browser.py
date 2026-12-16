@@ -2260,6 +2260,115 @@ def wallet_balance_chart(case):
     case.assert_unchanged()
 
 
+def portfolio(case):
+    """MW-203a: buys and sells under their own key, average cost and results, counted in net worth; ledger bytes never change."""
+    page = case.page
+    page.clock.set_system_time('2026-12-16T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    key = 'uangku:portfolio:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('portfolio')
+    message = card.get_by_test_id('portfolio-message')
+    worth = page.get_by_test_id('net-worth')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    card.get_by_role('button', name='Tambah aset portofolio', exact=True).click()
+    card.get_by_label('Nama aset portofolio', exact=True).fill('Koin sintetis')
+    card.get_by_role('button', name='Simpan aset portofolio', exact=True).click()
+    expect(message).to_contain_text('Aset portofolio tersimpan di browser ini.')
+    saved = json.loads(stored())
+    assert [{k: v for k, v in row.items() if k != 'id'} for row in saved] == [{'name': 'Koin sintetis', 'currency': 'TRY',
+        'price': None, 'priceAsOf': None, 'trades': []}], saved
+
+    def trade(side, date, units, amount):
+        card.get_by_role('button', name='Catat beli atau jual Koin sintetis', exact=True).click()
+        form = card.get_by_test_id('portfolio-trade-form')
+        form.get_by_label('Jual' if side == 'sell' else 'Beli', exact=True).check()
+        form.get_by_label('Tanggal transaksi portofolio', exact=True).fill(date)
+        form.get_by_label('Jumlah unit', exact=True).fill(units)
+        label = 'Total diterima, sesudah biaya (TRY)' if side == 'sell' else 'Total dibayar, termasuk biaya (TRY)'
+        form.get_by_label(label, exact=True).fill(amount)
+        form.get_by_role('button', name='Simpan transaksi', exact=True).click()
+
+    trade('buy', '2026-12-01', '2', '200')
+    expect(message).to_contain_text('Pembelian dicatat.')
+    trade('buy', '2026-12-05', '2', '300')
+    expect(message).to_contain_text('Pembelian dicatat.')
+    trade('sell', '2026-12-10', '5', '900')
+    expect(message).to_have_attribute('role', 'alert')
+    expect(message).to_contain_text('lebih banyak dari unit')
+    units = card.get_by_label('Jumlah unit', exact=True)
+    units.fill('3')
+    units.scroll_into_view_if_needed()
+    result = page.evaluate(CONTROL_CONTRAST_JS)
+    result['kind'] = 'portfolio-input'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.get_by_label('Total diterima, sesudah biaya (TRY)', exact=True).fill('540')
+    card.get_by_role('button', name='Simpan transaksi', exact=True).click()
+    expect(message).to_contain_text('Penjualan dicatat.')
+    assert [(t['side'], t['units'], t['amount']) for t in json.loads(stored())[0]['trades']] == [
+        ('buy', 200_000_000, 20_000), ('buy', 200_000_000, 30_000), ('sell', 300_000_000, 54_000)], stored()
+    case.assert_unchanged()
+    # Average 125 a unit; selling 3 for 540 took 165 profit; 1 unit left at 125.
+    holding = card.get_by_test_id('portfolio-holding')
+    expect(holding.get_by_test_id('portfolio-units')).to_have_attribute('data-units', '100000000')
+    expect(holding.get_by_test_id('portfolio-average')).to_have_attribute('data-amount', '12500')
+    expect(holding.get_by_test_id('portfolio-cost')).to_have_attribute('data-amount', '12500')
+    expect(holding.get_by_test_id('portfolio-realized')).to_have_attribute('data-amount', '16500')
+    expect(holding.get_by_test_id('portfolio-price')).to_contain_text('Harga sekarang belum diisi')
+    worth.scroll_into_view_if_needed()
+    expect(worth.get_by_test_id('net-worth-portfolio')).to_have_attribute('data-amount', '12500')
+    expect(worth.get_by_test_id('net-worth-total')).to_have_attribute('data-amount', '1012500')
+    card.scroll_into_view_if_needed()
+    card.get_by_role('button', name='Ubah harga atau nama Koin sintetis', exact=True).click()
+    card.get_by_label('Harga sekarang per unit (TRY)', exact=True).fill('150')
+    card.get_by_role('button', name='Simpan aset portofolio', exact=True).click()
+    expect(message).to_contain_text('Aset portofolio diperbarui.')
+    assert json.loads(stored())[0]['price'] == 15_000 and json.loads(stored())[0]['priceAsOf'] == '2026-12-16', stored()
+    expect(holding.get_by_test_id('portfolio-value')).to_have_attribute('data-amount', '15000')
+    expect(holding.get_by_test_id('portfolio-unrealized')).to_have_attribute('data-amount', '2500')
+    expect(holding.get_by_test_id('portfolio-unrealized')).to_contain_text('+20,0%')
+    expect(worth.get_by_test_id('net-worth-total')).to_have_attribute('data-amount', '1015000')
+    card.get_by_role('button', name='Riwayat Koin sintetis', exact=True).click()
+    expect(card.get_by_test_id('portfolio-trade')).to_have_count(3)
+    card.get_by_role('button', name='Hapus transaksi beli 1 Des 2026', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    expect(message).to_contain_text('penjualan sesudahnya')
+    expect(card.get_by_test_id('portfolio-trade')).to_have_count(3)
+    case.assert_unchanged()
+    for target_box in [card, holding]:
+        area = target_box.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    contrast = page.evaluate(TEXT_CONTRAST_JS)
+    contrast['kind'] = 'portfolio'
+    case.contrasts.append(contrast)
+    assert contrast['samples'] > 0, 'No visible contrast samples'
+    assert not contrast['failures'], contrast['failures']
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # Hidden amounts hide the name, the units and the numbers.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(holding).to_contain_text('Aset 1')
+    expect(holding).to_contain_text('Jumlah unit disembunyikan')
+    assert 'Koin sintetis' not in card.inner_text()
+    expect(holding.get_by_test_id('portfolio-value')).not_to_have_attribute('data-amount', re.compile('.'))
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    card.get_by_role('button', name='Ubah harga atau nama Koin sintetis', exact=True).click()
+    card.get_by_role('button', name='Hapus dari portofolio', exact=True).click()
+    expect(message).to_contain_text('Aset dihapus dari portofolio.')
+    assert stored() is None
+    expect(card.get_by_test_id('portfolio-holding')).to_have_count(0)
+    expect(worth.get_by_test_id('net-worth-portfolio')).to_have_count(0)
+    case.assert_unchanged()
+
+
 def credit_cards(case):
     """MW-183a: credit card settings under their own key; the bill and the running spending never change ledger bytes."""
     page = case.page
@@ -3212,6 +3321,9 @@ def cases():
     ], [wallet(opening=10_000), wallet('ewallet', 'Synthetic e-wallet', opening=5_000, kind='ewallet')])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'wallet-balance-chart-{width}-{theme}', {'width': width, 'theme': theme, 'data': balance_data}, wallet_balance_chart))
+    portfolio_data = document([], [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'portfolio-{width}-{theme}', {'width': width, 'theme': theme, 'data': portfolio_data}, portfolio))
     icon_data = document([
         entry('shop-1', 2_350, 'expense', date='2026-12-03', category='Belanja'),
         entry('food-1', 1_210, 'expense', date='2026-12-08', category='Makan & minum'),

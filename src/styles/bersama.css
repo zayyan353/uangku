@@ -139,7 +139,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .recap-ranks strong { white-space: nowrap; }
 .recap-controls { align-items: center; justify-content: space-between; }
 
-.age-of-money, .top-merchants-card, .fi-target, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card { margin-top: var(--block-gap); }
+.age-of-money, .top-merchants-card, .fi-target, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card, .portfolio-card { margin-top: var(--block-gap); }
 .fi-investment { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .fi-investment > .button, .fi-investment > .notice { margin-top: 10px; }
 .fi-investment-form { display: grid; gap: 10px; min-width: 0; }
@@ -174,7 +174,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .goal-meter { max-width: 260px; margin: 4px 0; }
 .goal-deposit, .goal-chart, .card-cycle, .event-totals { flex-basis: 100%; }
 .goal-chart-dot { stroke: var(--text); stroke-width: 8; stroke-linecap: round; }
-.goal-form, .goals-body > .button, .goals-body > .notice, .cards-body > .button, .cards-body > .notice, .net-worth-body > .button, .net-worth-body > .notice, .events-body > .button, .events-body > .notice, .pay-period-body > .button, .pay-period-body > .notice { margin-top: 10px; }
+.goal-form, .goals-body > .button, .goals-body > .notice, .cards-body > .button, .cards-body > .notice, .net-worth-body > .button, .net-worth-body > .notice, .events-body > .button, .events-body > .notice, .pay-period-body > .button, .pay-period-body > .notice, .portfolio-body > .button, .portfolio-body > .notice { margin-top: 10px; }
 .net-worth-total { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px; }
 .net-worth-total strong { color: var(--text); font-size: var(--text-lg); font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .event-totals .forecast-steps { margin: 6px 0; }
@@ -455,3 +455,22 @@ fieldset.fieldset-contents { display: contents; }
 .inflation-places li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 6px 0; border-top: 1px solid var(--line); font-size: var(--text-sm); }
 .inflation-name { font-weight: 500; overflow-wrap: anywhere; }
 .inflation-prices { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+/* MW-203a Portofolio */
+.portfolio-list { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 12px; }
+.portfolio-holding { padding-top: 10px; border-top: 1px solid var(--line); }
+.portfolio-holding:first-child { padding-top: 0; border-top: 0; }
+.portfolio-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; margin: 0 0 6px; }
+.portfolio-head strong { color: var(--text); overflow-wrap: anywhere; }
+.portfolio-holding .forecast-steps dd { font-variant-numeric: tabular-nums; }
+.portfolio-holding dd.portfolio-loss { color: var(--danger-text, #a2473b); }
+.portfolio-percent { font-weight: 400; }
+.portfolio-holding > .debt-actions { margin-top: 8px; }
+.portfolio-history { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.portfolio-history > li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: var(--text-sm); }
+.portfolio-history > li > span:first-child { flex: 1 1 12rem; overflow-wrap: anywhere; }
+.portfolio-history > li > span:nth-child(2) { font-variant-numeric: tabular-nums; }
+.portfolio-side { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 10px; padding: 0; border: 0; }
+.portfolio-side legend { padding: 0; margin-bottom: 4px; }
+.portfolio-side-choice { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.portfolio-body > .field-help { margin-top: 10px; }

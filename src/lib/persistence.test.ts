@@ -22,6 +22,7 @@ import { FRIEND_SPLITS_KEY } from './friendSplits';
 import { WORK_HOURS_KEY } from './workHours';
 import { EMERGENCY_FUND_KEY } from './emergencyFund';
 import { OFFICIAL_INFLATION_KEY } from './personalInflation';
+import { PORTFOLIO_KEY } from './portfolio';
 import { parseRestoreFile } from './fullBackup';
 import { TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 
@@ -1045,6 +1046,8 @@ describe('coordinated full restore', () => {
     { key: EMERGENCY_FUND_KEY, section: { emergencyFund: { TRY: { months: 6, wallets: ['bank'] } } }, replacement: { emergencyFund: {} } },
     // MW-202a: and the official inflation rates.
     { key: OFFICIAL_INFLATION_KEY, section: { officialInflation: { TRY: 3110 } }, replacement: { officialInflation: {} } },
+    // MW-203a: and the portfolio.
+    { key: PORTFOLIO_KEY, section: { portfolio: [{ id: 'c1', name: 'Koin contoh', currency: 'TRY' as const, price: null, priceAsOf: null, trades: [] }] }, replacement: { portfolio: [] } },
   ])('MW-164c: stale $key after a restore changed that section alone', ({ key, section, replacement }) => {
     async function setup() {
       const origin = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after });

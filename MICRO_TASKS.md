@@ -7565,6 +7565,36 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   - [ ] **b.** (S) Isi otomatis imbal hasil setelah inflasi di kartu
     kebebasan finansial dari angka ini, bila pemilik mau.
 
+- [ ] **MW-203 — Portofolio dengan harga beli rata-rata**
+  Pilihan pemilik 16 Desember 2026 (ide 29, putaran kedua daftar ide):
+  catat beli dan jual kripto atau reksa dana, lalu lihat harga beli
+  rata-rata, modal, dan untung rugi dari harga yang diketik sendiri.
+  - [x] **a.** (M) Kartu “Portofolio” sesudah “Kekayaan bersih”. Disimpan di
+    kunci sendiri `uangku:portfolio:v1`: tiap aset punya nama, mata uang,
+    harga per unit yang diketik (boleh kosong) beserta tanggalnya, dan daftar
+    transaksi beli atau jual (tanggal, unit dalam 1/100.000.000, total uang).
+    Metode harga rata-rata: penjualan mengambil modal sebesar rata-rata unit
+    yang dijual; penjualan lebih banyak dari unit yang dimiliki ditolak.
+    Kartu menampilkan unit, harga beli rata-rata, modal, nilai sekarang,
+    untung rugi kalau dijual sekarang (dengan persen), dan untung rugi yang
+    sudah dijual, plus riwayat yang bisa dihapus per transaksi. “Kekayaan
+    bersih” menambah baris “+ Portofolio” (memakai modal kalau harga belum
+    diisi, dan bilang begitu). Ikut “Cadangkan semuanya” dan pemulihannya.
+    Bagian “Portofolio” ditambahkan di Panduan.
+    *Keputusan pemilik 15 Desember 2026:* “Pengaturan terpisah”, dan
+    “Semuanya ke file cadangan”.
+    *Keputusan agen (mudah dibatalkan):* catatan portofolio tidak mengubah
+    saldo dompet; aset yang sudah terjual semua tetap tampil dengan hasil
+    penjualannya; unit diketik dengan koma desimal saja.
+    *Tes:* `portfolio.test.ts`, `PortfolioCard.test.tsx`, tes portofolio di
+    `netWorth.test.ts` dan `NetWorthCard.test.tsx`, bagian baru di
+    `fullBackup.test.ts` dan `persistence.test.ts`; kasus browser
+    `portfolio-*` di `tests/cashflow_browser.py`, serta isian baru di
+    `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (S) Grafik nilai portofolio dari waktu ke waktu memakai harga
+    yang pernah diketik.
+
 - [x] **MW-230 — Halaman Panduan untuk pengguna baru** (M)
   Permintaan pemilik 15 Desember 2026: fitur sudah banyak, perlu manual
   seperti untuk orang yang baru membuka aplikasi.

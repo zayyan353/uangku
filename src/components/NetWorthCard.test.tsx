@@ -3,10 +3,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { ManualAsset } from '../lib/assets';
 import type { Debt } from '../lib/debts';
 import type { InvestmentValues } from '../lib/investmentValues';
+import type { PortfolioHolding } from '../lib/portfolio';
 import type { SourceDocument } from '../lib/sourceModel';
 
 const privacy = vi.hoisted(() => ({ hidden: false }));
-const stored = vi.hoisted(() => ({ assets: [] as ManualAsset[], assetsError: '', investments: {} as InvestmentValues, debts: [] as Debt[], debtsError: '' }));
+const stored = vi.hoisted(() => ({ assets: [] as ManualAsset[], assetsError: '', investments: {} as InvestmentValues, debts: [] as Debt[], debtsError: '', portfolio: [] as PortfolioHolding[] }));
 vi.mock('./PrivacyAmounts', async () => {
   const { formatMoney } = await import('../lib/finance');
   return {
@@ -16,6 +17,7 @@ vi.mock('./PrivacyAmounts', async () => {
 });
 vi.mock('../hooks/useAssets', () => ({ useAssets: () => ({ assets: stored.assets, raw: null, error: stored.assetsError, save: vi.fn() }) }));
 vi.mock('../hooks/useInvestmentValues', () => ({ useInvestmentValues: () => ({ values: stored.investments, raw: null, error: '', save: vi.fn() }) }));
+vi.mock('../hooks/usePortfolio', () => ({ usePortfolio: () => ({ holdings: stored.portfolio, raw: null, error: '', save: vi.fn() }) }));
 vi.mock('../hooks/useDebts', () => ({ useDebts: () => ({ debts: stored.debts, raw: null, error: stored.debtsError, save: vi.fn() }) }));
 const { default: NetWorthCard } = await import('./NetWorthCard');
 
@@ -29,7 +31,7 @@ const data: SourceDocument = {
 } as SourceDocument;
 const gold: ManualAsset = { id: 'a1', name: 'Emas contoh', currency: 'IDR', value: 500_000_000, asOf: '2026-12-01' };
 const debt: Debt = { id: 'd1', name: 'Paylater contoh', currency: 'IDR', installment: 50_000_000, total: 6, paid: 2, dueDay: 20, firstMonth: '2026-10' };
-const reset = () => { stored.assets = []; stored.assetsError = ''; stored.investments = {}; stored.debts = []; stored.debtsError = ''; privacy.hidden = false; };
+const reset = () => { stored.assets = []; stored.assetsError = ''; stored.investments = {}; stored.debts = []; stored.debtsError = ''; stored.portfolio = []; privacy.hidden = false; };
 const render = (demo = false) => renderToStaticMarkup(<NetWorthCard demo={demo} data={data} currency="IDR" currencies={['IDR']} today="2026-12-15" />);
 
 describe('MW-184a net worth card', () => {
@@ -73,5 +75,15 @@ describe('MW-184a net worth card', () => {
     const html = render();
     expect(html).toContain('Isian daftar utang tersimpan tidak dapat dibaca, jadi kekayaan bersih belum dihitung.');
     expect(html).not.toContain('net-worth-total');
+  });
+
+  it('MW-203a: adds the portfolio and says when part of it is counted at cost', () => {
+    reset();
+    stored.portfolio = [{ id: 'p1', name: 'Koin contoh', currency: 'IDR', price: null, priceAsOf: null,
+      trades: [{ id: 't1', date: '2026-12-01', side: 'buy', units: 100_000_000, amount: 300_000_000 }] }];
+    const html = render();
+    expect(html).toContain('data-testid="net-worth-portfolio" data-amount="300000000"');
+    expect(html).toContain('sebagian memakai modal karena harganya belum diisi');
+    expect(html).toContain('data-testid="net-worth-total" data-amount="1350000000"');
   });
 });

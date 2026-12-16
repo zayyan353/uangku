@@ -400,6 +400,25 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'portofolio',
+    title: 'Portofolio',
+    summary: 'Catat beli dan jual kripto, reksa dana, atau saham, lalu lihat harga beli rata-rata dan untung ruginya.',
+    open: 'overview',
+    steps: [
+      'Di kartu “Portofolio” di Ringkasan, pilih “Tambah aset portofolio”, isi namanya (misalnya Bitcoin), lalu “Simpan aset portofolio”.',
+      'Pilih “Catat beli atau jual”, pilih Beli atau Jual, isi tanggal, jumlah unit, dan total uangnya, lalu “Simpan transaksi”.',
+      'Pilih “Ubah harga” dan isi harga sekarang per unit untuk melihat nilainya dan untung ruginya kalau dijual sekarang.',
+      'Pilih “Riwayat” untuk melihat atau menghapus transaksi yang salah ketik.',
+    ],
+    notes: [
+      'Unit boleh pecahan sampai 8 angka di belakang koma, misalnya 0,0125.',
+      'Total beli termasuk biayanya, total jual sesudah dipotong biaya. Harga beli rata-rata dan modal dihitung dari situ.',
+      'Untung atau rugi yang sudah dijual dihitung dari harga beli rata-rata saat dijual.',
+      'Harga diketik sendiri; Uangku tidak mengambil harga dari mana pun. Tanpa harga, kekayaan bersih memakai modalnya.',
+      'Ini catatan terpisah: saldo dompet tidak berubah. Nilainya ikut di “Kekayaan bersih”, jadi jangan dihitung lagi di “Aset lain”.',
+    ],
+  },
+  {
     id: 'acara',
     title: 'Acara dan trip',
     summary: 'Kumpulkan pengeluaran satu acara, misalnya trip Bali, dan lihat totalnya per kategori dan per mata uang.',
@@ -507,7 +526,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
     ],
     notes: [
-      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, dan inflasi resmi.',
+      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, dan portofolio.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
       '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',

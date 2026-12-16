@@ -45,6 +45,7 @@ EXTRAS = {
     'uangku:emergency-fund:v1': ('emergencyFund', {'TRY': {'months': 6, 'wallets': ['bank']}}),
     # MW-202a: the official inflation rates (sample data only).
     'uangku:official-inflation:v1': ('officialInflation', {'TRY': 3110}),
+    'uangku:portfolio:v1': ('portfolio', [{'id': 'c1', 'name': 'Koin sintetis', 'currency': 'TRY', 'price': 15_000, 'priceAsOf': '2026-12-10', 'trades': [{'id': 't1', 'date': '2026-12-01', 'side': 'buy', 'units': 100_000_000, 'amount': 12_000}]}]),
 }
 
 
@@ -195,7 +196,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
         for count, label in [(2, 'dompet'), (2, 'transaksi'), (3, 'kategori'), (2, 'aturan')]:
             expect(dialog).to_contain_text(re.compile(rf'\b{count}\s+{label}\b'))
         expect(dialog).to_contain_text('menggantikan')
-        expect(dialog).to_contain_text('Batas seluruh pengeluaran, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, dan inflasi resmi dari file juga menggantikan isian di browser ini.')
+        expect(dialog).to_contain_text('Batas seluruh pengeluaran, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, dan portofolio dari file juga menggantikan isian di browser ini.')
         # The fixture's nine hand-typed records are not in the file, so the backup is put forward.
         expect_comparison(dialog, (9, 31), (2, 15), 9, 'Pulihkan semuanya')
         assert raw_pair(destination) == dest_before, 'Preview committed data'
@@ -273,7 +274,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
                         ('payPeriod', {'startDay': 1}),
                         ('budgetRollover', ['XXX']), ('merchantWatches', [{'id': 'm1'}]), ('friendSplits', [{'id': 'b1'}]),
                         ('workHours', {'currency': 'TRY', 'wage': 0, 'months': []}),
-                        ('emergencyFund', {'TRY': {'months': 0, 'wallets': []}}), ('officialInflation', {'TRY': 1.5})]:
+                        ('emergencyFund', {'TRY': {'months': 0, 'wallets': []}}), ('officialInflation', {'TRY': 1.5}), ('portfolio', {})]:
         close_toast(destination)
         pick_backup(destination, f'synthetic-bad-{name}.json', json.dumps({**full, name: value}).encode())
         toast = destination.locator('.toast.error')

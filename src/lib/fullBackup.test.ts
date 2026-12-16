@@ -17,6 +17,7 @@ import { serializeFriendSplits } from './friendSplits';
 import { serializeWorkHours } from './workHours';
 import { serializeEmergencyFund } from './emergencyFund';
 import { serializeOfficialInflation } from './personalInflation';
+import { serializePortfolio, type PortfolioHolding } from './portfolio';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -659,6 +660,32 @@ describe('MW-202a: the official inflation rates in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, officialInflation: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian inflasi resmi di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-203a: the portfolio in full backups', () => {
+  // Sample data only.
+  const portfolio: PortfolioHolding[] = [{ id: 'c1', name: 'Koin contoh', currency: 'TRY', price: 150_00, priceAsOf: '2026-12-10',
+    trades: [{ id: 't1', date: '2026-12-01', side: 'buy', units: 100_000_000, amount: 120_00 }] }];
+
+  it('writes the portfolio last, in its stored text, and reads it back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { payPeriod: { startDay: 25 }, portfolio });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'payPeriod', 'portfolio']);
+    expect(text).toContain(`"portfolio":${serializePortfolio(portfolio)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.portfolio).toEqual(portfolio);
+    expect(fullBackupExtraLabels(restored)).toEqual(['tanggal gajian', 'portofolio']);
+    expect(Object.keys(JSON.parse(serializeFullBackup(ledger(), categories, {}, [], { portfolio: [] })))).not.toContain('portfolio');
+  });
+
+  it('refuses the whole file, in words, when the portfolio is damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [{ ...portfolio[0], extra: 1 }], [{ ...portfolio[0], trades: [{ ...portfolio[0].trades[0], side: 'sell' }] }]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, portfolio: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian portofolio di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });
