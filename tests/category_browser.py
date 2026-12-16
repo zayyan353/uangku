@@ -727,6 +727,11 @@ def budget_total(case):
     expect(row).to_contain_text('Sisa')
     expect(row).not_to_have_class(re.compile('over-budget'))
     expect(bar).to_have_attribute('aria-valuenow', '100')
+    # MW-186a: the pace line sits under the overall limit and stores nothing new.
+    pace = row.get_by_test_id('spending-pace')
+    expect(pace).to_have_count(1)
+    expect(pace.locator('svg polyline')).to_have_count(1)
+    expect(row.get_by_test_id('spending-pace-text')).to_contain_text('laju anggaran')
     warning = p.get_by_test_id('budget-warning')
     backup = p.get_by_test_id('backup-reminder')
     expect(backup).to_be_visible()

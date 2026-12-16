@@ -181,7 +181,26 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Isi batas per bulan untuk kategori yang mau dijaga, atau batas seluruh pengeluaran.',
       'Pemakaiannya terlihat di kartu “Kategori pengeluaran terkonfirmasi” di Ringkasan.',
     ],
-    notes: ['Saat pemakaian mencapai 80% atau lebih, Ringkasan menampilkan peringatan.'],
+    notes: [
+      'Saat pemakaian mencapai 80% atau lebih, Ringkasan menampilkan peringatan.',
+      'Kalau batas seluruh pengeluaran diisi, di bawahnya ada grafik laju belanja: garis putus-putus adalah laju ideal sampai akhir bulan, garis penuh adalah belanja yang sudah terjadi. Kalimat di bawahnya bilang lebih cepat, sesuai, atau di bawah laju.',
+    ],
+  },
+  {
+    id: 'ikon-kategori',
+    title: 'Ikon kategori',
+    summary: 'Kasih emoji sendiri buat tiap kategori supaya daftar transaksi lebih gampang dibaca sekilas.',
+    open: 'overview',
+    steps: [
+      'Di Ringkasan, buka “Ikon kategori”.',
+      'Pilih kategorinya, lalu ketik satu emoji atau tekan salah satu pilihan di bawahnya.',
+      'Pilih “Simpan ikon”. Emojinya muncul di laporan kategori dan di baris transaksi pengeluaran.',
+    ],
+    notes: [
+      'Kosongkan isian lalu simpan untuk kembali ke ikon bawaan.',
+      'Kalau nama kategori diganti, pilih ikonnya lagi untuk nama yang baru.',
+      'Ikon kategori ikut “Cadangkan semuanya”.',
+    ],
   },
   {
     id: 'ringkasan',
@@ -196,7 +215,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     notes: [
       'Angka bulan lalu di bawah kartu arus adalah pembanding. Selama bulan ini masih berjalan, bulan lalu dihitung sampai tanggal yang sama (tanggal 15 dibandingkan dengan tanggal 1–15 bulan lalu); setelah bulan selesai, dibandingkan dengan sebulan penuh.',
       '“Aman dibelanjakan hari ini”: saldo rekening dan e-wallet dikurangi rutin dan cicilan yang belum dibayar bulan ini, dibagi sisa hari.',
-      '“Kelihatannya rutin”: tagihan dan pemasukan yang tampak berulang dari riwayat.',
+      '“Kelihatannya rutin”: tagihan dan pemasukan yang tampak berulang dari riwayat. Tiap tagihan dan langganan diberi perkiraan biaya setahun beserta totalnya, dan ditandai “Harga naik” bila tagihan terbarunya lebih mahal dari yang sebelumnya.',
       '“Perkiraan saldo akhir bulan”: saldo hari ini ditambah pola rutin yang belum lewat.',
       '“Tren 6 bulan” dan “Kalender pengeluaran”: naik turunnya belanja dari bulan ke bulan dan dari hari ke hari.',
       '“Umur uang”: rata-rata waktu dari uang diterima sampai dipakai.',
@@ -236,6 +255,20 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'pembulatan',
+    title: 'Hitungan pembulatan',
+    summary: 'Lihat berapa yang bisa disisihkan kalau tiap belanja bulan ini dibulatkan ke atas.',
+    open: 'overview',
+    steps: [
+      'Lihat kartu “Hitungan pembulatan” di Ringkasan.',
+      'Pilih kelipatannya di “Bulatkan tiap belanja ke”, misalnya Rp5.000. Belanja Rp23.500 dibulatkan jadi Rp25.000, jadi Rp1.500 bisa disisihkan.',
+    ],
+    notes: [
+      'Yang dihitung hanya pengeluaran terkonfirmasi bulan ini dalam mata uang yang sedang ditampilkan.',
+      'Ini hanya hitungan. Tidak ada uang yang dipindah; kalau mau, sisihkan jumlahnya sendiri, misalnya ke target tabungan.',
+    ],
+  },
+  {
     id: 'kartu-kredit',
     title: 'Kartu kredit',
     summary: 'Pisahkan tagihan yang harus dibayar dari belanja kartu yang masuk tagihan berikutnya.',
@@ -265,6 +298,35 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Nilai investasi diambil dari kartu “Angka kebebasan finansial”, sisa utang dari “Utang dan cicilan”.',
       'Nilai aset lain adalah perkiraanmu sendiri; Uangku tidak mengambil harga dari mana pun.',
       'Mata uang yang berbeda tidak dijumlahkan.',
+    ],
+  },
+  {
+    id: 'acara',
+    title: 'Acara dan trip',
+    summary: 'Kumpulkan pengeluaran satu acara, misalnya trip Bali, dan lihat totalnya per kategori dan per mata uang.',
+    open: 'overview',
+    steps: [
+      'Di kartu “Acara dan trip” di Ringkasan, pilih “Tambah acara”.',
+      'Isi nama acara, tanggal mulai, dan tanggal selesai, lalu “Simpan acara”.',
+      'Kalau ada pengeluaran di tanggal itu yang bukan untuk acara, buka “Lihat transaksi” lalu hapus centangnya.',
+    ],
+    notes: [
+      'Semua pengeluaran di rentang tanggal acara ikut dihitung, dari dompet dan kategori mana pun, termasuk cash.',
+      'Total dipisah per mata uang dan tidak dikonversi. Transaksinya sendiri tidak berubah, dan acara ikut “Cadangkan semuanya”.',
+    ],
+  },
+  {
+    id: 'periode-gajian',
+    title: 'Periode gajian',
+    summary: 'Hitung bulan anggaran dari tanggal gajian sampai sehari sebelum gajian berikutnya.',
+    open: 'overview',
+    steps: [
+      'Di kartu “Periode gajian” di Ringkasan, pilih “Atur tanggal gajian”.',
+      'Isi tanggal gajianmu, misalnya 25, lalu “Simpan tanggal gajian”.',
+    ],
+    notes: [
+      'Kartu menampilkan rentang periode sekarang, berapa hari lagi gajian berikutnya, pengeluaran terkonfirmasi di periode itu, dan sisa anggaran bulanan yang dihitung untuk periode itu.',
+      'Isi 1 untuk kembali ke bulan biasa. Tanggal gajian ikut “Cadangkan semuanya”.',
     ],
   },
   {
@@ -300,7 +362,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
     ],
     notes: [
-      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, dan aset lain.',
+      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, dan tanggal gajian.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
       '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',
