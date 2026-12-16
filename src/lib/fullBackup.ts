@@ -9,6 +9,7 @@ import { DEBTS_LIMIT, serializeDebts, validateDebts, type Debt } from './debts';
 import { SAVINGS_GOALS_LIMIT, serializeSavingsGoals, validateSavingsGoals, type SavingsGoal } from './savingsGoals';
 import { CREDIT_CARDS_LIMIT, serializeCreditCards, validateCreditCards, type CreditCardSetting } from './creditCards';
 import { ASSETS_LIMIT, serializeAssets, validateAssets, type ManualAsset } from './assets';
+import { PORTFOLIO_LIMIT, serializePortfolio, validatePortfolio, type PortfolioHolding } from './portfolio';
 import { CATEGORY_ICONS_LIMIT, serializeCategoryIcons, validateCategoryIcons, type CategoryIcon } from './categoryIcons';
 import { EVENTS_LIMIT, serializeEvents, validateEvents, type MoneyEvent } from './events';
 import { PAY_PERIOD_LIMIT, serializePayPeriod, validatePayPeriod, type PayPeriodSetting } from './payPeriod';
@@ -22,7 +23,7 @@ const FULL_BACKUP_FIELDS = ['app', 'version', 'ledger', 'categorySettings'] as c
 // templates stay byte-identical to earlier backups.
 // MW-174: the overall spending limit, the reference rates and the investment values follow the same rule.
 // MW-178c: so does the debt list, and MW-182a the savings goals.
-const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'categoryIcons', 'events', 'payPeriod'] as const;
+const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'categoryIcons', 'events', 'payPeriod', 'portfolio'] as const;
 
 /**
  * MW-174: values kept under their own keys beside the ledger. Each is undefined when the file has no such section
@@ -39,6 +40,7 @@ export interface FullBackupExtras {
   categoryIcons?: CategoryIcon[];
   events?: MoneyEvent[];
   payPeriod?: PayPeriodSetting;
+  portfolio?: PortfolioHolding[];
 }
 
 export type RestoreFile =
@@ -64,6 +66,7 @@ export function fullBackupExtraLabels(file: FullBackupExtras): string[] {
     ...(file.categoryIcons ? ['ikon kategori'] : []),
     ...(file.events ? ['acara'] : []),
     ...(file.payPeriod ? ['tanggal gajian'] : []),
+    ...(file.portfolio ? ['portofolio'] : []),
   ];
 }
 
@@ -87,7 +90,8 @@ export function serializeFullBackup(ledger: StoredData, categorySettings: Catego
     + section('assets', serializeAssets(extras.assets ?? []))
     + section('categoryIcons', serializeCategoryIcons(extras.categoryIcons ?? []))
     + section('events', serializeEvents(extras.events ?? []))
-    + section('payPeriod', serializePayPeriod(extras.payPeriod ?? null));
+    + section('payPeriod', serializePayPeriod(extras.payPeriod ?? null))
+    + section('portfolio', serializePortfolio(extras.portfolio ?? []));
   // Embed the existing financial wire JSON directly, including its codec version.
   return `{"app":"${FULL_BACKUP_APP}","version":1,"ledger":${serializeBackup(ledger)},"categorySettings":${JSON.stringify(settings)}${budgetSection}${templateSection}${extraSections}}`;
 }
@@ -162,5 +166,7 @@ export function parseRestoreFile(text: string): RestoreFile {
   if (events) extras.events = events;
   const payPeriod = extra('payPeriod', PAY_PERIOD_LIMIT, 'tanggal gajian', validatePayPeriod);
   if (payPeriod) extras.payPeriod = payPeriod;
+  const portfolio = extra('portfolio', PORTFOLIO_LIMIT, 'portofolio', validatePortfolio);
+  if (portfolio) extras.portfolio = portfolio;
   return { kind: 'full', ledger: readLedgerEnvelope(full.ledger), categorySettings, ...(budgets ? { budgets } : {}), ...(templates ? { templates } : {}), ...extras };
 }
