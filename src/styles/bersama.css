@@ -167,13 +167,16 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .safe-spend-amount { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
 .debt-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 /* MW-205a: refleksi bulanan. */
+/* Angka besar (misalnya puluhan triliun) dipatahkan di layar 320px agar halaman tidak melebar. */
+.kakeibo-body { min-width: 0; overflow-wrap: anywhere; }
 .kakeibo-last { margin: 8px 0 0; padding: 8px 10px; border-left: 3px solid var(--line); color: var(--text); overflow-wrap: anywhere; }
 .kakeibo-questions { display: grid; gap: 12px; margin: 12px 0; padding-left: 1.4em; }
 .kakeibo-questions > li > strong { display: block; font-size: var(--text-lg); font-variant-numeric: tabular-nums; }
 .kakeibo-questions .stat-foot { margin: 2px 0 0; }
 .kakeibo-groups { padding: 0; margin: 6px 0 0; list-style: none; }
 .kakeibo-groups li { display: flex; justify-content: space-between; gap: 8px; margin: 4px 0; }
-.kakeibo-groups li span:last-child { font-variant-numeric: tabular-nums; }
+.kakeibo-groups li span { min-width: 0; }
+.kakeibo-groups li span:last-child { font-variant-numeric: tabular-nums; text-align: right; }
 .kakeibo-answer { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .kakeibo-grouping { border: 0; margin: 0 0 10px; padding: 0; min-width: 0; }
 .kakeibo-grouping-row { margin-bottom: 6px; }
