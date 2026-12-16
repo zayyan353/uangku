@@ -1914,7 +1914,8 @@ def due_calendar(case):
     with page.expect_download() as download:
         card.get_by_role('button', name='Unduh untuk Kalender iPhone', exact=True).click()
     assert download.value.suggested_filename == 'uangku-jatuh-tempo-2026-12-15.ics', download.value.suggested_filename
-    text = Path(download.value.path()).read_text(encoding='utf-8')
+    # Bytes, not read_text: universal newlines would turn the CRLF the format requires into \n.
+    text = Path(download.value.path()).read_bytes().decode('utf-8')
     assert text.startswith('BEGIN:VCALENDAR\r\n') and text.endswith('END:VCALENDAR\r\n'), text[:80]
     assert text.count('BEGIN:VEVENT') == 16, text.count('BEGIN:VEVENT')
     assert 'SUMMARY:Cicilan Paylater sintetis (3/6)' in text and 'DTSTART;VALUE=DATE:20261220' in text, text[:600]
