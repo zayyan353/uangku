@@ -139,7 +139,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .recap-ranks strong { white-space: nowrap; }
 .recap-controls { align-items: center; justify-content: space-between; }
 
-.age-of-money, .top-merchants-card, .fi-target, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card, .portfolio-card { margin-top: var(--block-gap); }
+.age-of-money, .top-merchants-card, .fi-target, .kakeibo, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card, .portfolio-card { margin-top: var(--block-gap); }
 .fi-investment { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .fi-investment > .button, .fi-investment > .notice { margin-top: 10px; }
 .fi-investment-form { display: grid; gap: 10px; min-width: 0; }
@@ -166,6 +166,21 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .safe-spend-details > summary { cursor: pointer; font-size: var(--text-md); font-weight: 600; color: var(--text); }
 .safe-spend-amount { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
 .debt-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+/* MW-205a: refleksi bulanan. */
+/* Angka besar (misalnya puluhan triliun) dipatahkan di layar 320px agar halaman tidak melebar. */
+.kakeibo-body { min-width: 0; overflow-wrap: anywhere; }
+.kakeibo-last { margin: 8px 0 0; padding: 8px 10px; border-left: 3px solid var(--line); color: var(--text); overflow-wrap: anywhere; }
+.kakeibo-questions { display: grid; gap: 12px; margin: 12px 0; padding-left: 1.4em; }
+.kakeibo-questions > li > strong { display: block; font-size: var(--text-lg); font-variant-numeric: tabular-nums; }
+.kakeibo-questions .stat-foot { margin: 2px 0 0; }
+.kakeibo-groups { padding: 0; margin: 6px 0 0; list-style: none; }
+.kakeibo-groups li { display: flex; justify-content: space-between; gap: 8px; margin: 4px 0; }
+.kakeibo-groups li span { min-width: 0; }
+.kakeibo-groups li span:last-child { font-variant-numeric: tabular-nums; text-align: right; }
+.kakeibo-answer { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.kakeibo-grouping { border: 0; margin: 0 0 10px; padding: 0; min-width: 0; }
+.kakeibo-grouping-row { margin-bottom: 6px; }
+.kakeibo-form { margin-top: 10px; }
 .debt-form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .debt-form-row .field { margin-bottom: 0; }
 .debt-form, .debts-body > .button, .debts-body > .notice { margin-top: 10px; }

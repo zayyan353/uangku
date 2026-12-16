@@ -862,7 +862,8 @@ def auto_backup_case(browser, args, output, mobile):
                   'uangku:work-hours:v1': ('workHours', {'currency': 'TRY', 'wage': 5000, 'months': [{'month': '2026-12', 'minutes': 5190}]}),
                   'uangku:emergency-fund:v1': ('emergencyFund', {'TRY': {'months': 6, 'wallets': ['bank']}}),
                   'uangku:official-inflation:v1': ('officialInflation', {'TRY': 3110}),
-                  'uangku:portfolio:v1': ('portfolio', [{'id': 'c1', 'name': 'Koin sintetis', 'currency': 'TRY', 'price': 15_000, 'priceAsOf': '2026-12-10', 'trades': [{'id': 't1', 'date': '2026-12-01', 'side': 'buy', 'units': 100_000_000, 'amount': 12_000}]}])}
+                  'uangku:portfolio:v1': ('portfolio', [{'id': 'c1', 'name': 'Koin sintetis', 'currency': 'TRY', 'price': 15_000, 'priceAsOf': '2026-12-10', 'trades': [{'id': 't1', 'date': '2026-12-01', 'side': 'buy', 'units': 100_000_000, 'amount': 12_000}]}]),
+                  'uangku:kakeibo:v1': ('kakeibo', {'months': [], 'groups': [{'category': 'Makan', 'group': 'kebutuhan'}]})}
         page.evaluate('items => items.forEach(([key, value]) => localStorage.setItem(key, value))',
                       [[key, json.dumps(value)] for key, (_, value) in extras.items()])
         section.get_by_role('button', name='Pilih file cadangan otomatis', exact=True).click()

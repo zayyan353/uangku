@@ -18,6 +18,7 @@ import { serializeWorkHours } from './workHours';
 import { serializeEmergencyFund } from './emergencyFund';
 import { serializeOfficialInflation } from './personalInflation';
 import { serializePortfolio, type PortfolioHolding } from './portfolio';
+import { serializeKakeibo } from './kakeibo';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -686,6 +687,29 @@ describe('MW-203a: the portfolio in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, portfolio: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian portofolio di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-205a: the monthly reflection in full backups', () => {
+  const kakeibo = { months: [{ month: '2026-11', currency: 'TRY' as const, saveGoal: 50_000, improve: 'Masak di rumah' }], groups: [{ category: 'Makan', group: 'kebutuhan' as const }] };
+
+  it('writes the reflection last, in its stored text, and reads it back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { kakeibo });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'kakeibo']);
+    expect(text).toContain(`"kakeibo":${serializeKakeibo(kakeibo)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.kakeibo).toEqual(kakeibo);
+    expect(fullBackupExtraLabels(restored)).toEqual(['refleksi bulanan']);
+  });
+
+  it('refuses the whole file, in words, when the reflection is damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [[], { months: [], groups: [], extra: 1 }, { months: [{ ...kakeibo.months[0], saveGoal: -1 }], groups: [] }]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, kakeibo: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian refleksi bulanan di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });
