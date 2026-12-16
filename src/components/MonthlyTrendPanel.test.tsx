@@ -66,13 +66,29 @@ describe('MW-131b monthly trend panel', () => {
   it('says so when six months hold nothing, and marks a month past the safe limit instead of drawing it', () => {
     const empty = table(data(entry('old', '2025-12-31', 77)));
     expect(empty).not.toContain('<table');
-    expect(empty).toContain('Belum ada pemasukan atau pengeluaran terkonfirmasi dalam enam bulan ini.');
+    expect(empty).toContain('Belum ada pemasukan atau pengeluaran terkonfirmasi dalam rentang ini.');
     expect(empty).not.toContain('Panjang batang');
 
     const big = table(data(entry('big-1', '2026-04-01', Number.MAX_SAFE_INTEGER), entry('big-2', '2026-04-02', 1), entry('ok', '2026-05-01', 40)));
     expect(big).toContain('<td data-trend="expense"><span class="cashflow-none">Terlalu besar</span></td>');
     expect(widths(big)).toEqual([['expense', '100.0']]);
     expect(big).toContain('melampaui batas hitung aplikasi');
+  });
+
+  it('MW-201a: draws the same months as a chart above the table, heights against the largest amount', () => {
+    const html = table(data(
+      entry('pay', '2026-01-10', 1000, { type: 'income', category: 'Gaji' }),
+      entry('rent', '2026-01-20', 250),
+      entry('now', '2026-06-15', 500),
+    ));
+    expect(html.indexOf('data-testid="trend-chart"')).toBeLessThan(html.indexOf('data-testid="trend-table"'));
+    expect([...html.matchAll(/data-chart-month="([\d-]+)"/g)].map(match => match[1]))
+      .toEqual(['2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06']);
+    expect([...html.matchAll(/trend-col-bar (income|expense)" data-kind="\w+" style="height:([\d.]+)%"/g)].map(match => [match[1], match[2]]).slice(0, 2))
+      .toEqual([['income', '100.0'], ['expense', '25.0']]);
+    expect(html).toContain('Grafik pemasukan dan pengeluaran per bulan, Jan 2026 sampai Jun 2026.');
+    expect(html).toContain('trend-col partial');
+    expect(html).toContain('>Jan 26</span>');
   });
 
   it('draws no bars and exposes no amounts while amounts are hidden', () => {
@@ -84,6 +100,7 @@ describe('MW-131b monthly trend panel', () => {
       expect(html).not.toMatch(/1\.000|250/);
       expect(html).toContain('IDR •••••');
       expect(html).not.toContain('Panjang batang');
+      expect(html).not.toContain('trend-chart');
     } finally { privacy.hidden = false; }
   });
 

@@ -1,5 +1,5 @@
 import { ArrowRight, BookOpen, Search } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { filterGuideSections, QUICK_START, type GuideTarget } from '../lib/guideSections';
 
 const TARGET_LABELS: Readonly<Record<GuideTarget, string>> = { overview: 'Ringkasan', wallets: 'Dompet', transactions: 'Transaksi', import: 'Impor mutasi' };
@@ -25,7 +25,9 @@ export function GuideIntro({ onOpenGuide }: { onOpenGuide: () => void }) {
  * MW-230: the Panduan page. Text only: nothing here reads or changes saved data.
  * Section links scroll inside the page instead of changing the address, because the hash is the page route.
  */
-export default function GuidePage({ onOpen }: { onOpen: (target: GuideTarget) => void }) {
+export default function GuidePage({ onOpen, jumpTo }: { onOpen: (target: GuideTarget) => void;
+  /** MW-231a: a section picked in the search from another page; a new object each time, so the same pick jumps again. */
+  jumpTo?: { id: string } }) {
   const [query, setQuery] = useState('');
   const searchId = useId();
   const shown = filterGuideSections(query);
@@ -34,6 +36,7 @@ export default function GuidePage({ onOpen }: { onOpen: (target: GuideTarget) =>
     heading?.scrollIntoView({ block: 'start' });
     heading?.focus({ preventScroll: true });
   };
+  useEffect(() => { if (jumpTo) jump(jumpTo.id); }, [jumpTo]);
   return <div className="guide-page" data-testid="guide-page">
     <section className="panel guide-start" aria-labelledby="guide-start-title">
       <div className="panel-header"><div><h2 id="guide-start-title">Mulai cepat</h2><p>Empat langkah pertama. Sisanya bisa dibaca kapan saja di bawah.</p></div></div>
