@@ -1720,6 +1720,58 @@ def pay_split(case):
     case.assert_unchanged()
 
 
+def budget_rollover(case):
+    """MW-192a: last month's leftover and overspend carry into this month's category limits; ledger bytes never change."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    key = 'uangku:budget-rollover:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    page.evaluate('(value) => localStorage.setItem("uangku:budgets:v1", value)', compact({'TRY': {'Makan': 100_000, 'Transport': 50_000}}))
+    page.reload(wait_until='networkidle')
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    panel = page.locator('.category-panel')
+    toggle = panel.get_by_test_id('budget-rollover')
+    box = toggle.get_by_role('checkbox', name='Sisa anggaran bulan lalu ikut ke bulan ini')
+    food = panel.get_by_role('progressbar', name='Anggaran Makan', exact=True)
+    transport = panel.get_by_role('progressbar', name='Anggaran Transport', exact=True)
+    toggle.scroll_into_view_if_needed()
+    assert stored() is None
+    expect(box).not_to_be_checked()
+    # Off: the set limits alone. 200 of 1.000 for food.
+    expect(food).to_have_attribute('aria-valuenow', '20')
+    expect(panel.locator('.category-budget-note')).to_have_count(2)
+    assert not any('bulan lalu' in text for text in panel.locator('.category-budget-note').all_inner_texts())
+    box.check()
+    expect(toggle.get_by_test_id('budget-rollover-message')).to_contain_text('sekarang ikut dihitung')
+    assert json.loads(stored()) == ['TRY']
+    # On: food left 300 in November, so 200 of 1.300; transport went 150 over, so its limit is 350.
+    expect(food).to_have_attribute('aria-valuenow', '15')
+    expect(panel.locator('.category-row', has=page.get_by_role('progressbar', name='Anggaran Makan', exact=True))).to_contain_text('termasuk sisa bulan lalu')
+    expect(panel.locator('.category-row', has=page.get_by_role('progressbar', name='Anggaran Transport', exact=True))).to_contain_text('sudah dipotong lewat bulan lalu')
+    expect(transport).to_have_attribute('aria-valuetext', re.compile(r'/ .*350'))
+    for target_box in [toggle, panel]:
+        area = target_box.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    toggle.scroll_into_view_if_needed()
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'budget-rollover'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    panel.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    case.assert_unchanged()
+    # Kept after a reload; turning it off removes the key.
+    page.reload(wait_until='networkidle')
+    expect(box).to_be_checked()
+    expect(food).to_have_attribute('aria-valuenow', '15')
+    box.uncheck()
+    expect(toggle.get_by_test_id('budget-rollover-message')).to_contain_text('batas yang diatur saja')
+    assert stored() is None
+    expect(food).to_have_attribute('aria-valuenow', '20')
+    case.assert_unchanged()
+
+
 def net_worth(case):
     """MW-184a: net worth from every wallet, the other assets under their own key, and the debts; ledger bytes never change."""
     page = case.page
@@ -2479,6 +2531,13 @@ def cases():
     ], [wallet(), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash')])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'pay-split-{width}-{theme}', {'width': width, 'theme': theme, 'data': split_data}, pay_split))
+    rollover_data = document([
+        entry('nov-food', 70_000, 'expense', date='2026-11-10', category='Makan'),
+        entry('nov-ride', 65_000, 'expense', date='2026-11-12', category='Transport'),
+        entry('dec-food', 20_000, 'expense', date='2026-12-03', category='Makan'),
+    ], [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'budget-rollover-{width}-{theme}', {'width': width, 'theme': theme, 'data': rollover_data}, budget_rollover))
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([

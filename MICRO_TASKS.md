@@ -7360,6 +7360,31 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
   - [ ] **b.** (S) Ikut periode gajian MW-189 bila tanggal gajian diatur.
 
+- [ ] **MW-192 — Anggaran berlanjut (rollover)**
+  Permintaan pemilik 15 Desember 2026 (ide 13 dari daftar ide app keuangan
+  lain): sisa atau kelebihan anggaran bulan lalu ikut ke bulan ini.
+  - [x] **a.** (S–M) Centang “Sisa anggaran bulan lalu ikut ke bulan ini” di
+    bawah daftar kategori Ringkasan (periode bulanan, semua rekening), per
+    mata uang. Saat menyala, batas tiap kategori bulan ini = batas yang
+    diatur + (batas − pengeluaran terkonfirmasi kategori itu bulan lalu); hanya
+    satu bulan yang ikut, tidak menumpuk. Baris anggaran dan peringatan 80%
+    memakai batas itu dan menyebut sisa atau lewat yang ikut. Disimpan di
+    `uangku:budget-rollover:v1` (daftar mata uang), di luar ledger dan
+    anggaran, dan ikut “Cadangkan semuanya” serta pemulihannya sebagai bagian
+    `budgetRollover` (keputusan pemilik “Semuanya ke file cadangan”). Panduan
+    Anggaran mendapat catatan.
+    *Keputusan agen (mudah dibatalkan):* batas yang turun ke nol atau kurang
+    tetap 1 satuan terkecil, jadi pengeluaran apa pun bulan ini tampil lewat;
+    batas seluruh pengeluaran tidak ikut berlanjut.
+    *Tes:* `src/lib/budgetRollover.test.ts`,
+    `src/components/BudgetRolloverToggle.test.tsx`, bagian MW-192a di
+    `src/lib/fullBackup.test.ts` dan `src/lib/persistence.test.ts`; kasus
+    browser `budget-rollover-*` di `tests/cashflow_browser.py`, serta isi
+    cadangan di `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (S) Sisa anggaran di formulir pengeluaran dan ringkasan untuk
+    AI memakai batas yang berlanjut.
+
 - [x] **MW-230 — Halaman Panduan untuk pengguna baru** (M)
   Permintaan pemilik 15 Desember 2026: fitur sudah banyak, perlu manual
   seperti untuk orang yang baru membuka aplikasi.
