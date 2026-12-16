@@ -139,7 +139,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .recap-ranks strong { white-space: nowrap; }
 .recap-controls { align-items: center; justify-content: space-between; }
 
-.age-of-money, .fi-target, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .events-card { margin-top: var(--block-gap); }
+.age-of-money, .fi-target, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card { margin-top: var(--block-gap); }
 .fi-investment { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .fi-investment > .button, .fi-investment > .notice { margin-top: 10px; }
 .fi-investment-form { display: grid; gap: 10px; min-width: 0; }
@@ -330,3 +330,15 @@ fieldset.fieldset-contents { display: contents; }
 .spending-pace { display: block; margin-top: 10px; }
 .spending-pace .pace-chart svg { height: 96px; }
 .spending-pace.pace-ahead .category-budget-note { color: var(--danger-text, #a2473b); }
+
+/* MW-198a: ikon kategori */
+.category-icons-card > summary { cursor: pointer; }
+.category-icons-card[open] > summary { margin-bottom: 10px; }
+.category-icon-list { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 12px; padding: 0; list-style: none; overflow-wrap: anywhere; }
+.category-icon-pick { display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.category-icon-pick > select { width: 100%; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+.category-icon-suggestions { display: flex; flex-wrap: wrap; gap: 4px; }
+.category-icon-suggestions > .button { min-width: 40px; font-size: var(--text-lg); }
+.category-icon-suggestions > .button[aria-pressed="true"] { outline: 2px solid var(--forest); outline-offset: -2px; }
+.category-emoji { margin-right: 6px; }
+.transaction-emoji { font-size: var(--text-lg); line-height: 1; }

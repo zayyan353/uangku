@@ -27,6 +27,8 @@ EXTRAS = {
     'uangku:credit-cards:v1': ('creditCards', [{'walletId': 'bank', 'statementDay': 15, 'dueDay': 5}]),
     # MW-184a: the other assets (sample data only).
     'uangku:assets:v1': ('assets', [{'id': 'a1', 'name': 'Emas sintetis', 'currency': 'TRY', 'value': 250_000, 'asOf': '2026-12-01'}]),
+    # MW-198a: the category icons (sample data only).
+    'uangku:category-icons:v1': ('categoryIcons', [{'name': 'Belanja', 'icon': '🛒'}]),
     # MW-188a: the events (sample data only).
     'uangku:events:v1': ('events', [{'id': 'trip', 'name': 'Trip sintetis', 'from': '2026-10-10', 'to': '2026-10-14', 'excluded': ['e1']}]),
 }
@@ -179,7 +181,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
         for count, label in [(2, 'dompet'), (2, 'transaksi'), (3, 'kategori'), (2, 'aturan')]:
             expect(dialog).to_contain_text(re.compile(rf'\b{count}\s+{label}\b'))
         expect(dialog).to_contain_text('menggantikan')
-        expect(dialog).to_contain_text('Batas seluruh pengeluaran, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, dan acara dari file juga menggantikan isian di browser ini.')
+        expect(dialog).to_contain_text('Batas seluruh pengeluaran, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, dan acara dari file juga menggantikan isian di browser ini.')
         # The fixture's nine hand-typed records are not in the file, so the backup is put forward.
         expect_comparison(dialog, (9, 31), (2, 15), 9, 'Pulihkan semuanya')
         assert raw_pair(destination) == dest_before, 'Preview committed data'
@@ -252,7 +254,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
                         ('investmentValues', {'TRY': {'value': 1, 'returnBp': 300, 'asOf': '2026-12-01', 'extra': 1}}),
                         ('debts', [{'id': 'd1'}]), ('savingsGoals', [{'id': 'g1'}]),
                         ('creditCards', [{'walletId': 'bank', 'statementDay': 5, 'dueDay': 5}]),
-                        ('assets', [{'id': 'a1'}]),
+                        ('assets', [{'id': 'a1'}]), ('categoryIcons', [{'name': 'Belanja'}]),
                         ('events', [{'id': 'trip', 'name': 'Trip', 'from': '2026-10-10', 'to': '2026-10-01', 'excluded': []}])]:
         close_toast(destination)
         pick_backup(destination, f'synthetic-bad-{name}.json', json.dumps({**full, name: value}).encode())

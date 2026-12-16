@@ -13,6 +13,7 @@ import { DEBTS_KEY } from './debts';
 import { SAVINGS_GOALS_KEY } from './savingsGoals';
 import { CREDIT_CARDS_KEY } from './creditCards';
 import { ASSETS_KEY } from './assets';
+import { CATEGORY_ICONS_KEY } from './categoryIcons';
 import { EVENTS_KEY } from './events';
 import { parseRestoreFile } from './fullBackup';
 import { TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
@@ -1019,6 +1020,8 @@ describe('coordinated full restore', () => {
     { key: CREDIT_CARDS_KEY, section: { creditCards: [{ walletId: 'bank', statementDay: 15, dueDay: 5 }] }, replacement: { creditCards: [] } },
     // MW-184a: and the other assets.
     { key: ASSETS_KEY, section: { assets: [{ id: 'a1', name: 'Emas contoh', currency: 'TRY' as const, value: 25000, asOf: '2026-12-01' }] }, replacement: { assets: [] } },
+    // MW-198a: and the category icons.
+    { key: CATEGORY_ICONS_KEY, section: { categoryIcons: [{ name: 'Makan & minum', icon: '🍜' }] }, replacement: { categoryIcons: [] } },
     // MW-188a: and the events.
     { key: EVENTS_KEY, section: { events: [{ id: 'trip', name: 'Trip contoh', from: '2026-10-10', to: '2026-10-14', excluded: [] }] }, replacement: { events: [] } },
   ])('MW-164c: stale $key after a restore changed that section alone', ({ key, section, replacement }) => {

@@ -187,6 +187,22 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'ikon-kategori',
+    title: 'Ikon kategori',
+    summary: 'Kasih emoji sendiri buat tiap kategori supaya daftar transaksi lebih gampang dibaca sekilas.',
+    open: 'overview',
+    steps: [
+      'Di Ringkasan, buka “Ikon kategori”.',
+      'Pilih kategorinya, lalu ketik satu emoji atau tekan salah satu pilihan di bawahnya.',
+      'Pilih “Simpan ikon”. Emojinya muncul di laporan kategori dan di baris transaksi pengeluaran.',
+    ],
+    notes: [
+      'Kosongkan isian lalu simpan untuk kembali ke ikon bawaan.',
+      'Kalau nama kategori diganti, pilih ikonnya lagi untuk nama yang baru.',
+      'Ikon kategori ikut “Cadangkan semuanya”.',
+    ],
+  },
+  {
     id: 'ringkasan',
     title: 'Kartu di Ringkasan',
     summary: 'Gambaran uangmu bulan ini. Semua kartu hanya membaca; tidak ada yang dicatat sendiri.',
@@ -317,7 +333,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
     ],
     notes: [
-      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, dan acara.',
+      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, dan acara.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
       '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',
