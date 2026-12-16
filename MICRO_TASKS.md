@@ -7273,6 +7273,27 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   - [ ] **b.** (S) Tombol untuk mencatat jumlah itu sebagai transfer ke
     rekening tabungan.
 
+- [ ] **MW-187 — Langganan: biaya setahun dan harga naik**
+  Permintaan pemilik 15 Desember 2026 (ide 8 dari daftar ide app keuangan
+  lain): tahu berapa langganan dan tagihan rutin makan uang setahun, dan
+  sadar saat harganya naik.
+  - [x] **a.** (S) Di “Kelihatannya rutin”, tiap pola pengeluaran diberi
+    “Sekitar X setahun” (bulanan ×12, mingguan ×52, dengan harga terbaru), dan
+    di atas daftar ada total “Pengeluaran rutin setahun”. Tanda “Harga naik
+    dari X jadi Y” muncul bila tagihan terbaru (milik pola itu, atau tagihan
+    dengan harga baru dalam 3 hari dari tanggal yang diharapkan) lebih mahal
+    dari tagihan sebelumnya dari merchant dan dompet yang sama. Hanya baca.
+    *Keputusan agen (mudah dibatalkan):* tanda hanya membandingkan dua tagihan
+    terakhir, jadi hilang sesudah tagihan berikutnya dengan harga sama;
+    pemasukan tidak diberi angka setahun. Tidak ada data baru, jadi
+    “Cadangkan semuanya” tidak berubah.
+    *Tes:* `src/lib/subscriptionCost.test.ts`, `RecurringPanel.test.tsx`;
+    kasus browser `recurring-panel-*` diperluas dan `recurring-price-rise-*`
+    baru di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (S) Tandai sendiri mana yang langganan, supaya tagihan lain
+    (sewa, cicilan) bisa dipisah dari totalnya.
+
 - [x] **MW-230 — Halaman Panduan untuk pengguna baru** (M)
   Permintaan pemilik 15 Desember 2026: fitur sudah banyak, perlu manual
   seperti untuk orang yang baru membuka aplikasi.

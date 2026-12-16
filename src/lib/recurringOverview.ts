@@ -1,6 +1,7 @@
 import type { Currency } from './finance';
 import { detectRecurring, type RecurringPattern } from './recurringDetection';
 import type { SourceDocument } from './sourceModel';
+import { priceRises, yearlyCost, type PriceRise } from './subscriptionCost';
 
 /**
  * Where a pattern stands in the month of `today`:
@@ -15,6 +16,10 @@ export interface RecurringOverviewRow {
   status: RecurringMonthStatus;
   /** Awaited and already past its expected day. */
   late: boolean;
+  /** Spending only: a year at the newest price. */
+  yearly?: number;
+  /** Spending only: the newest charge costs more than the one before. */
+  rise?: PriceRise;
 }
 
 const RANK: Record<RecurringMonthStatus, number> = { awaited: 0, arrived: 1, later: 2 };
@@ -30,12 +35,20 @@ export function recurringOverview(data: SourceDocument, currency: Currency, toda
   if (!names.size) return [];
   const month = today.slice(0, 7);
   const rows: RecurringOverviewRow[] = [];
-  for (const pattern of detectRecurring(data, { today })) {
-    const walletName = names.get(pattern.walletId);
-    if (walletName === undefined) continue;
+  const patterns = detectRecurring(data, { today }).filter(pattern => names.has(pattern.walletId));
+  const rises = priceRises(data, patterns, today);
+  for (const pattern of patterns) {
+    const walletName = names.get(pattern.walletId)!;
     const status: RecurringMonthStatus = pattern.lastDate.slice(0, 7) === month ? 'arrived'
       : pattern.nextDate.slice(0, 7) <= month ? 'awaited' : 'later';
-    rows.push({ pattern, walletName, status, late: status === 'awaited' && pattern.nextDate < today });
+    const row: RecurringOverviewRow = { pattern, walletName, status, late: status === 'awaited' && pattern.nextDate < today };
+    if (pattern.type === 'expense') {
+      const rise = rises.get(pattern.entryIds[0]);
+      const yearly = yearlyCost(pattern, rise);
+      if (yearly !== null) row.yearly = yearly;
+      if (rise) row.rise = rise;
+    }
+    rows.push(row);
   }
   // `sort` is stable, so the order of `detectRecurring` (next day first) holds inside a group.
   return rows.sort((a, b) => RANK[a.status] - RANK[b.status]);
