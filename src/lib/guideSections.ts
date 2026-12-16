@@ -216,7 +216,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Aman dibelanjakan hari ini”: saldo rekening dan e-wallet dikurangi rutin dan cicilan yang belum dibayar bulan ini, dibagi sisa hari.',
       '“Kelihatannya rutin”: tagihan dan pemasukan yang tampak berulang dari riwayat. Tiap tagihan dan langganan diberi perkiraan biaya setahun beserta totalnya, dan ditandai “Harga naik” bila tagihan terbarunya lebih mahal dari yang sebelumnya.',
       '“Perkiraan saldo akhir bulan”: saldo hari ini ditambah pola rutin yang belum lewat.',
-      '“Tren 6 bulan” dan “Kalender pengeluaran”: naik turunnya belanja dari bulan ke bulan dan dari hari ke hari.',
+      '“Tren” dan “Kalender pengeluaran”: naik turunnya belanja dari bulan ke bulan dan dari hari ke hari. Di “Tren”, pilih “Rentang” 1 bulan, 3 bulan, 6 bulan, 1 tahun, 2 tahun, atau semua catatan; grafiknya ada di atas tabel, dan pilihan rentang diingat di perangkat ini.',
       '“Umur uang”: rata-rata waktu dari uang diterima sampai dipakai.',
       '“Angka kebebasan finansial”: perkiraan kasar, dan nilai investasimu bisa diisi di kartu itu.',
       'Pada Desember dan Januari muncul rekap tahunan.',

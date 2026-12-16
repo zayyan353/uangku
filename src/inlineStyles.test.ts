@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 // (panjang bilah dan warna kategori), yang tidak bisa ditulis sebagai kelas.
 const ALLOWED: Record<string, number> = {
   'App.tsx': 3, // bilah anggaran total, titik warna kategori, bilah anggaran per kategori
-  'components/MonthlyTrendPanel.tsx': 1, // panjang bilah tren bulanan
+  'components/MonthlyTrendPanel.tsx': 2, // panjang bilah tren bulanan, tinggi batang grafik tren (MW-201a)
 };
 
 function sources(dir: URL, prefix = ''): string[] {
