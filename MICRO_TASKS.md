@@ -7339,6 +7339,22 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
   - [ ] **b.** (S) Selisih dalam persen terhadap periode pembanding.
 
+- [ ] **MW-205 — Refleksi bulanan (Kakeibo)** (M)
+  Ide 32 dari daftar ide aplikasi lain, dipilih pemilik 16 Desember 2026.
+  - [x] **a.** (M) Kartu “Refleksi bulanan” di Ringkasan untuk bulan dan mata
+    uang yang dipilih: berapa uang masuk, target menabung dan sisa bulan itu,
+    berapa yang keluar dalam empat kelompok (Kebutuhan, Keinginan, Budaya dan
+    belajar, Tak terduga) dan apa yang mau diperbaiki. Jawaban bulan lalu
+    tampil di atas. Target, jawaban dan kelompok kategori tersimpan di
+    `uangku:kakeibo:v1`, terpisah dari catatan, dan ikut “Cadangkan semuanya”
+    serta pemulihannya. Mode privasi menyembunyikan angka dan jawaban. Panduan
+    bagian “Refleksi bulanan”.
+    *Tes:* `src/lib/kakeibo.test.ts`, `src/components/KakeiboCard.test.tsx`,
+    `fullBackup.test.ts`, `persistence.test.ts`; kasus browser `kakeibo-*` di
+    `tests/cashflow_browser.py`, cadangan di `tests/full_backup_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (S) Kelompok ikut berganti saat kategori diganti namanya.
+
 - [x] **MW-230 — Halaman Panduan untuk pengguna baru** (M)
   Permintaan pemilik 15 Desember 2026: fitur sudah banyak, perlu manual
   seperti untuk orang yang baru membuka aplikasi.

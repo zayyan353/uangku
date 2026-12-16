@@ -1975,6 +1975,91 @@ def round_up(case):
     page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
 
 
+def kakeibo(case):
+    """MW-205a: four monthly questions; answers and groups under their own key; reading and saving never change ledger bytes."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.reload(wait_until='networkidle')
+    key = 'uangku:kakeibo:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('kakeibo')
+    message = card.get_by_test_id('kakeibo-message')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    expect(card.get_by_test_id('kakeibo-income')).to_have_attribute('data-amount', '200000')
+    expect(card.get_by_test_id('kakeibo-expense')).to_have_attribute('data-amount', '42000')
+    expect(card.locator('[data-group="none"]')).to_have_attribute('data-amount', '42000')
+    expect(card.get_by_test_id('kakeibo-last')).to_have_count(0)
+
+    # A bad target is refused in words and nothing is stored.
+    card.get_by_role('button', name='Isi refleksi Desember 2026', exact=True).click()
+    goal = card.get_by_label('Target menabung bulan ini (TRY)', exact=True)
+    goal.fill('abc')
+    card.get_by_role('button', name='Simpan refleksi', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    expect(message).to_contain_text('Target menabung harus angka lebih dari nol.')
+    assert stored() is None
+    goal.fill('1.800')
+    card.get_by_label('Kelompok Makan', exact=True).select_option('kebutuhan')
+    card.get_by_label('Kelompok Kopi', exact=True).select_option('keinginan')
+    card.get_by_label('Apa yang mau kamu perbaiki bulan depan?', exact=True).fill('Bawa bekal sintetis')
+    for target in [card, goal]:
+        area = target.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    card.get_by_role('button', name='Simpan refleksi', exact=True).click()
+    expect(message).to_have_text('Refleksi Desember 2026 disimpan.')
+    assert json.loads(stored()) == {
+        'months': [{'month': '2026-12', 'currency': 'TRY', 'saveGoal': 180_000, 'improve': 'Bawa bekal sintetis'}],
+        'groups': [{'category': 'Kopi', 'group': 'keinginan'}, {'category': 'Makan', 'group': 'kebutuhan'}],
+    }
+    save = card.get_by_test_id('kakeibo-save')
+    expect(save).to_have_attribute('data-goal', '180000')
+    expect(save).to_have_attribute('data-left', '158000')
+    expect(card.locator('[data-group="kebutuhan"]')).to_have_attribute('data-amount', '30000')
+    expect(card.locator('[data-group="keinginan"]')).to_have_attribute('data-amount', '12000')
+    expect(card.locator('[data-group="none"]')).to_have_count(0)
+    case.assert_unchanged()
+
+    # Last month's answer shows at the top of the next month.
+    case.month('2026-11')
+    card.get_by_role('button', name='Isi refleksi November 2026', exact=True).click()
+    card.get_by_label('Apa yang mau kamu perbaiki bulan depan?', exact=True).fill('Kurangi kopi sintetis')
+    card.get_by_role('button', name='Simpan refleksi', exact=True).click()
+    expect(message).to_have_text('Refleksi November 2026 disimpan.')
+    case.month('2026-12')
+    last = card.get_by_test_id('kakeibo-last')
+    expect(last).to_have_text('Bulan lalu kamu menulis: “Kurangi kopi sintetis”')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    for kind, target in [('kakeibo-income', card.get_by_test_id('kakeibo-income')), ('kakeibo-last', last)]:
+        target.scroll_into_view_if_needed()
+        result = page.evaluate(TEXT_CONTRAST_JS)
+        result['kind'] = kind
+        case.contrasts.append(result)
+        assert result['samples'] > 0, 'No visible contrast samples'
+        assert not result['failures'], result['failures']
+
+    # Hidden amounts hide the numbers and the written answers.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(card.get_by_test_id('kakeibo-income')).not_to_have_attribute('data-amount', re.compile('.'))
+    expect(card.get_by_test_id('kakeibo-last')).to_have_text('Jawabanmu bulan lalu disembunyikan.')
+    assert 'Bawa bekal sintetis' not in card.inner_text()
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+
+    # Removing this month's answers keeps last month and the groups.
+    card.get_by_role('button', name='Ubah refleksi Desember 2026', exact=True).click()
+    expect(card.get_by_label('Target menabung bulan ini (TRY)', exact=True)).to_have_value('1800')
+    card.get_by_role('button', name='Hapus refleksi bulan ini', exact=True).click()
+    expect(message).to_have_text('Refleksi Desember 2026 dihapus.')
+    assert json.loads(stored())['months'] == [{'month': '2026-11', 'currency': 'TRY', 'saveGoal': None, 'improve': 'Kurangi kopi sintetis'}]
+    expect(card.get_by_test_id('kakeibo-improve')).to_contain_text('Belum dijawab.')
+    case.assert_unchanged()
+
+
 def pay_period(case):
     """MW-189a: the payday under its own key; the pay period's spending and limits never change ledger bytes."""
     page = case.page
@@ -2426,6 +2511,14 @@ def cases():
     ], [wallet(opening=100_000)])
     for width, theme in [(1440, 'light'), (390, 'dark')]:
         result.append((f'same-day-last-month-{width}-{theme}', {'width': width, 'theme': theme, 'data': same_day_data}, same_day_last_month))
+    kakeibo_data = document([
+        entry('kak-nov', 5_000, 'expense', date='2026-11-20', category='Makan'),
+        entry('kak-pay', 200_000, 'income', date='2026-12-01', category='Gaji'),
+        entry('kak-meal', 30_000, 'expense', date='2026-12-03', category='Makan'),
+        entry('kak-coffee', 12_000, 'expense', date='2026-12-05', category='Kopi'),
+    ], [wallet(opening=100_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'kakeibo-{width}-{theme}', {'width': width, 'theme': theme, 'data': kakeibo_data}, kakeibo))
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([

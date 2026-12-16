@@ -330,6 +330,23 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'refleksi-bulanan',
+    title: 'Refleksi bulanan',
+    summary: 'Empat pertanyaan tiap bulan: berapa masuk, mau nabung berapa, berapa keluar, dan apa yang mau diperbaiki.',
+    open: 'overview',
+    steps: [
+      'Pilih bulan di bagian atas Ringkasan, lalu buka kartu “Refleksi bulanan”.',
+      'Pilih “Isi refleksi”, tulis target menabung bulan itu, dan pilih kelompok tiap kategori: Kebutuhan, Keinginan, Budaya dan belajar, atau Tak terduga.',
+      'Tulis apa yang mau kamu perbaiki bulan depan, lalu “Simpan refleksi”.',
+    ],
+    notes: [
+      'Uang masuk dan keluar dihitung dari catatanmu bulan itu, dari semua rekening dan dompet mata uang yang dipilih, termasuk biaya transfer.',
+      'Jawabanmu muncul lagi di atas kartu bulan berikutnya sebagai pengingat.',
+      'Kelompok kategori berlaku untuk semua bulan. Kalau kategori diganti namanya, pilih lagi kelompoknya.',
+      'Isiannya tersimpan terpisah dari transaksi dan ikut “Cadangkan semuanya”.',
+    ],
+  },
+  {
     id: 'mata-uang',
     title: 'Beberapa mata uang',
     summary: 'Rupiah, Lira, dan mata uang lain dicatat terpisah, tidak dijumlahkan langsung.',
@@ -362,7 +379,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
     ],
     notes: [
-      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, dan tanggal gajian.',
+      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, dan refleksi bulanan.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
       '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',
