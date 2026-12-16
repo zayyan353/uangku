@@ -42,6 +42,11 @@ export function trendRangeSpan(range: TrendRange, data: SourceDocument, currency
   return { months: Math.min(MAX_MONTHS, Math.max(1, span)), capped: span > MAX_MONTHS };
 }
 
+/** This browser's storage, or undefined when merely touching it throws (storage blocked by the browser). */
+export function trendStorage(): Storage | undefined {
+  try { return globalThis.localStorage ?? undefined; } catch { return undefined; }
+}
+
 /** The stored choice, or 6 months when nothing usable is stored or storage cannot be read. */
 export function readTrendRange(storage: Pick<Storage, 'getItem'> | undefined): TrendRange {
   try {

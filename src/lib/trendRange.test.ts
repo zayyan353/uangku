@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SourceDocument } from './sourceModel';
-import { readTrendRange, TREND_RANGE_KEY, trendRangeLabel, trendRangeSpan, writeTrendRange } from './trendRange';
+import { readTrendRange, TREND_RANGE_KEY, trendRangeLabel, trendRangeSpan, trendStorage, writeTrendRange } from './trendRange';
 
 // Sample data only.
 const data = (dates: string[]) => ({
@@ -54,4 +54,12 @@ describe('MW-201a: trend range', () => {
     expect(readTrendRange({ getItem: () => { throw new Error('blocked'); } })).toBe('6');
     expect(writeTrendRange({ setItem: () => { throw new Error('full'); }, removeItem: () => undefined }, 'all')).toBe(false);
   });
+
+  it('treats storage that throws when touched as missing, so the trend still shows', () => {
+    vi.stubGlobal('localStorage', undefined);
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new DOMException('denied', 'SecurityError'); } });
+    expect(trendStorage()).toBeUndefined();
+    expect(readTrendRange(trendStorage())).toBe('6');
+  });
+  afterEach(() => { vi.unstubAllGlobals(); });
 });

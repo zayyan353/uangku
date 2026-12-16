@@ -3,7 +3,7 @@ import { FoldHeader } from './CashflowOverview';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import { formatDate, formatMoney, type Currency } from '../lib/finance';
 import { buildMonthlyTrend, type MonthlyTrend } from '../lib/monthlyTrend';
-import { readTrendRange, trendRangeLabel, trendRangeSpan, TREND_RANGES, writeTrendRange, type TrendRange } from '../lib/trendRange';
+import { readTrendRange, trendRangeLabel, trendRangeSpan, TREND_RANGES, trendStorage, writeTrendRange, type TrendRange } from '../lib/trendRange';
 import type { SourceDocument } from '../lib/sourceModel';
 
 interface Props { data: SourceDocument; currency: Currency; today: string }
@@ -111,11 +111,11 @@ function TrendBody({ data, currency, today, range, onRange }: Props & { range: T
 /** Folded until asked for: the monthly totals are only worked out while the panel is open. MW-201a: the range is remembered on this device. */
 export default function MonthlyTrendPanel(props: Props) {
   const [open, setOpen] = useState(false);
-  const [range, setRange] = useState<TrendRange>(() => readTrendRange(typeof localStorage === 'undefined' ? undefined : localStorage));
+  const [range, setRange] = useState<TrendRange>(() => readTrendRange(trendStorage()));
   const controls = useId();
   const pick = (next: TrendRange) => {
     setRange(next);
-    writeTrendRange(typeof localStorage === 'undefined' ? undefined : localStorage, next);
+    writeTrendRange(trendStorage(), next);
   };
   const title = range === 'all' ? 'Tren semua catatan' : `Tren ${trendRangeLabel(range)}`;
   return <section className="panel monthly-trend">
