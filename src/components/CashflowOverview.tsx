@@ -21,7 +21,7 @@ interface Props {
   /** Shown in place of the two calculation panels while the ledger has no entries at all. */
   startGuide?: ReactNode;
   /** Last month's full totals for the same scope; absent when that month has no flow. */
-  previous?: { label: string; inflow: number; outflow: number; income: number; expense: number };
+  previous?: { label: string; partial?: boolean; inflow: number; outflow: number; income: number; expense: number };
   /** Phone layout: the month field sits with scope and period, and banners follow the cards. */
   monthControl?: ReactNode;
   afterCards?: ReactNode;
@@ -46,7 +46,7 @@ let rememberedFolds: Folds = {};
 /** Panel header that folds its body; on phones the body starts folded. */
 export function FoldHeader({ title, description, summary, open, controls, onToggle, mark = 'cashflow' }: { title: string; description: string; summary?: string; open: boolean; controls: string; onToggle: () => void;
   /** Which group of folding panels this header belongs to; the cashflow pair is addressed together by tests. */
-  mark?: 'cashflow' | 'category' | 'calendar' | 'trend' | 'recurring' | 'forecast' }) {
+  mark?: 'cashflow' | 'category' | 'calendar' | 'trend' | 'recurring' | 'forecast' | 'merchants' }) {
   return <h2 className="fold-header"><button type="button" className="fold-toggle" aria-expanded={open} aria-controls={controls} {...({ [`data-${mark}-fold`]: true })} onClick={onToggle}><span className="fold-text"><span className="fold-title">{title}</span><span className="fold-desc">{open || !summary ? description : summary}</span></span><ChevronDown className="fold-chevron" size={18} aria-hidden="true" /></button></h2>;
 }
 
@@ -124,7 +124,7 @@ export default function CashflowOverview({ report, error, currency, month, perio
       <span>Selisih <strong data-testid="cashflow-purpose-net" data-amount={hidden ? undefined : purposeNet}>{signed(purposeNet)}</strong></span>
       {previous && (previous.income !== 0 || previous.expense !== 0) && (
         <span className="purpose-previous" data-testid="purpose-previous" data-income={hidden ? undefined : previous.income} data-expense={hidden ? undefined : previous.expense}>
-          {previous.label}, sebulan penuh: pemasukan {displayMoney(previous.income)} · pengeluaran {displayMoney(previous.expense)} · selisih {signed(previous.income - previous.expense)}
+          {previous.partial ? `Bulan lalu sampai tanggal yang sama, ${previous.label}` : `${previous.label}, sebulan penuh`}: pemasukan {displayMoney(previous.income)} · pengeluaran {displayMoney(previous.expense)} · selisih {signed(previous.income - previous.expense)}
         </span>
       )}
       <span className="purpose-note">Hanya yang terkonfirmasi, tanpa pindah uang antar dompetmu. Catatan “Perlu dicek” belum ikut sampai ditinjau.</span>

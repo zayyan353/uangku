@@ -856,6 +856,12 @@ def auto_backup_case(browser, args, output, mobile):
                   'uangku:category-icons:v1': ('categoryIcons', [{'name': 'Belanja', 'icon': '🛒'}]),
                   'uangku:events:v1': ('events', [{'id': 'trip', 'name': 'Trip sintetis', 'from': '2026-10-10', 'to': '2026-10-14', 'excluded': []}]),
                   'uangku:pay-period:v1': ('payPeriod', {'startDay': 25}),
+                  'uangku:budget-rollover:v1': ('budgetRollover', ['TRY']),
+                  'uangku:merchant-watch:v1': ('merchantWatches', [{'id': 'm1', 'name': 'Kantin sintetis', 'keyword': 'kantin', 'currency': 'TRY', 'limit': 30_000}]),
+                  'uangku:friend-splits:v1': ('friendSplits', [{'id': 'b1', 'title': 'Makan sintetis', 'date': '2026-12-10', 'currency': 'TRY', 'total': 3_000, 'payer': '', 'shares': [{'name': '', 'amount': 1_500, 'settled': False}, {'name': 'Teman sintetis', 'amount': 1_500, 'settled': False}]}]),
+                  'uangku:work-hours:v1': ('workHours', {'currency': 'TRY', 'wage': 5000, 'months': [{'month': '2026-12', 'minutes': 5190}]}),
+                  'uangku:emergency-fund:v1': ('emergencyFund', {'TRY': {'months': 6, 'wallets': ['bank']}}),
+                  'uangku:official-inflation:v1': ('officialInflation', {'TRY': 3110}),
                   'uangku:portfolio:v1': ('portfolio', [{'id': 'c1', 'name': 'Koin sintetis', 'currency': 'TRY', 'price': 15_000, 'priceAsOf': '2026-12-10', 'trades': [{'id': 't1', 'date': '2026-12-01', 'side': 'buy', 'units': 100_000_000, 'amount': 12_000}]}])}
         page.evaluate('items => items.forEach(([key, value]) => localStorage.setItem(key, value))',
                       [[key, json.dumps(value)] for key, (_, value) in extras.items()])
@@ -1982,6 +1988,57 @@ def statement_storage_case(browser, args, output, mobile):
     return {'name': label, 'status': 'passed'}
 
 
+def guide_search_case(browser, args, output, width):
+    """MW-231a: the magnifier in the top bar searches the Panduan from any page and opens the chosen section."""
+    label = f'guide-search-{width}'
+    raw = json.dumps(fixture(), ensure_ascii=False, separators=(',', ':'))
+    context = browser.new_context(viewport={'width': width, 'height': 844 if width < 600 else 1000},
+                                  is_mobile=width < 600, has_touch=width < 600, timezone_id='Europe/Istanbul')
+    context.add_init_script('if(localStorage.getItem(' + json.dumps(KEY) + ')===null)localStorage.setItem('
+                            + json.dumps(KEY) + ',' + json.dumps(raw) + ');')
+    page = new_page(context)
+    page.set_default_timeout(15_000)
+    errors = []
+    page.on('pageerror', lambda err: errors.append(err))
+    try:
+        page.goto(args.url, wait_until='networkidle')
+        page.evaluate("location.hash = '#/transaksi'")
+        expect(page.locator('.breadcrumb strong')).to_have_text('Transaksi')
+        opener = page.get_by_test_id('guide-search-open')
+        expect(opener).to_be_visible()
+        box = opener.bounding_box()
+        assert box and box['width'] >= 44 and box['height'] >= 44, box
+        opener.click()
+        dialog = page.get_by_role('dialog', name='Cari di panduan')
+        expect(dialog).to_be_visible()
+        field = dialog.get_by_label('Kata yang dicari', exact=True)
+        expect(field).to_be_focused()
+        field.fill('zzzz tidak ada')
+        expect(dialog.get_by_test_id('guide-search-count')).to_have_text('Tidak ada topik yang cocok. Coba kata lain.')
+        field.fill('cadangan')
+        results = dialog.get_by_test_id('guide-search-result')
+        expect(results.first).to_be_visible()
+        assert results.count() <= 8, results.count()
+        dialog.locator('[data-guide="cadangan"]').click()
+        expect(page.get_by_role('dialog')).to_have_count(0)
+        expect(page.locator('.breadcrumb strong')).to_have_text('Panduan')
+        heading = page.locator('#guide-cadangan-title')
+        expect(heading).to_be_focused()
+        expect(heading).to_be_in_viewport()
+        expect(page.get_by_test_id('guide-search-open')).to_have_count(0)
+        page.go_back()
+        expect(page.locator('.breadcrumb strong')).to_have_text('Transaksi')
+        page.get_by_test_id('guide-search-open').click()
+        page.get_by_role('dialog').get_by_role('button', name='Buka Panduan lengkap', exact=True).click()
+        expect(page.locator('.breadcrumb strong')).to_have_text('Panduan')
+        assert page.evaluate('location.hash') == '#/panduan', page.evaluate('location.href')
+        page.screenshot(path=str(output / f'{label}.png'))
+        assert not errors, errors
+        return {'name': label, 'status': 'passed'}
+    finally:
+        context.close()
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output', type=Path, required=True)
@@ -2022,6 +2079,8 @@ def main():
                                        ('statement-reminder-storage-recovery', statement_storage_case, False),
                                        ('statement-reminder-desktop', statement_reminder_case, False),
                                        ('statement-reminder-mobile', statement_reminder_case, True),
+                                       ('guide-search-320', guide_search_case, 320),
+                                       ('guide-search-1440', guide_search_case, 1440),
                                        *offline_cases()]:
                 began = time.monotonic()
                 try:
