@@ -68,6 +68,7 @@ import CategoryIconsCard from './components/CategoryIconsCard';
 import { useCategoryIcons } from './hooks/useCategoryIcons';
 import { categoryIconMap } from './lib/categoryIcons';
 import RoundUpCard from './components/RoundUpCard';
+import UnusualSpendingCard from './components/UnusualSpendingCard';
 import CreditCardsCard from './components/CreditCardsCard';
 import NetWorthCard from './components/NetWorthCard';
 import EventsCard from './components/EventsCard';
@@ -1450,6 +1451,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         <CategoryIconsCard names={categoryPreferences.settings.names} />
         <MonthlyTrendPanel data={data} currency={currency} today={clockDay} />
         <RecurringPanel data={data} currency={currency} today={clockDay} />
+        <UnusualSpendingCard data={data} currency={currency} today={clockDay} />
         <NetWorthCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} postings={postingContext} />
         <PayPeriodCard demo={data.demo} data={data} currency={currency} today={clockDay} budgets={monthlyBudgets} totalLimit={totalLimit} />
         <DebtsCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
