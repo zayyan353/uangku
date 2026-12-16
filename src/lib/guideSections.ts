@@ -181,7 +181,10 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Isi batas per bulan untuk kategori yang mau dijaga, atau batas seluruh pengeluaran.',
       'Pemakaiannya terlihat di kartu “Kategori pengeluaran terkonfirmasi” di Ringkasan.',
     ],
-    notes: ['Saat pemakaian mencapai 80% atau lebih, Ringkasan menampilkan peringatan.'],
+    notes: [
+      'Saat pemakaian mencapai 80% atau lebih, Ringkasan menampilkan peringatan.',
+      'Kalau batas seluruh pengeluaran diisi, di bawahnya ada grafik laju belanja: garis putus-putus adalah laju ideal sampai akhir bulan, garis penuh adalah belanja yang sudah terjadi. Kalimat di bawahnya bilang lebih cepat, sesuai, atau di bawah laju.',
+    ],
   },
   {
     id: 'ringkasan',
