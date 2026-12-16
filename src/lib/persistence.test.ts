@@ -16,6 +16,7 @@ import { ASSETS_KEY } from './assets';
 import { CATEGORY_ICONS_KEY } from './categoryIcons';
 import { EVENTS_KEY } from './events';
 import { PAY_PERIOD_KEY } from './payPeriod';
+import { OFFICIAL_INFLATION_KEY } from './personalInflation';
 import { parseRestoreFile } from './fullBackup';
 import { TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 
@@ -1027,6 +1028,8 @@ describe('coordinated full restore', () => {
     { key: EVENTS_KEY, section: { events: [{ id: 'trip', name: 'Trip contoh', from: '2026-10-10', to: '2026-10-14', excluded: [] }] }, replacement: { events: [] } },
     // MW-189a: and the payday.
     { key: PAY_PERIOD_KEY, section: { payPeriod: { startDay: 25 } }, replacement: { payPeriod: { startDay: 10 } } },
+    // MW-202a: and the official inflation rates.
+    { key: OFFICIAL_INFLATION_KEY, section: { officialInflation: { TRY: 3110 } }, replacement: { officialInflation: {} } },
   ])('MW-164c: stale $key after a restore changed that section alone', ({ key, section, replacement }) => {
     async function setup() {
       const origin = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after });

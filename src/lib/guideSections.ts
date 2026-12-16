@@ -329,6 +329,20 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'inflasi-pribadi',
+    title: 'Inflasi pribadi',
+    summary: 'Lihat seberapa naik harga yang kamu bayar sendiri, dibanding inflasi resmi.',
+    open: 'overview',
+    steps: [
+      'Buka kartu “Inflasi pribadi” di Ringkasan. Angkanya muncul sendiri setelah ada belanja di paling sedikit 3 tempat yang sama di dua periode.',
+      'Kalau mau membandingkan, pilih “Isi inflasi resmi”, ketik persennya per tahun (misalnya dari TÜİK atau BPS), lalu “Simpan inflasi resmi”.',
+    ],
+    notes: [
+      'Tiga bulan penuh terakhir dibandingkan dengan tiga bulan yang sama tahun lalu. Kalau belum ada data setahun lalu, dibandingkan dengan tiga bulan sebelumnya lalu dihitung untuk setahun.',
+      'Harga tiap tempat memakai nilai tengah belanjanya, dan kategori ditimbang menurut porsi belanjamu. Hanya rekening dan e-wallet yang dihitung. Inflasi resmi ikut “Cadangkan semuanya”.',
+    ],
+  },
+  {
     id: 'mata-uang',
     title: 'Beberapa mata uang',
     summary: 'Rupiah, Lira, dan mata uang lain dicatat terpisah, tidak dijumlahkan langsung.',
@@ -361,7 +375,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
     ],
     notes: [
-      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, dan tanggal gajian.',
+      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, dan inflasi resmi.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
       '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',

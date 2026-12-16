@@ -11,6 +11,7 @@ import { serializeAssets } from './assets';
 import { serializeCategoryIcons } from './categoryIcons';
 import { serializeEvents } from './events';
 import { serializePayPeriod } from './payPeriod';
+import { serializeOfficialInflation } from './personalInflation';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -509,6 +510,30 @@ describe('MW-189a: the payday in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, payPeriod: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian tanggal gajian di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-202a: the official inflation rates in full backups', () => {
+  const officialInflation = { IDR: 280, TRY: 3110 };
+
+  it('writes the rates last, in their stored text, and reads them back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { payPeriod: { startDay: 25 }, officialInflation });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'payPeriod', 'officialInflation']);
+    expect(text).toContain(`"officialInflation":${serializeOfficialInflation(officialInflation)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.officialInflation).toEqual(officialInflation);
+    expect(fullBackupExtraLabels(restored)).toEqual(['tanggal gajian', 'inflasi resmi']);
+    expect(Object.keys(JSON.parse(serializeFullBackup(ledger(), categories, {}, [], { officialInflation: {} })))).not.toContain('officialInflation');
+  });
+
+  it('refuses the whole file, in words, when the rates are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [[], { XXX: 1 }, { TRY: 1.5 }]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, officialInflation: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian inflasi resmi di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });
