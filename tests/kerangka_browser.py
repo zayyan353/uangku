@@ -330,6 +330,9 @@ def run_guide(browser, args, output, mobile):
         sections = guide.locator('.guide-section')
         total = sections.count()
         assert total >= 15, total
+        # A long word, such as an example address, wraps instead of widening the page on a phone.
+        overflow = page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')
+        assert overflow <= 0, f'Panduan is {overflow}px wider than the screen'
         # No month or currency controls on a page of text.
         expect(page.locator('.currency-toolbar')).to_have_count(0)
 
