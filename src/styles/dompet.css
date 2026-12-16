@@ -34,3 +34,11 @@
 .transfer-pair-sides > svg { color: var(--text-muted); }
 .transfer-pair-side { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .transfer-pair-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+
+/* MW-218a: grafik saldo per dompet di bawah kartu dompet. */
+.wallet-balance-chart { margin-top: var(--block-gap); padding: 20px; border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--surface); min-width: 0; }
+.wallet-balance-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 14px; }
+.wallet-balance-pick { display: flex; flex-direction: column; gap: 5px; min-width: 0; flex: 1 1 200px; max-width: 320px; font-size: var(--text-md); color: var(--text); }
+.wallet-balance-pick .field-input { width: 100%; min-width: 0; }
+.wallet-balance-text { margin: 0; color: var(--text); font-size: var(--text-base); overflow-wrap: anywhere; }
+.wallet-balance-range, .wallet-balance-note { margin: 6px 0 0; color: var(--text-muted); font-size: var(--text-md); overflow-wrap: anywhere; }
