@@ -480,6 +480,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     steps: [
       'Pilih tema Sistem, Terang, atau Gelap lewat tombol tema di bagian atas.',
       'Isi nama panggilan di menu akun (huruf bulat di kanan atas) untuk sapaan di Ringkasan.',
+      'Butuh bantuan di halaman mana saja? Pilih tombol kaca pembesar di bagian atas, ketik topiknya, lalu pilih hasilnya untuk langsung membuka bagian Panduan itu.',
     ],
     notes: ['Tema dan nama panggilan hanya tersimpan di browser ini dan tidak ikut cadangan.'],
   },

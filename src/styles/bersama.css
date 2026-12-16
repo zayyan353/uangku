@@ -397,3 +397,12 @@ fieldset.fieldset-contents { display: contents; }
 .split-shares { flex: 1 0 100%; display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; min-width: 0; }
 .split-share { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; color: var(--text-muted); overflow-wrap: anywhere; }
 .split-share.settled > span { text-decoration: line-through; }
+
+/* MW-231a: cari di Panduan dari halaman mana saja. */
+.topbar .guide-search-button { min-width: 44px; min-height: 44px; }
+.guide-search-dialog { display: grid; gap: 12px; }
+.guide-search-dialog > .button { justify-self: start; }
+.guide-search-results { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.guide-search-result { display: grid; gap: 2px; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+.guide-search-result span { color: var(--text-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.guide-search-result:hover { border-color: var(--control-border); }
