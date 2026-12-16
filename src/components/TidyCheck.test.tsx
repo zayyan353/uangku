@@ -21,6 +21,13 @@ describe('MW-210a: TidyCheck', () => {
     expect(html.match(/>Ubah</g)).toHaveLength(3);
   });
 
+  it('shows at most five rows of one big group, so a ledger of identical rows stays quick', () => {
+    const html = render(Array.from({ length: 40 }, (_, index) => entry(`same-${index}`, '2026-12-10')));
+    expect(html).toContain('Mungkin dobel · 1 kelompok');
+    expect(html.match(/data-testid="tidy-row"/g)).toHaveLength(5);
+    expect(html).toContain('dan 35 lagi.');
+  });
+
   it('hides amounts in privacy mode and says when everything is tidy', () => {
     privacy.hidden = true;
     expect(render([entry('a', '2026-12-10'), entry('b', '2026-12-10')])).toContain('Rp••••');

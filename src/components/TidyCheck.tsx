@@ -34,7 +34,7 @@ export function TidyCheck({ state, today, postingContext, readOnlyEntryIds, onEd
       {report.duplicates.length > 0 && <section data-testid="tidy-duplicates" data-count={report.duplicates.length}>
         <h4>Mungkin dobel · {report.duplicates.length} kelompok</h4>
         <p className="tidy-help">Dompet, tanggal, jenis, dan nominalnya sama, dan setidaknya satu dicatat manual. Hapus satu bila memang sama.</p>
-        {report.duplicates.slice(0, SHOWN).map(group => <ul key={group[0].id} className="tidy-group">{group.map(entry => row(entry))}</ul>)}
+        {report.duplicates.slice(0, SHOWN).map(group => <div key={group[0].id}><ul className="tidy-group">{group.slice(0, SHOWN).map(entry => row(entry))}</ul>{more(group.length)}</div>)}
         {more(report.duplicates.length)}
       </section>}
       {report.future.length > 0 && <section data-testid="tidy-future" data-count={report.future.length}>
