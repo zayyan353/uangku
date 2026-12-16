@@ -853,6 +853,10 @@ def auto_backup_case(browser, args, output, mobile):
                                                                 'saved': 10_000, 'startMonth': '2026-07', 'dueOn': '2027-06-01'}]),
                   'uangku:credit-cards:v1': ('creditCards', [{'walletId': 'bank', 'statementDay': 15, 'dueDay': 5}]),
                   'uangku:assets:v1': ('assets', [{'id': 'a1', 'name': 'Emas sintetis', 'currency': 'TRY', 'value': 250_000, 'asOf': '2026-12-01'}]),
+                  'uangku:category-icons:v1': ('categoryIcons', [{'name': 'Belanja', 'icon': '🛒'}]),
+                  'uangku:events:v1': ('events', [{'id': 'trip', 'name': 'Trip sintetis', 'from': '2026-10-10', 'to': '2026-10-14', 'excluded': []}]),
+                  'uangku:pay-period:v1': ('payPeriod', {'startDay': 25}),
+                  'uangku:budget-rollover:v1': ('budgetRollover', ['TRY']),
                   'uangku:merchant-watch:v1': ('merchantWatches', [{'id': 'm1', 'name': 'Kantin sintetis', 'keyword': 'kantin', 'currency': 'TRY', 'limit': 30_000}])}
         page.evaluate('items => items.forEach(([key, value]) => localStorage.setItem(key, value))',
                       [[key, json.dumps(value)] for key, (_, value) in extras.items()])
