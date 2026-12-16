@@ -315,6 +315,20 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'periode-gajian',
+    title: 'Periode gajian',
+    summary: 'Hitung bulan anggaran dari tanggal gajian sampai sehari sebelum gajian berikutnya.',
+    open: 'overview',
+    steps: [
+      'Di kartu “Periode gajian” di Ringkasan, pilih “Atur tanggal gajian”.',
+      'Isi tanggal gajianmu, misalnya 25, lalu “Simpan tanggal gajian”.',
+    ],
+    notes: [
+      'Kartu menampilkan rentang periode sekarang, berapa hari lagi gajian berikutnya, pengeluaran terkonfirmasi di periode itu, dan sisa anggaran bulanan yang dihitung untuk periode itu.',
+      'Isi 1 untuk kembali ke bulan biasa. Tanggal gajian ikut “Cadangkan semuanya”.',
+    ],
+  },
+  {
     id: 'mata-uang',
     title: 'Beberapa mata uang',
     summary: 'Rupiah, Lira, dan mata uang lain dicatat terpisah, tidak dijumlahkan langsung.',
@@ -347,7 +361,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
     ],
     notes: [
-      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, dan acara.',
+      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, dan tanggal gajian.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
       '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',
