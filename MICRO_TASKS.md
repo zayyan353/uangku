@@ -7408,6 +7408,13 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
   - [ ] **b.** (S) Tombol yang sama di tab Anggaran pada Kelola kategori,
     mengisi kolom tanpa langsung menyimpan.
+  - [x] **c.** (S) Usulan anggaran (a) dan sisa anggaran bulan lalu
+    (MW-192a) dihitung hanya saat Ringkasan terbuka. Sebelumnya keduanya
+    membaca beberapa bulan penuh setiap kali catatan berubah di halaman mana
+    pun, dan tes kecepatan di Transaksi (10.000 baris) melewati batas jeda
+    350 ms sejak a digabung.
+    *Tes:* gerbang `tests/performance_browser.py` di CI; perilaku di Ringkasan
+    tetap dijaga kasus `budget-suggest-*` dan `budget-rollover-*`.
 
 - [ ] **MW-194 — Akan datang**
   Permintaan pemilik 15 Desember 2026 (ide 15 dari daftar ide app keuangan
@@ -7472,3 +7479,21 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   dipasang atau dijalankan.
   *Belum terbukti:* temuan di bagian 16 berasal dari pencarian teks di CSS dan
   TSX, belum dari melihat tampilan di browser.
+
+- [ ] **MW-218 — Grafik saldo per dompet**
+  Permintaan pemilik 16 Desember 2026 (ide 56 dari daftar ide app keuangan
+  lain): naik turunnya saldo tiap dompet terlihat sebagai grafik.
+  - [x] **a.** (S) Halaman Dompet (tab Aktif) mendapat “Grafik saldo per
+    dompet” di bawah kartu dompet: pilih dompet dan rentang 3, 6, atau 12
+    bulan; garis memakai saldo di akhir tiap bulan dan hari ini (dihitung
+    dengan `walletBalanceAt`, sama seperti saldo aktual), lalu satu kalimat
+    naik atau turun sejak titik pertama serta saldo terendah dan tertinggi.
+    Titik sebelum saldo awal yang disetujui dilewati dan disebut jumlahnya.
+    Saat nominal disembunyikan, garis dan angka tidak tampil. Tidak ada kunci
+    baru. Panduan mendapat bagian “Grafik saldo per dompet”.
+    *Keputusan agen (mudah dibatalkan):* pilihan dompet dan rentang tidak
+    disimpan; bawaannya dompet pertama dan 6 bulan.
+    *Tes:* `src/lib/walletBalanceHistory.test.ts`,
+    `src/components/WalletBalanceChart.test.tsx`; kasus browser
+    `wallet-balance-chart-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.

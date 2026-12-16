@@ -112,6 +112,21 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'grafik-saldo',
+    title: 'Grafik saldo per dompet',
+    summary: 'Lihat naik turunnya saldo satu dompet dari bulan ke bulan.',
+    open: 'wallets',
+    steps: [
+      'Di halaman Dompet, gulir ke “Grafik saldo per dompet” di bawah kartu dompet.',
+      'Pilih dompetnya, lalu pilih rentang 3, 6, atau 12 bulan.',
+      'Garisnya menunjukkan saldo di akhir tiap bulan dan hari ini, dengan saldo terendah dan tertinggi di bawahnya.',
+    ],
+    notes: [
+      'Grafik hanya untuk dompet aktif di mata uang yang sedang dibuka. Pilihan dompet dan rentang tidak disimpan.',
+      'Saat nominal disembunyikan, garis dan angka tidak tampil; yang tersisa hanya naik atau turun.',
+    ],
+  },
+  {
     id: 'impor',
     title: 'Impor mutasi bank',
     summary: 'Biar file mutasi dari bank yang mengisi catatan, tanpa ketik satu-satu.',

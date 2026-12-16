@@ -1939,6 +1939,63 @@ def net_worth(case):
     case.assert_unchanged()
 
 
+def wallet_balance_chart(case):
+    """MW-218a: one wallet's month-end balances as a line on the Dompet page; nothing is stored."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    keys = lambda: page.evaluate('() => Object.keys(localStorage).sort()')
+    before = keys()
+    nav(page, 'Dompet')
+    chart = page.get_by_test_id('wallet-balance-chart')
+    chart.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    change = chart.get_by_test_id('wallet-balance-change')
+    expect(chart).to_have_attribute('data-range', '6')
+    expect(chart).to_have_attribute('data-wallet-id', 'bank')
+    # Month ends of Jul to Nov 2026, then today: 100, 600, 600, 400, 400, 700.
+    expect(change).to_have_attribute('data-change', '60000')
+    expect(change).to_contain_text('naik')
+    expect(change).to_contain_text('akhir Jul 2026')
+    expect(chart.get_by_test_id('wallet-balance-range')).to_contain_text('(akhir Jul 2026)')
+    expect(chart.get_by_test_id('wallet-balance-range')).to_contain_text('(hari ini)')
+    assert len(chart.get_by_test_id('wallet-balance-line').get_attribute('points').split()) == 6
+    chart.get_by_role('button', name='3 bulan', exact=True).click()
+    expect(chart).to_have_attribute('data-range', '3')
+    expect(change).to_have_attribute('data-change', '30000')
+    expect(change).to_contain_text('akhir Okt 2026')
+    chart.get_by_role('button', name='12 bulan', exact=True).click()
+    assert len(chart.get_by_test_id('wallet-balance-line').get_attribute('points').split()) == 12
+    expect(change).to_have_attribute('data-change', '60000')
+    chart.get_by_label('Dompet untuk grafik saldo', exact=True).select_option('ewallet')
+    expect(chart).to_have_attribute('data-wallet-id', 'ewallet')
+    expect(change).to_have_attribute('data-change', '0')
+    expect(change).to_contain_text('sama dengan')
+    for kind, script in [('wallet-balance-text', TEXT_CONTRAST_JS), ('wallet-balance-controls', CONTROL_CONTRAST_JS)]:
+        result = page.evaluate(script)
+        result['kind'] = kind
+        case.contrasts.append(result)
+        assert result['samples'] > 0, 'No visible contrast samples'
+        assert not result['failures'], result['failures']
+    area = chart.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    chart.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    assert keys() == before, keys()
+    case.assert_unchanged()
+    # Hidden amounts keep only the direction.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    nav(page, 'Dompet')
+    chart.scroll_into_view_if_needed()
+    expect(change).to_contain_text('naik')
+    expect(change).not_to_have_attribute('data-change', re.compile('.'))
+    expect(chart.get_by_test_id('wallet-balance-line')).to_have_count(0)
+    expect(chart.get_by_test_id('wallet-balance-range')).to_have_count(0)
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    case.assert_unchanged()
+
+
 def credit_cards(case):
     """MW-183a: credit card settings under their own key; the bill and the running spending never change ledger bytes."""
     page = case.page
@@ -2582,6 +2639,13 @@ def cases():
     worth_data = document([], [wallet(opening=1_000_000), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash')])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'net-worth-{width}-{theme}', {'width': width, 'theme': theme, 'data': worth_data}, net_worth))
+    balance_data = document([
+        entry('wb-in-1', 50_000, 'income', date='2026-08-10', category='Gaji'),
+        entry('wb-out-1', 20_000, 'expense', date='2026-10-05', category='Belanja'),
+        entry('wb-in-2', 30_000, 'income', date='2026-12-02', category='Gaji'),
+    ], [wallet(opening=10_000), wallet('ewallet', 'Synthetic e-wallet', opening=5_000, kind='ewallet')])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'wallet-balance-chart-{width}-{theme}', {'width': width, 'theme': theme, 'data': balance_data}, wallet_balance_chart))
     icon_data = document([
         entry('shop-1', 2_350, 'expense', date='2026-12-03', category='Belanja'),
         entry('food-1', 1_210, 'expense', date='2026-12-08', category='Makan & minum'),
