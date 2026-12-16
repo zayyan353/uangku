@@ -220,6 +220,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Kelihatannya rutin”: tagihan dan pemasukan yang tampak berulang dari riwayat. Tiap tagihan dan langganan diberi perkiraan biaya setahun beserta totalnya, dan ditandai “Harga naik” bila tagihan terbarunya lebih mahal dari yang sebelumnya.',
       '“Perkiraan saldo akhir bulan”: saldo hari ini ditambah pola rutin yang belum lewat.',
       '“Tren 6 bulan” dan “Kalender pengeluaran”: naik turunnya belanja dari bulan ke bulan dan dari hari ke hari.',
+      '“Rasio tabungan”: berapa persen pemasukan tiap bulan yang tidak terpakai, untuk 6 atau 12 bulan, dengan rata-rata bulan yang sudah selesai. Persennya tetap tampil saat nominal disembunyikan, rupiahnya tidak.',
       '“Umur uang”: rata-rata waktu dari uang diterima sampai dipakai.',
       '“Angka kebebasan finansial”: perkiraan kasar, dan nilai investasimu bisa diisi di kartu itu.',
       'Pada Desember dan Januari muncul rekap tahunan.',

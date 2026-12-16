@@ -72,6 +72,7 @@ import NetWorthCard from './components/NetWorthCard';
 import EventsCard from './components/EventsCard';
 import PayPeriodCard from './components/PayPeriodCard';
 import MonthlyTrendPanel from './components/MonthlyTrendPanel';
+import SavingsRateCard from './components/SavingsRateCard';
 import RecurringPanel from './components/RecurringPanel';
 import BalanceForecastCard from './components/BalanceForecastCard';
 import SpendingCalendar from './components/SpendingCalendar';
@@ -1444,6 +1445,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         {!mobileOverview && overviewRecent}
         <CategoryIconsCard names={categoryPreferences.settings.names} />
         <MonthlyTrendPanel data={data} currency={currency} today={clockDay} />
+        <SavingsRateCard data={data} currency={currency} today={clockDay} />
         <RecurringPanel data={data} currency={currency} today={clockDay} />
         <NetWorthCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} postings={postingContext} />
         <PayPeriodCard demo={data.demo} data={data} currency={currency} today={clockDay} budgets={monthlyBudgets} totalLimit={totalLimit} />

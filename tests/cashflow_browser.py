@@ -1887,6 +1887,53 @@ def net_worth(case):
     case.assert_unchanged()
 
 
+def savings_rate(case):
+    """MW-219a: the share of each month's income left over, newest month first; nothing is stored."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    keys = lambda: page.evaluate('() => Object.keys(localStorage).sort()')
+    before = keys()
+    card = page.get_by_test_id('savings-rate')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    rows = card.get_by_test_id('savings-rate-row')
+    expect(rows).to_have_count(6)
+    expect(rows.first).to_have_attribute('data-month', '2026-12')
+    november = card.locator('[data-month="2026-11"]')
+    october = card.locator('[data-month="2026-10"]')
+    expect(november).to_have_attribute('data-rate', '25')
+    expect(november).to_contain_text('25%')
+    expect(october).to_have_attribute('data-rate', '-25')
+    expect(october).to_contain_text('Minus 25%')
+    average = card.get_by_test_id('savings-rate-average')
+    expect(average).to_have_attribute('data-average', '8')
+    expect(average).to_have_attribute('data-months', '2')
+    expect(card.locator('[data-month="2026-09"]')).to_contain_text('Tanpa pemasukan')
+    card.get_by_role('button', name='12 bulan', exact=True).click()
+    expect(card).to_have_attribute('data-range', '12')
+    expect(rows).to_have_count(12)
+    for kind, script in [('savings-rate-text', TEXT_CONTRAST_JS), ('savings-rate-controls', CONTROL_CONTRAST_JS)]:
+        result = page.evaluate(script)
+        result['kind'] = kind
+        case.contrasts.append(result)
+        assert result['samples'] > 0, 'No visible contrast samples'
+        assert not result['failures'], result['failures']
+    area = card.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    assert keys() == before, keys()
+    case.assert_unchanged()
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(november).to_contain_text('25%')
+    assert 'Sisa' not in card.inner_text()
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    case.assert_unchanged()
+
+
 def credit_cards(case):
     """MW-183a: credit card settings under their own key; the bill and the running spending never change ledger bytes."""
     page = case.page
@@ -2530,6 +2577,14 @@ def cases():
     worth_data = document([], [wallet(opening=1_000_000), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash')])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'net-worth-{width}-{theme}', {'width': width, 'theme': theme, 'data': worth_data}, net_worth))
+    rate_data = document([
+        entry('sr-in-11', 400_000, 'income', date='2026-11-01', category='Gaji'),
+        entry('sr-out-11', 300_000, 'expense', date='2026-11-10', category='Belanja'),
+        entry('sr-in-10', 200_000, 'income', date='2026-10-01', category='Gaji'),
+        entry('sr-out-10', 250_000, 'expense', date='2026-10-10', category='Belanja'),
+    ], [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'savings-rate-{width}-{theme}', {'width': width, 'theme': theme, 'data': rate_data}, savings_rate))
     icon_data = document([
         entry('shop-1', 2_350, 'expense', date='2026-12-03', category='Belanja'),
         entry('food-1', 1_210, 'expense', date='2026-12-08', category='Makan & minum'),
