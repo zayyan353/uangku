@@ -974,7 +974,8 @@ def spending_calendar_year(case):
 def monthly_trend(case):
     page = case.page
     mobile = case.width < 600
-    toggle = page.get_by_role('button', name=re.compile('^Tren 6 bulan'))
+    # The fold's name follows the chosen range (MW-201a), so the same button is found under every range.
+    toggle = page.get_by_role('button', name=re.compile('^Tren (\\d+ (bulan|tahun)|semua catatan)'))
     table = page.get_by_test_id('trend-table')
     expect(toggle).to_have_attribute('aria-expanded', 'false')
     expect(table).to_have_count(0)
@@ -1062,6 +1063,34 @@ def monthly_trend(case):
     expect(table.locator('td[data-trend="income"]')).to_have_count(6)
     expect(table.locator('td[data-trend="category"]')).to_have_count(0)
     case.assert_unchanged()
+    # MW-201a: the same months as a chart, and a range that is remembered on this device.
+    chart = page.get_by_test_id('trend-chart')
+    expect(chart).to_have_attribute('data-months', '6')
+    expect(chart.locator('.trend-col')).to_have_count(6)
+    october = chart.locator('[data-chart-month="2026-10"]')
+    heights = october.evaluate("""col => [...col.querySelectorAll('.trend-col-bar')].map(bar => bar.getBoundingClientRect().height)""")
+    tallest = chart.evaluate("""chart => Math.max(...[...chart.querySelectorAll('.trend-col-bar')].map(bar => bar.getBoundingClientRect().height))""")
+    # October: 200 income and 500 spending against May's 1000 income.
+    assert tallest > 0 and abs(heights[0] / tallest - .2) <= .03 and abs(heights[1] / tallest - .5) <= .03, (heights, tallest)
+    assert chart.evaluate('el => el.getBoundingClientRect().right <= innerWidth + 1'), 'Trend chart leaves the screen'
+    range_choice = page.get_by_label('Rentang tren', exact=True)
+    expect(range_choice).to_have_value('6')
+    range_choice.select_option(label='1 tahun')
+    expect(rows).to_have_count(12)
+    expect(chart).to_have_attribute('data-months', '12')
+    expect(toggle).to_contain_text('Tren 1 tahun')
+    assert page.evaluate("localStorage.getItem('uangku:trend-range:v1')") == '12'
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
+    panel.screenshot(path=str(case.args.output / f'{case.name}-year.png'))
+    range_choice.select_option(label='1 bulan')
+    expect(rows).to_have_count(1)
+    expect(chart.locator('.trend-col')).to_have_count(1)
+    range_choice.select_option(label='Semua catatan')
+    expect(toggle).to_contain_text('Tren semua catatan')
+    range_choice.select_option(label='6 bulan')
+    expect(rows).to_have_count(6)
+    assert page.evaluate("localStorage.getItem('uangku:trend-range:v1')") is None
+    case.assert_unchanged()
     press()
     expect(toggle).to_have_attribute('aria-expanded', 'false')
     expect(table).to_have_count(0)
@@ -1073,7 +1102,7 @@ def monthly_trend_empty(case):
     toggle = page.get_by_role('button', name=re.compile('^Tren 6 bulan'))
     expect(toggle).to_contain_text('semua rekening USD')
     toggle.click()
-    expect(page.get_by_test_id('trend-empty')).to_have_text('Belum ada pemasukan atau pengeluaran terkonfirmasi dalam enam bulan ini.')
+    expect(page.get_by_test_id('trend-empty')).to_have_text('Belum ada pemasukan atau pengeluaran terkonfirmasi dalam rentang ini.')
     expect(page.get_by_test_id('trend-table')).to_have_count(0)
     expect(page.locator('.trend-caption')).not_to_contain_text('Panjang batang')
     expect(page.get_by_label('Kategori tren', exact=True)).to_have_count(0)
@@ -1410,6 +1439,55 @@ def fi_target(case):
         expect(value).to_have_text('Belum cukup data')
         expect(value).not_to_have_attribute('data-amount', re.compile('.'))
         expect(basis).to_contain_text('Butuh catatan minimal 3 bulan penuh di rekening USD; baru 2 bulan')
+    case.assert_unchanged()
+
+
+def fi_contributions(case):
+    """MW-230a: what each counted month put toward the number: income minus living spending, folded until asked."""
+    page = case.page
+    card = page.get_by_role('region', name='Angka kebebasan finansial', exact=True)
+    part = card.get_by_test_id('fi-contributions')
+    toggle = part.get_by_role('button', name='Lihat kontribusi per bulan', exact=True)
+    rows = part.get_by_test_id('fi-contribution-row')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    expect(toggle).to_have_attribute('aria-expanded', 'false')
+    expect(rows).to_have_count(0)
+    toggle.click()
+    expect(rows).to_have_count(3)
+    # Income 1.000 a month; living cost 100, 300 and 200 (the 5.000 fund purchase is put aside, not spent).
+    for month, saved, share in [('2026-07', '90000', '150'), ('2026-08', '70000', '116'), ('2026-09', '80000', '133')]:
+        row = part.locator(f'[data-month="{month}"]')
+        expect(row).to_have_attribute('data-amount', saved)
+        expect(row).to_have_attribute('data-share', share)
+    expect(part.locator('[data-month="2026-07"]')).to_contain_text('1,5% dari target')
+    expect(part.locator('[data-month="2026-08"]')).to_contain_text('investasi')
+    total = part.get_by_test_id('fi-contributions-total')
+    expect(total).to_have_attribute('data-amount', '240000')
+    expect(total).to_have_attribute('data-average', '80000')
+    for target in [card, rows.first]:
+        area = target.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    part.scroll_into_view_if_needed()
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'fi-contributions'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    part.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    part.get_by_role('button', name='Sembunyikan kontribusi per bulan', exact=True).click()
+    expect(rows.first).to_be_hidden()
+    case.assert_unchanged()
+    # Hidden amounts keep the months but drop the numbers and shares.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    toggle.click()
+    expect(rows).to_have_count(3)
+    expect(rows.first).not_to_have_attribute('data-amount', re.compile('.'))
+    expect(rows.first).not_to_have_attribute('data-share', re.compile('.'))
+    assert 'dari target' not in part.inner_text()
     case.assert_unchanged()
 
 
@@ -3041,6 +3119,12 @@ def cases():
         [wallet(opening=2_000_000), wallet('usd', 'Synthetic dollar bank', currency='USD', opening=0)])
     for width, theme in [(1440, 'light'), (1440, 'dark'), (390, 'light'), (320, 'dark')]:
         result.append((f'fi-target-{width}-{theme}', {'width': width, 'theme': theme, 'data': fi_data}, fi_target))
+    contribution_data = document([
+        *[entry(f'pay-{m}', 100_000, 'income', date=f'2026-{m}-01', category='Pemasukan') for m in ('07', '08', '09')],
+        *fi_data['state']['entries'],
+    ], [wallet(opening=2_000_000), wallet('usd', 'Synthetic dollar bank', currency='USD', opening=0)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'fi-contributions-{width}-{theme}', {'width': width, 'theme': theme, 'data': contribution_data}, fi_contributions))
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'fi-investment-{width}-{theme}', {'width': width, 'theme': theme, 'data': fi_data}, fi_investment))
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
