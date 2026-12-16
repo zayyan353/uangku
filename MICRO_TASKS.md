@@ -7184,6 +7184,24 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   - [ ] **b.** (S) Tombol “Salin alamat Catat cepat” di Panduan atau di
     formulir, supaya alamatnya tidak perlu diketik.
 
+- [ ] **MW-194 — Akan datang**
+  Permintaan pemilik 15 Desember 2026 (ide 15 dari daftar ide app keuangan
+  lain): strip yang bisa digeser, isinya tagihan dan cicilan 7–14 hari ke
+  depan.
+  - [x] **a.** (S) Kartu “Akan datang · 14 hari ke depan” sebelum “Aman
+    dibelanjakan hari ini”, per mata uang yang dipilih: rutin pengeluaran
+    atau transfer dengan tanggal jatuh tempo yang belum dicatat untuk
+    bulannya (termasuk bulan depan bila masuk jendela), cicilan yang belum
+    ditandai dibayar, dan tagihan kartu kredit yang masih tersisa. Yang sudah
+    lewat ditandai terlambat dan tetap tampil. Urut tanggal, digeser ke
+    samping. Hanya membaca; tidak ada yang disimpan, jadi cadangan tidak
+    berubah. Panduan Ringkasan mendapat catatan.
+    *Keputusan agen (mudah dibatalkan):* jendelanya tetap 14 hari.
+    *Tes:* `src/lib/upcoming.test.ts`, `src/components/UpcomingStrip.test.tsx`;
+    kasus browser `upcoming-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (S) Tombol “Catat” atau “Sudah bayar” langsung dari strip.
+
 - [x] **MW-230 — Halaman Panduan untuk pengguna baru** (M)
   Permintaan pemilik 15 Desember 2026: fitur sudah banyak, perlu manual
   seperti untuk orang yang baru membuka aplikasi.

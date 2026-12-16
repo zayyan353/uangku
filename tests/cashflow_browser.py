@@ -1630,6 +1630,58 @@ def savings_goals(case):
     expect(card.get_by_test_id('goal-row')).to_have_count(0)
     case.assert_unchanged()
 
+def upcoming(case):
+    """MW-194a: "Akan datang" lists installments due in the next 14 days, scrolls sideways inside itself; reading never changes ledger bytes."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    strip = page.get_by_test_id('upcoming')
+    strip.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    expect(strip).to_contain_text('Akan datang · 14 hari ke depan')
+    expect(strip.get_by_test_id('upcoming-empty')).to_be_visible()
+    case.assert_unchanged()
+    # Sample debts only: one due in 5 days, one already late, one outside the window.
+    debts = [
+        {'id': 'd1', 'name': 'Paylater sintetis', 'currency': 'TRY', 'installment': 50_000, 'total': 6, 'paid': 2, 'dueDay': 20, 'firstMonth': '2026-10'},
+        {'id': 'd2', 'name': 'Cicilan contoh', 'currency': 'TRY', 'installment': 25_000, 'total': 4, 'paid': 1, 'dueDay': 12, 'firstMonth': '2026-11'},
+        {'id': 'd3', 'name': 'Pinjaman jauh', 'currency': 'TRY', 'installment': 10_000, 'total': 3, 'paid': 0, 'dueDay': 5, 'firstMonth': '2027-01'},
+    ]
+    page.evaluate('([key, value]) => localStorage.setItem(key, value)', ['uangku:debts:v1', json.dumps(debts)])
+    page.reload(wait_until='networkidle')
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    strip.scroll_into_view_if_needed()
+    items = strip.get_by_test_id('upcoming-item')
+    expect(items).to_have_count(2)
+    expect(items.nth(0)).to_have_attribute('data-due', '2026-12-12')
+    expect(items.nth(0)).to_contain_text('Terlambat · 3 hari lalu')
+    expect(items.nth(1)).to_have_attribute('data-due', '2026-12-20')
+    expect(items.nth(1)).to_contain_text('Paylater sintetis · cicilan ke-3')
+    expect(items.nth(1).locator('.upcoming-amount')).to_have_attribute('data-amount', '50000')
+    assert 'Pinjaman jauh' not in strip.inner_text()
+    area = strip.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'upcoming'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    strip.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    case.assert_unchanged()
+    # Hidden amounts hide the names and the numbers.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    strip.scroll_into_view_if_needed()
+    assert 'Paylater sintetis' not in strip.inner_text()
+    expect(items.nth(1)).to_contain_text('Cicilan 2')
+    expect(strip.locator('.upcoming-amount[data-amount]')).to_have_count(0)
+    case.assert_unchanged()
+
+
 def net_worth(case):
     """MW-184a: net worth from every wallet, the other assets under their own key, and the debts; ledger bytes never change."""
     page = case.page
@@ -2109,6 +2161,8 @@ def cases():
     worth_data = document([], [wallet(opening=1_000_000), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash')])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'net-worth-{width}-{theme}', {'width': width, 'theme': theme, 'data': worth_data}, net_worth))
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'upcoming-{width}-{theme}', {'width': width, 'theme': theme, 'data': safe_data}, upcoming))
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([
