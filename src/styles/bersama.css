@@ -153,7 +153,8 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .fi-chart-cross { stroke: var(--text-muted); stroke-width: 1; stroke-opacity: .5; }
 .debt-list { margin: 4px 0 12px; }
 .safe-spend-total strong { font-size: 24px; }
-.pay-split-pick { display: grid; gap: 4px; margin: 6px 0 10px; max-width: 420px; }
+.pay-split-pick { display: grid; gap: 4px; margin: 6px 0 10px; max-width: 420px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.pay-split-pick > select { width: 100%; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
 .pay-split-bar { display: flex; gap: 2px; height: 12px; margin: 8px 0 10px; border-radius: var(--radius-pill); overflow: hidden; }
 .pay-split-bar > span { flex-basis: 0; min-width: 4px; }
 .pay-split-dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; vertical-align: baseline; }

@@ -37,10 +37,10 @@ function PaySplitBody({ data, currency, today, routines }: Props) {
     <h2 className="stat-label" id="pay-split-title">Pembagi gaji</h2>
     {!income && <p className="stat-foot">Belum ada pemasukan {currency} bulan ini. Setelah gaji tercatat, usulan pembagiannya muncul di sini.</p>}
     {income && <>
-      {incomes.length > 1 && <label className="field pay-split-pick" htmlFor={selectId}>Pemasukan yang dibagi
+      {incomes.length > 1 && <div className="field pay-split-pick"><label htmlFor={selectId}>Pemasukan yang dibagi</label>
         <select id={selectId} value={income.id} onChange={event => setChosen(event.target.value)}>
           {incomes.map((item, index) => <option key={item.id} value={item.id}>{name(index)}</option>)}
-        </select></label>}
+        </select></div>}
       {result.error && <p className="notice warning" role="alert">{result.error}</p>}
       {result.value && <SplitView value={result.value} currency={currency} label={name(incomes.indexOf(income))} shown={shown} />}
       {debts.error && <p className="field-help">Daftar utang tersimpan tidak dapat dibaca, jadi cicilannya tidak ikut dibagi.</p>}
