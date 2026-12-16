@@ -303,6 +303,21 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'harga-per-pakai',
+    title: 'Harga per pakai',
+    summary: 'Lihat berapa harga sekali pakai barang mahal yang kamu beli.',
+    open: 'overview',
+    steps: [
+      'Di kartu “Harga per pakai” di Ringkasan, pilih “Tambah barang”, isi nama, harga beli, tanggal beli, dan sudah berapa kali dipakai, lalu “Simpan barang”.',
+      'Tiap kali memakainya, pilih “+1 pakai” di barang itu. Harga per pakainya turun sendiri.',
+      'Salah isi? Pilih “Ubah” untuk membetulkan atau menghapus barangnya.',
+    ],
+    notes: [
+      'Harga per pakai adalah harga beli dibagi jumlah pakai. Di bawahnya ada harga per hari sejak tanggal beli.',
+      'Tidak mencatat transaksi apa pun; pembeliannya tetap kamu catat seperti biasa.',
+    ],
+  },
+  {
     id: 'acara',
     title: 'Acara dan trip',
     summary: 'Kumpulkan pengeluaran satu acara, misalnya trip Bali, dan lihat totalnya per kategori dan per mata uang.',
@@ -380,7 +395,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
     ],
     notes: [
-      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, dan pengaturan anggaran berlanjut.',
+      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, dan harga per pakai.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
       '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',
