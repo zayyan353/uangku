@@ -8,6 +8,7 @@ import { serializeDebts } from './debts';
 import { serializeSavingsGoals } from './savingsGoals';
 import { serializeCreditCards } from './creditCards';
 import { serializeAssets } from './assets';
+import { serializeBudgetRollover } from './budgetRollover';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -434,6 +435,28 @@ describe('MW-184a: other assets in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, assets: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian aset lain di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-192a: budget rollover in full backups', () => {
+  it('writes the setting last, in its stored text, and reads it back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { budgetRollover: ['IDR'] });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'budgetRollover']);
+    expect(text).toContain(`"budgetRollover":${serializeBudgetRollover(['IDR'])}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.budgetRollover).toEqual(['IDR']);
+    expect(fullBackupExtraLabels(restored)).toEqual(['anggaran berlanjut']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { budgetRollover: [] })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the setting is damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, ['XXX'], ['IDR', 'IDR']]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, budgetRollover: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian anggaran berlanjut di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });

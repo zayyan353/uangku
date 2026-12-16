@@ -9,6 +9,7 @@ import { DEBTS_LIMIT, serializeDebts, validateDebts, type Debt } from './debts';
 import { SAVINGS_GOALS_LIMIT, serializeSavingsGoals, validateSavingsGoals, type SavingsGoal } from './savingsGoals';
 import { CREDIT_CARDS_LIMIT, serializeCreditCards, validateCreditCards, type CreditCardSetting } from './creditCards';
 import { ASSETS_LIMIT, serializeAssets, validateAssets, type ManualAsset } from './assets';
+import { BUDGET_ROLLOVER_LIMIT, serializeBudgetRollover, validateBudgetRollover, type BudgetRollover } from './budgetRollover';
 import { NewerVersionError, rejectNewerVersion } from './newerVersion';
 import { sourceKeys } from './sourceModel';
 import { MAX_RESTORE_BYTES, serializeBackup, readLedgerEnvelope, type StoredData } from './storage';
@@ -19,7 +20,7 @@ const FULL_BACKUP_FIELDS = ['app', 'version', 'ledger', 'categorySettings'] as c
 // templates stay byte-identical to earlier backups.
 // MW-174: the overall spending limit, the reference rates and the investment values follow the same rule.
 // MW-178c: so does the debt list, and MW-182a the savings goals.
-const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets'] as const;
+const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'budgetRollover'] as const;
 
 /**
  * MW-174: values kept under their own keys beside the ledger. Each is undefined when the file has no such section
@@ -33,6 +34,7 @@ export interface FullBackupExtras {
   savingsGoals?: SavingsGoal[];
   creditCards?: CreditCardSetting[];
   assets?: ManualAsset[];
+  budgetRollover?: BudgetRollover;
 }
 
 export type RestoreFile =
@@ -55,6 +57,7 @@ export function fullBackupExtraLabels(file: FullBackupExtras): string[] {
     ...(file.savingsGoals ? ['target tabungan'] : []),
     ...(file.creditCards ? ['kartu kredit'] : []),
     ...(file.assets ? ['aset lain'] : []),
+    ...(file.budgetRollover ? ['anggaran berlanjut'] : []),
   ];
 }
 
@@ -75,7 +78,8 @@ export function serializeFullBackup(ledger: StoredData, categorySettings: Catego
     + section('debts', serializeDebts(extras.debts ?? []))
     + section('savingsGoals', serializeSavingsGoals(extras.savingsGoals ?? []))
     + section('creditCards', serializeCreditCards(extras.creditCards ?? []))
-    + section('assets', serializeAssets(extras.assets ?? []));
+    + section('assets', serializeAssets(extras.assets ?? []))
+    + section('budgetRollover', serializeBudgetRollover(extras.budgetRollover ?? []));
   // Embed the existing financial wire JSON directly, including its codec version.
   return `{"app":"${FULL_BACKUP_APP}","version":1,"ledger":${serializeBackup(ledger)},"categorySettings":${JSON.stringify(settings)}${budgetSection}${templateSection}${extraSections}}`;
 }
@@ -144,5 +148,7 @@ export function parseRestoreFile(text: string): RestoreFile {
   if (creditCards) extras.creditCards = creditCards;
   const assets = extra('assets', ASSETS_LIMIT, 'aset lain', validateAssets);
   if (assets) extras.assets = assets;
+  const budgetRollover = extra('budgetRollover', BUDGET_ROLLOVER_LIMIT, 'anggaran berlanjut', validateBudgetRollover);
+  if (budgetRollover) extras.budgetRollover = budgetRollover;
   return { kind: 'full', ledger: readLedgerEnvelope(full.ledger), categorySettings, ...(budgets ? { budgets } : {}), ...(templates ? { templates } : {}), ...extras };
 }

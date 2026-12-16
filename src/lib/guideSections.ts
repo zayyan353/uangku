@@ -163,7 +163,10 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Isi batas per bulan untuk kategori yang mau dijaga, atau batas seluruh pengeluaran.',
       'Pemakaiannya terlihat di kartu “Kategori pengeluaran terkonfirmasi” di Ringkasan.',
     ],
-    notes: ['Saat pemakaian mencapai 80% atau lebih, Ringkasan menampilkan peringatan.'],
+    notes: [
+      'Saat pemakaian mencapai 80% atau lebih, Ringkasan menampilkan peringatan.',
+      'Centang “Sisa anggaran bulan lalu ikut ke bulan ini” di bawah daftar kategori kalau sisa bulan lalu mau menambah batas bulan ini. Yang lewat bulan lalu ikut mengurangi. Hanya satu bulan yang ikut, dan batas yang kamu atur tidak berubah.',
+    ],
   },
   {
     id: 'ringkasan',
@@ -281,7 +284,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
     ],
     notes: [
-      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, dan aset lain.',
+      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, dan pengaturan anggaran berlanjut.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
       '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',
