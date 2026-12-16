@@ -7521,3 +7521,20 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `src/components/WalletBalanceChart.test.tsx`; kasus browser
     `wallet-balance-chart-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
+
+- [x] **MW-226a — Perkiraan pemasukan bulan depan** (S)
+  Ide 71 dari daftar ide (dipilih pemilik 16 Desember 2026). Kartu "Perkiraan
+  pemasukan bulan depan" di Ringkasan: pemasukan yang tampak rutin (dari pola
+  "Kelihatannya rutin") dihitung untuk bulan depan, yang mingguan sebanyak
+  jatuhnya di bulan itu, beserta rata-rata pemasukan terkonfirmasi tiga bulan
+  penuh terakhir yang ada pemasukannya (paling jauh setahun). Kalau belum ada
+  yang rutin, perkiraannya memakai rata-rata itu. Saat nominal disembunyikan,
+  atribut nominal tidak ditulis. Tidak ada kunci baru. Panduan "Kartu di
+  Ringkasan" mendapat satu catatan.
+  *Keputusan agen (mudah dibatalkan):* bila ada yang rutin, perkiraan hanya
+  dari yang rutin supaya tidak menebak pemasukan sekali-sekali; rata-ratanya
+  tetap ditampilkan sebagai pembanding.
+  *Tes:* `src/lib/incomeForecast.test.ts`,
+  `src/components/IncomeForecastCard.test.tsx`; kasus browser
+  `income-forecast-*` di `tests/cashflow_browser.py`.
+  *Belum terbukti:* tes browser hanya dijalankan di CI.
