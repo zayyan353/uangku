@@ -2369,6 +2369,106 @@ def pay_period(case):
     case.assert_unchanged()
 
 
+def friend_splits(case):
+    """MW-196a: bills shared with friends under their own key; who owes whom is netted, ledger bytes never change."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    key = 'uangku:friend-splits:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('friend-splits')
+    message = card.get_by_test_id('split-message')
+    balances = card.get_by_test_id('split-balance')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    expect(card.get_by_test_id('split-row')).to_have_count(0)
+    card.get_by_role('button', name='Tambah patungan', exact=True).click()
+    card.get_by_label('Untuk apa', exact=True).fill('Makan malam')
+    total = card.get_by_label('Total (TRY)', exact=True)
+    total.fill('0')
+    card.get_by_label('Teman yang ikut', exact=True).fill('Rina, Dodi')
+    card.get_by_role('button', name='Simpan patungan', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    assert stored() is None
+    total.fill('300')
+    total.scroll_into_view_if_needed()
+    result = page.evaluate(CONTROL_CONTRAST_JS)
+    result['kind'] = 'split-input'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.get_by_role('button', name='Simpan patungan', exact=True).click()
+    expect(message).to_contain_text('Patungan tersimpan di browser ini.')
+    saved = json.loads(stored())
+    assert [{k: v for k, v in item.items() if k != 'id'} for item in saved] == [{
+        'title': 'Makan malam', 'date': '2026-12-15', 'currency': 'TRY', 'total': 30_000, 'payer': '',
+        'shares': [{'name': '', 'amount': 10_000, 'settled': False}, {'name': 'Rina', 'amount': 10_000, 'settled': False},
+                   {'name': 'Dodi', 'amount': 10_000, 'settled': False}]}], saved
+    case.assert_unchanged()
+    expect(balances).to_have_count(2)
+    # Rina paid the tickets; the owner's own share of 50 is set by hand, and a total that does not add up is refused.
+    card.get_by_role('button', name='Tambah patungan', exact=True).click()
+    card.get_by_label('Untuk apa', exact=True).fill('Tiket')
+    total.fill('80')
+    card.get_by_label('Teman yang ikut', exact=True).fill('Rina')
+    card.get_by_label('Yang bayar duluan', exact=True).select_option(label='Rina')
+    card.get_by_label('Bagi rata', exact=True).uncheck()
+    card.get_by_label('Bagian kamu', exact=True).fill('50')
+    card.get_by_label('Bagian Rina', exact=True).fill('20')
+    card.get_by_role('button', name='Simpan patungan', exact=True).click()
+    expect(message).to_contain_text('belum sama dengan total')
+    assert len(json.loads(stored())) == 1
+    card.get_by_label('Bagian Rina', exact=True).fill('30')
+    card.get_by_role('button', name='Simpan patungan', exact=True).click()
+    expect(message).to_contain_text('Patungan tersimpan di browser ini.')
+    # Dodi owes 100; Rina owes 100 less the 50 the owner owes her.
+    expect(balances).to_have_count(2)
+    expect(balances.nth(0)).to_contain_text('Dodi utang ke kamu')
+    expect(balances.nth(0)).to_have_attribute('data-net', '10000')
+    expect(balances.nth(1)).to_contain_text('Rina utang ke kamu')
+    expect(balances.nth(1)).to_have_attribute('data-net', '5000')
+    for target in [card, balances.nth(0)]:
+        area = target.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.get_by_test_id('split-list').scroll_into_view_if_needed()
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'split-row'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    card.get_by_role('button', name='Tandai lunas Dodi ke kamu untuk Makan malam', exact=True).click()
+    expect(message).to_contain_text('Ditandai lunas.')
+    expect(balances).to_have_count(1)
+    case.assert_unchanged()
+    page.reload(wait_until='networkidle')
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    card.scroll_into_view_if_needed()
+    expect(balances).to_have_count(1)
+    expect(balances.nth(0)).to_have_attribute('data-net', '5000')
+    expect(card.get_by_role('button', name='Batal lunas Dodi ke kamu untuk Makan malam', exact=True)).to_be_visible()
+    # Hidden amounts hide the names, the titles and the numbers.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(balances.nth(0)).to_contain_text('Teman 1 utang ke kamu')
+    text = card.inner_text()
+    assert 'Rina' not in text and 'Dodi' not in text and 'Makan malam' not in text, text
+    expect(balances.nth(0)).not_to_have_attribute('data-net', re.compile('.'))
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    for title in ['Makan malam', 'Tiket']:
+        card.get_by_role('button', name=f'Ubah patungan {title}', exact=True).click()
+        card.get_by_role('button', name='Hapus patungan', exact=True).click()
+        expect(message).to_contain_text('Patungan dihapus. Transaksinya tidak berubah.')
+    assert stored() is None
+    case.assert_unchanged()
+
+
 def monthly_age_fixture(outflow):
     wallets = [wallet(opening=0)]
     if outflow == 'legacy-cash':
@@ -2798,6 +2898,8 @@ def cases():
     ], [wallet(opening=1_000_000), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash')])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'merchant-watch-{width}-{theme}', {'width': width, 'theme': theme, 'data': watch_data}, merchant_watch))
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'friend-splits-{width}-{theme}', {'width': width, 'theme': theme, 'data': safe_data}, friend_splits))
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([

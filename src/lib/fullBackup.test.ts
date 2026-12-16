@@ -13,6 +13,7 @@ import { serializeEvents } from './events';
 import { serializePayPeriod } from './payPeriod';
 import { serializeBudgetRollover } from './budgetRollover';
 import { serializeMerchantWatches } from './merchantWatch';
+import { serializeFriendSplits } from './friendSplits';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -558,6 +559,31 @@ describe('MW-195a: watched places in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, merchantWatches: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian pantauan tempat belanja di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-196a: shared bills in full backups', () => {
+  // Sample data only.
+  const friendSplits = [{ id: 'b1', title: 'Makan contoh', date: '2026-12-10', currency: 'IDR' as const, total: 30000000, payer: '', shares: [{ name: '', amount: 15000000, settled: false }, { name: 'Teman A', amount: 15000000, settled: false }] }];
+
+  it('writes the bills last, in their stored text, and reads them back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { friendSplits });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'friendSplits']);
+    expect(text).toContain(`"friendSplits":${serializeFriendSplits(friendSplits)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.friendSplits).toEqual(friendSplits);
+    expect(fullBackupExtraLabels(restored)).toEqual(['patungan']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { friendSplits: [] })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the bills are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [{ ...friendSplits[0], total: 1 }], [{ ...friendSplits[0], extra: 1 }]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, friendSplits: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian patungan di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });

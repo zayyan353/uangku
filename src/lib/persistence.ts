@@ -15,6 +15,7 @@ import { EVENTS_KEY, parseStoredEvents, serializeEvents } from './events';
 import { PAY_PERIOD_KEY, parseStoredPayPeriod, serializePayPeriod } from './payPeriod';
 import { BUDGET_ROLLOVER_KEY, parseStoredBudgetRollover, serializeBudgetRollover } from './budgetRollover';
 import { MERCHANT_WATCH_KEY, parseStoredMerchantWatches, serializeMerchantWatches } from './merchantWatch';
+import { FRIEND_SPLITS_KEY, parseStoredFriendSplits, serializeFriendSplits } from './friendSplits';
 import { parseStoredTemplates, serializeTemplates, TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 import { BASE_CLAIM_MS, LEDGER_LOCK, CATEGORY_LOCK, RESTORE_JOURNAL, baseClaimName, recoverProfile, restorePending, withProfileLocks, writeRestoredProfile } from './fullRestoreStorage';
 import { recordBackup } from './backupReminder';
@@ -378,6 +379,7 @@ export class LedgerPersistenceController {
     let nextDebts: string | null | undefined, nextGoals: string | null | undefined, nextCards: string | null | undefined, nextAssets: string | null | undefined, nextEvents: string | null | undefined;
     let nextIcons: string | null | undefined, nextPay: string | null | undefined, nextRollover: string | null | undefined;
     let nextWatches: string | null | undefined;
+    let nextSplits: string | null | undefined;
     try {
       if (categories.totalBudgets) nextTotals = serializeTotalBudgets(categories.totalBudgets);
       if (categories.referenceRates) nextRates = serializeReferenceRates(categories.referenceRates);
@@ -391,6 +393,7 @@ export class LedgerPersistenceController {
       if (categories.payPeriod) nextPay = serializePayPeriod(categories.payPeriod);
       if (categories.budgetRollover) nextRollover = serializeBudgetRollover(categories.budgetRollover);
       if (categories.merchantWatches) nextWatches = serializeMerchantWatches(categories.merchantWatches);
+      if (categories.friendSplits) nextSplits = serializeFriendSplits(categories.friendSplits);
     } catch (error) { this.update({ error: error instanceof Error ? error.message : 'Isian pada cadangan tidak valid.' }); return false; }
     const unsavedSections: string[] = [];
     const expectedSettings = categories.expectedRaw;
@@ -427,6 +430,7 @@ export class LedgerPersistenceController {
             { key: PAY_PERIOD_KEY, label: 'tanggal gajian', next: nextPay },
             { key: BUDGET_ROLLOVER_KEY, label: 'anggaran berlanjut', next: nextRollover },
             { key: MERCHANT_WATCH_KEY, label: 'pantauan tempat belanja', next: nextWatches },
+            { key: FRIEND_SPLITS_KEY, label: 'patungan', next: nextSplits },
           ];
           const sections = listed.map(section => ({ ...section, raw: locks.claim && section.next !== undefined ? storage.getItem(section.key) : undefined }));
           const bases = [{ key: CATEGORY_SETTINGS_KEY, raw: expectedSettings, message: profileChangedMessage }];
@@ -502,6 +506,7 @@ export class LedgerPersistenceController {
       const debts = storage.getItem(DEBTS_KEY), goals = storage.getItem(SAVINGS_GOALS_KEY), cards = storage.getItem(CREDIT_CARDS_KEY), assets = storage.getItem(ASSETS_KEY), events = storage.getItem(EVENTS_KEY);
       const icons = storage.getItem(CATEGORY_ICONS_KEY), pay = storage.getItem(PAY_PERIOD_KEY), rollover = storage.getItem(BUDGET_ROLLOVER_KEY);
       const watches = storage.getItem(MERCHANT_WATCH_KEY);
+      const splits = storage.getItem(FRIEND_SPLITS_KEY);
       const serialize = () => {
         // MW-174: an unreadable stored value refuses the backup, as an unreadable budget does, rather than leaving it out unseen.
         let extras: FullBackupExtras;
@@ -511,7 +516,8 @@ export class LedgerPersistenceController {
             debts: parseStoredDebts(debts), savingsGoals: parseStoredSavingsGoals(goals), creditCards: parseStoredCreditCards(cards), assets: parseStoredAssets(assets),
             categoryIcons: parseStoredCategoryIcons(icons), events: parseStoredEvents(events), ...(payPeriod ? { payPeriod } : {}),
             budgetRollover: parseStoredBudgetRollover(rollover),
-            merchantWatches: parseStoredMerchantWatches(watches) };
+            merchantWatches: parseStoredMerchantWatches(watches),
+            friendSplits: parseStoredFriendSplits(splits) };
         } catch (error) {
           throw new Error(`Cadangan lengkap belum dapat dibuat. ${error instanceof Error ? error.message : 'Isian tersimpan tidak dapat dibaca.'} Nilai itu tidak ditimpa. Sementara itu, “Cadangkan transaksi saja” tetap bisa dipakai.`);
         }
@@ -537,6 +543,7 @@ export class LedgerPersistenceController {
         { key: PAY_PERIOD_KEY, raw: pay, message },
         { key: BUDGET_ROLLOVER_KEY, raw: rollover, message },
         { key: MERCHANT_WATCH_KEY, raw: watches, message },
+        { key: FRIEND_SPLITS_KEY, raw: splits, message },
       ], serialize);
     };
     if (!locks) return exportCurrent();

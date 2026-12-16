@@ -258,6 +258,23 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'patungan',
+    title: 'Patungan dan utang teman',
+    summary: 'Catat makan bareng atau tiket yang dibagi dengan teman, lalu lihat siapa masih utang ke siapa.',
+    open: 'overview',
+    steps: [
+      'Di kartu “Patungan dan utang teman” di Ringkasan, pilih “Tambah patungan”.',
+      'Isi untuk apa, totalnya, dan nama teman yang ikut, dipisah koma. Pilih siapa yang bayar duluan.',
+      'Biarkan “Bagi rata” tercentang, atau hapus centangnya untuk mengisi bagian tiap orang. Lalu pilih “Simpan patungan”.',
+      'Kalau teman sudah bayar bagiannya, atau kamu sudah bayar ke dia, pilih “Tandai lunas”.',
+    ],
+    notes: [
+      'Uangku hanya menghitung siapa utang ke siapa. Uang yang kamu bayar atau terima tetap dicatat sendiri sebagai transaksi.',
+      'Saldo tiap teman sudah diselisihkan: kalau kamu utang ke dia dan dia juga utang ke kamu, yang tampil sisanya saja.',
+      'Patungan ikut “Cadangkan semuanya”.',
+    ],
+  },
+  {
     id: 'target-tabungan',
     title: 'Target tabungan',
     summary: 'Sisihkan uang untuk tujuan bertanggal, misalnya tiket pulang, dan lihat apakah masih sesuai jadwal.',
@@ -412,7 +429,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
     ],
     notes: [
-      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, dan pantauan tempat belanja.',
+      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, dan patungan.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
       '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',

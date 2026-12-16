@@ -37,6 +37,8 @@ EXTRAS = {
     'uangku:budget-rollover:v1': ('budgetRollover', ['TRY']),
     # MW-195a: the watched places (sample data only).
     'uangku:merchant-watch:v1': ('merchantWatches', [{'id': 'm1', 'name': 'Kantin sintetis', 'keyword': 'kantin', 'currency': 'TRY', 'limit': 30_000}]),
+    # MW-196a: the shared bills (sample data only).
+    'uangku:friend-splits:v1': ('friendSplits', [{'id': 'b1', 'title': 'Makan sintetis', 'date': '2026-12-10', 'currency': 'TRY', 'total': 3_000, 'payer': '', 'shares': [{'name': '', 'amount': 1_500, 'settled': False}, {'name': 'Teman sintetis', 'amount': 1_500, 'settled': False}]}]),
 }
 
 
@@ -187,7 +189,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
         for count, label in [(2, 'dompet'), (2, 'transaksi'), (3, 'kategori'), (2, 'aturan')]:
             expect(dialog).to_contain_text(re.compile(rf'\b{count}\s+{label}\b'))
         expect(dialog).to_contain_text('menggantikan')
-        expect(dialog).to_contain_text('Batas seluruh pengeluaran, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, anggaran berlanjut, dan pantauan tempat belanja dari file juga menggantikan isian di browser ini.')
+        expect(dialog).to_contain_text('Batas seluruh pengeluaran, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, anggaran berlanjut, pantauan tempat belanja, dan patungan dari file juga menggantikan isian di browser ini.')
         # The fixture's nine hand-typed records are not in the file, so the backup is put forward.
         expect_comparison(dialog, (9, 31), (2, 15), 9, 'Pulihkan semuanya')
         assert raw_pair(destination) == dest_before, 'Preview committed data'
@@ -263,7 +265,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
                         ('assets', [{'id': 'a1'}]), ('categoryIcons', [{'name': 'Belanja'}]),
                         ('events', [{'id': 'trip', 'name': 'Trip', 'from': '2026-10-10', 'to': '2026-10-01', 'excluded': []}]),
                         ('payPeriod', {'startDay': 1}),
-                        ('budgetRollover', ['XXX']), ('merchantWatches', [{'id': 'm1'}])]:
+                        ('budgetRollover', ['XXX']), ('merchantWatches', [{'id': 'm1'}]), ('friendSplits', [{'id': 'b1'}])]:
         close_toast(destination)
         pick_backup(destination, f'synthetic-bad-{name}.json', json.dumps({**full, name: value}).encode())
         toast = destination.locator('.toast.error')
