@@ -13,6 +13,7 @@ import { DEBTS_KEY } from './debts';
 import { SAVINGS_GOALS_KEY } from './savingsGoals';
 import { CREDIT_CARDS_KEY } from './creditCards';
 import { ASSETS_KEY } from './assets';
+import { FRIEND_SPLITS_KEY } from './friendSplits';
 import { parseRestoreFile } from './fullBackup';
 import { TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 
@@ -1018,6 +1019,8 @@ describe('coordinated full restore', () => {
     { key: CREDIT_CARDS_KEY, section: { creditCards: [{ walletId: 'bank', statementDay: 15, dueDay: 5 }] }, replacement: { creditCards: [] } },
     // MW-184a: and the other assets.
     { key: ASSETS_KEY, section: { assets: [{ id: 'a1', name: 'Emas contoh', currency: 'TRY' as const, value: 25000, asOf: '2026-12-01' }] }, replacement: { assets: [] } },
+    // MW-196a: and the shared bills.
+    { key: FRIEND_SPLITS_KEY, section: { friendSplits: [{ id: 'b1', title: 'Makan contoh', date: '2026-12-10', currency: 'TRY' as const, total: 3000, payer: '', shares: [{ name: '', amount: 1500, settled: false }, { name: 'Teman A', amount: 1500, settled: false }] }] }, replacement: { friendSplits: [] } },
   ])('MW-164c: stale $key after a restore changed that section alone', ({ key, section, replacement }) => {
     async function setup() {
       const origin = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after });

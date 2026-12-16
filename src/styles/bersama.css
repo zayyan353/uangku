@@ -139,7 +139,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .recap-ranks strong { white-space: nowrap; }
 .recap-controls { align-items: center; justify-content: space-between; }
 
-.age-of-money, .fi-target, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card { margin-top: var(--block-gap); }
+.age-of-money, .fi-target, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .splits-card { margin-top: var(--block-gap); }
 .fi-investment { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .fi-investment > .button, .fi-investment > .notice { margin-top: 10px; }
 .fi-investment-form { display: grid; gap: 10px; min-width: 0; }
@@ -321,3 +321,10 @@ fieldset.fieldset-contents { display: contents; }
 @media (prefers-contrast: more) {
   :root, html[data-theme="dark"] { --text-muted: var(--text); }
 }
+
+/* MW-196a: patungan dan utang teman */
+.splits-list > li, .splits-balances > li { flex-wrap: wrap; }
+.split-amount { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; text-align: right; }
+.split-shares { flex: 1 0 100%; display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.split-share { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; color: var(--text-muted); overflow-wrap: anywhere; }
+.split-share.settled > span { text-decoration: line-through; }

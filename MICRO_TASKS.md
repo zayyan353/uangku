@@ -7184,6 +7184,30 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   - [ ] **b.** (S) Tombol “Salin alamat Catat cepat” di Panduan atau di
     formulir, supaya alamatnya tidak perlu diketik.
 
+- [ ] **MW-196 — Patungan dan utang-piutang teman**
+  Permintaan pemilik 15 Desember 2026 (ide 17 dari daftar ide app keuangan
+  lain): catat tagihan yang dibagi dengan teman dan siapa masih utang ke siapa.
+  - [x] **a.** (M) Kartu “Patungan dan utang teman” di Ringkasan: untuk apa,
+    tanggal, mata uang, total, teman yang ikut (dipisah koma), apakah pemilik
+    ikut, siapa yang bayar duluan, dan bagi rata atau bagian tiap orang.
+    Disimpan di kunci sendiri `uangku:friend-splits:v1` (paling banyak 100
+    patungan, 20 orang). Bagian yang terutang (bagian teman bila pemilik yang
+    bayar, bagian pemilik bila teman yang bayar) bisa ditandai lunas; saldo
+    tiap teman per mata uang diselisihkan. Tidak ada transaksi yang dibuat atau
+    diubah. Ikut “Cadangkan semuanya” dan pemulihannya (keputusan pemilik
+    “Semuanya ke file cadangan”). Panduan mendapat bagian sendiri.
+    *Keputusan agen (mudah dibatalkan):* sisa pembagian rata (satuan terkecil)
+    jatuh ke orang pertama, pemilik lebih dulu; tanda lunas hilang bila bagian
+    orang itu atau yang bayar berubah.
+    *Tes:* `src/lib/friendSplits.test.ts`,
+    `src/components/FriendSplitsCard.test.tsx`, bagian cadangan di
+    `src/lib/fullBackup.test.ts` dan `src/lib/persistence.test.ts`; kasus
+    browser `friend-splits` di `tests/cashflow_browser.py`, serta isian
+    tambahan di `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (S) Tombol untuk mencatat transfer pelunasan langsung dari
+    bagian yang ditandai lunas.
+
 - [x] **MW-230 — Halaman Panduan untuk pengguna baru** (M)
   Permintaan pemilik 15 Desember 2026: fitur sudah banyak, perlu manual
   seperti untuk orang yang baru membuka aplikasi.
