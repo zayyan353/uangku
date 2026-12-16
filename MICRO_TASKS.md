@@ -7866,3 +7866,14 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `src/hooks/useHistoryView.test.tsx`; kasus browser `subcategories-*` di
     `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
+
+- [x] **MW-233c — Total sub-kategori di Ringkasan dan kolom CSV (ide 75, bagian 3).**
+    Di “Kategori pengeluaran terkonfirmasi”, kategori yang punya sub-kategori
+    menampilkan total tiap sub-kategori di bawah barisnya, terbesar dulu,
+    lalu sisanya sebagai “Tanpa sub-kategori”. Biaya transfer tidak punya
+    sub-kategori. CSV riwayat mendapat kolom “Sub-kategori” setelah
+    “Kategori”. Saat nominal disembunyikan, angkanya ikut tersembunyi.
+    *Tes:* `src/lib/cashflowReport.test.ts`, `src/lib/csvExport.test.ts`,
+    `src/components/SubcategoryTotals.test.tsx`; kasus browser
+    `subcategories-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
