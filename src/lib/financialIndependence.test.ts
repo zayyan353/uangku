@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Entry } from './finance';
-import { financialIndependenceTarget } from './financialIndependence';
+import { fiContributions, financialIndependenceTarget } from './financialIndependence';
 import type { SourceDocument } from './sourceModel';
 
 const today = '2026-10-31';
@@ -82,5 +82,30 @@ describe('financial independence target', () => {
     const before = JSON.stringify(data);
     expect(financialIndependenceTarget(data, 'IDR', today).monthlyMedian).toBe(4);
     expect(JSON.stringify(data)).toBe(before);
+  });
+});
+
+describe('MW-230a: what each month put toward the target', () => {
+  it('is income minus living spending, so money moved into Investasi counts as put aside', () => {
+    const data = source([
+      row('income', 5_000, '2026-07-01'), row('income', 5_000, '2026-08-01'), row('income', 5_000, '2026-09-01'),
+      row('expense', 1_000, '2026-07-10'), row('expense', 3_000, '2026-08-10'), row('expense', 1_000, '2026-08-11', { category: 'investasi' }),
+      row('expense', 2_000, '2026-09-10'), row('income', 9_000, '2026-10-01'),
+    ]);
+    const before = structuredClone(data);
+    const result = fiContributions(data, 'IDR', today);
+    expect(result.target).toBe(600_000);
+    expect(result.rows.map(r => [r.month, r.income, r.living, r.invested, r.saved, r.shareBp])).toEqual([
+      ['2026-07', 5_000, 1_000, 0, 4_000, 66], ['2026-08', 5_000, 3_000, 1_000, 2_000, 33], ['2026-09', 5_000, 2_000, 0, 3_000, 50]]);
+    expect([result.total, result.average]).toEqual([9_000, 3_000]);
+    expect(data).toEqual(before);
+  });
+
+  it('shows a month that spent more than it earned as negative, and gives no share without a target', () => {
+    const result = fiContributions(source([row('expense', 1_000, '2026-08-10'), row('income', 500, '2026-09-01')]), 'IDR', today);
+    expect(result.target).toBeNull();
+    expect(result.rows.map(r => [r.saved, r.shareBp])).toEqual([[-1_000, null], [500, null]]);
+    expect([result.total, result.average]).toEqual([-500, -250]);
+    expect(fiContributions(source([]), 'IDR', today)).toEqual({ rows: [], total: 0, average: null, target: null });
   });
 });
