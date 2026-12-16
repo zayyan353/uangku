@@ -249,6 +249,22 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'pembagi-gaji',
+    title: 'Pembagi gaji',
+    summary: 'Begitu gaji tercatat, Uangku mengusulkan berapa untuk tagihan, cicilan, dan target, dan berapa yang bebas dipakai.',
+    open: 'overview',
+    steps: [
+      'Catat gajimu sebagai pemasukan dengan kategori Gaji.',
+      'Lihat kartu “Pembagi gaji” di Ringkasan: gaji dikurangi tagihan dan rutin yang belum dicatat, cicilan sampai akhir bulan, dan setoran target bulan ini.',
+      'Kalau yang mau dibagi pemasukan lain, pilih di “Pemasukan yang dibagi”.',
+    ],
+    notes: [
+      'Cuma rencana: tidak ada uang yang dipindahkan dan tidak ada yang dicatat.',
+      'Kalau tidak ada pemasukan berkategori Gaji bulan ini, Uangku memakai pemasukan terbesar bulan ini.',
+      'Tagihan yang sudah dicatat lewat “Rutin bulan ini” dan cicilan yang sudah ditandai dibayar tidak ikut lagi.',
+    ],
+  },
+  {
     id: 'mata-uang',
     title: 'Beberapa mata uang',
     summary: 'Rupiah, Lira, dan mata uang lain dicatat terpisah, tidak dijumlahkan langsung.',

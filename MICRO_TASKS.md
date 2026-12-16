@@ -7157,6 +7157,28 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
   - [ ] **b.** (M) Grafik kekayaan bersih per bulan: saldo akhir bulan dari
     buku besar, ditambah catatan bulanan nilai investasi dan aset lain.
+
+- [ ] **MW-191 — Pembagi gaji**
+  Permintaan pemilik 15 Desember 2026 (ide 12 dari daftar ide app keuangan
+  lain): pas gaji masuk, Uangku mengusulkan pembagian untuk tagihan dan
+  cicilan, target, dan sisanya bebas. Cuma rencana, tidak memindahkan uang.
+  - [x] **a.** (M) Kartu “Pembagi gaji” sesudah “Aman dibelanjakan hari
+    ini”. Gaji = pemasukan berkategori Gaji terbaru bulan ini di mata uang
+    yang dipilih (dompet mana pun, termasuk cash), atau pemasukan terbesar
+    bila tidak ada; pemasukan lain bisa dipilih. Bagiannya sama dengan yang
+    disisihkan “Aman dibelanjakan”: rutin pengeluaran yang belum dicatat,
+    cicilan yang belum dibayar sampai akhir bulan, dan setoran target bulan
+    ini yang belum ditandai; uang yang sudah ditandai untuk target tidak
+    dikurangkan dari gaji. Bila gaji tidak cukup, kartu menyebut
+    kurangnya. Tidak ada yang disimpan, jadi cadangan tidak berubah. Bagian
+    “Pembagi gaji” ditambahkan di Panduan.
+    *Keputusan agen (mudah dibatalkan):* pilihan pemasukan tidak disimpan
+    dan kembali ke otomatis saat halaman dimuat ulang.
+    *Tes:* `src/lib/paySplit.test.ts`, `src/components/PaySplitCard.test.tsx`;
+    kasus browser `pay-split-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (S) Ikut periode gajian MW-189 bila tanggal gajian diatur.
+
 - [x] **MW-230 — Halaman Panduan untuk pengguna baru** (M)
   Permintaan pemilik 15 Desember 2026: fitur sudah banyak, perlu manual
   seperti untuk orang yang baru membuka aplikasi.
