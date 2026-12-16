@@ -1,0 +1,37 @@
+import { formatMoney, type Currency } from '../lib/finance';
+import type { SpendingPace } from '../lib/spendingPace';
+import { usePrivacyAmounts } from './PrivacyAmounts';
+
+const CHART_W = 320, CHART_H = 100;
+
+/** Plain words for where spending stands against the even pace, with the amounts left out in privacy mode. */
+export function paceText(pace: SpendingPace, currency: Currency, hidden: boolean): string {
+  const until = pace.through === pace.days ? 'sampai akhir bulan' : `sampai tanggal ${pace.through}`;
+  const amount = (value: number) => hidden ? '' : ` ${formatMoney(value, currency)}`;
+  if (pace.status === 'ahead') return `Lebih cepat dari laju anggaran:${amount(pace.difference)} di atas garis ideal ${until}.`;
+  if (pace.status === 'behind') return `Di bawah laju anggaran:${amount(-pace.difference)} lebih hemat dari garis ideal ${until}.`;
+  return `Sesuai laju anggaran ${until}.`;
+}
+
+/**
+ * MW-186a: a dashed line for the even pace from nothing to the overall limit, and a solid line for
+ * what was really spent, day by day. In privacy mode only the sentence is shown, without amounts.
+ */
+export default function SpendingPaceChart({ pace, currency }: { pace: SpendingPace; currency: Currency }) {
+  const { hidden } = usePrivacyAmounts();
+  const top = Math.max(pace.limit, pace.spent);
+  const x = (day: number) => (day / pace.days * CHART_W).toFixed(1);
+  const y = (amount: number) => (CHART_H - amount / top * CHART_H).toFixed(1);
+  const actual = [`0,${CHART_H}`, ...pace.cumulative.map((amount, index) => `${x(index + 1)},${y(amount)}`)].join(' ');
+  return <div className={`spending-pace pace-${pace.status}`} data-testid="spending-pace" data-status={pace.status} data-through={pace.through}>
+    {!hidden && <figure className="fi-chart pace-chart">
+      <svg viewBox={`0 0 ${CHART_W} ${CHART_H}`} preserveAspectRatio="none" role="img"
+        aria-label={`Laju belanja: garis putus-putus laju ideal sampai batas seluruh pengeluaran, garis penuh pengeluaran sebenarnya sampai tanggal ${pace.through}.`}>
+        <line className="fi-chart-spending" x1={0} y1={CHART_H} x2={CHART_W} y2={y(pace.limit)} vectorEffect="non-scaling-stroke" />
+        <polyline className="fi-chart-income" fill="none" points={actual} vectorEffect="non-scaling-stroke" />
+      </svg>
+      <figcaption className="fi-chart-axis"><span>Tanggal 1</span><span>Tanggal {pace.days}</span></figcaption>
+    </figure>}
+    <span className="category-budget-note" data-testid="spending-pace-text">{paceText(pace, currency, hidden)}</span>
+  </div>;
+}

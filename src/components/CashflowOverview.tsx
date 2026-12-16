@@ -21,7 +21,7 @@ interface Props {
   /** Shown in place of the two calculation panels while the ledger has no entries at all. */
   startGuide?: ReactNode;
   /** Last month's full totals for the same scope; absent when that month has no flow. */
-  previous?: { label: string; inflow: number; outflow: number; income: number; expense: number };
+  previous?: { label: string; partial?: boolean; inflow: number; outflow: number; income: number; expense: number };
   /** Phone layout: the month field sits with scope and period, and banners follow the cards. */
   monthControl?: ReactNode;
   afterCards?: ReactNode;
@@ -124,7 +124,7 @@ export default function CashflowOverview({ report, error, currency, month, perio
       <span>Selisih <strong data-testid="cashflow-purpose-net" data-amount={hidden ? undefined : purposeNet}>{signed(purposeNet)}</strong></span>
       {previous && (previous.income !== 0 || previous.expense !== 0) && (
         <span className="purpose-previous" data-testid="purpose-previous" data-income={hidden ? undefined : previous.income} data-expense={hidden ? undefined : previous.expense}>
-          {previous.label}, sebulan penuh: pemasukan {displayMoney(previous.income)} · pengeluaran {displayMoney(previous.expense)} · selisih {signed(previous.income - previous.expense)}
+          {previous.partial ? `Bulan lalu sampai tanggal yang sama, ${previous.label}` : `${previous.label}, sebulan penuh`}: pemasukan {displayMoney(previous.income)} · pengeluaran {displayMoney(previous.expense)} · selisih {signed(previous.income - previous.expense)}
         </span>
       )}
       <span className="purpose-note">Hanya yang terkonfirmasi, tanpa pindah uang antar dompetmu. Catatan “Perlu dicek” belum ikut sampai ditinjau.</span>
