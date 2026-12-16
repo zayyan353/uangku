@@ -25,6 +25,8 @@ function NeedsWantsBody({ currency, income, totals }: Props) {
   const stored = useNeedsWants();
   const [pending, setPending] = useState<string | null>(null);
   const [message, setMessage] = useState<{ text: string; failed: boolean } | null>(null);
+  // Opens by itself only when nothing was marked at first; it then stays as the owner leaves it while marking.
+  const [editOpen, setEditOpen] = useState(() => stored.marks.length === 0);
   const result = useMemo<{ value?: NeedsWantsSplit; error?: string }>(() => {
     try { return { value: needsWantsSplit(income, totals, stored.marks) }; }
     catch (error) { return { error: error instanceof Error ? error.message : 'Pembagian 50/30/20 belum dapat dihitung.' }; }
@@ -49,7 +51,7 @@ function NeedsWantsBody({ currency, income, totals }: Props) {
     {value && income > 0 && <SplitRows value={value} currency={currency} hidden={hidden} />}
     {value && value.unsorted > 0 && <p className="field-help" data-testid="needs-wants-unsorted">
       <PrivateAmount value={value.unsorted} currency={currency} /> dari {value.unsortedNames.length} kategori belum dipilih, jadi belum masuk kebutuhan atau keinginan: {value.unsortedNames.join(', ')}.</p>}
-    {spent.length > 0 && <details className="needs-wants-edit" open={stored.marks.length === 0}>
+    {spent.length > 0 && <details className="needs-wants-edit" open={editOpen} onToggle={event => setEditOpen(event.currentTarget.open)}>
       <summary>Pilih kebutuhan dan keinginan</summary>
       {stored.error && <p className="notice warning" role="alert">{stored.error}</p>}
       <ul className="needs-wants-list">{spent.map(([name]) => <KindPick key={name} name={name} kind={kinds.get(name) ?? null}

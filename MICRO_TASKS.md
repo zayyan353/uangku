@@ -7497,7 +7497,8 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     angka tidak. Panduan mendapat bagian “Pembagian 50/30/20”.
     *Keputusan agen (mudah dibatalkan):* pilihan berlaku untuk semua bulan dan
     mata uang; kategori yang diganti namanya perlu dipilih lagi; daftar pilihan
-    terbuka sendiri selama belum ada kategori yang dipilih.
+    terbuka sendiri bila belum ada kategori yang dipilih saat kartu dibuka,
+    dan tetap terbuka selama kategori dipilih.
     *Tes:* `src/lib/needsWants.test.ts`,
     `src/components/NeedsWantsCard.test.tsx`, bagian MW-220a di
     `src/lib/fullBackup.test.ts` dan `src/lib/persistence.test.ts`; kasus
