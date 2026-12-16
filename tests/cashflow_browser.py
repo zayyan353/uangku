@@ -2142,6 +2142,7 @@ def history_range(case):
     page.evaluate('window.dispatchEvent(new Event("focus"))')
     before = page.evaluate('Object.keys(localStorage).sort()')
     nav(page, 'Transaksi')
+    page.get_by_label('Periode transaksi', exact=True).select_option('2026-12')
     count = page.get_by_test_id('history-scope').locator('strong')
     expect(count).to_have_text('2 transaksi')
     box = page.get_by_test_id('history-range')
