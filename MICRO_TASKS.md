@@ -7479,3 +7479,29 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `src/components/WalletBalanceChart.test.tsx`; kasus browser
     `wallet-balance-chart-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
+
+- [ ] **MW-220 — Pembagian 50/30/20**
+  Permintaan pemilik 16 Desember 2026 (ide 58 dari daftar ide app keuangan
+  lain): pengeluaran bulan ini dibandingkan dengan aturan 50% kebutuhan, 30%
+  keinginan, dan 20% ditabung.
+  - [x] **a.** (S–M) Ringkasan (periode bulanan, semua rekening) mendapat
+    kartu “Pembagian 50/30/20”: pemasukan terkonfirmasi bulan ini, lalu
+    kebutuhan, keinginan, dan yang ditabung (pemasukan dikurangi semua
+    pengeluaran terkonfirmasi) masing-masing sebagai persen pemasukan, meter,
+    dan selisih dari targetnya. Tiap kategori pengeluaran bulan ini dipilih
+    Kebutuhan atau Keinginan di “Pilih kebutuhan dan keinginan”; yang belum
+    dipilih disebut terpisah. Pilihan disimpan di `uangku:needs-wants:v1`, di
+    luar ledger dan pengaturan kategori, dan ikut “Cadangkan semuanya” serta
+    pemulihannya sebagai bagian `needsWants` (keputusan pemilik “Semuanya ke
+    file cadangan”). Saat nominal disembunyikan, persen tetap tampil tetapi
+    angka tidak. Panduan mendapat bagian “Pembagian 50/30/20”.
+    *Keputusan agen (mudah dibatalkan):* pilihan berlaku untuk semua bulan dan
+    mata uang; kategori yang diganti namanya perlu dipilih lagi; daftar pilihan
+    terbuka sendiri selama belum ada kategori yang dipilih.
+    *Tes:* `src/lib/needsWants.test.ts`,
+    `src/components/NeedsWantsCard.test.tsx`, bagian MW-220a di
+    `src/lib/fullBackup.test.ts` dan `src/lib/persistence.test.ts`; kasus
+    browser `needs-wants-*` di `tests/cashflow_browser.py`, serta isi cadangan
+    di `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (S) Ikut periode gajian MW-189 bila tanggal gajian diatur.
