@@ -7627,6 +7627,19 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `src/components/FinancialIndependenceCard.test.tsx`; kasus browser
     `fi-contributions-*` di `tests/cashflow_browser.py`.
 
+- [x] **MW-229a — Tempat belanja teratas sepanjang catatan (ide 92).**
+    Kartu lipat “Tempat belanja teratas” di Ringkasan menjumlah semua
+    pengeluaran terkonfirmasi di mata uang yang dibuka, dari catatan pertama
+    sampai hari ini, per tempat (nama dibaca dari keterangan bank atau
+    catatan dengan `merchantKey`, sama seperti rekap tahunan). Tiap baris:
+    total, berapa kali, rata-rata, dan tanggal terakhir; sepuluh pertama,
+    lalu tombol untuk sepuluh berikutnya. Pengeluaran tanpa nama tempat dijumlah
+    terpisah. Uang tunai ikut; biaya transfer tidak. Hitungannya baru jalan
+    saat kartu dibuka. Saat nominal disembunyikan, nama jadi “Tempat N”.
+    Tidak ada kunci baru. Panduan mendapat bagian “Tempat belanja teratas”.
+    *Tes:* `src/lib/topMerchants.test.ts`; kasus browser
+    `top-merchants-*` di `tests/cashflow_browser.py`.
+
 - [x] **MW-228a — Kalender pengeluaran setahun penuh (ide 91).** Kartu
     “Kalender pengeluaran” mendapat pilihan “Rentang kalender”: 53 minggu
     terakhir (bawaan, seperti sebelumnya) atau satu tahun dari 1 Januari

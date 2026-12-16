@@ -139,7 +139,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .recap-ranks strong { white-space: nowrap; }
 .recap-controls { align-items: center; justify-content: space-between; }
 
-.age-of-money, .fi-target, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card { margin-top: var(--block-gap); }
+.age-of-money, .top-merchants-card, .fi-target, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card { margin-top: var(--block-gap); }
 .fi-investment { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .fi-investment > .button, .fi-investment > .notice { margin-top: 10px; }
 .fi-investment-form { display: grid; gap: 10px; min-width: 0; }
@@ -440,3 +440,7 @@ fieldset.fieldset-contents { display: contents; }
 .guide-search-result { display: grid; gap: 2px; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--text); text-align: left; font: inherit; cursor: pointer; }
 .guide-search-result span { color: var(--text-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
 .guide-search-result:hover { border-color: var(--control-border); }
+/* MW-229a: tempat belanja teratas sepanjang catatan. */
+.top-merchants-note { margin: 0 0 10px; color: var(--text-muted); overflow-wrap: anywhere; }
+.top-merchants-rank { flex: 0 0 auto; min-width: 1.5em; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.top-merchants-amount { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
