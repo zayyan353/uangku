@@ -130,7 +130,7 @@ describe('full and legacy backup files', () => {
       { ...parsed, categorySettings: { version: 2, extra: true } },
       { ...parsed, categorySettings: { ...parsed.categorySettings, keywordPackVersion: 999 } },
       { ...parsed, ledger: { app: 'uangku', version: 4 } },
-      { app: 'uangku', version: 2, codec: 'table-tuples-v7', extra: true },
+      { app: 'uangku', version: 2, codec: 'table-tuples-v8', extra: true },
       { app: 'uangku', version: 1, demo: false, state: { version: 2, wallets: [], entries: [] } },
     ]) expect(failure(JSON.stringify(value))).toEqual({ message: newer, detail: '' });
     for (const value of [

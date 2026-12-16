@@ -260,7 +260,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
     refusal = 'Data ini dibuat oleh Uangku versi lebih baru. Muat ulang halaman.'
     for name, value in [
             ('newer-file.json', {**full, 'version': 2}),
-            ('newer-codec.json', {'app': 'uangku', 'version': 2, 'codec': 'table-tuples-v7'}),
+            ('newer-codec.json', {'app': 'uangku', 'version': 2, 'codec': 'table-tuples-v8'}),
             ('newer-keywords.json', {**full, 'categorySettings': {**full['categorySettings'], 'keywordPackVersion': 999}})]:
         pick_backup(destination, f'synthetic-{name}', json.dumps(value).encode())
         toast = destination.locator('.toast.error')
