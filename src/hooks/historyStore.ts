@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { HistoryPeriod } from '../lib/historyView';
+import type { HistoryPeriod, HistoryRange } from '../lib/historyView';
 import type { ReviewReason } from '../lib/reviewStatus';
 import type { HistorySort } from '../components/HistoryFilters';
 
@@ -13,15 +13,19 @@ export interface HistoryFilterState {
   historyPeriod: HistoryPeriod;
   historyCategory: string;
   historySort: HistorySort;
+  /** MW-208a: the amount range as typed and the date range, all empty when unused. */
+  historyRange: HistoryRange;
   historyPage: number;
   /** Set by Lihat on a saved transaction: the list opens the page that holds this entry. A new object each time, so every press counts. */
   entryToShow: { id: string } | null;
   selectedEntryIds: string[];
 }
 
+const EMPTY_RANGE: HistoryRange = { min: '', max: '', from: '', to: '' };
+
 const START: HistoryFilterState = {
   query: '', filter: 'all', reviewQueueOpen: false, reviewReason: 'all', historyWallet: 'all', historyPeriod: 'month',
-  historyCategory: 'all', historySort: 'newest', historyPage: 1, entryToShow: null, selectedEntryIds: [],
+  historyCategory: 'all', historySort: 'newest', historyRange: EMPTY_RANGE, historyPage: 1, entryToShow: null, selectedEntryIds: [],
 };
 
 type Update<T> = T | ((current: T) => T);
@@ -57,6 +61,7 @@ export function createHistoryStore() {
     setHistoryPeriod: setter('historyPeriod'),
     setHistoryCategory: setter('historyCategory'),
     setHistorySort: setter('historySort'),
+    setHistoryRange: setter('historyRange'),
     setHistoryPage: setter('historyPage'),
     setEntryToShow: setter('entryToShow'),
     setSelectedEntryIds: setter('selectedEntryIds'),
@@ -73,7 +78,7 @@ export function createHistoryStore() {
     /** Every filter back to its start, as openHistory in App.tsx sets them when it opens Transaksi. */
     resetHistoryFilters(walletId: string, period: HistoryPeriod, scope: 'history' | 'review') {
       patch({ query: '', historyWallet: walletId, filter: 'all', reviewQueueOpen: scope === 'review', reviewReason: 'all',
-        historyPeriod: period, historyPage: 1, selectedEntryIds: [], historyCategory: 'all', historySort: 'newest' });
+        historyPeriod: period, historyPage: 1, selectedEntryIds: [], historyCategory: 'all', historySort: 'newest', historyRange: EMPTY_RANGE });
       periodBeforeSearch.current = null;
     },
   };

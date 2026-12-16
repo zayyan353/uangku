@@ -2,10 +2,11 @@ import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent }
 import { maskedMoney, PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import { FoldHeader } from './CashflowOverview';
 import { formatDate, formatMoney, type Currency, type Entry } from '../lib/finance';
-import { buildSpendingCalendar, spendingPattern, type CalendarDay, type SpendingPatternRow } from '../lib/spendingCalendar';
+import { buildSpendingCalendar, spendingCalendarYears, spendingPattern, summarizeSpendingCalendar, type CalendarDay, type SpendingPatternRow } from '../lib/spendingCalendar';
 import type { SourceDocument } from '../lib/sourceModel';
 
 interface Props { data: SourceDocument; currency: Currency; today: string; onOpenMonth: (month: string) => void }
+interface GridProps extends Props { year?: number }
 const weekdays = new Intl.DateTimeFormat('id-ID', { weekday: 'short', timeZone: 'UTC' });
 const months = new Intl.DateTimeFormat('id-ID', { month: 'short', timeZone: 'UTC' });
 
@@ -48,7 +49,7 @@ function SpendingPatternView({ days, currency }: { days: readonly CalendarDay[];
   };
   return <section className="spending-pattern" aria-label="Pola pengeluaran" data-testid="spending-pattern">
     <h3>Paling boros di hari {pattern.topWeekday.label}</h3>
-    <p className="field-help">Rata-rata pengeluaran per hari selama 53 minggu ini. Jam belanja tidak tercatat, jadi polanya dihitung per hari.</p>
+    <p className="field-help">Rata-rata pengeluaran per hari di rentang kalender ini. Jam belanja tidak tercatat, jadi polanya dihitung per hari.</p>
     <div className="spending-pattern-grid">
       <div><h4>Per hari dalam seminggu</h4>{bars(pattern.weekdays, 'Rata-rata per hari dalam seminggu', 'spending-weekday-pattern')}</div>
       <div><h4>Per bagian bulan</h4>{bars(pattern.monthParts, 'Rata-rata per bagian bulan', 'spending-month-pattern')}</div>
@@ -56,16 +57,16 @@ function SpendingPatternView({ days, currency }: { days: readonly CalendarDay[];
   </section>;
 }
 
-function CalendarBody({ data, currency, today, onOpenMonth }: Props) {
+function CalendarGrid({ data, currency, today, onOpenMonth, year }: GridProps) {
   const { hidden } = usePrivacyAmounts();
   const model = useMemo(() => {
     try {
-      const days = buildSpendingCalendar(data, currency, today);
+      const days = buildSpendingCalendar(data, currency, today, year);
       return { days, entries: new Map(data.state.entries.map(entry => [entry.id, entry])) };
     } catch (error) {
       return { error: error instanceof Error ? error.message : 'Pengeluaran harian belum dapat dihitung.' };
     }
-  }, [data, currency, today]);
+  }, [data, currency, today, year]);
   const labels = useMemo(() => model.days?.map(day =>
     `${formatDate(day.date)}: ${hidden ? maskedMoney(currency) : formatMoney(day.total, currency)}`) ?? [], [model.days, hidden, currency]);
   const scroll = useRef<HTMLDivElement>(null);
@@ -84,7 +85,13 @@ function CalendarBody({ data, currency, today, onOpenMonth }: Props) {
     (grid.current?.children[next] as HTMLButtonElement | undefined)?.focus();
   }
   const weeks = days.filter((_, i) => i % 7 === 0);
+  const summary = summarizeSpendingCalendar(days);
   return <>
+    <p className="spending-summary" data-testid="spending-calendar-summary" data-days={summary.spendingDays} data-quiet={summary.quietDays}
+      data-total={hidden ? undefined : summary.total}>
+      Total <PrivateAmount value={summary.total} currency={currency} /> · {summary.spendingDays} hari ada pengeluaran · {summary.quietDays} hari tanpa pengeluaran
+      {summary.busiest && <> · terbesar {formatDate(summary.busiest.date)}{!hidden && <> (<PrivateAmount value={summary.busiest.total} currency={currency} />)</>}</>}
+    </p>
     <div className="spending-track">
       <div className="spending-weekdays" aria-hidden="true">{days.slice(0, 7).map(day => <span key={day.date}>{weekdays.format(new Date(day.date))}</span>)}</div>
       <div className="spending-scroll" ref={scroll} tabIndex={-1}>
@@ -98,9 +105,23 @@ function CalendarBody({ data, currency, today, onOpenMonth }: Props) {
         </div>
       </div>
     </div>
-    <p className="field-help spending-caption">{formatDate(days[0].date)} – {formatDate(today)} · {!hidden && 'Hijau lebih gelap berarti pengeluaran lebih besar. '}Pilih hari untuk melihat transaksi.</p>
+    <p className="field-help spending-caption">{formatDate(days[0].date)} – {formatDate(days[days.length - 1].date)} · {!hidden && 'Hijau lebih gelap berarti pengeluaran lebih besar. '}Pilih hari untuk melihat transaksi.</p>
     <SpendingPatternView days={days} currency={currency} />
     {selected !== null && <DayDetails key={days[selected].date} day={days[selected]} entries={entries} currency={currency} onOpenMonth={onOpenMonth} />}
+  </>;
+}
+
+function CalendarBody(props: Props) {
+  const years = useMemo(() => spendingCalendarYears(props.data, props.currency, props.today), [props.data, props.currency, props.today]);
+  const [range, setRange] = useState('recent');
+  const year = range === 'recent' ? undefined : Number(range);
+  return <>
+    <label className="field spending-range"><span className="field-label">Rentang kalender</span>
+      <select className="select-input" aria-label="Rentang kalender" value={range} onChange={event => setRange(event.target.value)}>
+        <option value="recent">53 minggu terakhir</option>
+        {years.map(value => <option key={value} value={value}>Tahun {value}</option>)}
+      </select></label>
+    <CalendarGrid key={range} {...props} year={year} />
   </>;
 }
 

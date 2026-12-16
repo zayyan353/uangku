@@ -122,6 +122,21 @@ describe('createHistoryStore (MW-144b)', () => {
 describe('App.tsx after MW-144b', () => {
   const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
   const page = readFileSync(new URL('../components/TransactionsPage.tsx', import.meta.url), 'utf8');
+  it('MW-208a: reads the typed amount range in the shown currency and lets a date range span months', () => {
+    const store = createHistoryStore();
+    store.setHistoryRange({ min: '50', max: '400', from: '2026-05-01', to: '2026-06-30' });
+    const view = viewOf(store);
+    expect(view.allTransactions.map(row => row.date)).toEqual(['2026-06-12', '2026-06-03', '2026-05-20']);
+    expect(view.rangeActive).toBe(true);
+    expect(view.rangeFrom).toBe('2026-05-01');
+    store.setHistoryRange({ min: 'abc', max: '', from: '', to: 'bukan' });
+    const loose = viewOf(store);
+    expect(loose.rangeActive).toBe(false);
+    expect(loose.allTransactions).toHaveLength(3);
+    store.resetHistoryFilters('all', 'month', 'history');
+    expect(store.get().historyRange).toEqual({ min: '', max: '', from: '', to: '' });
+  });
+
   it('leaves the list state and the Transaksi markup to TransactionsPage', () => {
     for (const name of ['setQuery', 'setFilter', 'setHistoryWallet', 'setHistoryPeriod', 'setHistoryCategory', 'setHistorySort', 'setHistoryPage', 'setSelectedEntryIds', 'setEntryToShow']) {
       expect(app, name).not.toMatch(new RegExp(`\\b${name}\\] = useState`));
