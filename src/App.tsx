@@ -69,6 +69,7 @@ import MonthlyTrendPanel from './components/MonthlyTrendPanel';
 import RecurringPanel from './components/RecurringPanel';
 import BalanceForecastCard from './components/BalanceForecastCard';
 import SpendingCalendar from './components/SpendingCalendar';
+import WeeklyRecapCard from './components/WeeklyRecapCard';
 import { isYearRecapVisible } from './lib/yearRecap';
 import { buildCashflowReport, type CashflowReport } from './lib/cashflowReport';
 import CurrencyBalances from './components/CurrencyBalances';
@@ -1412,6 +1413,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           openHistory('all', 'month');
           setMonth(targetMonth);
         }} />
+        <WeeklyRecapCard data={data} currency={currency} today={clockDay} postings={postingContext} />
         <AgeOfMoneyCard data={data} currency={currency} today={clockDay} />
         <FinancialIndependenceCard data={data} currency={currency} today={clockDay} />
       </>}

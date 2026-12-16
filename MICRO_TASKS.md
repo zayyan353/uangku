@@ -7339,6 +7339,20 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
   - [ ] **b.** (S) Selisih dalam persen terhadap periode pembanding.
 
+- [ ] **MW-204 — Rekap mingguan** (M)
+  Ide 31 dari daftar ide aplikasi lain, dipilih pemilik 16 Desember 2026.
+  - [x] **a.** (M) Kartu “Rekap mingguan” di Ringkasan: 12 minggu terakhir
+    (Senin–Minggu) sebagai bilah yang bisa dipilih; untuk minggu terpilih
+    pengeluaran per hari, perubahan terhadap minggu sebelumnya (minggu ini
+    dibandingkan sampai hari yang sama), tiga kategori teratas, belanja paling
+    besar, dan tempat paling sering. Dasar hitungannya sama dengan kalender
+    pengeluaran. Mode privasi menyembunyikan angka dan catatan. Panduan bagian
+    “Rekap mingguan”. Tidak ada data baru yang disimpan.
+    *Tes:* `src/lib/weeklyRecap.test.ts`, `src/components/WeeklyRecapCard.test.tsx`;
+    kasus browser `weekly-recap-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (S) Kirim rekap ke notifikasi tiap Senin pagi.
+
 - [x] **MW-230 — Halaman Panduan untuk pengguna baru** (M)
   Permintaan pemilik 15 Desember 2026: fitur sudah banyak, perlu manual
   seperti untuk orang yang baru membuka aplikasi.

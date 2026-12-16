@@ -1520,6 +1520,52 @@ def same_day_last_month(case):
     case.assert_unchanged()
 
 
+def weekly_recap(case):
+    """MW-204a: the last 12 weeks; the current week against last week up to the same day; reading never changes ledger bytes."""
+    page = case.page
+    page.clock.set_system_time('2026-12-16T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    card = page.get_by_test_id('weekly-recap')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    weeks = card.get_by_test_id('recap-week')
+    expect(weeks).to_have_count(12)
+    expect(weeks.last).to_have_attribute('aria-pressed', 'true')
+    expect(card.get_by_test_id('recap-range')).to_have_text('Minggu ini, 14–20 Des 2026')
+    total = card.get_by_test_id('recap-total')
+    expect(total).to_have_attribute('data-amount', '64000')
+    expect(card.get_by_test_id('recap-change')).to_contain_text('Naik 220% dari minggu lalu sampai hari yang sama.')
+    expect(card.get_by_test_id('recap-day')).to_have_count(7)
+    expect(card.get_by_test_id('recap-category').first).to_contain_text('Belanja')
+    expect(card.get_by_test_id('recap-biggest')).to_contain_text('Synthetic shop')
+    expect(card.get_by_test_id('recap-frequent')).to_have_attribute('data-count', '2')
+    for target in [card, weeks.first, weeks.last]:
+        area = target.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    for kind, target, script in [('recap-total', total, TEXT_CONTRAST_JS), ('recap-week', weeks.last, CONTROL_CONTRAST_JS)]:
+        target.scroll_into_view_if_needed()
+        result = page.evaluate(script)
+        result['kind'] = kind
+        case.contrasts.append(result)
+        assert result['samples'] > 0, 'No visible contrast samples'
+        assert not result['failures'], result['failures']
+    # Picking last week shows the whole week against the week before.
+    weeks.nth(10).click()
+    expect(weeks.nth(10)).to_have_attribute('aria-pressed', 'true')
+    expect(card.get_by_test_id('recap-range')).to_have_text('7–13 Des 2026')
+    expect(total).to_have_attribute('data-amount', '20000')
+    expect(card.get_by_test_id('recap-change')).to_contain_text('Tidak ada pengeluaran di minggu sebelumnya.')
+    # Hidden amounts hide the numbers and the notes.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(total).not_to_have_attribute('data-amount', re.compile('.'))
+    assert 'Synthetic shop' not in card.inner_text() and 'Synthetic cafe' not in card.inner_text()
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    case.assert_unchanged()
+
+
 def safe_to_spend(case):
     """MW-179a: today's bank balance minus unpaid installments this month, per day left; reading never changes ledger bytes."""
     page = case.page
@@ -2426,6 +2472,15 @@ def cases():
     ], [wallet(opening=100_000)])
     for width, theme in [(1440, 'light'), (390, 'dark')]:
         result.append((f'same-day-last-month-{width}-{theme}', {'width': width, 'theme': theme, 'data': same_day_data}, same_day_last_month))
+    weekly_data = document([
+        entry('week-p1', 10_000, 'expense', date='2026-12-07', category='Makan', note='Synthetic cafe'),
+        entry('week-p2', 10_000, 'expense', date='2026-12-08', category='Makan', note='Synthetic cafe'),
+        entry('week-n1', 15_000, 'expense', date='2026-12-14', category='Makan', note='Synthetic cafe'),
+        entry('week-n2', 9_000, 'expense', date='2026-12-15', category='Makan', note='Synthetic cafe'),
+        entry('week-n3', 40_000, 'expense', date='2026-12-16', category='Belanja', note='Synthetic shop'),
+    ], [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'weekly-recap-{width}-{theme}', {'width': width, 'theme': theme, 'data': weekly_data}, weekly_recap))
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([

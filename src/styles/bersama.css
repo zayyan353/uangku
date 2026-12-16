@@ -216,6 +216,27 @@ html[data-theme="dark"] .spending-calendar {
 .spending-details .text-link { display: block; }
 @media (max-width: 760px), (pointer: coarse) { .spending-calendar { --day-size: 44px; } }
 
+/* MW-204a: rekap mingguan; tinggi bilah satu-satunya gaya inline. */
+.weekly-recap { margin-top: var(--block-gap); overflow-wrap: anywhere; }
+.recap-weeks { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; }
+.recap-week { display: grid; gap: 4px; justify-items: center; min-height: 44px; padding: 4px 0; border: 1px solid transparent; border-radius: var(--radius-2xs); background: none; color: var(--text-muted); font-size: var(--text-xs); }
+.recap-week[aria-pressed="true"] { border-color: var(--text); color: var(--text); }
+.recap-week:focus-visible { outline-color: var(--text); }
+.recap-bar { display: flex; align-items: flex-end; width: 100%; max-width: 28px; height: 56px; background: var(--surface-raised); border-radius: var(--radius-2xs); overflow: hidden; }
+.recap-bar-fill { display: block; width: 100%; background: var(--text-muted); }
+.recap-week[aria-pressed="true"] .recap-bar-fill { background: var(--text); }
+.recap-week-label { white-space: nowrap; }
+.recap-total { display: grid; gap: 2px; margin: 4px 0 12px; }
+.recap-total strong { font-size: var(--text-lg); font-variant-numeric: tabular-nums; }
+.recap-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; padding: 0; margin: 0 0 12px; list-style: none; }
+.recap-days li { display: grid; gap: 4px; justify-items: center; color: var(--text-muted); font-size: var(--text-xs); }
+.recap-days .recap-bar { height: 40px; }
+.recap-future .recap-bar { background: none; border: 1px dashed var(--line); }
+.recap-list { padding: 0; margin: 0 0 12px; list-style: none; }
+.recap-list li { display: flex; justify-content: space-between; gap: 8px; margin: 6px 0; }
+.recap-list li span:last-child { font-variant-numeric: tabular-nums; }
+@media (max-width: 420px) { .recap-week-label { font-size: 0.625rem; } }
+
 /* MW-131b: tren 6 bulan; batang CSS diukur terhadap angka terbesar di tabel. */
 .monthly-trend { margin-top: var(--block-gap); }
 .trend-category { max-width: 320px; margin-bottom: 12px; }
