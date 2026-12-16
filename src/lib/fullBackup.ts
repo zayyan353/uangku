@@ -20,6 +20,7 @@ import { WORK_HOURS_LIMIT, serializeWorkHours, validateWorkHours, type WorkHours
 import { EMERGENCY_FUND_LIMIT, serializeEmergencyFund, validateEmergencyFund, type EmergencyFund } from './emergencyFund';
 import { OFFICIAL_INFLATION_LIMIT, serializeOfficialInflation, validateOfficialInflation, type OfficialInflation } from './personalInflation';
 import { KAKEIBO_LIMIT, serializeKakeibo, validateKakeibo, type KakeiboSetting } from './kakeibo';
+import { SAVE_RULES_LIMIT, serializeSaveRules, validateSaveRules, type SaveRule } from './saveRules';
 import { NewerVersionError, rejectNewerVersion } from './newerVersion';
 import { sourceKeys } from './sourceModel';
 import { MAX_RESTORE_BYTES, serializeBackup, readLedgerEnvelope, type StoredData } from './storage';
@@ -30,7 +31,7 @@ const FULL_BACKUP_FIELDS = ['app', 'version', 'ledger', 'categorySettings'] as c
 // templates stay byte-identical to earlier backups.
 // MW-174: the overall spending limit, the reference rates and the investment values follow the same rule.
 // MW-178c: so does the debt list, and MW-182a the savings goals.
-const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'categoryIcons', 'events', 'payPeriod', 'budgetRollover', 'merchantWatches', 'friendSplits', 'workHours', 'emergencyFund', 'officialInflation', 'portfolio', 'kakeibo'] as const;
+const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'categoryIcons', 'events', 'payPeriod', 'budgetRollover', 'merchantWatches', 'friendSplits', 'workHours', 'emergencyFund', 'officialInflation', 'portfolio', 'kakeibo', 'saveRules'] as const;
 
 /**
  * MW-174: values kept under their own keys beside the ledger. Each is undefined when the file has no such section
@@ -55,6 +56,7 @@ export interface FullBackupExtras {
   officialInflation?: OfficialInflation;
   portfolio?: PortfolioHolding[];
   kakeibo?: KakeiboSetting;
+  saveRules?: SaveRule[];
 }
 
 export type RestoreFile =
@@ -88,6 +90,7 @@ export function fullBackupExtraLabels(file: FullBackupExtras): string[] {
     ...(file.officialInflation ? ['inflasi resmi'] : []),
     ...(file.portfolio ? ['portofolio'] : []),
     ...(file.kakeibo ? ['refleksi bulanan'] : []),
+    ...(file.saveRules ? ['aturan nabung'] : []),
   ];
 }
 
@@ -119,7 +122,8 @@ export function serializeFullBackup(ledger: StoredData, categorySettings: Catego
     + section('emergencyFund', serializeEmergencyFund(extras.emergencyFund ?? {}))
     + section('officialInflation', serializeOfficialInflation(extras.officialInflation ?? {}))
     + section('portfolio', serializePortfolio(extras.portfolio ?? []))
-    + section('kakeibo', serializeKakeibo(extras.kakeibo ?? null));
+    + section('kakeibo', serializeKakeibo(extras.kakeibo ?? null))
+    + section('saveRules', serializeSaveRules(extras.saveRules ?? []));
   // Embed the existing financial wire JSON directly, including its codec version.
   return `{"app":"${FULL_BACKUP_APP}","version":1,"ledger":${serializeBackup(ledger)},"categorySettings":${JSON.stringify(settings)}${budgetSection}${templateSection}${extraSections}}`;
 }
@@ -210,5 +214,7 @@ export function parseRestoreFile(text: string): RestoreFile {
   if (portfolio) extras.portfolio = portfolio;
   const kakeibo = extra('kakeibo', KAKEIBO_LIMIT, 'refleksi bulanan', validateKakeibo);
   if (kakeibo) extras.kakeibo = kakeibo;
+  const saveRules = extra('saveRules', SAVE_RULES_LIMIT, 'aturan nabung', validateSaveRules);
+  if (saveRules) extras.saveRules = saveRules;
   return { kind: 'full', ledger: readLedgerEnvelope(full.ledger), categorySettings, ...(budgets ? { budgets } : {}), ...(templates ? { templates } : {}), ...extras };
 }

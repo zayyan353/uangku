@@ -10,6 +10,7 @@ import { serializeCreditCards } from './creditCards';
 import { serializeAssets } from './assets';
 import { serializeCategoryIcons } from './categoryIcons';
 import { serializeEvents } from './events';
+import { serializeSaveRules } from './saveRules';
 import { serializePayPeriod } from './payPeriod';
 import { serializeBudgetRollover } from './budgetRollover';
 import { serializeMerchantWatches } from './merchantWatch';
@@ -710,6 +711,30 @@ describe('MW-205a: the monthly reflection in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, kakeibo: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian refleksi bulanan di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-206a: the saving rules in full backups', () => {
+  const saveRules = [{ id: 'r1', kind: 'habit' as const, goalId: 'g1', match: 'category' as const, value: 'Kopi', amount: 1000, markedThrough: '2026-12-01' }];
+
+  it('writes the rules last, in their stored text, and reads them back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { saveRules });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'saveRules']);
+    expect(text).toContain(`"saveRules":${serializeSaveRules(saveRules)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.saveRules).toEqual(saveRules);
+    expect(fullBackupExtraLabels(restored)).toEqual(['aturan nabung']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { saveRules: [] })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the rules are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [{ ...saveRules[0], amount: 0 }], [{ ...saveRules[0], extra: 1 }]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, saveRules: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian aturan nabung di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });

@@ -24,6 +24,7 @@ import { EMERGENCY_FUND_KEY } from './emergencyFund';
 import { OFFICIAL_INFLATION_KEY } from './personalInflation';
 import { PORTFOLIO_KEY } from './portfolio';
 import { KAKEIBO_KEY } from './kakeibo';
+import { SAVE_RULES_KEY } from './saveRules';
 import { parseRestoreFile } from './fullBackup';
 import { TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 
@@ -1052,6 +1053,8 @@ describe('coordinated full restore', () => {
     // MW-205a: and the monthly reflection.
     { key: KAKEIBO_KEY, section: { kakeibo: { months: [], groups: [{ category: 'Makan', group: 'kebutuhan' as const }] } },
       replacement: { kakeibo: { months: [], groups: [{ category: 'Makan', group: 'keinginan' as const }] } } },
+    // MW-206a: and the saving rules.
+    { key: SAVE_RULES_KEY, section: { saveRules: [{ id: 'r1', kind: 'habit' as const, goalId: 'g1', match: 'category' as const, value: 'Kopi', amount: 1000, markedThrough: '2026-12-01' }] }, replacement: { saveRules: [] } },
   ])('MW-164c: stale $key after a restore changed that section alone', ({ key, section, replacement }) => {
     async function setup() {
       const origin = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after });

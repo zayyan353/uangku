@@ -139,7 +139,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .recap-ranks strong { white-space: nowrap; }
 .recap-controls { align-items: center; justify-content: space-between; }
 
-.age-of-money, .top-merchants-card, .fi-target, .kakeibo, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card, .portfolio-card { margin-top: var(--block-gap); }
+.age-of-money, .top-merchants-card, .fi-target, .kakeibo, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card, .portfolio-card, .save-rules { margin-top: var(--block-gap); }
 .fi-investment { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .fi-investment > .button, .fi-investment > .notice { margin-top: 10px; }
 .fi-investment-form { display: grid; gap: 10px; min-width: 0; }
@@ -262,6 +262,11 @@ html[data-theme="dark"] .spending-calendar {
 .recap-list li { display: flex; justify-content: space-between; gap: 8px; margin: 6px 0; }
 .recap-list li span:last-child { font-variant-numeric: tabular-nums; }
 @media (max-width: 420px) { .recap-week-label { font-size: 0.625rem; } }
+
+/* MW-206a: the saving rules card. */
+.save-rule-kind { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
+.save-rule-kind label { display: flex; gap: 8px; align-items: flex-start; color: var(--text); }
+.save-rule-list .routine-name { display: grid; gap: 4px; }
 
 /* MW-131b: tren 6 bulan; batang CSS diukur terhadap angka terbesar di tabel. */
 .monthly-trend { margin-top: var(--block-gap); }
