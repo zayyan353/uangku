@@ -855,6 +855,10 @@ def auto_backup_case(browser, args, output, mobile):
                   'uangku:assets:v1': ('assets', [{'id': 'a1', 'name': 'Emas sintetis', 'currency': 'TRY', 'value': 250_000, 'asOf': '2026-12-01'}]),
                   'uangku:category-icons:v1': ('categoryIcons', [{'name': 'Belanja', 'icon': '🛒'}]),
                   'uangku:events:v1': ('events', [{'id': 'trip', 'name': 'Trip sintetis', 'from': '2026-10-10', 'to': '2026-10-14', 'excluded': []}]),
+                  'uangku:pay-period:v1': ('payPeriod', {'startDay': 25}),
+                  'uangku:budget-rollover:v1': ('budgetRollover', ['TRY']),
+                  'uangku:merchant-watch:v1': ('merchantWatches', [{'id': 'm1', 'name': 'Kantin sintetis', 'keyword': 'kantin', 'currency': 'TRY', 'limit': 30_000}]),
+                  'uangku:friend-splits:v1': ('friendSplits', [{'id': 'b1', 'title': 'Makan sintetis', 'date': '2026-12-10', 'currency': 'TRY', 'total': 3_000, 'payer': '', 'shares': [{'name': '', 'amount': 1_500, 'settled': False}, {'name': 'Teman sintetis', 'amount': 1_500, 'settled': False}]}]),
                   'uangku:work-hours:v1': ('workHours', {'currency': 'TRY', 'wage': 5000, 'months': [{'month': '2026-12', 'minutes': 5190}]})}
         page.evaluate('items => items.forEach(([key, value]) => localStorage.setItem(key, value))',
                       [[key, json.dumps(value)] for key, (_, value) in extras.items()])

@@ -94,6 +94,18 @@ button.category-heading-icon::after { content: ""; position: absolute; inset: -8
 .total-budget :is(.category-track, .category-budget-note) { margin-left: 0; }
 .category-budget-total { max-width: 320px; margin-bottom: 14px; }
 .category-budget-hint { margin: 12px 0 0; }
+.budget-rollover { margin: 12px 0 0; display: grid; gap: 4px; }
+.budget-rollover .field-help, .budget-rollover .notice { margin: 0; }
+.budget-suggest { margin: 12px 0 0; display: grid; gap: 8px; }
+.budget-suggest > summary { cursor: pointer; font-weight: 600; color: var(--text); }
+.budget-suggest .segmented-control { margin: 4px 0 0; }
+.budget-suggest .field-help, .budget-suggest .notice { margin: 0; }
+.budget-suggest-list { display: grid; gap: 4px; margin: 0; }
+.budget-suggest-list > div { display: flex; justify-content: space-between; gap: 12px; min-width: 0; }
+.budget-suggest-list dt { min-width: 0; overflow-wrap: anywhere; }
+.budget-suggest-list dd { margin: 0; text-align: right; font-weight: 600; }
+.budget-suggest-before { font-weight: 400; color: var(--text-muted); }
+.budget-suggest > .button { justify-self: start; }
 .category-legend { color: var(--text-muted); font-size: var(--text-xs); margin: 18px 0 0; line-height: 1.7; }
 .pending-banner { border: 1px solid #ece6c9; border-radius: var(--radius-lg); display: flex; align-items: center; gap: 11px; color: var(--warning-text); background: var(--pending-surface, #fcf9ec); padding: 13px 15px; margin-bottom: 20px; font-size: var(--text-md); line-height: 1.6; width: 100%; text-align: left; border-color: var(--pending-border, #e8e5c8); }
 .pending-banner > span.pending-banner-copy { flex: 1; }
