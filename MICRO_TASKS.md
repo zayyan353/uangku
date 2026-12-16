@@ -7599,6 +7599,19 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `src/components/WalletBalanceChart.test.tsx`; kasus browser
     `wallet-balance-chart-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
+
+- [ ] **MW-231 — Cari di Panduan dari halaman mana saja**
+  - [x] **a.** (S) Tombol kaca pembesar “Cari di panduan” di bilah atas
+    setiap halaman (kecuali Panduan sendiri, yang sudah punya kolom cari)
+    membuka jendela pencarian. Hasilnya memakai pencarian yang sama dengan
+    halaman Panduan, paling banyak 8 topik; memilih satu membuka Panduan
+    dan langsung ke bagian itu (judulnya mendapat fokus). “Buka Panduan
+    lengkap” membuka halamannya dari atas. Tombol tetap tampil di HP
+    (lebar 320). Tidak ada data yang dibaca atau disimpan. Catatan di
+    bagian Panduan “Tampilan dan sapaan”.
+    *Tes:* `src/components/GuideSearch.test.tsx`; kasus browser
+    `guide-search-320` dan `guide-search-1440` di `tests/ux_browser.py`.
+
 - [x] **MW-230a — Kontribusi tiap bulan ke kebebasan finansial (ide 93).**
     Kartu “Angka kebebasan finansial” mendapat tombol “Lihat kontribusi per
     bulan”. Untuk bulan-bulan penuh yang sama dengan dasar angka target,
