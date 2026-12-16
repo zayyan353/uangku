@@ -974,7 +974,8 @@ def spending_calendar_year(case):
 def monthly_trend(case):
     page = case.page
     mobile = case.width < 600
-    toggle = page.get_by_role('button', name=re.compile('^Tren 6 bulan'))
+    # The fold's name follows the chosen range (MW-201a), so the same button is found under every range.
+    toggle = page.get_by_role('button', name=re.compile('^Tren (\\d+ (bulan|tahun)|semua catatan)'))
     table = page.get_by_test_id('trend-table')
     expect(toggle).to_have_attribute('aria-expanded', 'false')
     expect(table).to_have_count(0)
