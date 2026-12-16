@@ -364,3 +364,15 @@ describe('MW-189a pay period start day', () => {
     expect(() => report(source, { startDay: 0 })).toThrow(RangeError);
   });
 });
+
+describe('MW-233c: sub-category totals', () => {
+  it('adds spending up per sub-category inside its category, leaving fees and rows without one out', () => {
+    const expense = (id: string, amount: number, category: string, subcategory?: string): Entry =>
+      ({ ...ordinary(id, amount, 'expense'), category, ...(subcategory ? { subcategory } : {}) });
+    const source = data([expense('k1', 30, 'Makan', 'Kopi'), expense('k2', 20, 'Makan', 'Kopi'), expense('s', 70, 'Makan', 'Siang'),
+      expense('p', 40, 'Makan'), expense('b', 15, 'Belanja', 'Buku'), transfer()], [wallet('a', 'TRY', 'bank', 1_000), wallet('b')]);
+    const result = report(source, { walletId: 'a' });
+    expect(result.subcategoryTotals).toEqual([['Belanja', 'Buku', 15], ['Makan', 'Siang', 70], ['Makan', 'Kopi', 50]]);
+    expect(result.categoryTotals.find(([name]) => name === 'Makan')).toEqual(['Makan', 160]);
+  });
+});

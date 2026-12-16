@@ -38,7 +38,8 @@ dalam aplikasi (sidebar, atau menu akun di HP).
   Kecocokan yang jelas dapat diisi otomatis, sedangkan yang ambigu menjadi saran.
   Kategori dan aturan pribadi tidak ditimpa oleh pembaruan aturan bawaan.
 - **Sub-kategori:** pemasukan dan pengeluaran boleh diberi rincian di bawah
-  kategorinya, misalnya Makan › Kopi, lalu disaring di Transaksi. Ikut ke
+  kategorinya, misalnya Makan › Kopi, lalu disaring di Transaksi. Ringkasan
+  menjumlahkan tiap sub-kategori, dan CSV riwayat punya kolomnya sendiri. Ikut ke
   cadangan; file cadangan lama tetap bisa dipulihkan.
 - **Impor:** pembaca otomatis XLSX Ziraat TRY/TL, pembaca otomatis PDF riwayat
   transaksi Bank Jago (IDR), dan pemetaan kolom CSV, TSV, atau XLSX umum untuk
