@@ -432,7 +432,10 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Pilih tema Sistem, Terang, atau Gelap lewat tombol tema di bagian atas.',
       'Isi nama panggilan di menu akun (huruf bulat di kanan atas) untuk sapaan di Ringkasan.',
     ],
-    notes: ['Tema dan nama panggilan hanya tersimpan di browser ini dan tidak ikut cadangan.'],
+    notes: [
+      'Tema dan nama panggilan hanya tersimpan di browser ini dan tidak ikut cadangan.',
+      'Di iPad mendatar dan layar komputer, kartu di Ringkasan berjajar dua kolom; grafik, tren, dan kalender tetap selebar halaman. Di iPad tegak dan HP, kartu tersusun satu kolom.',
+    ],
   },
 ];
 
