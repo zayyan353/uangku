@@ -57,6 +57,7 @@ import FinancialIndependenceCard from './components/FinancialIndependenceCard';
 import DebtsCard from './components/DebtsCard';
 import SafeToSpendCard from './components/SafeToSpendCard';
 import SavingsGoalsCard from './components/SavingsGoalsCard';
+import RoundUpCard from './components/RoundUpCard';
 import CreditCardsCard from './components/CreditCardsCard';
 import NetWorthCard from './components/NetWorthCard';
 import MonthlyTrendPanel from './components/MonthlyTrendPanel';
@@ -1391,6 +1392,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         <NetWorthCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} postings={postingContext} />
         <DebtsCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
         <SavingsGoalsCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} postings={postingContext} />
+        <RoundUpCard data={data} currency={currency} today={clockDay} />
         <CreditCardsCard demo={data.demo} data={data} today={clockDay} postings={postingContext} />
         <BalanceForecastCard data={data} currency={currency} today={clockDay} postings={postingContext} />
         <SpendingCalendar data={data} currency={currency} today={clockDay} onOpenMonth={targetMonth => {

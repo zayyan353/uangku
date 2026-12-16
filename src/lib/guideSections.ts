@@ -238,6 +238,20 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'pembulatan',
+    title: 'Hitungan pembulatan',
+    summary: 'Lihat berapa yang bisa disisihkan kalau tiap belanja bulan ini dibulatkan ke atas.',
+    open: 'overview',
+    steps: [
+      'Lihat kartu “Hitungan pembulatan” di Ringkasan.',
+      'Pilih kelipatannya di “Bulatkan tiap belanja ke”, misalnya Rp5.000. Belanja Rp23.500 dibulatkan jadi Rp25.000, jadi Rp1.500 bisa disisihkan.',
+    ],
+    notes: [
+      'Yang dihitung hanya pengeluaran terkonfirmasi bulan ini dalam mata uang yang sedang ditampilkan.',
+      'Ini hanya hitungan. Tidak ada uang yang dipindah; kalau mau, sisihkan jumlahnya sendiri, misalnya ke target tabungan.',
+    ],
+  },
+  {
     id: 'kartu-kredit',
     title: 'Kartu kredit',
     summary: 'Pisahkan tagihan yang harus dibayar dari belanja kartu yang masuk tagihan berikutnya.',

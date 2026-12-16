@@ -1765,6 +1765,42 @@ def credit_cards(case):
     case.assert_unchanged()
 
 
+def round_up(case):
+    """MW-197a: the month's purchases rounded up to a chosen step; nothing is stored and ledger bytes never change."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    before = page.evaluate('Object.keys(localStorage).sort()')
+    card = page.get_by_test_id('round-up')
+    result = card.get_by_test_id('round-up-result')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    # 23.50 and 12.10 round up to 25 and 15; November and the income are left out.
+    expect(result).to_have_attribute('data-amount', '440')
+    expect(result).to_have_attribute('data-count', '2')
+    step = card.get_by_label('Bulatkan tiap belanja ke', exact=True)
+    step.select_option(index=0)
+    expect(result).to_have_attribute('data-amount', '140')
+    step.select_option(index=2)
+    expect(result).to_have_attribute('data-amount', '1440')
+    area = card.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    contrast = page.evaluate(TEXT_CONTRAST_JS)
+    contrast['kind'] = 'round-up'
+    case.contrasts.append(contrast)
+    assert contrast['samples'] > 0, 'No visible contrast samples'
+    assert not contrast['failures'], contrast['failures']
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    assert page.evaluate('Object.keys(localStorage).sort()') == before, 'Round-up stored something'
+    case.assert_unchanged()
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(result).not_to_have_attribute('data-amount', re.compile('.'))
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+
+
 def monthly_age_fixture(outflow):
     wallets = [wallet(opening=0)]
     if outflow == 'legacy-cash':
@@ -2109,6 +2145,14 @@ def cases():
     worth_data = document([], [wallet(opening=1_000_000), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash')])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'net-worth-{width}-{theme}', {'width': width, 'theme': theme, 'data': worth_data}, net_worth))
+    round_data = document([
+        entry('buy-1', 2_350, 'expense', date='2026-12-03', category='Belanja'),
+        entry('buy-2', 1_210, 'expense', date='2026-12-08', category='Belanja'),
+        entry('old', 1_010, 'expense', date='2026-11-20', category='Belanja'),
+        entry('pay', 1_234, 'income', date='2026-12-01'),
+    ], [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'round-up-{width}-{theme}', {'width': width, 'theme': theme, 'data': round_data}, round_up))
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([
