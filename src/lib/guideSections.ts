@@ -274,6 +274,22 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'rekap-mingguan',
+    title: 'Rekap mingguan',
+    summary: 'Ke mana uangmu pergi minggu ini, dibandingkan dengan minggu lalu.',
+    open: 'overview',
+    steps: [
+      'Buka kartu “Rekap mingguan” di Ringkasan. Bilah paling kanan adalah minggu ini (Senin sampai Minggu).',
+      'Pilih bilah minggu lain untuk melihat rekap minggu itu; ada 12 minggu terakhir.',
+      'Baca pengeluaran per hari, tiga kategori teratas, belanja paling besar, dan tempat yang paling sering kamu datangi.',
+    ],
+    notes: [
+      'Selama minggu ini masih berjalan, pembandingnya minggu lalu sampai hari yang sama.',
+      'Yang dihitung sama dengan kalender pengeluaran: belanja dan biaya transfer dari rekening dan e-wallet, tanpa dompet tunai.',
+      'Kartu ini hanya membaca catatanmu, jadi tidak ada yang disimpan dan cadangan tidak berubah.',
+    ],
+  },
+  {
     id: 'utang',
     title: 'Utang dan cicilan',
     summary: 'Paylater, pinjaman, dan cicilan kartu, lengkap dengan sisa dan perkiraan lunas.',
