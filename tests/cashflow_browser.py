@@ -1765,6 +1765,63 @@ def credit_cards(case):
     case.assert_unchanged()
 
 
+def category_icons(case):
+    """MW-198a: an emoji per category under its own key, shown in the category report; ledger bytes never change."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    case.month('2026-12')
+    key = 'uangku:category-icons:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('category-icons')
+    message = card.get_by_test_id('category-icon-message')
+    report = page.locator('.category-row').filter(has_text='Belanja').locator('.category-emoji')
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    expect(report).to_have_count(0)
+    card.scroll_into_view_if_needed()
+    card.get_by_text('Ikon kategori', exact=True).click()
+    card.get_by_label('Kategori', exact=True).select_option(label='Belanja')
+    icon = card.get_by_label('Ikon (satu emoji)', exact=True)
+    icon.fill('abc')
+    card.get_by_role('button', name='Simpan ikon', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    assert stored() is None
+    card.get_by_role('button', name='Pakai 🛒', exact=True).click()
+    expect(icon).to_have_value('🛒')
+    result = page.evaluate(CONTROL_CONTRAST_JS)
+    result['kind'] = 'category-icon-input'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.get_by_role('button', name='Simpan ikon', exact=True).click()
+    expect(message).to_contain_text('Ikon Belanja tersimpan.')
+    assert json.loads(stored()) == [{'name': 'Belanja', 'icon': '🛒'}], stored()
+    case.assert_unchanged()
+    expect(card.get_by_test_id('category-icon-list')).to_contain_text('Belanja')
+    expect(report).to_have_text('🛒')
+    area = card.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # Kept after a reload, and cleared back to the built-in look.
+    page.reload(wait_until='networkidle')
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    case.month('2026-12')
+    expect(report).to_have_text('🛒')
+    card.scroll_into_view_if_needed()
+    card.get_by_text('Ikon kategori', exact=True).click()
+    card.get_by_label('Kategori', exact=True).select_option(label='🛒 Belanja')
+    expect(icon).to_have_value('🛒')
+    icon.fill('')
+    card.get_by_role('button', name='Simpan ikon', exact=True).click()
+    expect(message).to_contain_text('Ikon Belanja dihapus.')
+    assert stored() is None
+    expect(report).to_have_count(0)
+    case.assert_unchanged()
+
+
 def round_up(case):
     """MW-197a: the month's purchases rounded up to a chosen step; nothing is stored and ledger bytes never change."""
     page = case.page
@@ -2145,6 +2202,12 @@ def cases():
     worth_data = document([], [wallet(opening=1_000_000), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash')])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'net-worth-{width}-{theme}', {'width': width, 'theme': theme, 'data': worth_data}, net_worth))
+    icon_data = document([
+        entry('shop-1', 2_350, 'expense', date='2026-12-03', category='Belanja'),
+        entry('food-1', 1_210, 'expense', date='2026-12-08', category='Makan & minum'),
+    ], [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'category-icons-{width}-{theme}', {'width': width, 'theme': theme, 'data': icon_data}, category_icons))
     round_data = document([
         entry('buy-1', 2_350, 'expense', date='2026-12-03', category='Belanja'),
         entry('buy-2', 1_210, 'expense', date='2026-12-08', category='Belanja'),

@@ -7204,6 +7204,28 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
   - [ ] **b.** (S) Garis laju per kategori yang punya anggaran sendiri.
 
+- [ ] **MW-198 — Ikon atau emoji per kategori**
+  Permintaan pemilik 15 Desember 2026 (ide 20 dari daftar ide app keuangan
+  lain): emoji pilihan sendiri buat tiap kategori.
+  - [x] **a.** (S–M) Panel lipat “Ikon kategori” di Ringkasan: pilih kategori,
+    ketik satu emoji atau pakai salah satu dari 20 pilihan, lalu simpan.
+    Emojinya tampil di depan nama di laporan kategori dan menggantikan ikon
+    di baris transaksi pengeluaran. Disimpan di kunci sendiri
+    `uangku:category-icons:v1`, terpisah dari pengaturan kategori, dan ikut
+    “Cadangkan semuanya” dan pemulihannya (keputusan pemilik “Semuanya ke
+    file cadangan”). Panduan mendapat bagian sendiri.
+    *Keputusan agen (mudah dibatalkan):* tidak menyentuh “Kelola kategori”
+    (berkas tugas kategori otomatis); ikon ikut nama, jadi kategori yang
+    diganti namanya perlu dipilihkan ikon lagi.
+    *Tes:* `src/lib/categoryIcons.test.ts`,
+    `src/components/CategoryIconsCard.test.tsx`, bagian cadangan di
+    `src/lib/fullBackup.test.ts` dan `src/lib/persistence.test.ts`; kasus
+    browser `category-icons-*` di `tests/cashflow_browser.py`, serta isian
+    tambahan di `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (S) Ikon ikut pindah saat kategori diganti namanya di “Kelola
+    kategori”.
+
 - [ ] **MW-197 — Hitungan pembulatan**
   Permintaan pemilik 15 Desember 2026 (ide 21 dari daftar ide app keuangan
   lain): “kalau tiap belanja dibulatkan ke Rp5.000, bulan ini kamu bisa
