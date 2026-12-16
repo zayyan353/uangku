@@ -1656,8 +1656,8 @@ def budget_rollover(case):
     assert json.loads(stored()) == ['TRY']
     # On: food left 300 in November, so 200 of 1.300; transport went 150 over, so its limit is 350.
     expect(food).to_have_attribute('aria-valuenow', '15')
-    expect(panel.locator('.category-row', has=food)).to_contain_text('termasuk sisa bulan lalu')
-    expect(panel.locator('.category-row', has=transport)).to_contain_text('sudah dipotong lewat bulan lalu')
+    expect(panel.locator('.category-row', has=page.get_by_role('progressbar', name='Anggaran Makan', exact=True))).to_contain_text('termasuk sisa bulan lalu')
+    expect(panel.locator('.category-row', has=page.get_by_role('progressbar', name='Anggaran Transport', exact=True))).to_contain_text('sudah dipotong lewat bulan lalu')
     expect(transport).to_have_attribute('aria-valuetext', re.compile(r'/ .*350'))
     for target_box in [toggle, panel]:
         area = target_box.bounding_box()
