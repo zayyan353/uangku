@@ -355,7 +355,7 @@ fieldset.fieldset-contents { display: contents; }
 /* MW-202a Inflasi pribadi */
 .personal-inflation-card { margin-top: var(--block-gap); }
 .personal-inflation-body > .notice, .personal-inflation-body > .fi-investment-actions, .personal-inflation-body > .goal-form { margin-top: 10px; }
-.inflation-annual { margin: 4px 0 0; font-size: 1.6rem; font-weight: 700; color: var(--forest); }
+.inflation-annual { margin: 4px 0 0; font-size: 1.6rem; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
 .inflation-annual span { font-size: var(--text-sm); font-weight: 500; color: var(--text-muted); }
 .inflation-heading { margin: 14px 0 4px; font-size: var(--text-sm); font-weight: 600; }
 .inflation-places { margin: 0; padding: 0; list-style: none; }
