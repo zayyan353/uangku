@@ -42,7 +42,7 @@ import { useBalanceChecks } from './hooks/useBalanceChecks';
 import { balanceCheckedOn } from './lib/balanceChecks';
 import RecoveryImportView from './components/RecoveryImportView';
 import { preferredWallet, readPreferences, writePreferences } from './lib/preferences';
-import { createHistoryIndex, monthLabel, previousMonth, type HistoryPeriod } from './lib/historyView';
+import { createHistoryIndex, monthLabel, previousMonth, sameDayLastMonth, type HistoryPeriod } from './lib/historyView';
 import { useRecentEntries, validHistoryWalletId } from './hooks/useHistoryView';
 import { createHistoryStore, useHistoryValue } from './hooks/historyStore';
 import TransactionsPage from './components/TransactionsPage';
@@ -471,14 +471,16 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     catch (error) { return { error: error instanceof Error ? error.message : 'Laporan arus rekening belum dapat dihitung dengan tepat.' }; }
   }, [data, currency, month, clockDay, cashflowPeriod, cashflowScope, page]);
   // Last month's totals for the same scope, shown under the two cards as a point of comparison.
+  // MW-190a: while this month is still running, last month is cut at the same day.
   const previousFlow = useMemo(() => {
     const before = previousMonth(month), current = cashflowResult.report;
     if (page !== 'overview' || cashflowPeriod !== 'month' || !before || !current || current.notStarted) return undefined;
+    const through = sameDayLastMonth(month, clockDay);
     try {
-      const report = buildCashflowReport(data, { currency, month: before, today: clockDay, period: 'month', walletId: cashflowScope === 'all' ? undefined : cashflowScope });
+      const report = buildCashflowReport(data, { currency, month: before, today: through ?? clockDay, period: 'month', walletId: cashflowScope === 'all' ? undefined : cashflowScope });
       if (!report.inflow && !report.outflow) return undefined;
       return {
-        label: monthLabel(before),
+        label: through ? `1–${formatDate(through)}` : monthLabel(before), partial: through !== null,
         inflow: report.inflow, outflow: report.outflow,
         income: report.incomeTotal, expense: report.categoryExpenseTotal,
       };
