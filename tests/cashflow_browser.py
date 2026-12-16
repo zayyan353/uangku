@@ -879,6 +879,9 @@ def spending_calendar_controls(case):
         assert box['width'] >= 44 and box['height'] >= 44, box
 
     toggle.focus()
+    # MW-228a: the range picker sits between the header and the grid.
+    page.keyboard.press('Tab')
+    expect(page.get_by_label('Rentang kalender', exact=True)).to_be_focused()
     page.keyboard.press('Tab')
     expect(cells.last).to_be_focused()
     for key, date in [('ArrowLeft', '24 Okt 2026'), ('ArrowUp', '23 Okt 2026'),
@@ -913,6 +916,58 @@ def spending_calendar_controls(case):
     details.get_by_role('button', name='Lihat bulan ini di Transaksi').click()
     expect(page.get_by_label('Periode transaksi', exact=True)).to_have_value('2026-09')
     expect(page.get_by_test_id('history-scope')).to_contain_text('September 2026')
+    case.assert_unchanged()
+
+
+def spending_calendar_year(case):
+    """MW-228a: the calendar shows the last 53 weeks or one whole year, with a line that sums the days shown; nothing is stored."""
+    page = case.page
+    toggle = page.get_by_role('button', name=re.compile('^Kalender pengeluaran'))
+    toggle.click()
+    panel = page.locator('.spending-calendar')
+    grid = page.get_by_role('group', name='Pengeluaran per hari')
+    cells = grid.get_by_role('button')
+    summary = page.get_by_test_id('spending-calendar-summary')
+    picker = page.get_by_label('Rentang kalender', exact=True)
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    expect(cells).to_have_count(371)
+    expect(picker.locator('option')).to_have_text(['53 minggu terakhir', 'Tahun 2026', 'Tahun 2025'])
+    # 26 Oct 2025 to 31 Oct 2026: the 31 December and 2 October rows.
+    expect(summary).to_have_attribute('data-total', '600')
+    expect(summary).to_have_attribute('data-days', '2')
+    expect(summary).to_have_attribute('data-quiet', '369')
+    picker.select_option('2025')
+    expect(cells).to_have_count(365)
+    expect(cells.first).to_have_attribute('aria-label', re.compile('^1 Jan 2025:'))
+    expect(cells.last).to_have_attribute('aria-label', re.compile('^31 Des 2025:'))
+    expect(summary).to_have_attribute('data-total', '1400')
+    expect(summary).to_have_attribute('data-days', '2')
+    expect(summary).to_have_attribute('data-quiet', '363')
+    expect(summary).to_contain_text('terbesar 4 Mar 2025')
+    expect(grid.get_by_role('button', name=re.compile('^4 Mar 2025:'))).to_have_attribute('data-level', '3')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    for target in [picker, summary]:
+        area = target.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    panel.evaluate("el => el.scrollIntoView({ block: 'center' })")
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'spending-calendar-year'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    panel.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    picker.select_option('2026')
+    expect(cells).to_have_count(304)
+    expect(cells.last).to_have_attribute('aria-label', re.compile('^31 Okt 2026:'))
+    expect(summary).to_have_attribute('data-total', '200')
+    case.assert_unchanged()
+    # Hidden amounts keep the counts but drop the total and the colours.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    page.get_by_role('button', name=re.compile('^Kalender pengeluaran')).click()
+    expect(summary).to_have_attribute('data-days', '2')
+    expect(summary).not_to_have_attribute('data-total', re.compile('.'))
+    expect(grid.locator('[data-level="0"]')).to_have_count(371)
     case.assert_unchanged()
 
 
@@ -2725,6 +2780,13 @@ def cases():
         for theme in ['light', 'dark']:
             result.append((f'spending-calendar-controls-{width}-{theme}',
                 {'width': width, 'theme': theme, 'data': level_data}, spending_calendar_controls))
+    year_data = document([
+        entry('year-old', 1_000, 'expense', date='2025-03-04', category='Pendidikan'),
+        entry('year-end', 400, 'expense', date='2025-12-31', category='Pendidikan'),
+        entry('year-new', 200, 'expense', date='2026-10-02', category='Pendidikan'),
+    ])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'spending-calendar-year-{width}-{theme}', {'width': width, 'theme': theme, 'data': year_data}, spending_calendar_year))
     trend_data = document([
         entry('trend-pay', 100_000, 'income', date='2026-05-10', category='Pemasukan'),
         entry('trend-may', 25_000, 'expense', date='2026-05-31', category='Pendidikan'),

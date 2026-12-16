@@ -217,6 +217,8 @@ html[data-theme="dark"] .spending-calendar {
 .spending-day[aria-pressed="true"] { outline: var(--focus-width) solid var(--text); outline-offset: var(--focus-offset-inset); }
 .spending-day:focus-visible { outline-color: var(--text); outline-offset: var(--focus-offset-inset); }
 .spending-caption { margin: 8px 0 0; }
+.spending-range { display: block; max-width: 260px; margin: 0 0 10px; }
+.spending-summary { margin: 0 0 10px; overflow-wrap: anywhere; }
 .spending-details { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; overflow-wrap: anywhere; }
 .spending-details h3 { font-size: var(--text-lg); margin: 0; }
 .spending-details ul { padding: 0; list-style: none; }

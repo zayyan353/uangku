@@ -242,6 +242,22 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'kalender-pengeluaran',
+    title: 'Kalender pengeluaran setahun',
+    summary: 'Tiap kotak satu hari; makin gelap warnanya, makin besar belanja hari itu.',
+    open: 'overview',
+    steps: [
+      'Di Ringkasan, buka “Kalender pengeluaran”.',
+      'Di “Rentang kalender”, pilih 53 minggu terakhir atau satu tahun penuh, dari Januari sampai Desember.',
+      'Baca baris di atas kalender: total, jumlah hari ada dan tanpa pengeluaran, dan hari dengan belanja terbesar. Pilih satu hari untuk melihat transaksinya.',
+    ],
+    notes: [
+      'Yang dihitung hanya pengeluaran dan biaya transfer dari rekening dan e-wallet di mata uang yang sedang dibuka; uang tunai tidak ikut.',
+      'Warna dibagi empat tingkat menurut hari-hari yang ada pengeluarannya di rentang itu. Pilihan rentang tidak disimpan.',
+      'Saat nominal disembunyikan, warna dan angka tidak tampil.',
+    ],
+  },
+  {
     id: 'utang',
     title: 'Utang dan cicilan',
     summary: 'Paylater, pinjaman, dan cicilan kartu, lengkap dengan sisa dan perkiraan lunas.',

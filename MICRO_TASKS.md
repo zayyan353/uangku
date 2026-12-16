@@ -7545,3 +7545,17 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `src/components/WalletBalanceChart.test.tsx`; kasus browser
     `wallet-balance-chart-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
+- [x] **MW-228a — Kalender pengeluaran setahun penuh (ide 91).** Kartu
+    “Kalender pengeluaran” mendapat pilihan “Rentang kalender”: 53 minggu
+    terakhir (bawaan, seperti sebelumnya) atau satu tahun dari 1 Januari
+    sampai 31 Desember (tahun berjalan sampai hari ini), paling banyak
+    sepuluh tahun dari pengeluaran tertua di mata uang itu. Di atas
+    kalender ada satu baris: total, jumlah hari ada dan tanpa pengeluaran,
+    dan hari terbesar. Warna tetap empat tingkat kuartil atas hari yang
+    tampil. Saat nominal disembunyikan, total dan warna tidak tampil.
+    Tidak ada kunci baru. Panduan mendapat bagian “Kalender pengeluaran
+    setahun”.
+    *Keputusan agen (mudah dibatalkan):* pilihan rentang tidak disimpan.
+    *Tes:* `src/lib/spendingCalendar.test.ts`; kasus browser
+    `spending-calendar-year-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
