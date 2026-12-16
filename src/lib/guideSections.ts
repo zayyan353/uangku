@@ -415,8 +415,9 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     steps: [
       'Pilih tema Sistem, Terang, atau Gelap lewat tombol tema di bagian atas.',
       'Isi nama panggilan di menu akun (huruf bulat di kanan atas) untuk sapaan di Ringkasan.',
+      'Di menu akun yang sama, pilih Ukuran huruf Biasa, Besar, atau Lebih besar, dan centang Kontras tinggi kalau teks abu-abu atau garis terasa samar.',
     ],
-    notes: ['Tema dan nama panggilan hanya tersimpan di browser ini dan tidak ikut cadangan.'],
+    notes: ['Tema, nama panggilan, ukuran huruf, dan kontras hanya tersimpan di browser ini dan tidak ikut cadangan.'],
   },
 ];
 

@@ -23,6 +23,16 @@
         document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#111a16' : '#173b31');
       })();
     </script>
+    <script id="uangku-readability-bootstrap">
+      (() => {
+        try {
+          const stored = JSON.parse(localStorage.getItem('uangku:readability:v1') || 'null');
+          if (!stored || typeof stored !== 'object') return;
+          if (stored.textSize === 'large' || stored.textSize === 'larger') document.documentElement.dataset.textSize = stored.textSize;
+          if (stored.contrast === true) document.documentElement.dataset.contrast = 'high';
+        } catch {}
+      })();
+    </script>
     <style>html[data-theme="dark"]{background:#111a16;color-scheme:dark}html[data-theme="light"]{background:#f7f8f3;color-scheme:light}</style>
     <meta name="description" content="Uangku — catatan uang yang lebih tenang. Rekening, e-wallet, dan mata uangmu dalam satu tempat." />
     <title>Uangku — uangmu, lebih rapi.</title>
