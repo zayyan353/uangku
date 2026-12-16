@@ -2572,8 +2572,8 @@ def cases():
         entry('twin-a', 2_500, 'expense', date='2026-12-10', category='Makan', note='Kopi kembar'),
         entry('twin-b', 2_500, 'expense', date='2026-12-10', category='Makan', note='Kopi kembar'),
         entry('later', 1_000, 'expense', date='2027-12-01', category='Makan', note='Salah tahun'),
-        entry('cash-out', 4_000, 'expense', date='2026-12-05', category='Makan', note='Belanja tunai', wallet_id='cash'),
-    ], [wallet(opening=100_000), wallet('cash', 'Synthetic cash', opening=0, kind='cash')])
+        entry('cash-out', 4_000, 'expense', date='2026-12-05', category='Makan', note='Belanja e-wallet', wallet_id='ewallet'),
+    ], [wallet(opening=100_000), wallet('ewallet', 'Synthetic ewallet', opening=0, kind='ewallet')])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'tidy-check-{width}-{theme}', {'width': width, 'theme': theme, 'data': tidy_data}, tidy_check))
     for outflow in ('movement', 'legacy-cash'):
