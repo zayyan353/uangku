@@ -269,3 +269,35 @@ describe('MW-190a: sameDayLastMonth', () => {
     expect(sameDayLastMonth('bukan', '2026-12-15')).toBeNull();
   });
 });
+
+describe('MW-208a: amount and date range', () => {
+  const ledger = () => createHistoryIndex(makeState([
+    entry('small', '2026-09-28', { amount: -2000 }),
+    entry('mid', '2026-10-05', { amount: -15000 }),
+    entry('big', '2026-11-02', { type: 'income', amount: 90000 }),
+    entry('fx', '2026-10-10', { type: 'transfer', toWalletId: 'idr', amount: 40000, toAmount: 1500000, category: '' }),
+  ]));
+
+  it('reads amounts without their sign, in the viewed currency, both ends counted', () => {
+    const index = ledger();
+    expect(queryHistory(index, query({ period: 'all', minAmount: 15000, maxAmount: 40000 })).map(e => e.id)).toEqual(['fx', 'mid']);
+    expect(queryHistory(index, query({ period: 'all', minAmount: 50000 })).map(e => e.id)).toEqual(['big']);
+    expect(queryHistory(index, query({ period: 'all', maxAmount: 2000 })).map(e => e.id)).toEqual(['small']);
+    // The transfer moves 1.500.000 in rupiah, not 40.000.
+    expect(queryHistory(index, query({ currency: 'IDR', period: 'all', minAmount: 1000000 })).map(e => e.id)).toEqual(['fx']);
+    expect(queryHistory(index, query({ currency: 'IDR', period: 'all', maxAmount: 40000 }))).toEqual([]);
+  });
+
+  it('lets a date range span months in place of the chosen month', () => {
+    const index = ledger();
+    expect(queryHistory(index, query({ from: '2026-09-28', to: '2026-10-05' })).map(e => e.id)).toEqual(['mid', 'small']);
+    expect(queryHistory(index, query({ from: '2026-10-06' })).map(e => e.id)).toEqual(['big', 'fx']);
+    expect(queryHistory(index, query({ to: '2026-09-30', period: 'all' })).map(e => e.id)).toEqual(['small']);
+    expect(queryHistory(index, query({ from: '2026-10-01', to: '2026-10-31', maxAmount: 20000 })).map(e => e.id)).toEqual(['mid']);
+  });
+
+  it('does not carry an amount range into other currency counts', () => {
+    const index = ledger();
+    expect(otherCurrencyMatches(index, query({ currency: 'IDR', period: 'all', query: 'kopi', minAmount: 1000000 }))).toEqual([{ currency: 'TRY', count: 4 }]);
+  });
+});

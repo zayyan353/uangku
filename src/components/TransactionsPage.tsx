@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { CheckCircle2, ChevronLeft, ChevronRight, CircleHelp, History, Plus, Search } from 'lucide-react';
-import { formatMoney, type Currency, type Entry, type State } from '../lib/finance';
+import { formatDate, formatMoney, type Currency, type Entry, type State } from '../lib/finance';
 import type { StoredData } from '../lib/storage';
 import { monthLabel, type HistoryIndex } from '../lib/historyView';
 import type { PostingContext } from '../lib/transferPostings';
@@ -56,20 +56,21 @@ export default function TransactionsPage({
   const pendingCount = pendingReview.total;
   const reportMonth = monthLabel(month);
   const {
-    query, filter, reviewReason, historyPeriod, historyCategory, historySort,
+    query, filter, reviewReason, historyPeriod, historyCategory, historySort, historyRange, rangeActive, rangeFrom, rangeTo,
     isReviewQueue, validHistoryWallet, allTransactions, matchesElsewhere, historySlice, historyFiltered,
     turnHistoryPage, historyTotals, selectedEntries, selectableIds, selection,
   } = useHistoryView({ store, data, activeState, historyIndex, currency, month, historyCurrency, historyMonth, readOnlyEntryIds });
-  const { setQuery, setFilter, setReviewQueueOpen, setReviewReason, setHistoryWallet, setHistoryPeriod, setHistoryCategory, setHistorySort, setSelectedEntryIds, periodBeforeSearch } = store;
+  const { setQuery, setFilter, setReviewQueueOpen, setReviewReason, setHistoryWallet, setHistoryPeriod, setHistoryCategory, setHistorySort, setHistoryRange, setSelectedEntryIds, periodBeforeSearch } = store;
   function downloadHistoryCsv() {
     // Every row matching the current filters, not only the visible page.
     const presentation = createBankEntryPresentationLookup(data);
     const rows = historyCsvRows(allTransactions, state.wallets, {
       currency: isReviewQueue ? undefined : currency, walletId: validHistoryWallet,
-      month: !isReviewQueue && historyPeriod === 'month' ? month : undefined,
+      month: !isReviewQueue && historyPeriod === 'month' && !rangeFrom && !rangeTo ? month : undefined,
+      from: isReviewQueue ? undefined : rangeFrom, to: isReviewQueue ? undefined : rangeTo,
       postingContext, title: entry => presentation(entry).title,
     });
-    const scope = isReviewQueue ? 'perlu-dirapikan' : `${currency}-${historyPeriod === 'all' ? 'semua' : reportMonth.replace(/\s+/g, '-').toLowerCase()}`;
+    const scope = isReviewQueue ? 'perlu-dirapikan' : `${currency}-${rangeFrom || rangeTo ? `${rangeFrom ?? 'awal'}-sampai-${rangeTo ?? 'sekarang'}` : historyPeriod === 'all' ? 'semua' : reportMonth.replace(/\s+/g, '-').toLowerCase()}`;
     downloadText(`\ufeff${historyCsv(rows)}`, `uangku-riwayat-${scope}-${deviceDay()}.csv`, 'text/csv;charset=utf-8');
     notify(`${allTransactions.length} transaksi diunduh sebagai CSV.`);
   }
@@ -80,6 +81,10 @@ export default function TransactionsPage({
       }}
         sort={historySort}
         onSortChange={setHistorySort}
+        range={historyRange}
+        rangeActive={rangeActive}
+        currencyLabel={currency === 'TRY' ? 'TL' : currency}
+        onRangeChange={setHistoryRange}
         category={historyCategory}
         categoryOptions={categoryNames}
         onCategoryChange={setHistoryCategory}
@@ -109,7 +114,7 @@ export default function TransactionsPage({
         tabIndex={-1}
         data-testid="history-scope"
       >
-        <strong>{allTransactions.length} transaksi</strong> · {isReviewQueue ? 'Semua mata uang · semua periode' : `${currency === 'TRY' ? 'TL' : currency} · ${historyPeriod === 'all' ? query.trim() && periodBeforeSearch.current ? 'mencari di semua periode' : 'Semua periode' : reportMonth}`}{historyTotals && <> · <span
+        <strong>{allTransactions.length} transaksi</strong> · {isReviewQueue ? 'Semua mata uang · semua periode' : `${currency === 'TRY' ? 'TL' : currency} · ${rangeFrom || rangeTo ? `${rangeFrom ? formatDate(rangeFrom) : 'awal'} sampai ${rangeTo ? formatDate(rangeTo) : 'sekarang'}` : historyPeriod === 'all' ? query.trim() && periodBeforeSearch.current ? 'mencari di semua periode' : 'Semua periode' : reportMonth}`}{historyTotals && <> · <span
             data-testid="history-inflow"
             data-amount={hidden ? undefined : historyTotals.inflow.toString()}
           >masuk {displayMoney(historyTotals.inflow, currency)}</span> · <span
@@ -132,7 +137,7 @@ export default function TransactionsPage({
           {matchesElsewhere.map(({ currency: code, count }) => <button key={code} type="button" className="button secondary small" onClick={() => onCurrencyChange(code)}>
             {count} hasil di {code === 'TRY' ? 'TL' : code}
           </button>)}
-          <button className="button secondary small" onClick={onReset}>Reset filter</button>{!isReviewQueue && historyPeriod === 'month' && <button className="button secondary small" onClick={() => setHistoryPeriod('all')}>Lihat semua periode</button>}</div></div>
+          <button className="button secondary small" onClick={onReset}>Reset filter</button>{!isReviewQueue && historyPeriod === 'month' && !rangeFrom && !rangeTo && <button className="button secondary small" onClick={() => setHistoryPeriod('all')}>Lihat semua periode</button>}</div></div>
         : <div
           className="empty-state"
           data-testid="history-empty"
