@@ -12,6 +12,7 @@ import { serializeCategoryIcons } from './categoryIcons';
 import { serializeEvents } from './events';
 import { serializePayPeriod } from './payPeriod';
 import { serializeBudgetRollover } from './budgetRollover';
+import { serializeNoSpend } from './noSpend';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -532,6 +533,28 @@ describe('MW-192a: budget rollover in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, budgetRollover: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian anggaran berlanjut di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-215a: no-spend categories in full backups', () => {
+  it('writes the pick last, in its stored text, and reads it back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { noSpend: ['Jajan contoh'] });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'noSpend']);
+    expect(text).toContain(`"noSpend":${serializeNoSpend(['Jajan contoh'])}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.noSpend).toEqual(['Jajan contoh']);
+    expect(fullBackupExtraLabels(restored)).toEqual(['hari tanpa jajan']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { noSpend: [] })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the pick is damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [''], ['Jajan', 'Jajan'], [1]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, noSpend: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian hari tanpa jajan di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });
