@@ -303,6 +303,22 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'kalender-jatuh-tempo',
+    title: 'Jatuh tempo ke Kalender iPhone',
+    summary: 'Masukkan semua tanggal cicilan dan tagihan kartu kredit ke Kalender iPhone sekaligus.',
+    open: 'overview',
+    steps: [
+      'Isi dulu cicilan di “Utang dan cicilan” dan tanggal jatuh tempo di “Kartu kredit”.',
+      'Di kartu “Jatuh tempo ke kalender” di Ringkasan, pilih “Unduh untuk Kalender iPhone”.',
+      'Buka file .ics yang terunduh di iPhone, lalu pilih “Tambahkan semua”.',
+    ],
+    notes: [
+      'Tiap tanggal jadi acara seharian dengan pengingat jam 09.00 sehari sebelumnya.',
+      'Yang ikut: sisa cicilan mulai hari ini dan tagihan kartu kredit 12 bulan ke depan. Nominal tidak ikut selama nominal disembunyikan.',
+      'Kalau cicilan berubah, unduh lagi. Acara lama di kalender tidak terhapus sendiri.',
+    ],
+  },
+  {
     id: 'acara',
     title: 'Acara dan trip',
     summary: 'Kumpulkan pengeluaran satu acara, misalnya trip Bali, dan lihat totalnya per kategori dan per mata uang.',

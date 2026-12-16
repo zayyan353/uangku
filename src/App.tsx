@@ -68,6 +68,7 @@ import { useCategoryIcons } from './hooks/useCategoryIcons';
 import { categoryIconMap } from './lib/categoryIcons';
 import RoundUpCard from './components/RoundUpCard';
 import CreditCardsCard from './components/CreditCardsCard';
+import DueCalendarCard from './components/DueCalendarCard';
 import NetWorthCard from './components/NetWorthCard';
 import EventsCard from './components/EventsCard';
 import PayPeriodCard from './components/PayPeriodCard';
@@ -1451,6 +1452,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         <SavingsGoalsCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} postings={postingContext} />
         <RoundUpCard data={data} currency={currency} today={clockDay} />
         <CreditCardsCard demo={data.demo} data={data} today={clockDay} postings={postingContext} />
+        <DueCalendarCard demo={data.demo} data={data} today={clockDay} />
         <EventsCard demo={data.demo} data={data} today={clockDay} />
         <BalanceForecastCard data={data} currency={currency} today={clockDay} postings={postingContext} />
         <SpendingCalendar data={data} currency={currency} today={clockDay} onOpenMonth={targetMonth => {
