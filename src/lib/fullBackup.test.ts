@@ -10,6 +10,7 @@ import { serializeCreditCards } from './creditCards';
 import { serializeAssets } from './assets';
 import { serializeCategoryIcons } from './categoryIcons';
 import { serializeEvents } from './events';
+import { serializeEmergencyFund } from './emergencyFund';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -485,6 +486,30 @@ describe('MW-188a: events in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, events: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian acara di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-200a: emergency fund targets in full backups', () => {
+  const emergencyFund = { TRY: { months: 6, wallets: ['bank'] } };
+
+  it('writes the targets last, in their stored text, and reads them back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { emergencyFund });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'emergencyFund']);
+    expect(text).toContain(`"emergencyFund":${serializeEmergencyFund(emergencyFund)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.emergencyFund).toEqual(emergencyFund);
+    expect(fullBackupExtraLabels(restored)).toEqual(['dana darurat']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { emergencyFund: {} })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the targets are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [[], { TRY: { months: 0, wallets: [] } }, { TRY: { months: 6, wallets: [], extra: 1 } }]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, emergencyFund: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian dana darurat di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });

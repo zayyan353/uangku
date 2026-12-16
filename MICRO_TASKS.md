@@ -7294,6 +7294,25 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   - [ ] **b.** (S) Tandai sendiri mana yang langganan, supaya tagihan lain
     (sewa, cicilan) bisa dipisah dari totalnya.
 
+- [ ] **MW-200 — Dana darurat**
+  Permintaan pemilik 16 Desember 2026 (ide 23): target dana darurat N bulan
+  dari pengeluaran sendiri, dengan kemajuannya.
+  - [x] **a.** (M) Kartu “Dana darurat” di Ringkasan, per mata uang: target
+    1 sampai 24 bulan × median pengeluaran bulanan (sama dengan kartu “Angka
+    kebebasan finansial”), rekening yang dicentang sebagai tempat dana
+    darurat, lalu persen, bulan yang tertutup, terkumpul, target, dan
+    kekurangan. Kunci sendiri `uangku:emergency-fund:v1`, ikut “Cadangkan
+    semuanya” dan pemulihannya. Tidak ada uang yang dipindah.
+    *Keputusan agen (mudah dibatalkan):* bawaan 6 bulan; saldo negatif
+    dihitung nol; rekening yang terhapus atau beda mata uang dilewati dan
+    disebut jumlahnya.
+    *Tes:* `src/lib/emergencyFund.test.ts`, `EmergencyFundCard.test.tsx`,
+    bagian `emergencyFund` di `fullBackup.test.ts` dan `persistence.test.ts`;
+    kasus browser `emergency-fund-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (S) Tombol untuk mencatat setoran ke rekening dana darurat
+    sebagai transfer.
+
 - [x] **MW-230 — Halaman Panduan untuk pengguna baru** (M)
   Permintaan pemilik 15 Desember 2026: fitur sudah banyak, perlu manual
   seperti untuk orang yang baru membuka aplikasi.

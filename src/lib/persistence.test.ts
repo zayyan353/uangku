@@ -15,6 +15,7 @@ import { CREDIT_CARDS_KEY } from './creditCards';
 import { ASSETS_KEY } from './assets';
 import { CATEGORY_ICONS_KEY } from './categoryIcons';
 import { EVENTS_KEY } from './events';
+import { EMERGENCY_FUND_KEY } from './emergencyFund';
 import { parseRestoreFile } from './fullBackup';
 import { TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 
@@ -1024,6 +1025,8 @@ describe('coordinated full restore', () => {
     { key: CATEGORY_ICONS_KEY, section: { categoryIcons: [{ name: 'Makan & minum', icon: '🍜' }] }, replacement: { categoryIcons: [] } },
     // MW-188a: and the events.
     { key: EVENTS_KEY, section: { events: [{ id: 'trip', name: 'Trip contoh', from: '2026-10-10', to: '2026-10-14', excluded: [] }] }, replacement: { events: [] } },
+    // MW-200a: and the emergency fund targets.
+    { key: EMERGENCY_FUND_KEY, section: { emergencyFund: { TRY: { months: 6, wallets: ['bank'] } } }, replacement: { emergencyFund: {} } },
   ])('MW-164c: stale $key after a restore changed that section alone', ({ key, section, replacement }) => {
     async function setup() {
       const origin = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after });
