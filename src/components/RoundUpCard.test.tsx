@@ -30,7 +30,10 @@ describe('MW-197a: RoundUpCard', () => {
   it('says so when nothing needs rounding, and hides the amount when amounts are hidden', () => {
     expect(render([1_000_000])).toContain('Belum ada belanja IDR bulan ini');
     privacy.hidden = true;
-    expect(render([2_350_000])).not.toContain('data-amount=');
+    const hiddenHtml = render([2_350_000]);
+    expect(hiddenHtml).not.toContain('data-amount=');
+    expect(hiddenHtml).not.toMatch(/Rp\s*\d/);
+    expect(hiddenHtml).toContain('>5.000 IDR</option>');
     privacy.hidden = false;
   });
 });

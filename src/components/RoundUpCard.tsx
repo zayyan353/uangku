@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { currencyScale } from '../lib/currencyCatalog';
 import { formatMoney, type Currency } from '../lib/finance';
 import { roundUpSavings, roundUpSteps, type RoundUpResult } from '../lib/roundUp';
 import type { SourceDocument } from '../lib/sourceModel';
@@ -19,13 +20,15 @@ export default function RoundUpCard({ data, currency, today }: Props) {
   const result = useMemo((): RoundUpResult | null => {
     try { return roundUpSavings(data, currency, month, step); } catch { return null; }
   }, [data, currency, month, step]);
-  const stepText = formatMoney(step, currency);
+  // The rounding steps are fixed choices, not the user's money, but privacy mode still keeps every currency amount out of view.
+  const stepLabel = (value: number) => hidden ? `${(value / currencyScale(currency)).toLocaleString('id-ID')} ${currency}` : formatMoney(value, currency);
+  const stepText = stepLabel(step);
   return <section className="panel round-up-card" aria-labelledby="round-up-title" data-testid="round-up">
     <h2 className="stat-label" id="round-up-title">Hitungan pembulatan</h2>
     <div className="field round-up-pick">
       <label htmlFor="round-up-step">Bulatkan tiap belanja ke</label>
       <select id="round-up-step" className="field-input" value={step} onChange={event => setPicked({ currency, step: Number(event.target.value) })}>
-        {steps.map(value => <option key={value} value={value}>{formatMoney(value, currency)}</option>)}
+        {steps.map(value => <option key={value} value={value}>{stepLabel(value)}</option>)}
       </select>
     </div>
     {!result ? <p className="notice warning" role="alert">Hitungan pembulatan belum dapat dibuat.</p>
