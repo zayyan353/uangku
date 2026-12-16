@@ -268,6 +268,22 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'jam-kerja',
+    title: 'Harga dalam jam kerja',
+    summary: 'Isi upah per jam dan jam kerja bulan ini, lalu lihat perkiraan gaji dan belanja sebagai jam kerja.',
+    open: 'overview',
+    steps: [
+      'Di kartu “Harga dalam jam kerja” di Ringkasan, pilih “Isi upah per jam”, isi mata uang dan upahnya, lalu “Simpan upah”.',
+      'Pilih “Isi jam bulan ini”, ketik jam kerjamu, misalnya 86,5, lalu “Simpan jam”. “Perkiraan gaji” muncul dari upah kali jam.',
+      'Lihat belanja bulan ini dan tiga belanja terbesar dalam jam kerja. Ketik harga di “Harga barang” untuk melihat berapa jam kerja yang dibutuhkan.',
+    ],
+    notes: [
+      'Perkiraan gaji hanya hitungan, bukan transaksi. Gaji yang benar-benar masuk tetap dicatat seperti biasa.',
+      'Yang dihitung hanya pengeluaran terkonfirmasi dalam mata uang upah. Mengganti mata uang upah mengosongkan jam yang sudah dicatat.',
+      'Upah dan jam kerja tersimpan di browser ini dan ikut “Cadangkan semuanya”.',
+    ],
+  },
+  {
     id: 'kartu-kredit',
     title: 'Kartu kredit',
     summary: 'Pisahkan tagihan yang harus dibayar dari belanja kartu yang masuk tagihan berikutnya.',
@@ -347,7 +363,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
     ],
     notes: [
-      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, dan acara.',
+      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, dan jam kerja.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
       '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',

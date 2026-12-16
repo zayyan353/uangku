@@ -31,6 +31,8 @@ EXTRAS = {
     'uangku:category-icons:v1': ('categoryIcons', [{'name': 'Belanja', 'icon': '🛒'}]),
     # MW-188a: the events (sample data only).
     'uangku:events:v1': ('events', [{'id': 'trip', 'name': 'Trip sintetis', 'from': '2026-10-10', 'to': '2026-10-14', 'excluded': ['e1']}]),
+    # MW-199a: the hourly wage and hours worked (sample data only).
+    'uangku:work-hours:v1': ('workHours', {'currency': 'TRY', 'wage': 5000, 'months': [{'month': '2026-12', 'minutes': 5190}]}),
 }
 
 
@@ -181,7 +183,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
         for count, label in [(2, 'dompet'), (2, 'transaksi'), (3, 'kategori'), (2, 'aturan')]:
             expect(dialog).to_contain_text(re.compile(rf'\b{count}\s+{label}\b'))
         expect(dialog).to_contain_text('menggantikan')
-        expect(dialog).to_contain_text('Batas seluruh pengeluaran, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, dan acara dari file juga menggantikan isian di browser ini.')
+        expect(dialog).to_contain_text('Batas seluruh pengeluaran, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, dan jam kerja dari file juga menggantikan isian di browser ini.')
         # The fixture's nine hand-typed records are not in the file, so the backup is put forward.
         expect_comparison(dialog, (9, 31), (2, 15), 9, 'Pulihkan semuanya')
         assert raw_pair(destination) == dest_before, 'Preview committed data'
@@ -255,7 +257,8 @@ def round_trip(destination, url, width, *, route=None, verify=None):
                         ('debts', [{'id': 'd1'}]), ('savingsGoals', [{'id': 'g1'}]),
                         ('creditCards', [{'walletId': 'bank', 'statementDay': 5, 'dueDay': 5}]),
                         ('assets', [{'id': 'a1'}]), ('categoryIcons', [{'name': 'Belanja'}]),
-                        ('events', [{'id': 'trip', 'name': 'Trip', 'from': '2026-10-10', 'to': '2026-10-01', 'excluded': []}])]:
+                        ('events', [{'id': 'trip', 'name': 'Trip', 'from': '2026-10-10', 'to': '2026-10-01', 'excluded': []}]),
+                        ('workHours', {'currency': 'TRY', 'wage': 0, 'months': []})]:
         close_toast(destination)
         pick_backup(destination, f'synthetic-bad-{name}.json', json.dumps({**full, name: value}).encode())
         toast = destination.locator('.toast.error')

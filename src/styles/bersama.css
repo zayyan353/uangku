@@ -139,7 +139,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .recap-ranks strong { white-space: nowrap; }
 .recap-controls { align-items: center; justify-content: space-between; }
 
-.age-of-money, .fi-target, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card { margin-top: var(--block-gap); }
+.age-of-money, .fi-target, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .work-hours-card { margin-top: var(--block-gap); }
 .fi-investment { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .fi-investment > .button, .fi-investment > .notice { margin-top: 10px; }
 .fi-investment-form { display: grid; gap: 10px; min-width: 0; }
@@ -345,6 +345,17 @@ fieldset.fieldset-contents { display: contents; }
 .category-icon-suggestions > .button[aria-pressed="true"] { outline: 2px solid var(--forest); outline-offset: -2px; }
 .category-emoji { margin-right: 6px; }
 .transaction-emoji { font-size: var(--text-lg); line-height: 1; }
+
+/* MW-199a: harga dalam jam kerja */
+.work-hours-facts { display: grid; gap: 8px; margin: 10px 0 0; }
+.work-hours-facts > div { display: flex; justify-content: space-between; gap: 12px; min-width: 0; }
+.work-hours-facts dt { color: var(--text-muted); }
+.work-hours-facts dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.work-spending, .work-price-result { margin: 12px 0 0; overflow-wrap: anywhere; }
+.work-row { display: flex; justify-content: space-between; gap: 12px; }
+.work-amount { white-space: nowrap; }
+.work-price, .work-wage-form, .work-hours-form { display: grid; gap: 6px; margin-top: 12px; min-width: 0; }
+.work-price > input { width: 100%; min-width: 0; max-width: 100%; }
 
 /* MW-197a: hitungan pembulatan */
 .round-up-pick { display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); min-width: 0; margin-top: 10px; }

@@ -7294,6 +7294,25 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   - [ ] **b.** (S) Tandai sendiri mana yang langganan, supaya tagihan lain
     (sewa, cicilan) bisa dipisah dari totalnya.
 
+- [ ] **MW-199 — Harga dalam jam kerja**
+  Permintaan pemilik 16 Desember 2026 (ide 22): dari jam shift restoran,
+  hitung perkiraan gaji, dan lihat tiap belanja sebagai jam kerja, misalnya
+  “earphone = 14 jam shift”.
+  - [x] **a.** (M) Kartu “Harga dalam jam kerja” di Ringkasan: upah per jam
+    (mata uang sendiri), jam kerja per bulan, “Perkiraan gaji” = upah × jam,
+    belanja bulan ini dan tiga belanja terbesar dalam jam kerja, dan hitungan
+    cepat “Harga barang”. Kunci sendiri `uangku:work-hours:v1`, ikut
+    “Cadangkan semuanya” dan pemulihannya. Tidak ada transaksi yang dibuat.
+    *Keputusan agen (mudah dibatalkan):* mengganti mata uang upah
+    mengosongkan jam yang sudah dicatat; di mode privasi, jam dari belanja dan
+    catatan transaksi disamarkan karena bersama upah bisa membuka nominal.
+    *Tes:* `src/lib/workHours.test.ts`, `WorkHoursCard.test.tsx`, bagian
+    `workHours` di `fullBackup.test.ts` dan `persistence.test.ts`; kasus
+    browser `work-hours-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (S) Pilihan untuk mencatat perkiraan gaji sebagai pemasukan
+    rencana di proyeksi saldo.
+
 - [x] **MW-230 — Halaman Panduan untuk pengguna baru** (M)
   Permintaan pemilik 15 Desember 2026: fitur sudah banyak, perlu manual
   seperti untuk orang yang baru membuka aplikasi.

@@ -11,6 +11,7 @@ import { CREDIT_CARDS_LIMIT, serializeCreditCards, validateCreditCards, type Cre
 import { ASSETS_LIMIT, serializeAssets, validateAssets, type ManualAsset } from './assets';
 import { CATEGORY_ICONS_LIMIT, serializeCategoryIcons, validateCategoryIcons, type CategoryIcon } from './categoryIcons';
 import { EVENTS_LIMIT, serializeEvents, validateEvents, type MoneyEvent } from './events';
+import { WORK_HOURS_LIMIT, serializeWorkHours, validateWorkHours, type WorkHours } from './workHours';
 import { NewerVersionError, rejectNewerVersion } from './newerVersion';
 import { sourceKeys } from './sourceModel';
 import { MAX_RESTORE_BYTES, serializeBackup, readLedgerEnvelope, type StoredData } from './storage';
@@ -21,7 +22,7 @@ const FULL_BACKUP_FIELDS = ['app', 'version', 'ledger', 'categorySettings'] as c
 // templates stay byte-identical to earlier backups.
 // MW-174: the overall spending limit, the reference rates and the investment values follow the same rule.
 // MW-178c: so does the debt list, and MW-182a the savings goals.
-const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'categoryIcons', 'events'] as const;
+const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'categoryIcons', 'events', 'workHours'] as const;
 
 /**
  * MW-174: values kept under their own keys beside the ledger. Each is undefined when the file has no such section
@@ -37,6 +38,7 @@ export interface FullBackupExtras {
   assets?: ManualAsset[];
   categoryIcons?: CategoryIcon[];
   events?: MoneyEvent[];
+  workHours?: WorkHours;
 }
 
 export type RestoreFile =
@@ -61,6 +63,7 @@ export function fullBackupExtraLabels(file: FullBackupExtras): string[] {
     ...(file.assets ? ['aset lain'] : []),
     ...(file.categoryIcons ? ['ikon kategori'] : []),
     ...(file.events ? ['acara'] : []),
+    ...(file.workHours ? ['jam kerja'] : []),
   ];
 }
 
@@ -83,7 +86,8 @@ export function serializeFullBackup(ledger: StoredData, categorySettings: Catego
     + section('creditCards', serializeCreditCards(extras.creditCards ?? []))
     + section('assets', serializeAssets(extras.assets ?? []))
     + section('categoryIcons', serializeCategoryIcons(extras.categoryIcons ?? []))
-    + section('events', serializeEvents(extras.events ?? []));
+    + section('events', serializeEvents(extras.events ?? []))
+    + section('workHours', serializeWorkHours(extras.workHours ?? null));
   // Embed the existing financial wire JSON directly, including its codec version.
   return `{"app":"${FULL_BACKUP_APP}","version":1,"ledger":${serializeBackup(ledger)},"categorySettings":${JSON.stringify(settings)}${budgetSection}${templateSection}${extraSections}}`;
 }
@@ -156,5 +160,7 @@ export function parseRestoreFile(text: string): RestoreFile {
   if (categoryIcons) extras.categoryIcons = categoryIcons;
   const events = extra('events', EVENTS_LIMIT, 'acara', validateEvents);
   if (events) extras.events = events;
+  const workHours = extra('workHours', WORK_HOURS_LIMIT, 'jam kerja', validateWorkHours);
+  if (workHours) extras.workHours = workHours;
   return { kind: 'full', ledger: readLedgerEnvelope(full.ledger), categorySettings, ...(budgets ? { budgets } : {}), ...(templates ? { templates } : {}), ...extras };
 }
