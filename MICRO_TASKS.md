@@ -7501,6 +7501,25 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   - [ ] **b.** (S) Pilihan untuk mencatat perkiraan gaji sebagai pemasukan
     rencana di proyeksi saldo.
 
+- [ ] **MW-200 — Dana darurat**
+  Permintaan pemilik 16 Desember 2026 (ide 23): target dana darurat N bulan
+  dari pengeluaran sendiri, dengan kemajuannya.
+  - [x] **a.** (M) Kartu “Dana darurat” di Ringkasan, per mata uang: target
+    1 sampai 24 bulan × median pengeluaran bulanan (sama dengan kartu “Angka
+    kebebasan finansial”), rekening yang dicentang sebagai tempat dana
+    darurat, lalu persen, bulan yang tertutup, terkumpul, target, dan
+    kekurangan. Kunci sendiri `uangku:emergency-fund:v1`, ikut “Cadangkan
+    semuanya” dan pemulihannya. Tidak ada uang yang dipindah.
+    *Keputusan agen (mudah dibatalkan):* bawaan 6 bulan; saldo negatif
+    dihitung nol; rekening yang terhapus atau beda mata uang dilewati dan
+    disebut jumlahnya.
+    *Tes:* `src/lib/emergencyFund.test.ts`, `EmergencyFundCard.test.tsx`,
+    bagian `emergencyFund` di `fullBackup.test.ts` dan `persistence.test.ts`;
+    kasus browser `emergency-fund-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (S) Tombol untuk mencatat setoran ke rekening dana darurat
+    sebagai transfer.
+
 - [x] **MW-230 — Halaman Panduan untuk pengguna baru** (M)
   Permintaan pemilik 15 Desember 2026: fitur sudah banyak, perlu manual
   seperti untuk orang yang baru membuka aplikasi.
@@ -7576,4 +7595,18 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     bagian Panduan “Tampilan dan sapaan”.
     *Tes:* `src/components/GuideSearch.test.tsx`; kasus browser
     `guide-search-320` dan `guide-search-1440` di `tests/ux_browser.py`.
+
+- [x] **MW-228a — Kalender pengeluaran setahun penuh (ide 91).** Kartu
+    “Kalender pengeluaran” mendapat pilihan “Rentang kalender”: 53 minggu
+    terakhir (bawaan, seperti sebelumnya) atau satu tahun dari 1 Januari
+    sampai 31 Desember (tahun berjalan sampai hari ini), paling banyak
+    sepuluh tahun dari pengeluaran tertua di mata uang itu. Di atas
+    kalender ada satu baris: total, jumlah hari ada dan tanpa pengeluaran,
+    dan hari terbesar. Warna tetap empat tingkat kuartil atas hari yang
+    tampil. Saat nominal disembunyikan, total dan warna tidak tampil.
+    Tidak ada kunci baru. Panduan mendapat bagian “Kalender pengeluaran
+    setahun”.
+    *Keputusan agen (mudah dibatalkan):* pilihan rentang tidak disimpan.
+    *Tes:* `src/lib/spendingCalendar.test.ts`; kasus browser
+    `spending-calendar-year-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.

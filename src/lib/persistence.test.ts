@@ -20,6 +20,7 @@ import { BUDGET_ROLLOVER_KEY } from './budgetRollover';
 import { MERCHANT_WATCH_KEY } from './merchantWatch';
 import { FRIEND_SPLITS_KEY } from './friendSplits';
 import { WORK_HOURS_KEY } from './workHours';
+import { EMERGENCY_FUND_KEY } from './emergencyFund';
 import { parseRestoreFile } from './fullBackup';
 import { TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 
@@ -1039,6 +1040,8 @@ describe('coordinated full restore', () => {
     { key: FRIEND_SPLITS_KEY, section: { friendSplits: [{ id: 'b1', title: 'Makan contoh', date: '2026-12-10', currency: 'TRY' as const, total: 3000, payer: '', shares: [{ name: '', amount: 1500, settled: false }, { name: 'Teman A', amount: 1500, settled: false }] }] }, replacement: { friendSplits: [] } },
     // MW-199a: and the hourly wage with the hours worked.
     { key: WORK_HOURS_KEY, section: { workHours: { currency: 'TRY' as const, wage: 15000, months: [{ month: '2026-12', minutes: 600 }] } }, replacement: { workHours: { currency: 'TRY' as const, wage: 16000, months: [] } } },
+    // MW-200a: and the emergency fund targets.
+    { key: EMERGENCY_FUND_KEY, section: { emergencyFund: { TRY: { months: 6, wallets: ['bank'] } } }, replacement: { emergencyFund: {} } },
   ])('MW-164c: stale $key after a restore changed that section alone', ({ key, section, replacement }) => {
     async function setup() {
       const origin = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after });
