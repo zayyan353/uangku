@@ -1919,6 +1919,74 @@ def save_rules(case):
     case.assert_unchanged()
 
 
+def challenge_52(case):
+    """MW-207a: the 52-week challenge under its own key; ticking never changes ledger bytes."""
+    page = case.page
+    page.clock.set_system_time('2026-12-16T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    key = 'uangku:challenge-52:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('challenge-52')
+    message = card.get_by_test_id('challenge-message')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    card.get_by_role('button', name='Mulai tantangan', exact=True).click()
+    card.get_by_label('Satu bagian (TRY)', exact=True).fill('nol')
+    card.get_by_role('button', name='Mulai', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    assert stored() is None
+    card.get_by_label('Satu bagian (TRY)', exact=True).fill('10')
+    card.get_by_label('Tanggal mulai tantangan', exact=True).fill('2026-12-02')
+    card.get_by_role('button', name='Mulai', exact=True).click()
+    expect(message).to_contain_text('Tantangan dimulai.')
+    assert json.loads(stored()) == {'currency': 'TRY', 'unit': 1_000, 'start': '2026-11-30', 'done': 0}, stored()
+    case.assert_unchanged()
+    # 16 December is week 3; weeks 1 and 2 were missed, so 1 + 2 + 3 parts are due.
+    due = card.get_by_test_id('challenge-due')
+    expect(due).to_have_attribute('data-amount', '6000')
+    expect(due).to_have_attribute('data-missed', '2')
+    expect(card.locator('.challenge-week')).to_have_count(52)
+    expect(card.locator('.challenge-week.missed')).to_have_count(2)
+    card.get_by_role('button', name='Sudah nabung minggu ini', exact=True).click()
+    expect(message).to_contain_text('tidak ada transaksi yang dibuat')
+    assert json.loads(stored())['done'] == 3
+    expect(due).to_have_count(0)
+    expect(card.get_by_test_id('challenge-saved')).to_have_attribute('data-amount', '6000')
+    expect(card.locator('.challenge-week.done')).to_have_count(3)
+    case.assert_unchanged()
+    grid = card.locator('.challenge-grid')
+    grid.scroll_into_view_if_needed()
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'challenge-grid'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    for target_box in [card, grid]:
+        area = target_box.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    card.get_by_role('button', name='Batalkan centang terakhir', exact=True).click()
+    expect(message).to_contain_text('Centang minggu ke-3 dibatalkan.')
+    assert json.loads(stored())['done'] == 2
+    expect(due).to_have_attribute('data-amount', '3000')
+    # Kept after a reload; hidden amounts hide the numbers.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(due).not_to_have_attribute('data-amount', re.compile('.'))
+    expect(card.locator('.challenge-week.done')).to_have_count(2)
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    card.get_by_role('button', name='Hapus tantangan', exact=True).click()
+    card.get_by_role('button', name='Ya, hapus tantangan', exact=True).click()
+    expect(message).to_contain_text('Tantangan dihapus.')
+    assert stored() is None
+    case.assert_unchanged()
+
+
 def pay_split(case):
     """MW-191a: this month's salary split into bills, installments, goals and the rest; nothing is stored or recorded."""
     page = case.page
@@ -3646,6 +3714,9 @@ def cases():
     ], [wallet(opening=1_000_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'save-rules-{width}-{theme}', {'width': width, 'theme': theme, 'data': rules_data}, save_rules))
+    challenge_data = document([entry('meal', 1_000, 'expense', date='2026-12-10', category='Makan')], [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'challenge-52-{width}-{theme}', {'width': width, 'theme': theme, 'data': challenge_data}, challenge_52))
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([

@@ -11,6 +11,7 @@ import { serializeAssets } from './assets';
 import { serializeCategoryIcons } from './categoryIcons';
 import { serializeEvents } from './events';
 import { serializeSaveRules } from './saveRules';
+import { serializeChallenge52 } from './challenge52';
 import { serializePayPeriod } from './payPeriod';
 import { serializeBudgetRollover } from './budgetRollover';
 import { serializeMerchantWatches } from './merchantWatch';
@@ -735,6 +736,29 @@ describe('MW-206a: the saving rules in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, saveRules: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian aturan nabung di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-207a: the 52-week challenge in full backups', () => {
+  const challenge52 = { currency: 'TRY' as const, unit: 1000, start: '2026-11-30', done: 2 };
+
+  it('writes the challenge last, in its stored text, and reads it back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { challenge52 });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'challenge52']);
+    expect(text).toContain(`"challenge52":${serializeChallenge52(challenge52)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.challenge52).toEqual(challenge52);
+    expect(fullBackupExtraLabels(restored)).toEqual(['tantangan 52 minggu']);
+  });
+
+  it('refuses the whole file, in words, when the challenge is damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [[], { ...challenge52, start: '2026-12-01' }, { ...challenge52, done: 53 }, { ...challenge52, extra: 1 }]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, challenge52: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian tantangan 52 minggu di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });
