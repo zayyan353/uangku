@@ -139,7 +139,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .recap-ranks strong { white-space: nowrap; }
 .recap-controls { align-items: center; justify-content: space-between; }
 
-.age-of-money, .fi-target, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card { margin-top: var(--block-gap); }
+.age-of-money, .fi-target, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .daily-cost-card { margin-top: var(--block-gap); }
 .fi-investment { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .fi-investment > .button, .fi-investment > .notice { margin-top: 10px; }
 .fi-investment-form { display: grid; gap: 10px; min-width: 0; }
@@ -379,3 +379,7 @@ fieldset.fieldset-contents { display: contents; }
 .merchant-row .category-budget-note { flex: 1 1 auto; margin: 0; }
 .merchant-row.over-budget .category-fill { background: #b4583f; }
 .merchant-row.over-budget .category-budget-note { color: var(--error-text); }
+/* MW-225a: biaya hidup per hari. */
+.daily-cost-now { margin: 8px 0 4px; overflow-wrap: anywhere; }
+.daily-cost-now strong { font-size: 24px; font-weight: 600; letter-spacing: -.4px; color: var(--text-emphasis, var(--text)); font-variant-numeric: tabular-nums; }
+.daily-cost-recent { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
