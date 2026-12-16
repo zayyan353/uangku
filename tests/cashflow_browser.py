@@ -1636,6 +1636,7 @@ def budget_suggest(case):
     page.clock.set_system_time('2026-12-15T12:00:00Z')
     page.evaluate('window.dispatchEvent(new Event("focus"))')
     expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    case.month('2026-12')
     stored = lambda: page.evaluate('localStorage.getItem("uangku:budgets:v1")')
     panel = page.locator('.category-panel')
     suggest = panel.get_by_test_id('budget-suggest')

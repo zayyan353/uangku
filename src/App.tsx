@@ -601,9 +601,11 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         if (!report || report.notStarted) break;
         months.push(report.categoryTotals);
       }
-      if (!months.length) return { average: null, lastMonth: null };
+      // Nothing to offer without earlier spending, so the panel stays out of the way.
+      const average = suggestBudgets(months, currency);
+      if (!Object.keys(average).length) return null;
       return {
-        average: { label: months.length === 3 ? 'Rata-rata 3 bulan terakhir' : `Rata-rata ${months.length} bulan terakhir`, limits: suggestBudgets(months, currency) },
+        average: { label: months.length === 3 ? 'Rata-rata 3 bulan terakhir' : `Rata-rata ${months.length} bulan terakhir`, limits: average },
         lastMonth: { label: `Pengeluaran ${monthLabel(previousMonth(budgetMonth)!)}`, limits: suggestBudgets(months.slice(0, 1), currency) },
       };
     } catch { return null; }
