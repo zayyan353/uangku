@@ -139,7 +139,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .recap-ranks strong { white-space: nowrap; }
 .recap-controls { align-items: center; justify-content: space-between; }
 
-.age-of-money, .fi-target, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .emergency-card { margin-top: var(--block-gap); }
+.age-of-money, .fi-target, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card { margin-top: var(--block-gap); }
 .fi-investment { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .fi-investment > .button, .fi-investment > .notice { margin-top: 10px; }
 .fi-investment-form { display: grid; gap: 10px; min-width: 0; }
@@ -153,6 +153,15 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .fi-chart-cross { stroke: var(--text-muted); stroke-width: 1; stroke-opacity: .5; }
 .debt-list { margin: 4px 0 12px; }
 .safe-spend-total strong { font-size: 24px; }
+.pay-split-pick { display: grid; gap: 4px; margin: 6px 0 10px; max-width: 420px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.pay-split-pick > select { width: 100%; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+.pay-split-bar { display: flex; gap: 2px; height: 12px; margin: 8px 0 10px; border-radius: var(--radius-pill); overflow: hidden; }
+.pay-split-bar > span { flex-basis: 0; min-width: 4px; }
+.pay-split-dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; vertical-align: baseline; }
+.pay-split-bills { background: var(--pay-split-bills, #c9814f); }
+.pay-split-installments { background: var(--pay-split-installments, #a8442b); }
+.pay-split-goals { background: var(--pay-split-goals, #4f7fa8); }
+.pay-split-free { background: var(--pay-split-free, #6f9a4b); }
 .safe-spend-details { margin: 0 0 10px; }
 .safe-spend-details > summary { cursor: pointer; font-size: var(--text-md); font-weight: 600; color: var(--text); }
 .safe-spend-amount { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -165,7 +174,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .goal-meter { max-width: 260px; margin: 4px 0; }
 .goal-deposit, .goal-chart, .card-cycle, .event-totals { flex-basis: 100%; }
 .goal-chart-dot { stroke: var(--text); stroke-width: 8; stroke-linecap: round; }
-.goal-form, .goals-body > .button, .goals-body > .notice, .cards-body > .button, .cards-body > .notice, .net-worth-body > .button, .net-worth-body > .notice, .events-body > .button, .events-body > .notice { margin-top: 10px; }
+.goal-form, .goals-body > .button, .goals-body > .notice, .cards-body > .button, .cards-body > .notice, .net-worth-body > .button, .net-worth-body > .notice, .events-body > .button, .events-body > .notice, .pay-period-body > .button, .pay-period-body > .notice { margin-top: 10px; }
 .net-worth-total { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px; }
 .net-worth-total strong { color: var(--text); font-size: var(--text-lg); font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .event-totals .forecast-steps { margin: 6px 0; }
@@ -173,6 +182,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .event-entries { list-style: none; margin: 6px 0 0; padding: 0; }
 .event-entries .checkbox-row { margin: 0; line-height: 1.6; }
 .event-entry-amount { margin-left: auto; white-space: nowrap; }
+.pay-period-range { margin: 4px 0 0; font-weight: 600; }
 .fi-chart-axis { display: flex; justify-content: space-between; gap: 8px; font-size: var(--text-sm); color: var(--text-muted); }
 
 .cashflow-export { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: var(--block-gap); }
@@ -346,6 +356,17 @@ fieldset.fieldset-contents { display: contents; }
 .category-emoji { margin-right: 6px; }
 .transaction-emoji { font-size: var(--text-lg); line-height: 1; }
 
+/* MW-199a: harga dalam jam kerja */
+.work-hours-facts { display: grid; gap: 8px; margin: 10px 0 0; }
+.work-hours-facts > div { display: flex; justify-content: space-between; gap: 12px; min-width: 0; }
+.work-hours-facts dt { color: var(--text-muted); }
+.work-hours-facts dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.work-spending, .work-price-result { margin: 12px 0 0; overflow-wrap: anywhere; }
+.work-row { display: flex; justify-content: space-between; gap: 12px; }
+.work-amount { white-space: nowrap; }
+.work-price, .work-wage-form, .work-hours-form { display: grid; gap: 6px; margin-top: 12px; min-width: 0; }
+.work-price > input { width: 100%; min-width: 0; max-width: 100%; }
+
 /* MW-200a: dana darurat */
 .emergency-summary { margin: 10px 0 0; overflow-wrap: anywhere; }
 .emergency-bar { display: block; width: 100%; height: 10px; margin-top: 10px; accent-color: var(--forest); }
@@ -361,3 +382,29 @@ fieldset.fieldset-contents { display: contents; }
 .round-up-pick { display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); min-width: 0; margin-top: 10px; }
 .round-up-pick > select { width: 100%; min-width: 0; max-width: 100%; }
 .round-up-result { margin: 12px 0 0; overflow-wrap: anywhere; }
+
+/* MW-194a: "Akan datang", a strip that scrolls sideways on a phone. */
+.upcoming-strip { min-width: 0; }
+.upcoming-list { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity; list-style: none; margin: 10px 0 0; padding: 0 0 6px; overscroll-behavior-x: contain; }
+.upcoming-item { flex: 0 0 auto; width: 168px; scroll-snap-align: start; display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); min-width: 0; }
+.upcoming-item.overdue { border-color: var(--readable-negative); }
+.upcoming-when { font-size: var(--text-sm); color: var(--text-muted); }
+.upcoming-item.overdue .upcoming-when { color: var(--readable-negative); font-weight: 600; }
+.upcoming-name { overflow-wrap: anywhere; font-size: var(--text-md); }
+.upcoming-amount { font-weight: 600; }
+.upcoming-kind { font-size: var(--text-sm); color: var(--text-muted); }
+
+/* MW-195a: pantau tempat belanja */
+.merchant-list > li { flex-wrap: wrap; }
+.merchant-amount { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; text-align: right; }
+.merchant-row .merchant-track { flex: 1 0 100%; margin: 0; grid-column: auto; }
+.merchant-row .category-budget-note { flex: 1 1 auto; margin: 0; }
+.merchant-row.over-budget .category-fill { background: #b4583f; }
+.merchant-row.over-budget .category-budget-note { color: var(--error-text); }
+
+/* MW-196a: patungan dan utang teman */
+.splits-list > li, .splits-balances > li { flex-wrap: wrap; }
+.split-amount { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; text-align: right; }
+.split-shares { flex: 1 0 100%; display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.split-share { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; color: var(--text-muted); overflow-wrap: anywhere; }
+.split-share.settled > span { text-decoration: line-through; }
