@@ -212,6 +212,12 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .filter-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .filter-summary-count, .filter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .filter-summary .transaction-count { margin-left: 0; }
+.filter-range > summary { cursor: pointer; color: var(--text-muted); font-size: var(--text-md); font-weight: 600; width: fit-content; min-height: 32px; display: flex; align-items: center; }
+.filter-range-on { color: var(--text-emphasis, var(--text-accent)); }
+.filter-range-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 12px; margin-top: 8px; }
+.filter-range-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; color: var(--text-muted); font-size: var(--text-sm); }
+.filter-range-field .field-input { width: 100%; font-size: var(--text-md); }
+.filter-range-note { margin: 8px 0 0; color: var(--text-muted); font-size: var(--text-sm); line-height: 1.6; }
 .transactions-panel > .category-toolbar { padding-bottom: 16px; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
 .review-scope { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 18px; padding: 13px 15px; border: 1px solid var(--tint-border, #dfe8d5); border-radius: var(--radius-lg); background: var(--tint-surface, #f1f6e9); color: var(--text-muted); font-size: var(--text-md); line-height: 1.7; }
 .review-scope > svg { color: var(--text-muted); width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; }

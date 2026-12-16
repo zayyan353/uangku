@@ -2135,6 +2135,42 @@ def pay_period(case):
     case.assert_unchanged()
 
 
+def history_range(case):
+    """MW-208a: the amount and date range in Transaksi narrow the list across months; nothing is stored."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    before = page.evaluate('Object.keys(localStorage).sort()')
+    nav(page, 'Transaksi')
+    count = page.get_by_test_id('history-scope').locator('strong')
+    expect(count).to_have_text('2 transaksi')
+    box = page.get_by_test_id('history-range')
+    box.locator('summary').click()
+    box.get_by_label('Tanggal dari', exact=True).fill('2026-11-15')
+    expect(count).to_have_text('3 transaksi')
+    expect(page.get_by_test_id('history-range-on')).to_be_visible()
+    box.get_by_label('Nominal dari', exact=True).fill('20')
+    expect(count).to_have_text('2 transaksi')
+    box.get_by_label('Nominal sampai', exact=True).fill('100')
+    expect(count).to_have_text('1 transaksi')
+    expect(page.locator('.transactions-table tbody tr').filter(has_text='Range middle')).to_have_count(1)
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    area = box.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    contrast = page.evaluate(TEXT_CONTRAST_JS)
+    contrast['kind'] = 'history-range'
+    case.contrasts.append(contrast)
+    assert contrast['samples'] > 0, 'No visible contrast samples'
+    assert not contrast['failures'], contrast['failures']
+    box.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    page.get_by_role('button', name='Reset filter', exact=True).first.click()
+    expect(count).to_have_text('2 transaksi')
+    expect(box.get_by_label('Nominal dari', exact=True)).to_have_value('')
+    assert page.evaluate('Object.keys(localStorage).sort()') == before, 'The range stored something'
+    case.assert_unchanged()
+
+
 def monthly_age_fixture(outflow):
     wallets = [wallet(opening=0)]
     if outflow == 'legacy-cash':
@@ -2538,6 +2574,13 @@ def cases():
     ], [wallet(opening=1_000_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'budget-rollover-{width}-{theme}', {'width': width, 'theme': theme, 'data': rollover_data}, budget_rollover))
+    range_data = document([
+        entry('range-early', 1_500, 'expense', date='2026-11-20', category='Makan', note='Range early'),
+        entry('range-middle', 4_000, 'expense', date='2026-12-03', category='Makan', note='Range middle'),
+        entry('range-large', 12_000, 'expense', date='2026-12-10', category='Makan', note='Range large'),
+    ], [wallet(opening=100_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'history-range-{width}-{theme}', {'width': width, 'theme': theme, 'data': range_data}, history_range))
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([

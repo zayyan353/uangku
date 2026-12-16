@@ -168,6 +168,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Pilih periode di atas: satu bulan atau “Seluruh catatan”.',
       'Cari keterangan, kategori, atau nominal di kolom pencarian.',
       'Saring per dompet, jenis, atau kategori. Pilih beberapa baris untuk memberi kategori sekaligus.',
+      'Buka “Filter lanjutan” untuk menyaring nominal dari dan sampai, atau tanggal dari dan sampai. Rentang tanggal boleh melewati beberapa bulan.',
       'Klik judul transaksi untuk melihat rincian, mengubah, atau mencatatnya lagi.',
     ],
   },
