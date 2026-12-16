@@ -182,7 +182,7 @@ jaringan tidak terjangkau, dan footer lalu menulis "Offline · versi `<commit>`"
   fakta sumber, pengaturan mata uang, daftar kategori, dan aturan kategori,
   serta (bila diisi) anggaran, template, batas seluruh pengeluaran, kurs acuan,
   nilai investasi, daftar utang, target tabungan, pengaturan kartu kredit, aset
-  lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, dan pantauan tempat belanja. Tanggal cek saldo, tampilan, pilihan perangkat tidak ikut, dan pilihan perangkat tidak ikut.
+  lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, dan pantauan tempat belanja. Tanggal cek saldo, tampilan, dan pilihan perangkat tidak ikut.
 - Untuk memulihkannya, pilih **Pulihkan cadangan**, periksa jumlah tiap jenis
   data, lalu pilih **Pulihkan semuanya**. Catatan dan pengaturan kategori di
   browser tujuan akan diganti bersama; isian lain yang ada di file ikut
