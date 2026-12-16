@@ -237,7 +237,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Perkiraan saldo akhir bulan”: saldo hari ini ditambah pola rutin yang belum lewat.',
       '“Tren 6 bulan” dan “Kalender pengeluaran”: naik turunnya belanja dari bulan ke bulan dan dari hari ke hari.',
       '“Umur uang”: rata-rata waktu dari uang diterima sampai dipakai.',
-      '“Angka kebebasan finansial”: perkiraan kasar, dan nilai investasimu bisa diisi di kartu itu.',
+      '“Angka kebebasan finansial”: perkiraan kasar, dan nilai investasimu bisa diisi di kartu itu. Pilih “Lihat kontribusi per bulan” untuk melihat berapa yang kamu sisihkan tiap bulan ke arah angka itu: pemasukan dikurangi biaya hidup, dan uang yang masuk kategori Investasi ikut dihitung sebagai disisihkan.',
       'Pada Desember dan Januari muncul rekap tahunan.',
     ],
   },

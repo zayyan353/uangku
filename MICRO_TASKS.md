@@ -7583,6 +7583,21 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `src/components/WalletBalanceChart.test.tsx`; kasus browser
     `wallet-balance-chart-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
+- [x] **MW-230a — Kontribusi tiap bulan ke kebebasan finansial (ide 93).**
+    Kartu “Angka kebebasan finansial” mendapat tombol “Lihat kontribusi per
+    bulan”. Untuk bulan-bulan penuh yang sama dengan dasar angka target,
+    tiap baris memuat pemasukan, biaya hidup (pengeluaran tanpa kategori
+    Investasi), uang ke Investasi, dan kontribusinya (pemasukan dikurangi
+    biaya hidup; bisa minus) beserta persennya terhadap target. Di atasnya
+    total dan rata-rata per bulan. Hitungannya baru jalan saat dibuka. Saat
+    nominal disembunyikan, angka dan persen tidak tampil. Tidak ada kunci
+    baru. Catatan Ringkasan di Panduan diperbarui.
+    *Keputusan agen (mudah dibatalkan):* uang ke kategori Investasi dihitung
+    sebagai disisihkan, bukan biaya hidup, sama seperti angka targetnya.
+    *Tes:* `src/lib/financialIndependence.test.ts`,
+    `src/components/FinancialIndependenceCard.test.tsx`; kasus browser
+    `fi-contributions-*` di `tests/cashflow_browser.py`.
+
 - [x] **MW-228a — Kalender pengeluaran setahun penuh (ide 91).** Kartu
     “Kalender pengeluaran” mendapat pilihan “Rentang kalender”: 53 minggu
     terakhir (bawaan, seperti sebelumnya) atau satu tahun dari 1 Januari
