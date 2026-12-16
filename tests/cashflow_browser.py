@@ -1772,6 +1772,51 @@ def budget_rollover(case):
     case.assert_unchanged()
 
 
+def budget_suggest(case):
+    """MW-193a: category limits filled from the three months' average or from last month; ledger bytes never change."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    case.month('2026-12')
+    stored = lambda: page.evaluate('localStorage.getItem("uangku:budgets:v1")')
+    panel = page.locator('.category-panel')
+    suggest = panel.get_by_test_id('budget-suggest')
+    rows = suggest.get_by_test_id('budget-suggest-row')
+    message = suggest.get_by_test_id('budget-suggest-message')
+    suggest.scroll_into_view_if_needed()
+    assert stored() is None
+    suggest.locator('summary').click()
+    # Food: 300, 600 and 900 in September to November average 600. Transport: 90 in November alone is 30 a month.
+    expect(rows).to_have_count(2)
+    expect(rows.nth(0)).to_contain_text('Makan')
+    expect(rows.nth(0).locator('dd')).to_have_attribute('data-amount', '60000')
+    expect(rows.nth(1).locator('dd')).to_have_attribute('data-amount', '3000')
+    for target_box in [suggest, rows.nth(0)]:
+        area = target_box.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'budget-suggest'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    suggest.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    suggest.get_by_role('button', name='Pakai batas ini', exact=True).click()
+    expect(message).to_contain_text('2 batas anggaran TRY diisi')
+    assert json.loads(stored()) == {'TRY': {'Makan': 60_000, 'Transport': 3_000}}, stored()
+    expect(panel.get_by_role('progressbar', name='Anggaran Makan', exact=True)).to_have_attribute('aria-valuenow', '33')
+    case.assert_unchanged()
+    # Last month instead: November's 900 and 90, each shown against the limit it replaces.
+    suggest.get_by_role('button', name='Bulan lalu', exact=True).click()
+    expect(rows.nth(0).locator('dd')).to_have_attribute('data-amount', '90000')
+    expect(rows.nth(0)).to_contain_text('jadi')
+    suggest.get_by_role('button', name='Pakai batas ini', exact=True).click()
+    expect(message).to_contain_text('(Pengeluaran November 2026)')
+    assert json.loads(stored()) == {'TRY': {'Makan': 90_000, 'Transport': 9_000}}, stored()
+    case.assert_unchanged()
+
+
 def net_worth(case):
     """MW-184a: net worth from every wallet, the other assets under their own key, and the debts; ledger bytes never change."""
     page = case.page
@@ -2538,6 +2583,15 @@ def cases():
     ], [wallet(opening=1_000_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'budget-rollover-{width}-{theme}', {'width': width, 'theme': theme, 'data': rollover_data}, budget_rollover))
+    suggest_data = document([
+        entry('sep-food', 30_000, 'expense', date='2026-09-10', category='Makan'),
+        entry('oct-food', 60_000, 'expense', date='2026-10-10', category='Makan'),
+        entry('nov-food', 90_000, 'expense', date='2026-11-10', category='Makan'),
+        entry('nov-ride', 9_000, 'expense', date='2026-11-12', category='Transport'),
+        entry('dec-food', 20_000, 'expense', date='2026-12-03', category='Makan'),
+    ], [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'budget-suggest-{width}-{theme}', {'width': width, 'theme': theme, 'data': suggest_data}, budget_suggest))
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([
