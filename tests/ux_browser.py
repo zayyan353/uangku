@@ -865,7 +865,8 @@ def auto_backup_case(browser, args, output, mobile):
                   'uangku:portfolio:v1': ('portfolio', [{'id': 'c1', 'name': 'Koin sintetis', 'currency': 'TRY', 'price': 15_000, 'priceAsOf': '2026-12-10', 'trades': [{'id': 't1', 'date': '2026-12-01', 'side': 'buy', 'units': 100_000_000, 'amount': 12_000}]}]),
                   'uangku:kakeibo:v1': ('kakeibo', {'months': [], 'groups': [{'category': 'Makan', 'group': 'kebutuhan'}]}),
                   'uangku:save-rules:v1': ('saveRules', [{'id': 'r1', 'kind': 'habit', 'goalId': 'g1', 'match': 'category', 'value': 'Kopi', 'amount': 1_000, 'markedThrough': '2026-12-01'}]),
-                  'uangku:challenge-52:v1': ('challenge52', {'currency': 'TRY', 'unit': 1_000, 'start': '2026-11-30', 'done': 2})}
+                  'uangku:challenge-52:v1': ('challenge52', {'currency': 'TRY', 'unit': 1_000, 'start': '2026-11-30', 'done': 2}),
+                  'uangku:saving-targets:v1': ('savingTargets', [{'currency': 'TRY', 'category': 'Makan', 'percent': 20}])}
         page.evaluate('items => items.forEach(([key, value]) => localStorage.setItem(key, value))',
                       [[key, json.dumps(value)] for key, (_, value) in extras.items()])
         section.get_by_role('button', name='Pilih file cadangan otomatis', exact=True).click()

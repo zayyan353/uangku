@@ -139,7 +139,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .recap-ranks strong { white-space: nowrap; }
 .recap-controls { align-items: center; justify-content: space-between; }
 
-.age-of-money, .top-merchants-card, .fi-target, .kakeibo, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card, .portfolio-card, .save-rules, .challenge-card { margin-top: var(--block-gap); }
+.age-of-money, .top-merchants-card, .fi-target, .kakeibo, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card, .portfolio-card, .save-rules, .challenge-card, .saving-targets { margin-top: var(--block-gap); }
 .fi-investment { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .fi-investment > .button, .fi-investment > .notice { margin-top: 10px; }
 .fi-investment-form { display: grid; gap: 10px; min-width: 0; }
@@ -278,6 +278,19 @@ html[data-theme="dark"] .spending-calendar {
 .challenge-week.done::after { content: '✓'; margin-left: 2px; }
 .challenge-week.missed { border-style: dashed; border-color: var(--text-muted); }
 .challenge-week.current { border: 2px solid var(--text); color: var(--text); font-weight: 700; }
+
+/* MW-232a: target hemat; angka besar dipatahkan di layar 320px agar halaman tidak melebar. */
+.saving-target-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 14px; }
+.saving-target { display: grid; gap: 6px; min-width: 0; overflow-wrap: anywhere; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.saving-target:last-child { border-bottom: 0; padding-bottom: 0; }
+.saving-target-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; color: var(--text); }
+.saving-target-head span { color: var(--text-muted); font-size: var(--text-sm); }
+.saving-target-bar { width: 100%; }
+.saving-target-state { margin: 0; color: var(--text); }
+.saving-target[data-state="over"] .saving-target-state { font-weight: 700; }
+.saving-target-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px 12px; margin: 0; }
+.saving-target-facts dt { color: var(--text-muted); font-size: var(--text-sm); }
+.saving-target-facts dd { margin: 0; font-variant-numeric: tabular-nums; min-width: 0; }
 
 /* MW-131b: tren 6 bulan; batang CSS diukur terhadap angka terbesar di tabel. */
 .monthly-trend { margin-top: var(--block-gap); }
