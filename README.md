@@ -223,6 +223,25 @@ memindahkannya:
 Setelah itu, catat di salah satu tempat saja (Safari atau Layar Utama) supaya
 catatan tidak terpecah di dua penyimpanan.
 
+### Catat cepat lewat alamat
+
+Alamat `#/catat` membuka formulir pengeluaran atau pemasukan baru yang sudah
+terisi, misalnya dari aksi **Buka URL** di app Pintasan iPhone:
+
+```
+https://zayyan353.github.io/uangku/#/catat?jenis=keluar&nominal=25000&kategori=Makan&catatan=Kopi&dompet=Jago
+```
+
+Isian yang dikenali: `jenis` (`keluar` atau `masuk`), `nominal`, `kategori`,
+`catatan`, dan `dompet` (nama dompet). Semuanya boleh dikosongkan. Yang tidak
+cocok disebutkan di atas formulir dan tidak ditebak. Tidak ada yang tersimpan
+sebelum **Simpan transaksi** ditekan, dan alamatnya dikembalikan ke halaman
+biasa supaya muat ulang tidak membuka formulir lagi. Pintasan membuka alamat di
+Safari, jadi di iPhone pakai alamat ini di tempat kamu biasa mencatat (lihat
+catatan penyimpanan di atas). Aplikasi yang terpasang di Android atau komputer
+juga punya pintasan **Catat pengeluaran** dan **Catat pemasukan** saat ikonnya
+ditekan lama atau diklik kanan.
+
 Jangan masukkan mutasi bank asli, cadangan pribadi, kredensial, atau data
 keuangan nyata ke repository publik. Pengujian menggunakan fixture sintetis.
 
