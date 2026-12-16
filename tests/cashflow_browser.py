@@ -1649,7 +1649,8 @@ def budget_rollover(case):
     expect(box).not_to_be_checked()
     # Off: the set limits alone. 200 of 1.000 for food.
     expect(food).to_have_attribute('aria-valuenow', '20')
-    expect(panel).not_to_contain_text('bulan lalu')
+    expect(panel.locator('.category-budget-note')).to_have_count(2)
+    assert not any('bulan lalu' in text for text in panel.locator('.category-budget-note').all_inner_texts())
     box.check()
     expect(toggle.get_by_test_id('budget-rollover-message')).to_contain_text('sekarang ikut dihitung')
     assert json.loads(stored()) == ['TRY']
