@@ -234,6 +234,16 @@ html[data-theme="dark"] .spending-calendar {
 .spending-caption { margin: 8px 0 0; }
 .spending-range { display: block; max-width: 260px; margin: 0 0 10px; }
 .spending-summary { margin: 0 0 10px; overflow-wrap: anywhere; }
+.spending-pattern { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+.spending-pattern h3 { font-size: var(--text-lg); margin: 0; }
+.spending-pattern h4 { font-size: var(--text-md); font-weight: 600; margin: 12px 0 6px; }
+.spending-pattern-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 24px; }
+.spending-pattern-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.spending-pattern-list li { display: grid; grid-template-columns: minmax(84px, auto) 1fr auto; align-items: center; gap: 10px; font-size: var(--text-sm); }
+.spending-pattern-label { color: var(--text-muted); }
+.spending-pattern-bar { height: 8px; border-radius: var(--radius-xs); background: var(--spend-1); overflow: hidden; }
+.spending-pattern-bar > span { display: block; height: 100%; background: var(--spend-4); border-radius: var(--radius-xs); }
+.spending-pattern-value { font-variant-numeric: tabular-nums; text-align: right; }
 .spending-details { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; overflow-wrap: anywhere; }
 .spending-details h3 { font-size: var(--text-lg); margin: 0; }
 .spending-details ul { padding: 0; list-style: none; }

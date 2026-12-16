@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent }
 import { maskedMoney, PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import { FoldHeader } from './CashflowOverview';
 import { formatDate, formatMoney, type Currency, type Entry } from '../lib/finance';
-import { buildSpendingCalendar, spendingCalendarYears, summarizeSpendingCalendar, type CalendarDay } from '../lib/spendingCalendar';
+import { buildSpendingCalendar, spendingCalendarYears, spendingPattern, summarizeSpendingCalendar, type CalendarDay, type SpendingPatternRow } from '../lib/spendingCalendar';
 import type { SourceDocument } from '../lib/sourceModel';
 
 interface Props { data: SourceDocument; currency: Currency; today: string; onOpenMonth: (month: string) => void }
@@ -30,6 +30,30 @@ function DayDetails({ day, entries, currency, onOpenMonth }: {
     })}</ul> : <p>Tidak ada pengeluaran tercatat.</p>}
     {limit < day.entryIds.length && <button type="button" className="text-link" onClick={() => setLimit(limit + 10)}>Tampilkan lebih banyak</button>}
     <button type="button" className="text-link" onClick={() => onOpenMonth(day.date.slice(0, 7))}>Lihat bulan ini di Transaksi</button>
+  </section>;
+}
+
+/** MW-211a: average spending per weekday and per part of the month, over the same 53 weeks. */
+function SpendingPatternView({ days, currency }: { days: readonly CalendarDay[]; currency: Currency }) {
+  const { hidden } = usePrivacyAmounts();
+  const pattern = useMemo(() => spendingPattern(days), [days]);
+  if (!pattern.topWeekday) return null;
+  const bars = (rows: SpendingPatternRow[], label: string, testId: string) => {
+    const peak = Math.max(...rows.map(row => row.average), 1);
+    return <ul className="spending-pattern-list" aria-label={label} data-testid={testId}>{rows.map(row =>
+      <li key={row.key} data-average={hidden ? undefined : row.average}>
+        <span className="spending-pattern-label">{row.label}</span>
+        {!hidden && <span className="spending-pattern-bar" aria-hidden="true"><span style={{ width: `${Math.round(row.average / peak * 100)}%` }} /></span>}
+        <span className="spending-pattern-value">{hidden ? maskedMoney(currency) : formatMoney(row.average, currency)}</span>
+      </li>)}</ul>;
+  };
+  return <section className="spending-pattern" aria-label="Pola pengeluaran" data-testid="spending-pattern">
+    <h3>Paling boros di hari {pattern.topWeekday.label}</h3>
+    <p className="field-help">Rata-rata pengeluaran per hari di rentang kalender ini. Jam belanja tidak tercatat, jadi polanya dihitung per hari.</p>
+    <div className="spending-pattern-grid">
+      <div><h4>Per hari dalam seminggu</h4>{bars(pattern.weekdays, 'Rata-rata per hari dalam seminggu', 'spending-weekday-pattern')}</div>
+      <div><h4>Per bagian bulan</h4>{bars(pattern.monthParts, 'Rata-rata per bagian bulan', 'spending-month-pattern')}</div>
+    </div>
   </section>;
 }
 
@@ -82,6 +106,7 @@ function CalendarGrid({ data, currency, today, onOpenMonth, year }: GridProps) {
       </div>
     </div>
     <p className="field-help spending-caption">{formatDate(days[0].date)} – {formatDate(days[days.length - 1].date)} · {!hidden && 'Hijau lebih gelap berarti pengeluaran lebih besar. '}Pilih hari untuk melihat transaksi.</p>
+    <SpendingPatternView days={days} currency={currency} />
     {selected !== null && <DayDetails key={days[selected].date} day={days[selected]} entries={entries} currency={currency} onOpenMonth={onOpenMonth} />}
   </>;
 }

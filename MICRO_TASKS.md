@@ -7740,6 +7740,18 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     sendiri dan ikut file cadangan, bila pemilik merasa temuan yang sama
     terus muncul.
 
+- [ ] **MW-211 — Peta hari dan jam boros** (ide 41)
+  Pilihan pemilik 16 Desember 2026. Kalender pengeluaran 53 minggu sudah ada;
+  yang belum ada ringkasan polanya.
+  - [x] **MW-211a — Pola hari boros di Kalender pengeluaran** (S)
+    *Selesai:* di bawah kalender ada judul "Paling boros di hari …" dengan
+    batang rata-rata pengeluaran per hari dalam seminggu (Senin sampai
+    Minggu) dan per bagian bulan (1–10, 11–20, 21 sampai akhir), dari hari
+    yang sama dengan kalender. Mode privasi menyembunyikan nominal dan
+    batangnya.
+    *Keputusan agen (mudah dibatalkan):* jam tidak dipetakan karena
+    transaksi hanya menyimpan tanggal; dicatat di teks kartu.
+
 - [x] **MW-240 — Panduan desain anti-slop** (S)
   Permintaan pemilik 16 Desember 2026: tampilan Uangku tidak boleh terasa
   seperti hasil AI yang asal jadi; skill anti-slop dan unslop di GitHub dicek,
