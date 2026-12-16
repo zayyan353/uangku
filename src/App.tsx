@@ -1524,6 +1524,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         data={data}
         activeState={activeState}
         historyIndex={historyIndex}
+        today={clockDay}
         postingContext={postingContext}
         currency={currency}
         month={month}
