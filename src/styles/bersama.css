@@ -397,3 +397,10 @@ fieldset.fieldset-contents { display: contents; }
 .split-shares { flex: 1 0 100%; display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; min-width: 0; }
 .split-share { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; color: var(--text-muted); overflow-wrap: anywhere; }
 .split-share.settled > span { text-decoration: line-through; }
+
+/* MW-230a: kontribusi tiap bulan ke angka kebebasan finansial. */
+.fi-contributions { margin-top: 12px; }
+.fi-contribution-list { margin-top: 8px; }
+.fi-contribution-value { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; font-variant-numeric: tabular-nums; }
+.fi-contribution-value small { color: var(--text-muted); font-size: var(--text-sm); }
+.fi-contribution-list li.is-negative .fi-contribution-value strong { color: var(--error-text); }
