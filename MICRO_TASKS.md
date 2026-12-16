@@ -7545,3 +7545,20 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `src/components/WalletBalanceChart.test.tsx`; kasus browser
     `wallet-balance-chart-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
+- [x] **MW-227a — Peringatan saldo minimum per dompet (ide 74).** Kartu
+    “Saldo minimum dompet” di Ringkasan menyimpan satu saldo minimum per
+    dompet di kunci sendiri `uangku:wallet-minimum:v1` (paling banyak 50,
+    batas 4 KiB, tidak pernah ditimpa bila isinya tidak terbaca). Saldo
+    dibaca dengan `walletBalance`, sama seperti kartu dompet; baris yang di
+    bawah minimum tampil paling atas dengan peringatan, lalu yang tinggal
+    10% atau kurang di atas minimum, lalu yang aman. Saat nominal
+    disembunyikan, selisih tidak tampil di atribut. Isinya ikut “Cadangkan
+    semuanya” dan pemulihannya. Panduan mendapat bagian “Saldo minimum
+    dompet”.
+    *Keputusan agen (mudah dibatalkan):* batas “hampir” 10% dari minimum.
+    *Tes:* `src/lib/walletMinimum.test.ts`,
+    `src/components/WalletMinimumCard.test.tsx`, `fullBackup.test.ts`,
+    `persistence.test.ts`; kasus browser `wallet-minimum-*` di
+    `tests/cashflow_browser.py` serta `full_backup_browser.py` dan
+    `ux_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.

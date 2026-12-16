@@ -14,6 +14,7 @@ import { serializePayPeriod } from './payPeriod';
 import { serializeBudgetRollover } from './budgetRollover';
 import { serializeMerchantWatches } from './merchantWatch';
 import { serializeFriendSplits } from './friendSplits';
+import { serializeWalletMinimums } from './walletMinimum';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -584,6 +585,31 @@ describe('MW-196a: shared bills in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, friendSplits: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian patungan di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-227a: wallet minimums in full backups', () => {
+  // Sample data only.
+  const walletMinimums = [{ walletId: 'bank', minimum: 5000000 }];
+
+  it('writes the minimums last, in their stored text, and reads them back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { walletMinimums });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'walletMinimums']);
+    expect(text).toContain(`"walletMinimums":${serializeWalletMinimums(walletMinimums)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.walletMinimums).toEqual(walletMinimums);
+    expect(fullBackupExtraLabels(restored)).toEqual(['saldo minimum dompet']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { walletMinimums: [] })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the minimums are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [{ ...walletMinimums[0], minimum: 0 }], [{ ...walletMinimums[0], extra: 1 }]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, walletMinimums: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian saldo minimum dompet di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });
