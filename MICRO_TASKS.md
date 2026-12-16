@@ -7430,3 +7430,17 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   dipasang atau dijalankan.
   *Belum terbukti:* temuan di bagian 16 berasal dari pencarian teks di CSS dan
   TSX, belum dari melihat tampilan di browser.
+
+- [x] **MW-212a — Proyeksi saldo sampai akhir tahun** (S)
+  Ide 42 dari daftar ide (dipilih pemilik 16 Desember 2026): perkiraan saldo
+  akhir tahun ini atau akhir 2027.
+  *Selesai:* `src/lib/yearEndProjection.ts` menghitung saldo rekening dan
+  e-wallet hari ini ditambah rata-rata pemasukan dikurangi pengeluaran per
+  bulan (paling banyak 6 bulan terakhir yang sudah selesai, mulai dari bulan
+  pertama yang ada isinya) dikali sisa bulan sampai 31 Desember. Kartu
+  "Perkiraan saldo akhir bulan" mendapat bagian "Proyeksi saldo akhir tahun"
+  dengan pilihan tahun ini atau tahun depan. Tunai tidak ikut, sama seperti
+  perkiraan akhir bulan. Hanya dibaca, tidak ada yang disimpan.
+  *Keputusan agen (mudah dibatalkan):* garis lurus dari rata-rata, bukan pola
+  rutin per bulan; sisa bulan berjalan dihitung sebagai pecahan hari.
+  Pilihan tahun tidak diingat setelah halaman ditutup.

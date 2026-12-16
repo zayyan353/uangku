@@ -17,7 +17,8 @@ vi.mock('../lib/balanceForecast', async importOriginal => {
   const actual = await importOriginal<typeof import('../lib/balanceForecast')>();
   return { ...actual, balanceForecast: vi.fn(actual.balanceForecast) };
 });
-const { default: BalanceForecastCard, BalanceForecastView } = await import('./BalanceForecastCard');
+const { default: BalanceForecastCard, BalanceForecastView, YearEndView } = await import('./BalanceForecastCard');
+const { yearEndProjection } = await import('../lib/yearEndProjection');
 
 let serial = 0;
 function entry(date: string, amount: number, note: string, extra: Partial<Entry> = {}): Entry {
@@ -159,5 +160,29 @@ describe('MW-157d ordinary daily spending in the forecast card', () => {
       expect(html).not.toMatch(/Rp\s?\d/);
       expect(html).toContain('× 10 hari lagi');
     } finally { privacy.hidden = false; }
+  });
+});
+
+describe('MW-212a year-end projection view', () => {
+  const input = () => data(
+    entry('2026-10-01', 300_000, 'Gaji Contoh', { type: 'income' }), entry('2026-10-12', 100_000, 'Belanja Contoh'),
+    entry('2026-11-01', 300_000, 'Gaji Contoh', { type: 'income' }), entry('2026-11-12', 100_000, 'Belanja Contoh'),
+  );
+  const render = (yearsAhead: 0 | 1) => renderToStaticMarkup(<YearEndView projection={yearEndProjection(input(), 'IDR', '2026-12-16', yearsAhead)}
+    currency="IDR" yearsAhead={yearsAhead} onYears={() => undefined} />);
+  it('shows the line from today to the chosen 31 December, and hides the amounts in privacy mode', () => {
+    privacy.hidden = false;
+    const next = render(1);
+    expect(next).toContain('data-testid="year-end-balance" data-amount="1400000"');
+    expect(next).toContain('data-testid="year-end-average" data-amount="200000"');
+    expect(next).toContain('Saldo 31 Des 2027');
+    expect(next).toContain('Akhir tahun ini (2026)');
+    expect(next).toContain('Akhir tahun depan (2027)');
+    expect(next).toContain('2 bulan terakhir yang sudah selesai (Oktober 2026–November 2026)');
+    privacy.hidden = true;
+    const hidden = render(0);
+    expect(hidden).not.toContain('data-amount');
+    expect(hidden).toContain('IDR •••••');
+    privacy.hidden = false;
   });
 });
