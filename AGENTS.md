@@ -62,3 +62,9 @@ boleh melonggarkan atau mempersempitnya.
   kredensial, atau data pribadi.
 - Cadangan kode tidak menggantikan cadangan transaksi browser. Data transaksi
   hanya ada di browser pengguna dan dicadangkan lewat tombol Cadangkan di aplikasi.
+
+## Desain
+
+- Setiap perubahan tampilan mengikuti `docs/panduan-desain.md`: arah Uangku,
+  aturan warna, huruf, spasi, angka, teks, dan keadaan kosong/memuat/gagal,
+  daftar pola "AI slop" yang dihindari, serta daftar periksa sebelum merge.
