@@ -139,7 +139,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .recap-ranks strong { white-space: nowrap; }
 .recap-controls { align-items: center; justify-content: space-between; }
 
-.age-of-money, .fi-target, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card { margin-top: var(--block-gap); }
+.age-of-money, .fi-target, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card { margin-top: var(--block-gap); }
 .fi-investment { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .fi-investment > .button, .fi-investment > .notice { margin-top: 10px; }
 .fi-investment-form { display: grid; gap: 10px; min-width: 0; }
@@ -163,11 +163,16 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .goal-list { margin: 4px 0 12px; }
 .goal-list > li { flex-wrap: wrap; }
 .goal-meter { max-width: 260px; margin: 4px 0; }
-.goal-deposit, .goal-chart, .card-cycle { flex-basis: 100%; }
+.goal-deposit, .goal-chart, .card-cycle, .event-totals { flex-basis: 100%; }
 .goal-chart-dot { stroke: var(--text); stroke-width: 8; stroke-linecap: round; }
-.goal-form, .goals-body > .button, .goals-body > .notice, .cards-body > .button, .cards-body > .notice, .net-worth-body > .button, .net-worth-body > .notice { margin-top: 10px; }
+.goal-form, .goals-body > .button, .goals-body > .notice, .cards-body > .button, .cards-body > .notice, .net-worth-body > .button, .net-worth-body > .notice, .events-body > .button, .events-body > .notice { margin-top: 10px; }
 .net-worth-total { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px; }
 .net-worth-total strong { color: var(--text); font-size: var(--text-lg); font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.event-totals .forecast-steps { margin: 6px 0; }
+.event-total dt, .event-total dd { font-weight: 600; }
+.event-entries { list-style: none; margin: 6px 0 0; padding: 0; }
+.event-entries .checkbox-row { margin: 0; line-height: 1.6; }
+.event-entry-amount { margin-left: auto; white-space: nowrap; }
 .fi-chart-axis { display: flex; justify-content: space-between; gap: 8px; font-size: var(--text-sm); color: var(--text-muted); }
 
 .cashflow-export { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: var(--block-gap); }
@@ -324,3 +329,24 @@ fieldset.fieldset-contents { display: contents; }
 @media (prefers-contrast: more) {
   :root, html[data-theme="dark"] { --text-muted: var(--text); }
 }
+/* MW-186a: spending pace under the overall monthly limit. */
+.spending-pace { display: block; margin-top: 10px; }
+.spending-pace .pace-chart svg { height: 96px; }
+.spending-pace.pace-ahead .category-budget-note { color: var(--danger-text, #a2473b); }
+
+/* MW-198a: ikon kategori */
+.category-icons-card > summary { cursor: pointer; }
+.category-icons-card[open] > summary { margin-bottom: 10px; }
+.category-icon-list { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 12px; padding: 0; list-style: none; overflow-wrap: anywhere; }
+.category-icon-pick { display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.category-icon-pick > select { width: 100%; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+.category-icon-suggestions { display: flex; flex-wrap: wrap; gap: 4px; }
+.category-icon-suggestions > .button { min-width: 40px; font-size: var(--text-lg); }
+.category-icon-suggestions > .button[aria-pressed="true"] { outline: 2px solid var(--forest); outline-offset: -2px; }
+.category-emoji { margin-right: 6px; }
+.transaction-emoji { font-size: var(--text-lg); line-height: 1; }
+
+/* MW-197a: hitungan pembulatan */
+.round-up-pick { display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); min-width: 0; margin-top: 10px; }
+.round-up-pick > select { width: 100%; min-width: 0; max-width: 100%; }
+.round-up-result { margin: 12px 0 0; overflow-wrap: anywhere; }
