@@ -12,6 +12,7 @@ import { serializeCategoryIcons } from './categoryIcons';
 import { serializeEvents } from './events';
 import { serializeSaveRules } from './saveRules';
 import { serializeChallenge52 } from './challenge52';
+import { serializeSavingTargets } from './savingTargets';
 import { serializePayPeriod } from './payPeriod';
 import { serializeBudgetRollover } from './budgetRollover';
 import { serializeMerchantWatches } from './merchantWatch';
@@ -759,6 +760,29 @@ describe('MW-207a: the 52-week challenge in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, challenge52: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian tantangan 52 minggu di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-232a: the saving targets in full backups', () => {
+  const savingTargets = [{ currency: 'TRY' as const, category: 'Makan', percent: 20 }];
+
+  it('writes the targets last, in their stored text, and reads them back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { savingTargets });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'savingTargets']);
+    expect(text).toContain(`"savingTargets":${serializeSavingTargets(savingTargets)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.savingTargets).toEqual(savingTargets);
+    expect(fullBackupExtraLabels(restored)).toEqual(['target hemat']);
+  });
+
+  it('refuses the whole file, in words, when the targets are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [{ ...savingTargets[0], percent: 0 }], [{ ...savingTargets[0], extra: 1 }]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, savingTargets: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian target hemat di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });
