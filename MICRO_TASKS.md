@@ -7317,3 +7317,25 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   `tests/kerangka_browser.py`.
   *Belum terbukti:* tes browser hanya dijalankan di CI (Playwright tidak bisa
   dipasang di sesi agen).
+
+## Tambahan 16 Desember 2026
+
+- [x] **MW-240 — Panduan desain anti-slop** (S)
+  Permintaan pemilik 16 Desember 2026: tampilan Uangku tidak boleh terasa
+  seperti hasil AI yang asal jadi; skill anti-slop dan unslop di GitHub dicek,
+  digabung, dan disempurnakan.
+  *Selesai:* `docs/panduan-desain.md` berisi arah Uangku (watak, momen kaya,
+  lime sebagai stabilo), aturan warna, huruf, spasi, sudut, ikon, angka dan
+  uang, komponen, keadaan kosong/memuat/gagal, teks, gerak, HP, dan
+  aksesibilitas, tabel pola slop beserta gantinya, temuan pada tampilan
+  sekarang, daftar periksa sebelum merge, dan sumber beserta lisensinya
+  (unslop CC BY 4.0 dengan kredit, anti-slop, frontend-design-deslop,
+  antislop-design, impeccable, taste-skill, frontend-design). `AGENTS.md`
+  mendapat bagian "Desain" yang menunjuk ke panduan.
+  *Keputusan agen (mudah dibatalkan):* panduan belum diterapkan ke tampilan;
+  perbaikan dikerjakan per fungsi di tahap merapikan setelah antrean ide
+  selesai. Usulan font sistem sebagai font resmi dicatat sebagai bahan MW-72,
+  bukan diputuskan di sini. Tidak ada skrip atau paket dari sumber yang
+  dipasang atau dijalankan.
+  *Belum terbukti:* temuan di bagian 16 berasal dari pencarian teks di CSS dan
+  TSX, belum dari melihat tampilan di browser.
