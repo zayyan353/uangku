@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Entry } from './finance';
 import { buildCashflowReport } from './cashflowReport';
-import { buildSpendingCalendar, dailySpending } from './spendingCalendar';
+import { buildSpendingCalendar, dailySpending, spendingPattern, type CalendarDay } from './spendingCalendar';
 import { SOURCE_POLICY, type SourceDocument } from './sourceModel';
 import { deviceDay } from './today';
 
@@ -82,5 +82,24 @@ describe('53 week spending calendar', () => {
     expect(() => dailySpending(source(), 'IDR', '2026-02-30', end)).toThrow(RangeError);
     expect(() => dailySpending(source(), 'IDR', end, '2026-10-30')).toThrow(RangeError);
     expect(() => buildSpendingCalendar(source(), 'IDR', 'bad date')).toThrow(RangeError);
+  });
+});
+
+describe('MW-211a: spending pattern', () => {
+  const day = (date: string, total: number): CalendarDay => ({ date, total, entryIds: total ? ['x'] : [], level: total ? 2 : 0 });
+
+  it('averages each weekday over its own days and finds the costliest one', () => {
+    // 2026-12-05 and 2026-12-12 are Saturdays, 2026-12-07 a Monday.
+    const pattern = spendingPattern([day('2026-12-05', 9000), day('2026-12-06', 0), day('2026-12-07', 1000), day('2026-12-12', 3000), day('2026-12-21', 600)]);
+    expect(pattern.weekdays.map(row => row.label)).toEqual(['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu']);
+    expect(pattern.weekdays[5]).toMatchObject({ total: 12000, days: 2, average: 6000 });
+    expect(pattern.weekdays[0]).toMatchObject({ total: 1600, days: 2, average: 800 });
+    expect(pattern.weekdays[6]).toMatchObject({ total: 0, days: 1, average: 0 });
+    expect(pattern.topWeekday?.label).toBe('Sabtu');
+    expect(pattern.monthParts.map(row => [row.key, row.total, row.days])).toEqual([['awal', 10000, 3], ['tengah', 3000, 1], ['akhir', 600, 1]]);
+  });
+
+  it('names no weekday when nothing was spent', () => {
+    expect(spendingPattern([day('2026-12-05', 0)]).topWeekday).toBeNull();
   });
 });

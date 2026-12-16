@@ -867,6 +867,17 @@ def spending_calendar_controls(case):
     cells = grid.get_by_role('button')
     expect(cells).to_have_count(371)
     expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    # MW-211a: the weekday and month-part averages sit under the grid, inside the panel.
+    pattern = page.get_by_test_id('spending-pattern')
+    expect(pattern.locator('h3')).to_contain_text('Paling boros di hari')
+    expect(pattern.get_by_test_id('spending-weekday-pattern').locator('li')).to_have_count(7)
+    expect(pattern.get_by_test_id('spending-month-pattern').locator('li')).to_have_count(3)
+    pattern_box = pattern.bounding_box()
+    assert pattern_box and pattern_box['x'] >= -1 and pattern_box['x'] + pattern_box['width'] <= case.width + 1, pattern_box
+    pattern_contrast = page.evaluate(TEXT_CONTRAST_JS)
+    pattern_contrast['kind'] = 'spending-pattern'
+    case.contrasts.append(pattern_contrast)
+    assert not pattern_contrast['failures'], pattern_contrast['failures']
     expect(page.locator('.spending-weekdays span')).to_have_text(['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'])
     expect(grid.locator('[tabindex="0"]')).to_have_count(1)
     scroll = page.locator('.spending-scroll')
