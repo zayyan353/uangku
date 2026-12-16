@@ -94,6 +94,8 @@ button.category-heading-icon::after { content: ""; position: absolute; inset: -8
 .total-budget :is(.category-track, .category-budget-note) { margin-left: 0; }
 .category-budget-total { max-width: 320px; margin-bottom: 14px; }
 .category-budget-hint { margin: 12px 0 0; }
+.budget-rollover { margin: 12px 0 0; display: grid; gap: 4px; }
+.budget-rollover .field-help, .budget-rollover .notice { margin: 0; }
 .budget-suggest { margin: 12px 0 0; display: grid; gap: 8px; }
 .budget-suggest > summary { cursor: pointer; font-weight: 600; color: var(--text); }
 .budget-suggest .segmented-control { margin: 4px 0 0; }
