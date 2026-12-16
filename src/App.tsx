@@ -67,6 +67,7 @@ import SavingsGoalsCard from './components/SavingsGoalsCard';
 import CategoryIconsCard from './components/CategoryIconsCard';
 import { useCategoryIcons } from './hooks/useCategoryIcons';
 import { categoryIconMap } from './lib/categoryIcons';
+import DailyCostCard from './components/DailyCostCard';
 import RoundUpCard from './components/RoundUpCard';
 import CreditCardsCard from './components/CreditCardsCard';
 import NetWorthCard from './components/NetWorthCard';
@@ -1455,6 +1456,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         <DebtsCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
         <SavingsGoalsCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} postings={postingContext} />
         <RoundUpCard data={data} currency={currency} today={clockDay} />
+        <DailyCostCard data={data} currency={currency} today={clockDay} />
         <CreditCardsCard demo={data.demo} data={data} today={clockDay} postings={postingContext} />
         <EventsCard demo={data.demo} data={data} today={clockDay} />
         <MerchantWatchCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} />

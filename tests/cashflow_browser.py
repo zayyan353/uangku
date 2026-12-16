@@ -1817,6 +1817,46 @@ def budget_suggest(case):
     case.assert_unchanged()
 
 
+def daily_cost(case):
+    """MW-225a: spending per day this month against the last three full months; nothing is stored."""
+    page = case.page
+    page.clock.set_system_time('2026-12-16T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    before = page.evaluate('Object.keys(localStorage).sort()')
+    card = page.get_by_test_id('daily-cost')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    now, recent = card.get_by_test_id('daily-cost-now'), card.get_by_test_id('daily-cost-recent')
+    # 240 over 16 days is 15 a day; September to November spent 910 over 91 days, 10 a day.
+    expect(now).to_have_attribute('data-amount', '1500')
+    expect(now).to_have_attribute('data-days', '16')
+    expect(card).to_contain_text('dalam 16 hari pertama Desember 2026.')
+    expect(recent).to_have_attribute('data-amount', '1000')
+    expect(recent).to_contain_text('Rata-rata September 2026 sampai November 2026:')
+    expect(recent).to_contain_text('Bulan ini 50% lebih tinggi.')
+    area = card.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    contrast = page.evaluate(TEXT_CONTRAST_JS)
+    contrast['kind'] = 'daily-cost'
+    case.contrasts.append(contrast)
+    assert contrast['samples'] > 0, 'No visible contrast samples'
+    assert not contrast['failures'], contrast['failures']
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    assert page.evaluate('Object.keys(localStorage).sort()') == before, 'Daily cost stored something'
+    case.assert_unchanged()
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    page.clock.set_system_time('2026-12-16T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    card.scroll_into_view_if_needed()
+    expect(now).not_to_have_attribute('data-amount', re.compile('.'))
+    expect(recent).not_to_have_attribute('data-change', re.compile('.'))
+    assert 'lebih tinggi' not in card.inner_text()
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    case.assert_unchanged()
+
+
 def upcoming(case):
     """MW-194a: "Akan datang" lists installments due in the next 14 days, scrolls sideways inside itself; reading never changes ledger bytes."""
     page = case.page
@@ -2788,6 +2828,15 @@ def cases():
     ], [wallet(opening=1_000_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'budget-suggest-{width}-{theme}', {'width': width, 'theme': theme, 'data': suggest_data}, budget_suggest))
+    daily_data = document([
+        entry('sep', 30_000, 'expense', date='2026-09-10', category='Makan'),
+        entry('oct', 31_000, 'expense', date='2026-10-10', category='Makan'),
+        entry('nov', 30_000, 'expense', date='2026-11-10', category='Makan'),
+        entry('dec', 24_000, 'expense', date='2026-12-02', category='Makan'),
+        entry('later', 99_000, 'expense', date='2026-12-20', category='Makan'),
+        entry('pay', 50_000, 'income', date='2026-12-01', category='Pemasukan')], [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'daily-cost-{width}-{theme}', {'width': width, 'theme': theme, 'data': daily_data}, daily_cost))
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'upcoming-{width}-{theme}', {'width': width, 'theme': theme, 'data': safe_data}, upcoming))
     watch_data = document([
