@@ -62,6 +62,7 @@ import FinancialIndependenceCard from './components/FinancialIndependenceCard';
 import DebtsCard from './components/DebtsCard';
 import SafeToSpendCard from './components/SafeToSpendCard';
 import PaySplitCard from './components/PaySplitCard';
+import UpcomingStrip from './components/UpcomingStrip';
 import SavingsGoalsCard from './components/SavingsGoalsCard';
 import CategoryIconsCard from './components/CategoryIconsCard';
 import { useCategoryIcons } from './hooks/useCategoryIcons';
@@ -1364,6 +1365,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       {phoneOverview && balanceCard}
       {page === 'overview' && <>
         <CashflowOverview {...cashflowResult} previous={previousFlow} startGuide={startGuide} monthControl={phoneOverview ? <>{currencyManageButton}{monthControl}</> : undefined} afterCards={<>{phoneOverview && banners}{currencyBalances}</>} balanceCard={!mobileOverview && balanceCard} currency={currency} month={month} period={cashflowPeriod} walletId={cashflowScope} wallets={currencyWallets} archivedWalletIds={new Set(archivedCurrencyWallets.map(wallet => wallet.id))} onPeriodChange={setCashflowPeriod} onWalletChange={setCashflowWallet} exportActions={<AiSummaryExport data={data} currency={currency} month={month} today={clockDay} budgets={monthlyBudgets} />} />
+        <UpcomingStrip demo={data.demo} data={data} currency={currency} today={clockDay} templates={transactionTemplates.templates} postings={postingContext} />
         <SafeToSpendCard demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} postings={postingContext} />
         <PaySplitCard demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} />
         {isYearRecapVisible(clockDay) && <YearRecap data={data} currency={currency} today={clockDay} />}
