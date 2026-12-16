@@ -187,6 +187,22 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'tempat-belanja-teratas',
+    title: 'Tempat belanja teratas',
+    summary: 'Tempat yang paling banyak menghabiskan uangmu, sepanjang catatan.',
+    open: 'overview',
+    steps: [
+      'Di Ringkasan, buka “Tempat belanja teratas”.',
+      'Baca daftarnya: total, berapa kali, rata-rata sekali belanja, dan tanggal terakhir di tiap tempat.',
+      'Kalau tempatnya lebih dari sepuluh, pilih tombol di bawah daftar untuk melihat sepuluh tempat berikutnya.',
+    ],
+    notes: [
+      'Nama tempat dibaca dari keterangan bank, atau dari catatanmu kalau transaksinya dicatat sendiri. Pengeluaran yang namanya tidak dikenali dijumlah terpisah.',
+      'Semua dompet di mata uang yang sedang dibuka ikut, termasuk uang tunai. Biaya transfer tidak dihitung.',
+      'Saat nominal disembunyikan, nama tempat diganti nomor urutnya saja.',
+    ],
+  },
+  {
     id: 'anggaran',
     title: 'Anggaran bulanan',
     summary: 'Batas belanja per kategori, atau satu batas untuk seluruh pengeluaran.',

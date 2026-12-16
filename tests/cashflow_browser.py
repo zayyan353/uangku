@@ -2082,6 +2082,57 @@ def merchant_watch(case):
     case.assert_unchanged()
 
 
+def top_merchants(case):
+    """MW-229a: places with the most spending across every record, folded until opened; nothing is stored."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    card = page.get_by_test_id('top-merchants')
+    toggle = card.get_by_role('button', name=re.compile('^Tempat belanja teratas'))
+    rows = card.get_by_test_id('top-merchant-row')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    expect(toggle).to_have_attribute('aria-expanded', 'false')
+    expect(rows).to_have_count(0)
+    toggle.click()
+    # Twelve places; the canteen leads with a bank row from last year and a cash row this month.
+    expect(rows).to_have_count(10)
+    expect(card.get_by_test_id('top-merchants-total')).to_have_attribute('data-places', '12')
+    first = rows.first
+    expect(first).to_contain_text('kantin sintetis')
+    expect(first).to_have_attribute('data-count', '2')
+    expect(first).to_have_attribute('data-amount', '30000')
+    expect(first).to_contain_text('terakhir 9 Des 2026')
+    more = card.get_by_role('button', name='Tampilkan 2 lagi', exact=True)
+    more.click()
+    expect(rows).to_have_count(12)
+    expect(more).to_have_count(0)
+    for target in [card, first]:
+        area = target.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    first.scroll_into_view_if_needed()
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'top-merchants'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    case.assert_unchanged()
+    # Hidden amounts hide the names and the numbers.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    card.scroll_into_view_if_needed()
+    toggle.click()
+    expect(first).to_contain_text('Tempat 1')
+    assert 'kantin' not in card.inner_text().lower()
+    expect(first).not_to_have_attribute('data-amount', re.compile('.'))
+    case.assert_unchanged()
+
+
+
 def net_worth(case):
     """MW-184a: net worth from every wallet, the other assets under their own key, and the debts; ledger bytes never change."""
     page = case.page
@@ -3233,6 +3284,15 @@ def cases():
     ], [wallet(opening=1_000_000), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash')])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'merchant-watch-{width}-{theme}', {'width': width, 'theme': theme, 'data': watch_data}, merchant_watch))
+    places_data = document([
+        entry('canteen-old', 18_000, 'expense', date='2025-11-20', category='Makan', note='Kantin sintetis'),
+        entry('canteen-now', 12_000, 'expense', wallet_id='cash', date='2026-12-09', category='Makan', note='kantin sintetis'),
+        *[entry(f'place-{i}', 1_000 * (12 - i), 'expense', date='2026-12-01', category='Belanja', note=f'Toko sintetis {chr(65 + i)}')
+          for i in range(11)],
+        entry('unnamed', 500, 'expense', date='2026-12-02', category='Belanja', note='0000 1234'),
+    ], [wallet(opening=1_000_000), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash')])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'top-merchants-{width}-{theme}', {'width': width, 'theme': theme, 'data': places_data}, top_merchants))
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'friend-splits-{width}-{theme}', {'width': width, 'theme': theme, 'data': safe_data}, friend_splits))
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
