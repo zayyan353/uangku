@@ -93,6 +93,7 @@ import { archiveWallet, restoreWallet, createWallet, editWallet, deleteUnusedWal
 import { PrivacyNotice } from './components/PrivacyNotice';
 import { AccountMenu, AppSidebar, GUIDE_LABEL, MobileFooter, MobileNav, NAVIGATION, type Page } from './components/AppNavigation';
 import GuidePage, { GuideIntro } from './components/GuidePage';
+import { GuideSearchButton } from './components/GuideSearch';
 import TransactionTable from './components/TransactionTable';
 import AmountDetailModal from './components/AmountDetailModal';
 import WalletsPage, { WalletSymbol, kindLabel } from './components/WalletsPage';
@@ -204,6 +205,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   }, [page]);
   const [amountDetail, setAmountDetail] = useState<Entry | null>(null);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [guideJump, setGuideJump] = useState<{ id: string } | undefined>();
   const [persistence, setPersistence] = useState<PersistenceStatus>('not-requested');
   const persistenceRequested = useRef(false);
   useEffect(() => {
@@ -1265,6 +1267,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           <strong>{page === 'guide' ? GUIDE_LABEL : NAVIGATION.find(n => n.page === page)?.label}</strong>
         </div>
         <div className="topbar-tools">
+          {page !== 'guide' && <GuideSearchButton onOpenGuide={() => { setGuideJump(undefined); navigate('guide'); }}
+            onOpenSection={id => { setGuideJump({ id }); navigate('guide'); }} />}
           <ThemePicker onNotice={notify} />
           <PrivacyToggle onNotice={notify} />{ledger.dirty || storageError || blocked ? <span
             className="save-pill problem"
@@ -1504,7 +1508,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         onImport={() => navigate('import')}
       />}
       {page === 'import' && <>{categoryPreferences.error && <p className="notice warning">{categoryPreferences.error}</p>}<RecoveryImportView data={data} key={data.demo ? 'demo' : 'own'} state={state} demo={data.demo} onStart={startOwn} onImport={importState} onBackup={lastBackup?.fingerprint === currentFingerprint ? undefined : backupAll} notify={notify} disabled={ledger.pending || ledger.dirty || !ledger.supported || blocked} preferredCurrency={currency} onAddWallet={(requested) => { if (requested) setCurrency(requested); openWallet('new'); }} onOpenReview={() => openHistory('all', 'all', 'review')} onOpenCategoryAutomation={categoryPreferences.recovering ? undefined : openCategoryAutomation} onOpenHistory={walletId => { const target = state.wallets.find(item => item.id === walletId); if (target) setCurrency(target.currency); openHistory(target ? walletId : 'all', 'all'); }} /><StatementReview data={data} onCommit={saveDocument} disabled={ledger.pending || ledger.dirty || !ledger.supported || blocked} /></>}
-      {page === 'guide' && <GuidePage onOpen={navigate} />}
+      {page === 'guide' && <GuidePage onOpen={navigate} jumpTo={guideJump} />}
       <MobileFooter onBackupAll={data.demo || blocked ? undefined : () => void backupAll()} />
       </div>
     </main>
