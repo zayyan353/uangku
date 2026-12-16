@@ -202,6 +202,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Nama tempat dibaca dari keterangan bank, atau dari catatanmu kalau transaksinya dicatat sendiri. Pengeluaran yang namanya tidak dikenali dijumlah terpisah.',
       'Semua dompet di mata uang yang sedang dibuka ikut, termasuk uang tunai. Biaya transfer tidak dihitung.',
       'Saat nominal disembunyikan, nama tempat diganti nomor urutnya saja.',
+      'Buka “Cek kerapian data” di atas daftar untuk melihat catatan yang mungkin dobel, bertanggal nanti, bernilai nol, atau dompet yang saldonya minus. Tekan Ubah di barisnya untuk membetulkan.',
     ],
   },
   {

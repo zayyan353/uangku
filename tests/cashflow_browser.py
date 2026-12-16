@@ -3315,6 +3315,36 @@ def history_range(case):
     case.assert_unchanged()
 
 
+def tidy_check(case):
+    """MW-210a: "Cek kerapian data" lists twins, future dates and minus balances; Ubah opens the row; nothing is stored."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    before = page.evaluate('Object.keys(localStorage).sort()')
+    nav(page, 'Transaksi')
+    box = page.get_by_test_id('tidy-check')
+    expect(box).to_have_attribute('data-count', '3')
+    box.locator('summary').click()
+    expect(page.get_by_test_id('tidy-duplicates')).to_have_attribute('data-count', '1')
+    expect(page.get_by_test_id('tidy-future')).to_have_attribute('data-count', '1')
+    expect(page.get_by_test_id('tidy-negative')).to_have_attribute('data-count', '1')
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    area = box.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    contrast = page.evaluate(TEXT_CONTRAST_JS)
+    contrast['kind'] = 'tidy-check'
+    case.contrasts.append(contrast)
+    assert contrast['samples'] > 0, 'No visible contrast samples'
+    assert not contrast['failures'], contrast['failures']
+    box.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    page.get_by_test_id('tidy-future').get_by_role('button', name='Ubah', exact=True).click()
+    expect(page.get_by_role('dialog')).to_be_visible()
+    page.get_by_role('dialog').get_by_role('button', name='Batal', exact=True).click()
+    assert page.evaluate('Object.keys(localStorage).sort()') == before, 'The check stored something'
+    case.assert_unchanged()
+
+
 def monthly_age_fixture(outflow):
     wallets = [wallet(opening=0)]
     if outflow == 'legacy-cash':
@@ -3831,6 +3861,14 @@ def cases():
     ], [wallet(opening=100_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'history-range-{width}-{theme}', {'width': width, 'theme': theme, 'data': range_data}, history_range))
+    tidy_data = document([
+        entry('twin-a', 2_500, 'expense', date='2026-12-10', category='Makan', note='Kopi kembar'),
+        entry('twin-b', 2_500, 'expense', date='2026-12-10', category='Makan', note='Kopi kembar'),
+        entry('later', 1_000, 'expense', date='2027-12-01', category='Makan', note='Salah tahun'),
+        entry('cash-out', 4_000, 'expense', date='2026-12-05', category='Makan', note='Belanja e-wallet', wallet_id='ewallet'),
+    ], [wallet(opening=100_000), wallet('ewallet', 'Synthetic ewallet', opening=0, kind='ewallet')])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'tidy-check-{width}-{theme}', {'width': width, 'theme': theme, 'data': tidy_data}, tidy_check))
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([
