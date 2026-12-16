@@ -139,7 +139,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .recap-ranks strong { white-space: nowrap; }
 .recap-controls { align-items: center; justify-content: space-between; }
 
-.age-of-money, .fi-target, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card { margin-top: var(--block-gap); }
+.age-of-money, .fi-target, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card { margin-top: var(--block-gap); }
 .fi-investment { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .fi-investment > .button, .fi-investment > .notice { margin-top: 10px; }
 .fi-investment-form { display: grid; gap: 10px; min-width: 0; }
@@ -368,6 +368,17 @@ fieldset.fieldset-contents { display: contents; }
 .work-amount { white-space: nowrap; }
 .work-price, .work-wage-form, .work-hours-form { display: grid; gap: 6px; margin-top: 12px; min-width: 0; }
 .work-price > input { width: 100%; min-width: 0; max-width: 100%; }
+
+/* MW-200a: dana darurat */
+.emergency-summary { margin: 10px 0 0; overflow-wrap: anywhere; }
+.emergency-bar { display: block; width: 100%; height: 10px; margin-top: 10px; accent-color: var(--forest); }
+.emergency-facts { display: grid; gap: 8px; margin: 12px 0; }
+.emergency-facts > div { display: flex; justify-content: space-between; gap: 12px; min-width: 0; }
+.emergency-facts dt { color: var(--text-muted); }
+.emergency-facts dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.emergency-form { display: grid; gap: 10px; margin-top: 12px; min-width: 0; }
+.emergency-wallets { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.emergency-wallets .checkbox-row { margin: 0; line-height: 1.6; overflow-wrap: anywhere; }
 
 /* MW-197a: hitungan pembulatan */
 .round-up-pick { display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); min-width: 0; margin-top: 10px; }

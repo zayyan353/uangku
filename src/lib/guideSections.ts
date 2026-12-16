@@ -336,6 +336,22 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'dana-darurat',
+    title: 'Dana darurat',
+    summary: 'Tentukan dana darurat berapa bulan pengeluaran, pilih rekening yang menyimpannya, lalu lihat kemajuannya.',
+    open: 'overview',
+    steps: [
+      'Di kartu “Dana darurat” di Ringkasan, pilih “Atur dana darurat”.',
+      'Pilih “Target berapa bulan pengeluaran”, misalnya 6 bulan, centang rekening tempat dana darurat disimpan, lalu “Simpan target”.',
+      'Kartu menunjukkan persentase, berapa bulan yang sudah tertutup, yang terkumpul, targetnya, dan kekurangannya.',
+    ],
+    notes: [
+      'Target dihitung dari median pengeluaran bulanan, sama seperti kartu “Angka kebebasan finansial”, jadi butuh catatan minimal 3 bulan penuh.',
+      'Yang terkumpul adalah saldo rekening yang dicentang saat ini. Tidak ada uang yang dipindah.',
+      'Pengaturannya tersimpan di browser ini dan ikut “Cadangkan semuanya”.',
+    ],
+  },
+  {
     id: 'kartu-kredit',
     title: 'Kartu kredit',
     summary: 'Pisahkan tagihan yang harus dibayar dari belanja kartu yang masuk tagihan berikutnya.',
@@ -461,7 +477,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
     ],
     notes: [
-      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan, dan jam kerja.',
+      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dan dana darurat.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
       '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',

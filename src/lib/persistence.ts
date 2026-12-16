@@ -17,6 +17,7 @@ import { BUDGET_ROLLOVER_KEY, parseStoredBudgetRollover, serializeBudgetRollover
 import { MERCHANT_WATCH_KEY, parseStoredMerchantWatches, serializeMerchantWatches } from './merchantWatch';
 import { FRIEND_SPLITS_KEY, parseStoredFriendSplits, serializeFriendSplits } from './friendSplits';
 import { WORK_HOURS_KEY, parseStoredWorkHours, serializeWorkHours } from './workHours';
+import { EMERGENCY_FUND_KEY, parseStoredEmergencyFund, serializeEmergencyFund } from './emergencyFund';
 import { parseStoredTemplates, serializeTemplates, TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 import { BASE_CLAIM_MS, LEDGER_LOCK, CATEGORY_LOCK, RESTORE_JOURNAL, baseClaimName, recoverProfile, restorePending, withProfileLocks, writeRestoredProfile } from './fullRestoreStorage';
 import { recordBackup } from './backupReminder';
@@ -382,6 +383,7 @@ export class LedgerPersistenceController {
     let nextWatches: string | null | undefined;
     let nextSplits: string | null | undefined;
     let nextWork: string | null | undefined;
+    let nextFund: string | null | undefined;
     try {
       if (categories.totalBudgets) nextTotals = serializeTotalBudgets(categories.totalBudgets);
       if (categories.referenceRates) nextRates = serializeReferenceRates(categories.referenceRates);
@@ -397,6 +399,7 @@ export class LedgerPersistenceController {
       if (categories.merchantWatches) nextWatches = serializeMerchantWatches(categories.merchantWatches);
       if (categories.friendSplits) nextSplits = serializeFriendSplits(categories.friendSplits);
       if (categories.workHours) nextWork = serializeWorkHours(categories.workHours);
+      if (categories.emergencyFund) nextFund = serializeEmergencyFund(categories.emergencyFund);
     } catch (error) { this.update({ error: error instanceof Error ? error.message : 'Isian pada cadangan tidak valid.' }); return false; }
     const unsavedSections: string[] = [];
     const expectedSettings = categories.expectedRaw;
@@ -435,6 +438,7 @@ export class LedgerPersistenceController {
             { key: MERCHANT_WATCH_KEY, label: 'pantauan tempat belanja', next: nextWatches },
             { key: FRIEND_SPLITS_KEY, label: 'patungan', next: nextSplits },
             { key: WORK_HOURS_KEY, label: 'jam kerja', next: nextWork },
+            { key: EMERGENCY_FUND_KEY, label: 'dana darurat', next: nextFund },
           ];
           const sections = listed.map(section => ({ ...section, raw: locks.claim && section.next !== undefined ? storage.getItem(section.key) : undefined }));
           const bases = [{ key: CATEGORY_SETTINGS_KEY, raw: expectedSettings, message: profileChangedMessage }];
@@ -512,6 +516,7 @@ export class LedgerPersistenceController {
       const watches = storage.getItem(MERCHANT_WATCH_KEY);
       const splits = storage.getItem(FRIEND_SPLITS_KEY);
       const work = storage.getItem(WORK_HOURS_KEY);
+      const fund = storage.getItem(EMERGENCY_FUND_KEY);
       const serialize = () => {
         // MW-174: an unreadable stored value refuses the backup, as an unreadable budget does, rather than leaving it out unseen.
         let extras: FullBackupExtras;
@@ -523,7 +528,7 @@ export class LedgerPersistenceController {
             categoryIcons: parseStoredCategoryIcons(icons), events: parseStoredEvents(events), ...(payPeriod ? { payPeriod } : {}),
             budgetRollover: parseStoredBudgetRollover(rollover),
             merchantWatches: parseStoredMerchantWatches(watches),
-            friendSplits: parseStoredFriendSplits(splits), ...(workHours ? { workHours } : {}) };
+            friendSplits: parseStoredFriendSplits(splits), ...(workHours ? { workHours } : {}), emergencyFund: parseStoredEmergencyFund(fund) };
         } catch (error) {
           throw new Error(`Cadangan lengkap belum dapat dibuat. ${error instanceof Error ? error.message : 'Isian tersimpan tidak dapat dibaca.'} Nilai itu tidak ditimpa. Sementara itu, “Cadangkan transaksi saja” tetap bisa dipakai.`);
         }
@@ -551,6 +556,7 @@ export class LedgerPersistenceController {
         { key: MERCHANT_WATCH_KEY, raw: watches, message },
         { key: FRIEND_SPLITS_KEY, raw: splits, message },
         { key: WORK_HOURS_KEY, raw: work, message },
+        { key: EMERGENCY_FUND_KEY, raw: fund, message },
       ], serialize);
     };
     if (!locks) return exportCurrent();

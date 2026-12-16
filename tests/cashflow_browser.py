@@ -2595,6 +2595,64 @@ def work_hours(case):
     case.assert_unchanged()
 
 
+def emergency_fund(case):
+    """MW-200a: months of the owner's own spending as a target, the chosen accounts as progress; ledger bytes never change."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    key = 'uangku:emergency-fund:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('emergency-fund')
+    message = card.get_by_test_id('emergency-message')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    card.get_by_role('button', name='Atur dana darurat', exact=True).click()
+    card.get_by_role('button', name='Simpan target', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    assert stored() is None
+    card.get_by_label('Target berapa bulan pengeluaran', exact=True).select_option(label='6 bulan')
+    card.get_by_label('Synthetic savings', exact=True).check()
+    result = page.evaluate(CONTROL_CONTRAST_JS)
+    result['kind'] = 'emergency-input'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.get_by_role('button', name='Simpan target', exact=True).click()
+    expect(message).to_contain_text('Target dana darurat tersimpan di browser ini.')
+    assert json.loads(stored()) == {'TRY': {'months': 6, 'wallets': ['savings']}}, stored()
+    # 500 a month for September to November: a target of 3000, with 1500 in the savings account.
+    expect(card.get_by_test_id('emergency-summary')).to_have_attribute('data-percent', '50')
+    expect(card.get_by_test_id('emergency-summary')).to_contain_text('Cukup untuk sekitar 3 bulan')
+    expect(card.get_by_test_id('emergency-target')).to_have_attribute('data-amount', '300000')
+    expect(card.get_by_test_id('emergency-saved')).to_have_attribute('data-amount', '150000')
+    area = card.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'emergency-fund'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    case.assert_unchanged()
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    card.scroll_into_view_if_needed()
+    expect(card.get_by_test_id('emergency-summary')).to_have_attribute('data-percent', '50')
+    expect(card.get_by_test_id('emergency-target')).not_to_have_attribute('data-amount', re.compile('.'))
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    card.get_by_role('button', name='Ubah target', exact=True).click()
+    card.get_by_role('button', name='Hapus target', exact=True).click()
+    expect(message).to_contain_text('Target dana darurat dihapus.')
+    assert stored() is None
+    case.assert_unchanged()
+
+
 def monthly_age_fixture(outflow):
     wallets = [wallet(opening=0)]
     if outflow == 'legacy-cash':
@@ -3035,6 +3093,11 @@ def cases():
         result.append((f'friend-splits-{width}-{theme}', {'width': width, 'theme': theme, 'data': safe_data}, friend_splits))
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'work-hours-{width}-{theme}', {'width': width, 'theme': theme, 'data': round_data}, work_hours))
+    fund_data = document([
+        entry(f'spend-{month}', 50_000, 'expense', date=f'2026-{month}-10', category='Belanja') for month in ('09', '10', '11')
+    ], [wallet(opening=1_000_000), wallet('savings', 'Synthetic savings', opening=150_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'emergency-fund-{width}-{theme}', {'width': width, 'theme': theme, 'data': fund_data}, emergency_fund))
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([
