@@ -7360,6 +7360,26 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
   - [ ] **b.** (S) Ikut periode gajian MW-189 bila tanggal gajian diatur.
 
+- [ ] **MW-207 — Tantangan nabung 52 minggu**
+  Permintaan pemilik 16 Desember 2026 (ide 34 dari daftar ide app keuangan
+  lain): minggu pertama nabung satu bagian, minggu kedua dua bagian, dan
+  seterusnya sampai 52 bagian, dengan centang tiap minggu.
+  - [x] **a.** (S) Kartu “Tantangan 52 minggu” sesudah “Target tabungan”.
+    Isi nominal satu bagian, mata uang, dan tanggal mulai (minggu Senin
+    sampai Minggu). Kartu menunjukkan minggu ke berapa, yang sudah dan total
+    setahun, berapa yang disisihkan minggu ini, dan 52 kotak minggu. Minggu
+    yang kelewat ikut ke centang berikutnya: “Sudah nabung minggu ini”
+    mencentang semua minggu sampai minggu ini. Centang terakhir bisa
+    dibatalkan. Disimpan di kunci sendiri `uangku:challenge-52:v1` dan ikut
+    “Cadangkan semuanya” serta pemulihannya. Uangnya tidak dipindah dan tidak
+    ada transaksi. Bagian “Tantangan 52 minggu” ditambahkan di Panduan.
+    *Keputusan agen (mudah dibatalkan):* satu tantangan sekaligus, dan belum
+    terhubung ke Target tabungan.
+    *Tes:* `src/lib/challenge52.test.ts`, `src/components/Challenge52Card.test.tsx`,
+    `src/lib/fullBackup.test.ts`, `src/lib/persistence.test.ts`; kasus
+    browser `challenge-52-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+
 - [x] **MW-230 — Halaman Panduan untuk pengguna baru** (M)
   Permintaan pemilik 15 Desember 2026: fitur sudah banyak, perlu manual
   seperti untuk orang yang baru membuka aplikasi.

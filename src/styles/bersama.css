@@ -139,7 +139,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .recap-ranks strong { white-space: nowrap; }
 .recap-controls { align-items: center; justify-content: space-between; }
 
-.age-of-money, .fi-target, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card { margin-top: var(--block-gap); }
+.age-of-money, .fi-target, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .challenge-card { margin-top: var(--block-gap); }
 .fi-investment { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .fi-investment > .button, .fi-investment > .notice { margin-top: 10px; }
 .fi-investment-form { display: grid; gap: 10px; min-width: 0; }
@@ -224,6 +224,17 @@ html[data-theme="dark"] .spending-calendar {
 .spending-details small { display: block; color: var(--text-muted); }
 .spending-details .text-link { display: block; }
 @media (max-width: 760px), (pointer: coarse) { .spending-calendar { --day-size: 44px; } }
+
+/* MW-207a: the 52-week challenge; one small box per week, the state shown by the border and a tick, not by colour alone. */
+.challenge-meter { width: 100%; }
+.challenge-due { margin: 8px 0 0; color: var(--text); }
+.challenge-grid { list-style: none; margin: 12px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 4px; }
+.challenge-week { display: flex; align-items: center; justify-content: center; min-height: 30px; border: 1px solid var(--line);
+  border-radius: var(--radius-sm); font-size: var(--text-xs); color: var(--text-muted); background: var(--surface); }
+.challenge-week.done { border: 2px solid var(--text); color: var(--text); font-weight: 700; background: var(--surface-raised); }
+.challenge-week.done::after { content: '✓'; margin-left: 2px; }
+.challenge-week.missed { border-style: dashed; border-color: var(--text-muted); }
+.challenge-week.current { border: 2px solid var(--text); color: var(--text); font-weight: 700; }
 
 /* MW-131b: tren 6 bulan; batang CSS diukur terhadap angka terbesar di tabel. */
 .monthly-trend { margin-top: var(--block-gap); }
