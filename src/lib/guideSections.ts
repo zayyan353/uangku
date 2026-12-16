@@ -66,6 +66,24 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'catat-cepat',
+    title: 'Catat cepat dari iPhone',
+    summary: 'Buka formulir yang sudah terisi langsung dari app Pintasan, jadi mencatat jajan cukup dua ketukan.',
+    open: 'overview',
+    steps: [
+      'Di app Pintasan iPhone, buat pintasan baru dengan aksi Buka URL.',
+      'Isi alamat Uangku ditambah #/catat, mis. https://zayyan353.github.io/uangku/#/catat?jenis=keluar&nominal=25000&kategori=Makan&catatan=Kopi.',
+      'Jalankan pintasannya. Formulir terbuka dengan isian itu; periksa lalu pilih “Simpan transaksi”.',
+    ],
+    notes: [
+      'Yang bisa diisi: jenis (keluar atau masuk), nominal, kategori, catatan, dan dompet (nama dompetnya). Semuanya boleh dikosongkan; spasi ditulis %20.',
+      'Kalau ada yang tidak cocok, misalnya nama kategori salah ketik, formulir tetap terbuka dan menyebut bagian yang perlu kamu pilih.',
+      'Tidak ada yang tersimpan sebelum kamu menekan Simpan, dan alamatnya tidak membuka formulir lagi saat halaman dimuat ulang.',
+      'Pintasan membuka alamat di Safari. Di iPhone, Uangku yang dipasang di layar utama menyimpan datanya terpisah dari Safari, jadi pakai alamat ini di tempat kamu biasa mencatat.',
+      'Di Android dan komputer, tekan lama (atau klik kanan) ikon Uangku yang terpasang untuk memilih Catat pengeluaran atau Catat pemasukan.',
+    ],
+  },
+  {
     id: 'template-rutin',
     title: 'Template dan “Rutin bulan ini”',
     summary: 'Simpan transaksi yang sering berulang supaya tinggal sekali klik.',
