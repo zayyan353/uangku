@@ -7497,3 +7497,17 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `src/components/WalletBalanceChart.test.tsx`; kasus browser
     `wallet-balance-chart-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
+
+- [x] **MW-223a — Bulan yang sama, tahun ini lawan tahun lalu** (S)
+  Ide 68 dari daftar ide (dipilih pemilik 16 Desember 2026). Baris pemasukan
+  dan pengeluaran di Ringkasan mendapat baris pembanding bulan yang sama tahun
+  lalu untuk cakupan dompet yang sama: pemasukan, pengeluaran, selisih, dan
+  pengeluaran naik atau turun berapa persen. Selama bulan berjalan, tahun lalu
+  dipotong di tanggal yang sama (`sameDayLastYear`), seperti pembanding bulan
+  lalu (MW-190a). Baris tidak muncul untuk periode "Semua" atau kalau tahun
+  lalu tidak ada pemasukan maupun pengeluaran terkonfirmasi. Saat nominal
+  disembunyikan, angka dan persennya tidak tampil. Tidak ada kunci baru.
+  Panduan "Kartu di Ringkasan" mendapat satu catatan.
+  *Tes:* `src/lib/historyView.test.ts`; kasus browser `last-year-purpose-*` di
+  `tests/cashflow_browser.py`.
+  *Belum terbukti:* tes browser hanya dijalankan di CI.
