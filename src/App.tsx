@@ -608,18 +608,19 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   // MW-192a: with rollover on, last month's leftover adds to each category limit and its overspend takes off.
   const budgetRollover = useBudgetRollover();
   const rolloverOn = !data.demo && budgetRollover.rollover.includes(currency);
+  // MW-193b: both walk whole months of the ledger, and only Ringkasan shows them, so other pages skip them.
   const rolledBudgets = useMemo(() => {
-    if (!rolloverOn || !monthlyBudgets) return null;
+    if (page !== 'overview' || !rolloverOn || !monthlyBudgets) return null;
     try {
       const before = previousMonth(budgetMonth);
       const report = before ? buildCashflowReport(data, { currency, month: before, today: clockDay, period: 'month' }) : null;
       return report && !report.notStarted ? rollBudgetLimits(monthlyBudgets, report.categoryTotals) : null;
     } catch { return null; }
-  }, [rolloverOn, monthlyBudgets, budgetMonth, data, currency, clockDay]);
+  }, [page, rolloverOn, monthlyBudgets, budgetMonth, data, currency, clockDay]);
   const activeBudgets = rolledBudgets?.limits ?? monthlyBudgets;
   // MW-193a: suggested limits from the three months before the shown one, and from last month alone.
   const budgetSuggestions = useMemo(() => {
-    if (data.demo || !budgetsShown) return null;
+    if (page !== 'overview' || data.demo || !budgetsShown) return null;
     try {
       const months: Array<ReadonlyArray<readonly [string, number]>> = [];
       let cursor: string | null = budgetMonth;
@@ -637,7 +638,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         lastMonth: { label: `Pengeluaran ${monthLabel(previousMonth(budgetMonth)!)}`, limits: suggestBudgets(months.slice(0, 1), currency) },
       };
     } catch { return null; }
-  }, [data, budgetsShown, budgetMonth, currency, clockDay]);
+  }, [page, data, budgetsShown, budgetMonth, currency, clockDay]);
   async function applyBudgetSuggestion(limits: Record<string, number>) {
     await categoryPreferences.save(categoryPreferences.settings, categoryPreferences.raw,
       { budgets: applySuggestedBudgets(categoryPreferences.budgets, currency, limits), expectedRaw: categoryPreferences.budgetsRaw });

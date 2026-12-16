@@ -7408,6 +7408,13 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
   - [ ] **b.** (S) Tombol yang sama di tab Anggaran pada Kelola kategori,
     mengisi kolom tanpa langsung menyimpan.
+  - [x] **c.** (S) Usulan anggaran (a) dan sisa anggaran bulan lalu
+    (MW-192a) dihitung hanya saat Ringkasan terbuka. Sebelumnya keduanya
+    membaca beberapa bulan penuh setiap kali catatan berubah di halaman mana
+    pun, dan tes kecepatan di Transaksi (10.000 baris) melewati batas jeda
+    350 ms sejak a digabung.
+    *Tes:* gerbang `tests/performance_browser.py` di CI; perilaku di Ringkasan
+    tetap dijaga kasus `budget-suggest-*` dan `budget-rollover-*`.
 
 - [x] **MW-230 — Halaman Panduan untuk pengguna baru** (M)
   Permintaan pemilik 15 Desember 2026: fitur sudah banyak, perlu manual
