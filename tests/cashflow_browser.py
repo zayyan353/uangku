@@ -1817,6 +1817,45 @@ def budget_suggest(case):
     case.assert_unchanged()
 
 
+def last_year_purpose(case):
+    """MW-223a: the purpose row compares with the same month a year earlier, cut at the same day while the month runs."""
+    page = case.page
+    unit = r'[^0-9+−-]*'
+    page.clock.set_system_time('2026-12-16T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    case.month('2026-12')
+    row = page.get_by_test_id('purpose-last-year')
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    # 20 Dec 2025 falls after the 16th, so it waits for the full-month comparison.
+    expect(row).to_have_attribute('data-income', '10000'); expect(row).to_have_attribute('data-expense', '2000')
+    expect(row).to_have_text(re.compile(
+        rf'^Tahun lalu sampai tanggal yang sama, 1–16 Des 2025: pemasukan {unit}100 · pengeluaran {unit}20 · '
+        rf'selisih \+{unit}80 · pengeluaran naik 50% dari tahun lalu$'))
+    case.month('2026-11')
+    expect(row).to_have_count(0)  # no November 2025
+    case.period('all')
+    expect(row).to_have_count(0)
+    case.period('month')
+    page.clock.set_system_time('2027-01-05T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    case.month('2026-12')
+    expect(row).to_have_attribute('data-expense', '7000')
+    expect(row).to_have_text(re.compile(
+        rf'^Desember 2025, sebulan penuh: pemasukan {unit}100 · pengeluaran {unit}70 · selisih \+{unit}30 · '
+        rf'pengeluaran turun 57% dari tahun lalu$'))
+    case.assert_unchanged()
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    page.clock.set_system_time('2027-01-05T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    case.month('2026-12')
+    expect(row).to_be_visible()
+    expect(row).not_to_have_attribute('data-income', re.compile('.'))
+    assert 'turun' not in row.inner_text() and '100' not in row.inner_text()
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    case.assert_unchanged()
+
+
 def upcoming(case):
     """MW-194a: "Akan datang" lists installments due in the next 14 days, scrolls sideways inside itself; reading never changes ledger bytes."""
     page = case.page
@@ -2708,6 +2747,14 @@ def cases():
     ], [wallet(opening=1_000_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'budget-suggest-{width}-{theme}', {'width': width, 'theme': theme, 'data': suggest_data}, budget_suggest))
+    last_year_data = document([
+        entry('ly-pay', 10_000, 'income', date='2025-12-05', category='Pemasukan'),
+        entry('ly-food', 2_000, 'expense', date='2025-12-10', category='Makan'),
+        entry('ly-late', 5_000, 'expense', date='2025-12-20', category='Makan'),
+        entry('now-pay', 12_000, 'income', date='2026-12-03', category='Pemasukan'),
+        entry('now-food', 3_000, 'expense', date='2026-12-08', category='Makan')], [wallet(opening=100_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'last-year-purpose-{width}-{theme}', {'width': width, 'theme': theme, 'data': last_year_data}, last_year_purpose))
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'upcoming-{width}-{theme}', {'width': width, 'theme': theme, 'data': safe_data}, upcoming))
     for outflow in ('movement', 'legacy-cash'):
