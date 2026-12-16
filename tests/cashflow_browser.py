@@ -2976,7 +2976,7 @@ def cases():
         result.append((f'merchant-watch-{width}-{theme}', {'width': width, 'theme': theme, 'data': watch_data}, merchant_watch))
     minimum_data = document([
         entry('min-shop', 20_000, 'expense', date='2026-12-02', category='Belanja'),
-    ], [wallet(opening=1_000_000), wallet('cash', 'Synthetic cash', opening=5_000, kind='cash')])
+    ], [wallet(opening=300_000), wallet('cash', 'Synthetic cash', opening=5_000, kind='cash')])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'wallet-minimum-{width}-{theme}', {'width': width, 'theme': theme, 'data': minimum_data}, wallet_minimum))
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
