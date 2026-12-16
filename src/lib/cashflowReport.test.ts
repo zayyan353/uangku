@@ -48,6 +48,9 @@ describe('account cashflow reconciles every signed bank posting', () => {
     expect(result).toMatchObject({ openingBalance: 1_000, inflow: 6_475, outflow: 2_075, closingBalance: 5_400,
       internalNet: 0, adjustment: 0, categoryExpenseTotal: 375, balanceWarning: null });
     expect(result.categoryTotals).toEqual([['Pilihan saya', 350], ['Biaya bank', 25]]);
+    // MW-186a: the same spending by day adds up to the category total.
+    expect(result.expenseByDay.reduce((sum, [, amount]) => sum + amount, 0)).toBe(375);
+    expect(result.expenseByDay.map(([day]) => day)).toEqual([...result.expenseByDay.map(([day]) => day)].sort());
     // MW-128b: confirmed income only. The unknown credit and the incoming transfer are money in, not income.
     expect(result.incomeTotal).toBe(5_075);
     expect(result.breakdown.find(row => row.id === 'transfer')).toMatchObject({ inflow: 800, outflow: 1_500, entryCount: 2 });
@@ -343,5 +346,21 @@ describe('MW-128b confirmed income total', () => {
   });
   it('is zero for a ledger without income', () => {
     expect(report(data([{ ...ordinary('bought', 40, 'expense'), category: 'Belanja' }])).incomeTotal).toBe(0);
+  });
+});
+
+describe('MW-189a pay period start day', () => {
+  it('runs a month from payday to the day before the next payday', () => {
+    const source = data([
+      ordinary('before', 100, 'expense', '', '2026-10-24'),
+      ordinary('payday', 200, 'expense', '', '2026-10-25'),
+      ordinary('last', 300, 'expense', '', '2026-11-24'),
+      ordinary('next', 400, 'expense', '', '2026-11-25'),
+    ]);
+    const result = report(source, { startDay: 25, today: '2026-12-31' });
+    expect([result.periodStart, result.periodEnd]).toEqual(['2026-10-25', '2026-11-24']);
+    expect(result.outflow).toBe(500);
+    expect(report(source, { startDay: 1, today: '2026-12-31' }).periodStart).toBe('2026-10-01');
+    expect(() => report(source, { startDay: 0 })).toThrow(RangeError);
   });
 });
