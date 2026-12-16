@@ -7837,3 +7837,18 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `src/lib/fullBackup.test.ts`, `src/lib/persistence.test.ts`; kasus
     browser `saving-targets-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
+
+- [x] **MW-233a — Data sub-kategori dan codec sumber v7 (ide 75, bagian 1).**
+    Transaksi pemasukan, pengeluaran, dan yang belum dicek boleh punya satu
+    kolom `subcategory` sendiri (teks 1–80 karakter, tanpa spasi di ujung).
+    Catatan bank (anotasi) dan pasangan transfer ikut membawanya, jadi
+    impor ulang, pelengkapan mutasi, dan memisah transfer tidak
+    menghapusnya. Ganti kategori massal menghapus sub-kategori lama.
+    Buku yang memakai sub-kategori disimpan dengan codec
+    `table-tuples-v7`; buku tanpa sub-kategori tetap di format lamanya,
+    jadi file cadangan lama tetap bisa dipulihkan dan codec lama menolak
+    sub-kategori yang diselundupkan. Belum ada tampilan; formulir, riwayat,
+    dan saringan menyusul di MW-233b, laporan dan CSV di MW-233c.
+    *Keputusan pemilik:* kolom sub-kategori sendiri (pilihan 2).
+    *Tes:* `src/lib/subcategories.test.ts`.
+    *Belum terbukti:* belum ada tampilan untuk dicoba di browser.
