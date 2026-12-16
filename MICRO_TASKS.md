@@ -7817,6 +7817,27 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `spending-calendar-year-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
 
+- [ ] **MW-232 — Target hemat per kategori** (ide 72)
+  Permintaan pemilik 16 Desember 2026: dari pilihan ide 72, pemilik memilih
+  “Target hemat”, misalnya pengeluaran Makan turun 20% dari rata-rata, dengan
+  kemajuannya.
+  - [x] **a.** (S) Kartu “Target hemat” di Ringkasan sesudah “Refleksi bulanan”.
+    Pilih kategori dan potongan 1 sampai 90 persen. “Biasanya” adalah rata-rata
+    pengeluaran kategori itu di 3 bulan sebelumnya (bulan tanpa pengeluaran
+    kategori itu dihitung nol), batasnya angka itu dikurangi potongan. Kartu
+    menunjukkan batas, yang terpakai bulan ini, sisa atau lebihnya, dan apakah
+    pemakaian lebih cepat dari bagian batas untuk hari yang sudah lewat. Satu
+    target per kategori dan mata uang, paling banyak 30. Disimpan di kunci
+    sendiri `uangku:saving-targets:v1` dan ikut “Cadangkan semuanya” serta
+    pemulihannya. Anggaran tidak diubah dan tidak ada transaksi. Bagian
+    “Target hemat” ditambahkan di Panduan.
+    *Keputusan agen (mudah dibatalkan):* dasarnya pengeluaran rekening yang sama
+    dengan usulan anggaran (MW-193a), dan batas dibulatkan ke bawah.
+    *Tes:* `src/lib/savingTargets.test.ts`, `src/components/SavingTargetsCard.test.tsx`,
+    `src/lib/fullBackup.test.ts`, `src/lib/persistence.test.ts`; kasus
+    browser `saving-targets-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+
 - [x] **MW-233a — Data sub-kategori dan codec sumber v7 (ide 75, bagian 1).**
     Transaksi pemasukan, pengeluaran, dan yang belum dicek boleh punya satu
     kolom `subcategory` sendiri (teks 1–80 karakter, tanpa spasi di ujung).

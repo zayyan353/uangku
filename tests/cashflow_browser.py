@@ -1987,6 +1987,67 @@ def challenge_52(case):
     case.assert_unchanged()
 
 
+def saving_targets(case):
+    """MW-232a: a saving target per category under its own key; saving never changes ledger bytes."""
+    page = case.page
+    page.clock.set_system_time('2026-12-16T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    key = 'uangku:saving-targets:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('saving-targets')
+    message = card.get_by_test_id('saving-target-message')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    card.get_by_role('button', name='Tambah target hemat', exact=True).click()
+    card.get_by_label('Kategori target hemat', exact=True).select_option('Makan')
+    card.get_by_label('Potongan persen', exact=True).fill('95')
+    card.get_by_role('button', name='Simpan target', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    assert stored() is None
+    card.get_by_label('Potongan persen', exact=True).fill('20')
+    card.get_by_role('button', name='Simpan target', exact=True).click()
+    expect(message).to_contain_text('Target hemat Makan tersimpan')
+    assert json.loads(stored()) == [{'currency': 'TRY', 'category': 'Makan', 'percent': 20}], stored()
+    case.assert_unchanged()
+    # Usual is TL300 a month; 20% less is TL240. TL130 spent by the 16th is ahead of the pace for 16 of 31 days.
+    target = card.get_by_test_id('saving-target')
+    expect(target).to_have_attribute('data-state', 'fast')
+    expect(card.get_by_test_id('saving-target-usual')).to_have_attribute('data-amount', '30000')
+    expect(card.get_by_test_id('saving-target-left')).to_have_attribute('data-amount', '11000')
+    expect(card.get_by_test_id('saving-target-state')).to_contain_text('Lebih cepat dari jadwal')
+    target.scroll_into_view_if_needed()
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'saving-target'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    for target_box in [card, target]:
+        area = target_box.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    card.get_by_role('button', name='Ubah target hemat Makan', exact=True).click()
+    card.get_by_label('Potongan persen', exact=True).fill('60')
+    card.get_by_role('button', name='Simpan target', exact=True).click()
+    expect(message).to_contain_text('tersimpan')
+    assert json.loads(stored())[0]['percent'] == 60
+    expect(target).to_have_attribute('data-state', 'over')
+    case.assert_unchanged()
+    # Kept after a reload; hidden amounts hide the numbers.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(card.get_by_test_id('saving-target-left')).not_to_have_attribute('data-amount', re.compile('.'))
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    card.get_by_role('button', name='Hapus target hemat Makan', exact=True).click()
+    expect(message).to_contain_text('Target hemat Makan dihapus.')
+    assert stored() is None
+    case.assert_unchanged()
+
+
 def pay_split(case):
     """MW-191a: this month's salary split into bills, installments, goals and the rest; nothing is stored or recorded."""
     page = case.page
@@ -3793,6 +3854,15 @@ def cases():
     challenge_data = document([entry('meal', 1_000, 'expense', date='2026-12-10', category='Makan')], [wallet(opening=1_000_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'challenge-52-{width}-{theme}', {'width': width, 'theme': theme, 'data': challenge_data}, challenge_52))
+    targets_data = document([
+        entry('sep-meal', 30_000, 'expense', date='2026-09-12', category='Makan'),
+        entry('oct-meal', 30_000, 'expense', date='2026-10-12', category='Makan'),
+        entry('nov-meal', 30_000, 'expense', date='2026-11-12', category='Makan'),
+        entry('nov-coffee', 2_000, 'expense', date='2026-11-13', category='Kopi'),
+        entry('dec-meal', 13_000, 'expense', date='2026-12-10', category='Makan'),
+    ], [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'saving-targets-{width}-{theme}', {'width': width, 'theme': theme, 'data': targets_data}, saving_targets))
     range_data = document([
         entry('range-early', 1_500, 'expense', date='2026-11-20', category='Makan', note='Range early'),
         entry('range-middle', 4_000, 'expense', date='2026-12-03', category='Makan', note='Range middle'),
