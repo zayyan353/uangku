@@ -7520,6 +7520,22 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   - [ ] **b.** (S) Tombol untuk mencatat setoran ke rekening dana darurat
     sebagai transfer.
 
+- [ ] **MW-201 — Tren dengan pilihan rentang dan grafik**
+  Permintaan pemilik 16 Desember 2026: “Tren 6 bulan” bisa dipilih setahun,
+  6 bulan, 1 bulan, dan lainnya, dan tampil sebagai grafik.
+  - [x] **a.** (S) Pilihan “Rentang” di kartu Tren: 1 bulan, 3 bulan,
+    6 bulan, 1 tahun, 2 tahun, atau semua catatan (paling lama 2 tahun,
+    batas hitung tren). Judul kartu mengikuti pilihan. Grafik batang
+    pemasukan dan pengeluaran (atau satu kategori) di atas tabel, disembunyikan
+    saat nominal disamarkan seperti batang tabel.
+    *Keputusan agen (mudah dibatalkan):* pilihan rentang diingat di perangkat
+    ini (`uangku:trend-range:v1`, dihapus saat kembali ke 6 bulan) dan tidak
+    ikut “Cadangkan semuanya”, sama seperti tampilan; bawaan tetap 6 bulan.
+    *Tes:* `src/lib/trendRange.test.ts`, `MonthlyTrendPanel.test.tsx`; kasus
+    browser `monthly-trend-*` diperluas di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (S) Garis selisih (pemasukan dikurangi pengeluaran) di grafik.
+
 - [x] **MW-230 — Halaman Panduan untuk pengguna baru** (M)
   Permintaan pemilik 15 Desember 2026: fitur sudah banyak, perlu manual
   seperti untuk orang yang baru membuka aplikasi.

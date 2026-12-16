@@ -239,6 +239,20 @@ html[data-theme="dark"] .spending-calendar {
 .trend-bar.income { background: var(--entry-income-text); }
 .trend-bar.expense { background: var(--entry-expense-text); }
 .trend-caption { margin: 12px 0 0; }
+/* MW-201a: rentang dan grafik tren */
+.trend-range { max-width: 220px; margin-bottom: 12px; }
+.trend-chart-wrap { margin: 0 0 16px; min-width: 0; }
+.trend-chart { display: flex; align-items: stretch; gap: 2px; height: 180px; padding: 0 0 4px; border-bottom: 1px solid var(--line); overflow: hidden; }
+.trend-col { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; }
+.trend-col-bars { display: flex; flex: 1 1 auto; align-items: flex-end; justify-content: center; gap: 1px; min-height: 0; }
+.trend-col-bar { display: block; flex: 0 1 14px; min-width: 2px; border-radius: var(--radius-2xs) var(--radius-2xs) 0 0; }
+.trend-col-bar.income, .trend-key.income { background: var(--entry-income-text); }
+.trend-col-bar.expense, .trend-key.expense { background: var(--entry-expense-text); }
+.trend-col.partial .trend-col-bar { opacity: 0.6; }
+.trend-col-label { min-height: 1.4em; margin-top: 4px; color: var(--text-muted); font-size: var(--text-xs); line-height: 1.4; white-space: nowrap; overflow: visible; }
+.trend-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 8px 0 0; color: var(--text-muted); font-size: var(--text-sm); }
+.trend-key { display: inline-block; width: 10px; height: 10px; border-radius: var(--radius-2xs); }
+.trend-key.expense { margin-left: 8px; }
 @media (max-width: 760px) {
   .purpose-summary { margin: -12px 0 24px; padding: 12px 14px; font-size: var(--text-md); }
   .trend-table th:first-child { width: auto; }
