@@ -2469,6 +2469,77 @@ def friend_splits(case):
     case.assert_unchanged()
 
 
+def work_hours(case):
+    """MW-199a: an hourly wage and this month's hours under their own key; spending shown as hours of work, ledger bytes never change."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    key = 'uangku:work-hours:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('work-hours')
+    message = card.get_by_test_id('work-message')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    card.get_by_role('button', name='Isi upah per jam', exact=True).click()
+    wage = card.get_by_label('Upah per jam', exact=True)
+    wage.fill('0')
+    card.get_by_role('button', name='Simpan upah', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    assert stored() is None
+    wage.fill('50')
+    wage.scroll_into_view_if_needed()
+    result = page.evaluate(CONTROL_CONTRAST_JS)
+    result['kind'] = 'work-hours-input'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.get_by_role('button', name='Simpan upah', exact=True).click()
+    expect(message).to_contain_text('Upah per jam tersimpan di browser ini.')
+    assert json.loads(stored()) == {'currency': 'TRY', 'wage': 5000, 'months': []}, stored()
+    card.get_by_role('button', name='Isi jam bulan ini', exact=True).click()
+    hours = card.get_by_label('Jam kerja Desember 2026', exact=True)
+    hours.fill('abc')
+    card.get_by_role('button', name='Simpan jam', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    hours.fill('86,5')
+    card.get_by_role('button', name='Simpan jam', exact=True).click()
+    expect(message).to_contain_text('Jam kerja Desember 2026 tersimpan.')
+    assert json.loads(stored()) == {'currency': 'TRY', 'wage': 5000, 'months': [{'month': '2026-12', 'minutes': 5190}]}, stored()
+    # 86.5 hours at 50 an hour; 23.50 + 12.10 of December purchases is about 43 minutes of work.
+    expect(card.get_by_test_id('work-pay')).to_have_attribute('data-amount', '432500')
+    expect(card.get_by_test_id('work-spending')).to_contain_text('43 menit')
+    expect(card.get_by_test_id('work-spending')).to_contain_text('dari 2 transaksi')
+    card.get_by_label('Harga barang (TRY)', exact=True).fill('700')
+    expect(card.get_by_test_id('work-price-result')).to_contain_text('14 jam')
+    area = card.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'work-hours'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    case.assert_unchanged()
+    # Kept after a reload; hidden amounts hide the pay and the hours that come from spending.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    card.scroll_into_view_if_needed()
+    expect(card.get_by_test_id('work-month-hours')).to_contain_text('86,5 jam')
+    expect(card.get_by_test_id('work-pay')).not_to_have_attribute('data-amount', re.compile('.'))
+    assert '43 menit' not in card.inner_text()
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    card.get_by_role('button', name='Hapus upah', exact=True).click()
+    expect(message).to_contain_text('Upah dan jam kerja dihapus.')
+    assert stored() is None
+    case.assert_unchanged()
+
+
 def monthly_age_fixture(outflow):
     wallets = [wallet(opening=0)]
     if outflow == 'legacy-cash':
@@ -2900,6 +2971,8 @@ def cases():
         result.append((f'merchant-watch-{width}-{theme}', {'width': width, 'theme': theme, 'data': watch_data}, merchant_watch))
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'friend-splits-{width}-{theme}', {'width': width, 'theme': theme, 'data': safe_data}, friend_splits))
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'work-hours-{width}-{theme}', {'width': width, 'theme': theme, 'data': round_data}, work_hours))
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([

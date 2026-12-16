@@ -14,6 +14,7 @@ import { serializePayPeriod } from './payPeriod';
 import { serializeBudgetRollover } from './budgetRollover';
 import { serializeMerchantWatches } from './merchantWatch';
 import { serializeFriendSplits } from './friendSplits';
+import { serializeWorkHours } from './workHours';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -584,6 +585,30 @@ describe('MW-196a: shared bills in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, friendSplits: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian patungan di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-199a: hourly wage and hours worked in full backups', () => {
+  const workHours = { currency: 'TRY' as const, wage: 15000, months: [{ month: '2026-11', minutes: 5160 }, { month: '2026-12', minutes: 600 }] };
+
+  it('writes the wage last, in its stored text, and reads it back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { workHours });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'workHours']);
+    expect(text).toContain(`"workHours":${serializeWorkHours(workHours)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.workHours).toEqual(workHours);
+    expect(fullBackupExtraLabels(restored)).toEqual(['jam kerja']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], {})).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the wage is damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [[], { ...workHours, wage: 0 }, { ...workHours, extra: 1 }, { ...workHours, months: [workHours.months[1], workHours.months[0]] }]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, workHours: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian jam kerja di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });

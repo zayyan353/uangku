@@ -15,6 +15,7 @@ import { PAY_PERIOD_LIMIT, serializePayPeriod, validatePayPeriod, type PayPeriod
 import { BUDGET_ROLLOVER_LIMIT, serializeBudgetRollover, validateBudgetRollover, type BudgetRollover } from './budgetRollover';
 import { MERCHANT_WATCH_LIMIT, serializeMerchantWatches, validateMerchantWatches, type MerchantWatch } from './merchantWatch';
 import { FRIEND_SPLITS_LIMIT, serializeFriendSplits, validateFriendSplits, type SplitBill } from './friendSplits';
+import { WORK_HOURS_LIMIT, serializeWorkHours, validateWorkHours, type WorkHours } from './workHours';
 import { NewerVersionError, rejectNewerVersion } from './newerVersion';
 import { sourceKeys } from './sourceModel';
 import { MAX_RESTORE_BYTES, serializeBackup, readLedgerEnvelope, type StoredData } from './storage';
@@ -25,7 +26,7 @@ const FULL_BACKUP_FIELDS = ['app', 'version', 'ledger', 'categorySettings'] as c
 // templates stay byte-identical to earlier backups.
 // MW-174: the overall spending limit, the reference rates and the investment values follow the same rule.
 // MW-178c: so does the debt list, and MW-182a the savings goals.
-const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'categoryIcons', 'events', 'payPeriod', 'budgetRollover', 'merchantWatches', 'friendSplits'] as const;
+const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'categoryIcons', 'events', 'payPeriod', 'budgetRollover', 'merchantWatches', 'friendSplits', 'workHours'] as const;
 
 /**
  * MW-174: values kept under their own keys beside the ledger. Each is undefined when the file has no such section
@@ -45,6 +46,7 @@ export interface FullBackupExtras {
   budgetRollover?: BudgetRollover;
   merchantWatches?: MerchantWatch[];
   friendSplits?: SplitBill[];
+  workHours?: WorkHours;
 }
 
 export type RestoreFile =
@@ -73,6 +75,7 @@ export function fullBackupExtraLabels(file: FullBackupExtras): string[] {
     ...(file.budgetRollover ? ['anggaran berlanjut'] : []),
     ...(file.merchantWatches ? ['pantauan tempat belanja'] : []),
     ...(file.friendSplits ? ['patungan'] : []),
+    ...(file.workHours ? ['jam kerja'] : []),
   ];
 }
 
@@ -99,7 +102,8 @@ export function serializeFullBackup(ledger: StoredData, categorySettings: Catego
     + section('payPeriod', serializePayPeriod(extras.payPeriod ?? null))
     + section('budgetRollover', serializeBudgetRollover(extras.budgetRollover ?? []))
     + section('merchantWatches', serializeMerchantWatches(extras.merchantWatches ?? []))
-    + section('friendSplits', serializeFriendSplits(extras.friendSplits ?? []));
+    + section('friendSplits', serializeFriendSplits(extras.friendSplits ?? []))
+    + section('workHours', serializeWorkHours(extras.workHours ?? null));
   // Embed the existing financial wire JSON directly, including its codec version.
   return `{"app":"${FULL_BACKUP_APP}","version":1,"ledger":${serializeBackup(ledger)},"categorySettings":${JSON.stringify(settings)}${budgetSection}${templateSection}${extraSections}}`;
 }
@@ -180,5 +184,7 @@ export function parseRestoreFile(text: string): RestoreFile {
   if (merchantWatches) extras.merchantWatches = merchantWatches;
   const friendSplits = extra('friendSplits', FRIEND_SPLITS_LIMIT, 'patungan', validateFriendSplits);
   if (friendSplits) extras.friendSplits = friendSplits;
+  const workHours = extra('workHours', WORK_HOURS_LIMIT, 'jam kerja', validateWorkHours);
+  if (workHours) extras.workHours = workHours;
   return { kind: 'full', ledger: readLedgerEnvelope(full.ledger), categorySettings, ...(budgets ? { budgets } : {}), ...(templates ? { templates } : {}), ...extras };
 }
