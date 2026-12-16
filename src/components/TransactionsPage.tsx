@@ -11,6 +11,7 @@ import { downloadText } from '../lib/downloadText';
 import { deviceDay } from '../lib/today';
 import { useHistoryView } from '../hooks/useHistoryView';
 import type { HistoryStore } from '../hooks/historyStore';
+import { TidyCheck } from './TidyCheck';
 import { HistoryFilters } from './HistoryFilters';
 import BulkReviewPanel from './BulkReviewPanel';
 import TransactionTable from './TransactionTable';
@@ -21,7 +22,7 @@ import { maskedMoney, usePrivacyAmounts } from './PrivacyAmounts';
  * The markup and the handlers are the ones App.tsx had; saving still goes through App's callbacks.
  */
 export default function TransactionsPage({
-  store, data, activeState, historyIndex, postingContext, currency, month, historyCurrency, historyMonth, readOnlyEntryIds,
+  store, data, activeState, historyIndex, postingContext, today, currency, month, historyCurrency, historyMonth, readOnlyEntryIds,
   tools, pendingReview, categoryNames, notify, onReset, onEdit, onDetail, onBulkCategory, onQuickCategory, onCurrencyChange, onRecord, onImport,
 }: {
   store: HistoryStore;
@@ -29,6 +30,8 @@ export default function TransactionsPage({
   activeState: State;
   historyIndex: HistoryIndex;
   postingContext: PostingContext;
+  /** The clock's day, for "Cek kerapian data". */
+  today: string;
   currency: Currency;
   month: string;
   historyCurrency: Currency;
@@ -73,7 +76,7 @@ export default function TransactionsPage({
     downloadText(`\ufeff${historyCsv(rows)}`, `uangku-riwayat-${scope}-${deviceDay()}.csv`, 'text/csv;charset=utf-8');
     notify(`${allTransactions.length} transaksi diunduh sebagai CSV.`);
   }
-  return <section className="panel transactions-panel">{tools}{isReviewQueue && <div className="review-scope"><CircleHelp size={19} /><div><strong>Perlu dirapikan · <span data-testid="review-total" data-count={pendingCount}>{pendingCount}</span> catatan</strong><p>Semua mata uang dan semua periode. <span hidden={!pendingReview.type}><span data-testid="review-types" data-count={pendingReview.type}>{pendingReview.type}</span> jenis perlu dicek{pendingReview.category > 0 ? ' · ' : '. '}</span><span hidden={!pendingReview.category}><span data-testid="review-categories" data-count={pendingReview.category}>{pendingReview.category}</span> kategori belum diisi. </span>Saldo sudah tercatat.</p></div><button className="button secondary small review-back" onClick={onReset}><ChevronLeft size={15} /> Semua transaksi</button></div>}<HistoryFilters isReviewQueue={isReviewQueue} query={query} onQueryChange={value => {
+  return <section className="panel transactions-panel">{tools}{isReviewQueue && <div className="review-scope"><CircleHelp size={19} /><div><strong>Perlu dirapikan · <span data-testid="review-total" data-count={pendingCount}>{pendingCount}</span> catatan</strong><p>Semua mata uang dan semua periode. <span hidden={!pendingReview.type}><span data-testid="review-types" data-count={pendingReview.type}>{pendingReview.type}</span> jenis perlu dicek{pendingReview.category > 0 ? ' · ' : '. '}</span><span hidden={!pendingReview.category}><span data-testid="review-categories" data-count={pendingReview.category}>{pendingReview.category}</span> kategori belum diisi. </span>Saldo sudah tercatat.</p></div><button className="button secondary small review-back" onClick={onReset}><ChevronLeft size={15} /> Semua transaksi</button></div>}{!isReviewQueue && <TidyCheck state={activeState} today={today} postingContext={postingContext} readOnlyEntryIds={readOnlyEntryIds} onEdit={onEdit} />}<HistoryFilters isReviewQueue={isReviewQueue} query={query} onQueryChange={value => {
         setQuery(value);
         if (value.trim() && !query.trim() && historyPeriod === 'month') { periodBeforeSearch.current = historyPeriod; setHistoryPeriod('all'); }
         else if (!value.trim() && periodBeforeSearch.current) { setHistoryPeriod(periodBeforeSearch.current); periodBeforeSearch.current = null; }

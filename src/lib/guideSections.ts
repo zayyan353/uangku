@@ -169,6 +169,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Cari keterangan, kategori, atau nominal di kolom pencarian.',
       'Saring per dompet, jenis, atau kategori. Pilih beberapa baris untuk memberi kategori sekaligus.',
       'Klik judul transaksi untuk melihat rincian, mengubah, atau mencatatnya lagi.',
+      'Buka “Cek kerapian data” di atas daftar untuk melihat catatan yang mungkin dobel, bertanggal nanti, bernilai nol, atau dompet yang saldonya minus. Tekan Ubah di barisnya untuk membetulkan.',
     ],
   },
   {

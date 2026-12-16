@@ -7411,6 +7411,22 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
 
 ## Tambahan 16 Desember 2026
 
+- [ ] **MW-210 — Cek kerapian data** (ide 40)
+  Pilihan pemilik 16 Desember 2026. Antrean "Perlu dirapikan" sudah menangani
+  jenis dan kategori; yang belum ada pemeriksaan catatan yang janggal.
+  - [x] **MW-210a — Kartu "Cek kerapian data" di Transaksi** (S)
+    *Selesai:* bagian lipat di atas daftar Transaksi menampilkan kelompok
+    yang mungkin dobel (dompet, tanggal, jenis, dan nominal sama, setidaknya
+    satu dicatat manual), catatan bertanggal setelah hari ini, catatan
+    bernominal nol, dan dompet yang saldonya minus. Tiap baris punya tombol
+    Ubah. Hanya membaca; tidak menyimpan apa pun.
+    *Keputusan agen (mudah dibatalkan):* dua baris yang sama-sama dari
+    mutasi bank tidak dianggap dobel; penyesuaian saldo dan histori baca
+    saja dilewati.
+  - [ ] **MW-210b — Tandai "bukan dobel"** (S): simpan pilihan di kunci
+    sendiri dan ikut file cadangan, bila pemilik merasa temuan yang sama
+    terus muncul.
+
 - [x] **MW-240 — Panduan desain anti-slop** (S)
   Permintaan pemilik 16 Desember 2026: tampilan Uangku tidak boleh terasa
   seperti hasil AI yang asal jadi; skill anti-slop dan unslop di GitHub dicek,
