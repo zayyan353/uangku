@@ -157,6 +157,22 @@ export function monthLabel(month: string): string {
   return new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T12:00:00Z`));
 }
 
+/**
+ * MW-190a: while `month` is still running on `today`, the last day of the previous month to compare with,
+ * so the 15th is set against the 1st to the 15th. Null when the month is over, not started, or when the
+ * same day reaches the previous month's end (then the whole previous month is the fair comparison).
+ */
+export function sameDayLastMonth(month: string, today: string): string | null {
+  const before = previousMonth(month);
+  const match = /^(\d{4}-\d{2})-(\d{2})$/.exec(today);
+  if (!before || !match || match[1] !== month) return null;
+  const day = Number(match[2]);
+  const [year, index] = before.split('-').map(Number);
+  const length = new Date(Date.UTC(year, index, 0)).getUTCDate();
+  if (day >= length) return null;
+  return `${before}-${String(day).padStart(2, '0')}`;
+}
+
 /** The month before a `YYYY-MM` month, or null for text that is not a month. */
 export function previousMonth(month: string): string | null {
   const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(month);

@@ -1477,6 +1477,28 @@ def debts(case):
     case.assert_unchanged()
 
 
+def same_day_last_month(case):
+    """MW-190a: on 15 December the comparison is 1 to 15 November; on the last day it is all of November."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    case.month('2026-12')
+    before = page.get_by_test_id('purpose-previous')
+    outflow = page.get_by_test_id('cashflow-previous-outflow')
+    expect(before).to_have_attribute('data-income', '6000')
+    expect(before).to_have_attribute('data-expense', '1000')
+    expect(before).to_have_text(re.compile(r'^Bulan lalu sampai tanggal yang sama, 1–15 Nov 2026: pemasukan '))
+    expect(outflow).to_have_attribute('data-amount', '1000')
+    expect(outflow).to_contain_text('1–15 Nov 2026')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    page.clock.set_system_time('2026-12-31T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    expect(before).to_have_attribute('data-expense', '5000')
+    expect(before).to_have_text(re.compile(r'^November 2026, sebulan penuh: pemasukan '))
+    expect(outflow).to_contain_text('November 2026')
+    case.assert_unchanged()
+
+
 def safe_to_spend(case):
     """MW-179a: today's bank balance minus unpaid installments this month, per day left; reading never changes ledger bytes."""
     page = case.page
@@ -2109,6 +2131,14 @@ def cases():
     worth_data = document([], [wallet(opening=1_000_000), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash')])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'net-worth-{width}-{theme}', {'width': width, 'theme': theme, 'data': worth_data}, net_worth))
+    same_day_data = document([
+        entry('nov-early', 1_000, 'expense', date='2026-11-05', category='Makan'),
+        entry('nov-pay', 6_000, 'income', date='2026-11-10', category='Gaji'),
+        entry('nov-late', 4_000, 'expense', date='2026-11-20', category='Makan'),
+        entry('dec-early', 2_000, 'expense', date='2026-12-03', category='Makan'),
+    ], [wallet(opening=100_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark')]:
+        result.append((f'same-day-last-month-{width}-{theme}', {'width': width, 'theme': theme, 'data': same_day_data}, same_day_last_month))
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([

@@ -7157,6 +7157,24 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
   - [ ] **b.** (M) Grafik kekayaan bersih per bulan: saldo akhir bulan dari
     buku besar, ditambah catatan bulanan nilai investasi dan aset lain.
+
+- [ ] **MW-190 — Bandingkan dengan bulan lalu sampai tanggal yang sama**
+  Permintaan pemilik 15 Desember 2026 (ide 11 dari daftar ide app keuangan
+  lain): tanggal 15 lebih adil dibandingkan dengan tanggal 1–15 bulan lalu,
+  bukan dengan bulan lalu yang penuh.
+  - [x] **a.** (S) Selama bulan yang dilihat masih berjalan, angka pembanding
+    di bawah kartu arus rekening dan baris pemasukan/pengeluaran dihitung dari
+    tanggal 1 sampai tanggal yang sama di bulan lalu, dengan label seperti
+    “Bulan lalu sampai tanggal yang sama, 1–15 Nov 2026”. Bila tanggal hari
+    ini sudah mencapai akhir bulan lalu (mis. 30 Desember terhadap November)
+    atau bulannya sudah lewat, pembandingnya tetap sebulan penuh. Catatan
+    di Panduan bagian “Kartu di Ringkasan” ditambahkan. Tidak ada data baru
+    yang disimpan, jadi cadangan tidak berubah.
+    *Tes:* `sameDayLastMonth` di `src/lib/historyView.test.ts`; kasus browser
+    `same-day-last-month-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (S) Selisih dalam persen terhadap periode pembanding.
+
 - [x] **MW-230 — Halaman Panduan untuk pengguna baru** (M)
   Permintaan pemilik 15 Desember 2026: fitur sudah banyak, perlu manual
   seperti untuk orang yang baru membuka aplikasi.
