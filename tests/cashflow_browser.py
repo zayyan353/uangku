@@ -1673,6 +1673,53 @@ def savings_goals(case):
     expect(card.get_by_test_id('goal-row')).to_have_count(0)
     case.assert_unchanged()
 
+def pay_split(case):
+    """MW-191a: this month's salary split into bills, installments, goals and the rest; nothing is stored or recorded."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    card = page.get_by_test_id('pay-split')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    # The salary is the income in category Gaji, not the newer bonus.
+    expect(card.get_by_test_id('pay-split-income')).to_have_attribute('data-amount', '1000000')
+    expect(card.get_by_test_id('pay-split-free')).to_have_attribute('data-amount', '1000000')
+    expect(card.get_by_test_id('pay-split-short')).to_have_count(0)
+    for target_box in [card, card.get_by_test_id('pay-split-free')]:
+        area = target_box.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'pay-split'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    case.assert_unchanged()
+    # An installment of 500 due on the 20th is set aside.
+    page.evaluate('([key, value]) => localStorage.setItem(key, value)', ['uangku:debts:v1', json.dumps([{'id': 'd1',
+        'name': 'Paylater sintetis', 'currency': 'TRY', 'installment': 50_000, 'total': 6, 'paid': 2, 'dueDay': 20, 'firstMonth': '2026-10'}])])
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(card.get_by_test_id('pay-split-installments')).to_have_attribute('data-amount', '50000')
+    expect(card.get_by_test_id('pay-split-free')).to_have_attribute('data-amount', '950000')
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # Splitting the smaller bonus instead: 3.000 still covers the 500.
+    picker = card.get_by_label('Pemasukan yang dibagi', exact=True)
+    picker.select_option(value='bonus')
+    expect(card.get_by_test_id('pay-split-income')).to_have_attribute('data-amount', '300000')
+    expect(card.get_by_test_id('pay-split-free')).to_have_attribute('data-amount', '250000')
+    case.assert_unchanged()
+    # Hidden amounts hide the income's name and the numbers.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(card.get_by_test_id('pay-split-income')).not_to_have_attribute('data-amount', re.compile('.'))
+    assert 'Bonus sintetis' not in card.inner_text()
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    case.assert_unchanged()
+
+
 def net_worth(case):
     """MW-184a: net worth from every wallet, the other assets under their own key, and the debts; ledger bytes never change."""
     page = case.page
@@ -2426,6 +2473,12 @@ def cases():
     ], [wallet(opening=100_000)])
     for width, theme in [(1440, 'light'), (390, 'dark')]:
         result.append((f'same-day-last-month-{width}-{theme}', {'width': width, 'theme': theme, 'data': same_day_data}, same_day_last_month))
+    split_data = document([
+        entry('salary', 1_000_000, 'income', date='2026-12-01', category='Gaji'),
+        entry('bonus', 300_000, 'income', date='2026-12-05', category='Bonus', note='Bonus sintetis'),
+    ], [wallet(), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash')])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'pay-split-{width}-{theme}', {'width': width, 'theme': theme, 'data': split_data}, pay_split))
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([

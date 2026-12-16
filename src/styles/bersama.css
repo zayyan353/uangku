@@ -139,7 +139,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .recap-ranks strong { white-space: nowrap; }
 .recap-controls { align-items: center; justify-content: space-between; }
 
-.age-of-money, .fi-target, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card { margin-top: var(--block-gap); }
+.age-of-money, .fi-target, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card { margin-top: var(--block-gap); }
 .fi-investment { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .fi-investment > .button, .fi-investment > .notice { margin-top: 10px; }
 .fi-investment-form { display: grid; gap: 10px; min-width: 0; }
@@ -153,6 +153,15 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .fi-chart-cross { stroke: var(--text-muted); stroke-width: 1; stroke-opacity: .5; }
 .debt-list { margin: 4px 0 12px; }
 .safe-spend-total strong { font-size: 24px; }
+.pay-split-pick { display: grid; gap: 4px; margin: 6px 0 10px; max-width: 420px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.pay-split-pick > select { width: 100%; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+.pay-split-bar { display: flex; gap: 2px; height: 12px; margin: 8px 0 10px; border-radius: var(--radius-pill); overflow: hidden; }
+.pay-split-bar > span { flex-basis: 0; min-width: 4px; }
+.pay-split-dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; vertical-align: baseline; }
+.pay-split-bills { background: var(--pay-split-bills, #c9814f); }
+.pay-split-installments { background: var(--pay-split-installments, #a8442b); }
+.pay-split-goals { background: var(--pay-split-goals, #4f7fa8); }
+.pay-split-free { background: var(--pay-split-free, #6f9a4b); }
 .safe-spend-details { margin: 0 0 10px; }
 .safe-spend-details > summary { cursor: pointer; font-size: var(--text-md); font-weight: 600; color: var(--text); }
 .safe-spend-amount { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
