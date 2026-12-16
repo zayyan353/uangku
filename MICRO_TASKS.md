@@ -7360,6 +7360,29 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
   - [ ] **b.** (S) Ikut periode gajian MW-189 bila tanggal gajian diatur.
 
+- [ ] **MW-206 — Aturan nabung kecil**
+  Permintaan pemilik 16 Desember 2026 (ide 33 dari daftar ide app keuangan
+  lain): aturan kecil yang menghitung berapa yang bisa disisihkan ke target
+  tabungan, misalnya “tiap beli kopi, sisihkan 10.000”.
+  - [x] **a.** (M) Kartu “Aturan nabung kecil” sesudah “Target tabungan”.
+    Dua jenis aturan: tiap belanja di satu kategori atau satu tempat (dari
+    catatan transaksi) sisihkan nominal tetap, atau kalau belanja satu
+    kategori seminggu (Senin sampai Minggu, sesudah selesai) lebih kecil
+    dari rata-rata 8 minggu sebelumnya, selisihnya ditabung. Hitungan mulai
+    hari aturan dibuat dan dari semua dompet dengan mata uang target.
+    “Tandai ke {target}” menambah yang ditandai di target itu (paling banyak
+    sampai target) dan memajukan tanggal hitungan aturan, keduanya tersimpan
+    bersama; uangnya tidak dipindah dan tidak ada transaksi. Aturan disimpan
+    di kunci sendiri `uangku:save-rules:v1` (paling banyak 30) dan ikut
+    “Cadangkan semuanya” serta pemulihannya. Bagian “Aturan nabung kecil”
+    ditambahkan di Panduan.
+    *Keputusan agen (mudah dibatalkan):* menandai tetap manual, tidak
+    otomatis, supaya angka target hanya berubah saat kamu memilih.
+    *Tes:* `src/lib/saveRules.test.ts`, `src/components/SaveRulesCard.test.tsx`,
+    `src/lib/fullBackup.test.ts`, `src/lib/persistence.test.ts`; kasus
+    browser `save-rules-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+
 - [x] **MW-230 — Halaman Panduan untuk pengguna baru** (M)
   Permintaan pemilik 15 Desember 2026: fitur sudah banyak, perlu manual
   seperti untuk orang yang baru membuka aplikasi.

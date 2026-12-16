@@ -255,6 +255,23 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'aturan-nabung',
+    title: 'Aturan nabung kecil',
+    summary: 'Buat aturan kecil yang menghitung berapa yang bisa kamu sisihkan ke target tabungan.',
+    open: 'overview',
+    steps: [
+      'Buat dulu target di kartu “Target tabungan”.',
+      'Di kartu “Aturan nabung kecil”, pilih “Tambah aturan”.',
+      'Pilih jenisnya: “Tiap belanja, sisihkan nominal tetap” (dari kategori atau nama tempat di catatan) atau “Kalau seminggu lebih hemat dari biasanya, tabung selisihnya”.',
+      'Pilih targetnya, isi kategori atau tempat dan nominalnya, lalu “Simpan aturan”.',
+      'Kalau sudah ada yang terkumpul, pilih “Tandai ke …” untuk menambahkannya ke target.',
+    ],
+    notes: [
+      'Hitungan mulai hari aturan dibuat. “Biasanya” adalah rata-rata 8 minggu sebelumnya, dan minggu baru dihitung setelah selesai.',
+      'Uangnya tidak dipindah dan tidak ada transaksi yang dibuat. Menandai hanya menambah angka yang ditandai di target.',
+    ],
+  },
+  {
     id: 'pembulatan',
     title: 'Hitungan pembulatan',
     summary: 'Lihat berapa yang bisa disisihkan kalau tiap belanja bulan ini dibulatkan ke atas.',
@@ -378,7 +395,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
     ],
     notes: [
-      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, dan tanggal gajian.',
+      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, dan aturan nabung.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
       '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',

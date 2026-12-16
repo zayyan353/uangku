@@ -16,6 +16,7 @@ import { ASSETS_KEY } from './assets';
 import { CATEGORY_ICONS_KEY } from './categoryIcons';
 import { EVENTS_KEY } from './events';
 import { PAY_PERIOD_KEY } from './payPeriod';
+import { SAVE_RULES_KEY } from './saveRules';
 import { parseRestoreFile } from './fullBackup';
 import { TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 
@@ -1027,6 +1028,8 @@ describe('coordinated full restore', () => {
     { key: EVENTS_KEY, section: { events: [{ id: 'trip', name: 'Trip contoh', from: '2026-10-10', to: '2026-10-14', excluded: [] }] }, replacement: { events: [] } },
     // MW-189a: and the payday.
     { key: PAY_PERIOD_KEY, section: { payPeriod: { startDay: 25 } }, replacement: { payPeriod: { startDay: 10 } } },
+    // MW-206a: and the saving rules.
+    { key: SAVE_RULES_KEY, section: { saveRules: [{ id: 'r1', kind: 'habit' as const, goalId: 'g1', match: 'category' as const, value: 'Kopi', amount: 1000, markedThrough: '2026-12-01' }] }, replacement: { saveRules: [] } },
   ])('MW-164c: stale $key after a restore changed that section alone', ({ key, section, replacement }) => {
     async function setup() {
       const origin = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after });

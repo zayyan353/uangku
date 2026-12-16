@@ -1673,6 +1673,72 @@ def savings_goals(case):
     expect(card.get_by_test_id('goal-row')).to_have_count(0)
     case.assert_unchanged()
 
+def save_rules(case):
+    """MW-206a: saving rules under their own key; marking moves the goal's marked amount and never the ledger bytes."""
+    page = case.page
+    page.clock.set_system_time('2026-12-16T12:00:00Z')
+    goals_key, rules_key = 'uangku:savings-goals:v1', 'uangku:save-rules:v1'
+    page.evaluate('([key, value]) => localStorage.setItem(key, value)', [goals_key, json.dumps([{
+        'id': 'g1', 'name': 'Tiket sintetis', 'currency': 'TRY', 'target': 1_200_000, 'saved': 0, 'startMonth': '2026-12', 'dueOn': '2027-11-30'}])])
+    page.reload(wait_until='networkidle')
+    stored = lambda key: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('save-rules')
+    message = card.get_by_test_id('save-rules-message')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored(rules_key) is None
+    card.get_by_role('button', name='Tambah aturan', exact=True).click()
+    card.get_by_label('Kategori aturan', exact=True).fill('Kopi')
+    card.get_by_label('Sisihkan tiap kali', exact=True).fill('abc')
+    card.get_by_role('button', name='Simpan aturan', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    assert stored(rules_key) is None
+    card.get_by_label('Sisihkan tiap kali', exact=True).fill('100')
+    card.get_by_role('button', name='Simpan aturan', exact=True).click()
+    expect(message).to_contain_text('Aturan tersimpan.')
+    saved = json.loads(stored(rules_key))
+    assert [{k: v for k, v in row.items() if k != 'id'} for row in saved] == [{'kind': 'habit', 'goalId': 'g1', 'match': 'category',
+        'value': 'Kopi', 'amount': 10_000, 'markedThrough': '2026-12-15'}], saved
+    case.assert_unchanged()
+    # Two coffees today count; yesterday's does not, since the rule starts today.
+    progress = card.get_by_test_id('save-rule-progress')
+    expect(progress).to_have_attribute('data-count', '2')
+    expect(progress).to_have_attribute('data-amount', '20000')
+    progress.scroll_into_view_if_needed()
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'save-rule-progress'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    for target_box in [card, card.get_by_test_id('save-rule')]:
+        area = target_box.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    card.get_by_role('button', name='Tandai ke Tiket sintetis', exact=True).click()
+    expect(message).to_contain_text('tidak ada transaksi yang dibuat')
+    assert json.loads(stored(goals_key))[0]['saved'] == 20_000
+    assert json.loads(stored(rules_key))[0]['markedThrough'] == '2026-12-16'
+    expect(progress).to_have_attribute('data-amount', '0')
+    expect(card.get_by_role('button', name='Tandai ke Tiket sintetis', exact=True)).to_have_count(0)
+    goals = page.get_by_test_id('savings-goals')
+    expect(goals.get_by_test_id('goal-progress')).to_have_attribute('data-amount', '20000')
+    case.assert_unchanged()
+    # Hidden amounts hide the goal's name; removing the rule removes the key.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    assert 'Tiket sintetis' not in card.inner_text()
+    expect(progress).not_to_have_attribute('data-amount', re.compile('.'))
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    card.get_by_role('button', name='Hapus aturan', exact=True).click()
+    expect(message).to_contain_text('Aturan dihapus.')
+    assert stored(rules_key) is None
+    case.assert_unchanged()
+
+
 def pay_split(case):
     """MW-191a: this month's salary split into bills, installments, goals and the rest; nothing is stored or recorded."""
     page = case.page
@@ -2479,6 +2545,14 @@ def cases():
     ], [wallet(), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash')])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'pay-split-{width}-{theme}', {'width': width, 'theme': theme, 'data': split_data}, pay_split))
+    rules_data = document([
+        entry('coffee-old', 3_000, 'expense', date='2026-12-15', category='Kopi'),
+        entry('coffee-1', 3_000, 'expense', date='2026-12-16', category='Kopi'),
+        entry('coffee-2', 2_500, 'expense', date='2026-12-16', category='Kopi'),
+        entry('meal', 9_000, 'expense', date='2026-12-16', category='Makan'),
+    ], [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'save-rules-{width}-{theme}', {'width': width, 'theme': theme, 'data': rules_data}, save_rules))
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([
