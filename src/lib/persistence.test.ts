@@ -17,6 +17,7 @@ import { CATEGORY_ICONS_KEY } from './categoryIcons';
 import { EVENTS_KEY } from './events';
 import { PAY_PERIOD_KEY } from './payPeriod';
 import { BUDGET_ROLLOVER_KEY } from './budgetRollover';
+import { WEEKLY_BUDGET_KEY } from './weeklyBudget';
 import { parseRestoreFile } from './fullBackup';
 import { TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 
@@ -1030,6 +1031,8 @@ describe('coordinated full restore', () => {
     { key: PAY_PERIOD_KEY, section: { payPeriod: { startDay: 25 } }, replacement: { payPeriod: { startDay: 10 } } },
     // MW-192a: and the budget rollover setting.
     { key: BUDGET_ROLLOVER_KEY, section: { budgetRollover: ['TRY' as const] }, replacement: { budgetRollover: [] } },
+    // MW-213a: and the weekly budgets.
+    { key: WEEKLY_BUDGET_KEY, section: { weeklyBudgets: { TRY: 50_000 } }, replacement: { weeklyBudgets: {} } },
   ])('MW-164c: stale $key after a restore changed that section alone', ({ key, section, replacement }) => {
     async function setup() {
       const origin = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after });

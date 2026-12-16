@@ -7,6 +7,7 @@ const ALLOWED: Record<string, number> = {
   'App.tsx': 3, // bilah anggaran total, titik warna kategori, bilah anggaran per kategori
   'components/MonthlyTrendPanel.tsx': 1, // panjang bilah tren bulanan
   'components/PaySplitCard.tsx': 1, // lebar bagian di bilah pembagi gaji
+  'components/WeeklyBudgetCard.tsx': 1, // panjang bilah anggaran mingguan
 };
 
 function sources(dir: URL, prefix = ''): string[] {
