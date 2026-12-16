@@ -357,6 +357,22 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'target-hemat',
+    title: 'Target hemat',
+    summary: 'Kurangi pengeluaran satu kategori beberapa persen dari biasanya, lalu lihat kemajuannya bulan ini.',
+    open: 'overview',
+    steps: [
+      'Di kartu “Target hemat” di Ringkasan, pilih “Tambah target hemat”.',
+      'Pilih kategorinya, misalnya Makan, dan isi berapa persen mau dikurangi, misalnya 20.',
+      'Pilih “Simpan target”. Kartu menunjukkan batas bulan ini, yang sudah terpakai, dan sisanya.',
+    ],
+    notes: [
+      '“Biasanya” adalah rata-rata pengeluaran kategori itu di 3 bulan sebelumnya. Batasnya angka itu dikurangi persen yang dipilih.',
+      '“Lebih cepat dari jadwal” muncul kalau pemakaian sudah melewati bagian batas untuk hari-hari yang sudah lewat di bulan ini.',
+      'Anggaran tidak diubah dan tidak ada transaksi yang dibuat.',
+    ],
+  },
+  {
     id: 'tantangan-nabung',
     title: 'Tantangan 52 minggu',
     summary: 'Nabung sedikit demi sedikit: minggu pertama satu bagian, minggu kedua dua bagian, sampai 52 bagian.',
@@ -593,7 +609,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
     ],
     notes: [
-      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, dan tantangan 52 minggu.',
+      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, dan target hemat.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
       '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',
