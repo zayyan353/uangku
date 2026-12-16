@@ -21,6 +21,9 @@ interface HistoryCsvOptions {
   currency?: Currency;
   walletId?: string;
   month?: string;
+  /** MW-208a: the list's date range, both days counted; used in place of month. */
+  from?: string;
+  to?: string;
   postingContext?: PostingContext;
   title: (entry: Entry) => string;
 }
@@ -37,6 +40,7 @@ export function historyCsvRows(entries: readonly Entry[], wallets: readonly Wall
       if (options.currency && wallet.currency !== options.currency) continue;
       if (options.walletId && wallet.id !== options.walletId) continue;
       if (options.month && posting.date && !posting.date.startsWith(options.month)) continue;
+      if (options.from && posting.date && posting.date < options.from || options.to && posting.date && posting.date > options.to) continue;
       // The sending wallet pays the transfer fee together with the principal.
       const amountMinor = posting.role === 'source' ? entrySignedAmount(entry) : posting.signedAmount;
       rows.push({ date: posting.date ?? '', wallet: wallet.name, type: typeLabels[entry.type], category: entry.category,

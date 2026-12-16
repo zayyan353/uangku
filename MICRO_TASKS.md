@@ -7694,6 +7694,22 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
 
 ## Tambahan 16 Desember 2026
 
+- [ ] **MW-208 — Cari dan filter transaksi lebih lengkap** (ide 35)
+  Pilihan pemilik 16 Desember 2026 dari daftar ide ronde 3. Pencarian kata,
+  nominal (angka), dompet, jenis, dan kategori sudah ada; yang belum ada
+  rentang nominal dan rentang tanggal.
+  - [x] **MW-208a — Filter nominal dan tanggal di Transaksi** (S)
+    *Selesai:* bagian "Filter lanjutan" di atas daftar Transaksi berisi
+    Nominal dari, Nominal sampai, Tanggal dari, dan Tanggal sampai. Nominal
+    dibaca tanpa tanda dalam mata uang yang tampil (transfer antar mata uang
+    memakai nominal di sisi mata uang itu). Rentang tanggal menggantikan
+    bulan yang dipilih dan ikut dipakai Unduh CSV. Reset filter
+    mengosongkannya. Isian yang tidak terbaca diabaikan. Hanya keadaan
+    halaman, tidak disimpan, jadi tidak masuk file cadangan.
+    *Keputusan agen (mudah dibatalkan):* bagian ini tersembunyi di antrean
+    "Perlu dirapikan" karena antrean itu mencampur mata uang dan periode;
+    hitungan "hasil di mata uang lain" tidak memakai rentang nominal.
+
 - [x] **MW-240 — Panduan desain anti-slop** (S)
   Permintaan pemilik 16 Desember 2026: tampilan Uangku tidak boleh terasa
   seperti hasil AI yang asal jadi; skill anti-slop dan unslop di GitHub dicek,
