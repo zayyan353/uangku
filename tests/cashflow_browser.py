@@ -1944,6 +1944,65 @@ def wallet_balance_chart(case):
     case.assert_unchanged()
 
 
+def needs_wants(case):
+    """MW-220a: each expense category is marked as a need or a want; the month is set against 50/30/20 of its income."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    key = 'uangku:needs-wants:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    page.reload(wait_until='networkidle')
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    card = page.get_by_test_id('needs-wants')
+    card.scroll_into_view_if_needed()
+    assert stored() is None
+    # Nothing marked yet: everything spent counts as not chosen, and the picker starts open.
+    expect(card.get_by_test_id('needs-wants-income')).to_have_attribute('data-amount', '1000000')
+    expect(card.get_by_test_id('needs-wants-unsorted')).to_contain_text('dari 3 kategori belum dipilih')
+    expect(card.get_by_test_id('needs-wants-saved')).to_have_attribute('data-amount', '350000')
+    for name, kind in [('Sewa', 'need'), ('Makan', 'need'), ('Hiburan', 'want')]:
+        card.get_by_label(name, exact=True).select_option(value=kind)
+        expect(card.get_by_test_id('needs-wants-message')).to_contain_text(f'{name} sekarang dihitung')
+    assert json.loads(stored()) == [{'name': 'Hiburan', 'kind': 'want'}, {'name': 'Makan', 'kind': 'need'}, {'name': 'Sewa', 'kind': 'need'}]
+    expect(card.get_by_test_id('needs-wants-unsorted')).to_have_count(0)
+    need = card.get_by_test_id('needs-wants-need')
+    expect(need).to_have_attribute('data-amount', '550000')
+    expect(need).to_contain_text('55% · target 50%')
+    expect(need).to_contain_text('lewat')
+    expect(card.get_by_test_id('needs-wants-want')).to_have_attribute('data-amount', '100000')
+    expect(card.get_by_test_id('needs-wants-want')).to_contain_text('masih sesuai')
+    expect(card.get_by_test_id('needs-wants-saved')).to_contain_text('35% · target 20%')
+    area = card.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    for contrast_js, kind in [(TEXT_CONTRAST_JS, 'needs-wants'), (CONTROL_CONTRAST_JS, 'needs-wants-controls')]:
+        card.scroll_into_view_if_needed()
+        result = page.evaluate(contrast_js)
+        result['kind'] = kind
+        case.contrasts.append(result)
+        assert result['samples'] > 0, 'No visible contrast samples'
+        assert not result['failures'], result['failures']
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    case.assert_unchanged()
+    # Kept after a reload, with the picker closed; clearing a mark puts its spending back as not chosen.
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(card.get_by_test_id('needs-wants-need')).to_have_attribute('data-amount', '550000')
+    edit = card.locator('details.needs-wants-edit')
+    expect(edit).not_to_have_attribute('open', re.compile('.*'))
+    edit.locator('summary').click()
+    card.get_by_label('Hiburan', exact=True).select_option(value='')
+    expect(card.get_by_test_id('needs-wants-unsorted')).to_contain_text('dari 1 kategori belum dipilih')
+    assert json.loads(stored()) == [{'name': 'Makan', 'kind': 'need'}, {'name': 'Sewa', 'kind': 'need'}]
+    # Hidden amounts keep the shares but not the numbers.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(card.get_by_test_id('needs-wants-need')).not_to_have_attribute('data-amount', re.compile('.'))
+    expect(card.get_by_test_id('needs-wants-need')).to_contain_text('55% · target 50%')
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    case.assert_unchanged()
+
+
 def credit_cards(case):
     """MW-183a: credit card settings under their own key; the bill and the running spending never change ledger bytes."""
     page = case.page
@@ -2647,6 +2706,14 @@ def cases():
     ], [wallet(opening=1_000_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'budget-rollover-{width}-{theme}', {'width': width, 'theme': theme, 'data': rollover_data}, budget_rollover))
+    needs_data = document([
+        entry('pay', 1_000_000, 'income', date='2026-12-01', category='Gaji'),
+        entry('rent', 400_000, 'expense', date='2026-12-02', category='Sewa'),
+        entry('food', 150_000, 'expense', date='2026-12-05', category='Makan'),
+        entry('fun', 100_000, 'expense', date='2026-12-07', category='Hiburan'),
+    ], [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'needs-wants-{width}-{theme}', {'width': width, 'theme': theme, 'data': needs_data}, needs_wants))
     suggest_data = document([
         entry('sep-food', 30_000, 'expense', date='2026-09-10', category='Makan'),
         entry('oct-food', 60_000, 'expense', date='2026-10-10', category='Makan'),
