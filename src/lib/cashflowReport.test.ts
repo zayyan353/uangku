@@ -48,6 +48,9 @@ describe('account cashflow reconciles every signed bank posting', () => {
     expect(result).toMatchObject({ openingBalance: 1_000, inflow: 6_475, outflow: 2_075, closingBalance: 5_400,
       internalNet: 0, adjustment: 0, categoryExpenseTotal: 375, balanceWarning: null });
     expect(result.categoryTotals).toEqual([['Pilihan saya', 350], ['Biaya bank', 25]]);
+    // MW-186a: the same spending by day adds up to the category total.
+    expect(result.expenseByDay.reduce((sum, [, amount]) => sum + amount, 0)).toBe(375);
+    expect(result.expenseByDay.map(([day]) => day)).toEqual([...result.expenseByDay.map(([day]) => day)].sort());
     // MW-128b: confirmed income only. The unknown credit and the incoming transfer are money in, not income.
     expect(result.incomeTotal).toBe(5_075);
     expect(result.breakdown.find(row => row.id === 'transfer')).toMatchObject({ inflow: 800, outflow: 1_500, entryCount: 2 });

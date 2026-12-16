@@ -100,6 +100,23 @@ describe('MW-157b recurring panel', () => {
     expect(list('2026-06-20')).not.toMatch(/<button|<input|<a /);
   });
 
+  it('MW-187a: gives a year of each bill, their total, and flags a price rise', () => {
+    const html = list('2026-06-20');
+    // Rent 50 000 x 12, music 20 000 x 12 and the later bill 70 000 x 12; weekly income has no year.
+    expect(html).toContain('data-testid="recurring-yearly-total" data-amount="1680000">Pengeluaran rutin setahun: sekitar <strong>Rp');
+    expect(html).toContain('(3 tagihan, dengan harga terbaru)');
+    const [music, pocket, rent] = rows(html);
+    expect(rent).toContain('<p class="recurring-yearly" data-amount="600000">Sekitar Rp');
+    expect(music).toContain('data-amount="240000"');
+    expect(pocket).not.toContain('recurring-yearly');
+    expect(html).not.toContain('price-rise');
+    const risen = list('2026-06-20', data(
+      entry('2026-04-05', 50_000, 'Sewa Contoh'), entry('2026-05-05', 50_000, 'Sewa Contoh'), entry('2026-06-05', 52_000, 'Sewa Contoh'),
+    ));
+    expect(risen).toMatch(/data-testid="price-rise">Harga naik dari Rp\s?500 jadi Rp\s?520 pada 5 Jun 2026</);
+    expect(risen).toContain('data-amount="624000"');
+  });
+
   it('hides the amounts with the privacy switch but keeps the status', () => {
     privacy.hidden = true;
     try {

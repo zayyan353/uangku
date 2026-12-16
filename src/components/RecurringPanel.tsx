@@ -18,7 +18,10 @@ function statusText({ pattern, status, late }: RecurringOverviewRow, today: stri
 /** Read-only list of what looks recurring, with this month's status. Nothing here records or changes an entry. */
 export function RecurringList({ rows, currency, today }: { rows: RecurringOverviewRow[]; currency: Currency; today: string }) {
   const { hidden } = usePrivacyAmounts();
+  const yearly = rows.reduce<number | null>((sum, row) => sum === null || row.yearly === undefined ? sum : Number.isSafeInteger(sum + row.yearly) ? sum + row.yearly : null, 0);
+  const spending = rows.filter(row => row.yearly !== undefined).length;
   return <>
+    {spending > 0 && yearly !== null && <p className="recurring-yearly-total" data-testid="recurring-yearly-total" data-amount={hidden ? undefined : yearly}>Pengeluaran rutin setahun: sekitar <strong><PrivateAmount value={yearly} currency={currency} /></strong> ({spending} tagihan, dengan harga terbaru)</p>}
     {rows.length === 0
       ? <p className="field-help" data-testid="recurring-empty">Belum ada pola rutin yang terlihat. Pola muncul setelah tagihan atau pemasukan yang sama tercatat tiga kali berturut-turut, tiap minggu atau tiap bulan.</p>
       : <ul className="recurring-list" data-testid="recurring-list">{rows.map(row => {
@@ -30,6 +33,8 @@ export function RecurringList({ rows, currency, today }: { rows: RecurringOvervi
           </div>
           <p className="recurring-meta">{pattern.type === 'income' ? 'Pemasukan' : 'Pengeluaran'} {pattern.cadence === 'weekly' ? 'tiap minggu' : 'tiap bulan'} · {row.walletName} · {pattern.occurrences} kali berturut-turut</p>
           <p className="recurring-status">{statusText(row, today)}</p>
+          {row.yearly !== undefined && <p className="recurring-yearly" data-amount={hidden ? undefined : row.yearly}>Sekitar <PrivateAmount value={row.yearly} currency={currency} /> setahun</p>}
+          {row.rise && <p className="recurring-rise" data-testid="price-rise">Harga naik dari <PrivateAmount value={row.rise.from} currency={currency} /> jadi <PrivateAmount value={row.rise.to} currency={currency} /> pada {formatDate(row.rise.date)}</p>}
         </li>;
       })}</ul>}
     <p className="field-help recurring-caption">Tebakan dari riwayat rekening dan e-wallet {currency}: nominal mirip pada hari yang berdekatan, tiga kali atau lebih berturut-turut. Hanya untuk dibaca; tidak ada catatan yang dibuat atau diubah. Catatan “Perlu dicek” belum ikut.</p>
