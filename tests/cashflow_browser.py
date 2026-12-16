@@ -1887,6 +1887,43 @@ def net_worth(case):
     case.assert_unchanged()
 
 
+def due_calendar(case):
+    """MW-216a: installment and card due dates downloaded as one iCalendar file; nothing is stored, ledger bytes never change."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('([debts, cards]) => { localStorage.setItem("uangku:debts:v1", debts); localStorage.setItem("uangku:credit-cards:v1", cards); }', [
+        json.dumps([{'id': 'd1', 'name': 'Paylater sintetis', 'currency': 'TRY', 'installment': 50_000, 'total': 6, 'paid': 2, 'dueDay': 20, 'firstMonth': '2026-10'}]),
+        json.dumps([{'walletId': 'card', 'statementDay': 15, 'dueDay': 5}])])
+    page.reload(wait_until='networkidle')
+    card = page.get_by_test_id('due-calendar')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    # Installments 3 to 6 from 20 December, and the card on the 5th of each of the next 12 months.
+    expect(card.get_by_test_id('due-calendar-count')).to_have_attribute('data-count', '16')
+    expect(card.get_by_test_id('due-calendar-row').first).to_contain_text('Cicilan Paylater sintetis (3/6)')
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'due-calendar'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    area = card.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    keys = page.evaluate('Object.keys(localStorage).sort()')
+    with page.expect_download() as download:
+        card.get_by_role('button', name='Unduh untuk Kalender iPhone', exact=True).click()
+    assert download.value.suggested_filename == 'uangku-jatuh-tempo-2026-12-15.ics', download.value.suggested_filename
+    text = Path(download.value.path()).read_text(encoding='utf-8')
+    assert text.startswith('BEGIN:VCALENDAR\r\n') and text.endswith('END:VCALENDAR\r\n'), text[:80]
+    assert text.count('BEGIN:VEVENT') == 16, text.count('BEGIN:VEVENT')
+    assert 'SUMMARY:Cicilan Paylater sintetis (3/6)' in text and 'DTSTART;VALUE=DATE:20261220' in text, text[:600]
+    assert 'SUMMARY:Jatuh tempo Synthetic card' in text and 'DTSTART;VALUE=DATE:20270105' in text
+    expect(card.get_by_test_id('due-calendar-message')).to_contain_text('16 tanggal diunduh')
+    assert page.evaluate('Object.keys(localStorage).sort()') == keys, 'The download stored something'
+    case.assert_unchanged()
+
+
 def credit_cards(case):
     """MW-183a: credit card settings under their own key; the bill and the running spending never change ledger bytes."""
     page = case.page
@@ -2530,6 +2567,9 @@ def cases():
     worth_data = document([], [wallet(opening=1_000_000), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash')])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'net-worth-{width}-{theme}', {'width': width, 'theme': theme, 'data': worth_data}, net_worth))
+    due_data = document([], [wallet(opening=1_000_000), wallet('card', 'Synthetic card', opening=0)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'due-calendar-{width}-{theme}', {'width': width, 'theme': theme, 'data': due_data}, due_calendar))
     icon_data = document([
         entry('shop-1', 2_350, 'expense', date='2026-12-03', category='Belanja'),
         entry('food-1', 1_210, 'expense', date='2026-12-08', category='Makan & minum'),
