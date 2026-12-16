@@ -4,6 +4,8 @@ import { createPostingDateIndex, entryPostings, type PostingContext } from './tr
 
 export const HISTORY_PAGE_SIZE = 50;
 export type HistoryPeriod = 'month' | 'all';
+/** MW-208a: the Transaksi range as typed: amounts in the shown currency, days as YYYY-MM-DD; empty when unused. */
+export interface HistoryRange { min: string; max: string; from: string; to: string }
 export interface HistoryQuery {
   currency: Currency;
   month: string;
@@ -18,6 +20,12 @@ export interface HistoryQuery {
    *  Asked only for rows a search has not matched otherwise, so it costs nothing without a search. */
   shownText?: (entry: Entry) => string;
   reviewReason?: ReviewReason;
+  /** Smallest and largest amount in minor units, read in the viewed currency. Both ends count. */
+  minAmount?: number;
+  maxAmount?: number;
+  /** First and last day, YYYY-MM-DD, both counted. Either one replaces the month, so the range can span months. */
+  from?: string;
+  to?: string;
   reviewExcludedWalletIds?: ReadonlySet<string>;
   reviewExcludedEntryIds?: ReadonlySet<string>;
 }
@@ -27,6 +35,8 @@ interface HistoryRow {
   text: string;
   /** Digits of the entry's amounts, for a search typed as a number. */
   amounts: string[];
+  /** The amount the entry moves in each currency it touches, always positive. */
+  currencyAmounts: Partial<Record<Currency, number>>;
   currencies: Currency[];
   dates: Partial<Record<Currency, string[]>>;
   undatedCurrencies: ReadonlySet<Currency>;
@@ -62,7 +72,10 @@ export function createHistoryIndex(state: State, context?: PostingContext): Hist
     for (const currency of currencies) dates[currency] = [...new Set(dates[currency] ?? [])].sort();
     for (const id of Object.keys(walletDates)) walletDates[id] = [...new Set(walletDates[id])].sort();
     const allDates = [...new Set(Object.values(dates).flat())].sort();
-    return { entry, ordinal, currencies, dates, allDates, undatedCurrencies, walletDates, undatedWalletIds, amounts: [entry.amount, entry.toAmount, entry.fee].flatMap(value => value ? [String(Math.abs(value)).replace(/\D/g, '')] : []),
+    const currencyAmounts: Partial<Record<Currency, number>> = {};
+    if (destination) currencyAmounts[destination.currency] = Math.abs(entry.toAmount ?? entry.amount);
+    if (source) currencyAmounts[source.currency] = Math.abs(entry.amount);
+    return { entry, ordinal, currencies, currencyAmounts, dates, allDates, undatedCurrencies, walletDates, undatedWalletIds, amounts: [entry.amount, entry.toAmount, entry.fee].flatMap(value => value ? [String(Math.abs(value)).replace(/\D/g, '')] : []),
       text: `${entry.note} ${entry.category} ${source?.name ?? ''} ${destination?.name ?? ''}`.toLocaleLowerCase('id-ID') };
   });
   rows.sort((a, b) => (b.allDates.at(-1) ?? '').localeCompare(a.allDates.at(-1) ?? '') || b.ordinal - a.ordinal);
@@ -101,7 +114,14 @@ export function queryHistory(index: HistoryIndex, options: HistoryQuery): Entry[
     if (options.reviewQueue && (options.reviewExcludedWalletIds?.has(row.entry.walletId) || !!row.entry.toWalletId && options.reviewExcludedWalletIds?.has(row.entry.toWalletId))) return false;
     // Unknown dates remain findable as explicitly undated records. This does
     // not assign their financial postings to the selected calendar month.
-    if (!options.reviewQueue && options.period === 'month'
+    if (options.minAmount !== undefined || options.maxAmount !== undefined) {
+      const amount = row.currencyAmounts[options.currency];
+      if (amount === undefined || options.minAmount !== undefined && amount < options.minAmount || options.maxAmount !== undefined && amount > options.maxAmount) return false;
+    }
+    const ranged = !options.reviewQueue && (!!options.from || !!options.to);
+    if (ranged && !(options.walletId ? row.walletDates[options.walletId] : row.dates[options.currency])
+      ?.some(date => (!options.from || date >= options.from) && (!options.to || date <= options.to))) return false;
+    if (!ranged && !options.reviewQueue && options.period === 'month'
       && !(options.walletId ? row.walletDates[options.walletId] : row.dates[options.currency])?.some(date => date.startsWith(options.month))
       && !(options.walletId ? row.undatedWalletIds.has(options.walletId) : row.undatedCurrencies.has(options.currency))) return false;
     if (needle && !row.text.includes(needle) && !(amountNeedle && row.amounts.some(amount => amount.startsWith(amountNeedle)))
@@ -120,7 +140,8 @@ export function otherCurrencyMatches(index: HistoryIndex, options: HistoryQuery)
   const matches: { currency: Currency; count: number }[] = [];
   for (const currency of index.rowsByCurrency.keys()) {
     if (currency === options.currency) continue;
-    const count = queryHistory(index, { ...options, currency, walletId: undefined }).length;
+    // An amount range is typed in the shown currency, so it means nothing in another one.
+    const count = queryHistory(index, { ...options, currency, walletId: undefined, minAmount: undefined, maxAmount: undefined }).length;
     if (count) matches.push({ currency, count });
   }
   return matches;
