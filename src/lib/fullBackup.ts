@@ -9,6 +9,11 @@ import { DEBTS_LIMIT, serializeDebts, validateDebts, type Debt } from './debts';
 import { SAVINGS_GOALS_LIMIT, serializeSavingsGoals, validateSavingsGoals, type SavingsGoal } from './savingsGoals';
 import { CREDIT_CARDS_LIMIT, serializeCreditCards, validateCreditCards, type CreditCardSetting } from './creditCards';
 import { ASSETS_LIMIT, serializeAssets, validateAssets, type ManualAsset } from './assets';
+import { CATEGORY_ICONS_LIMIT, serializeCategoryIcons, validateCategoryIcons, type CategoryIcon } from './categoryIcons';
+import { EVENTS_LIMIT, serializeEvents, validateEvents, type MoneyEvent } from './events';
+import { PAY_PERIOD_LIMIT, serializePayPeriod, validatePayPeriod, type PayPeriodSetting } from './payPeriod';
+import { BUDGET_ROLLOVER_LIMIT, serializeBudgetRollover, validateBudgetRollover, type BudgetRollover } from './budgetRollover';
+import { MERCHANT_WATCH_LIMIT, serializeMerchantWatches, validateMerchantWatches, type MerchantWatch } from './merchantWatch';
 import { FRIEND_SPLITS_LIMIT, serializeFriendSplits, validateFriendSplits, type SplitBill } from './friendSplits';
 import { NewerVersionError, rejectNewerVersion } from './newerVersion';
 import { sourceKeys } from './sourceModel';
@@ -20,7 +25,7 @@ const FULL_BACKUP_FIELDS = ['app', 'version', 'ledger', 'categorySettings'] as c
 // templates stay byte-identical to earlier backups.
 // MW-174: the overall spending limit, the reference rates and the investment values follow the same rule.
 // MW-178c: so does the debt list, and MW-182a the savings goals.
-const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'friendSplits'] as const;
+const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'categoryIcons', 'events', 'payPeriod', 'budgetRollover', 'merchantWatches', 'friendSplits'] as const;
 
 /**
  * MW-174: values kept under their own keys beside the ledger. Each is undefined when the file has no such section
@@ -34,6 +39,11 @@ export interface FullBackupExtras {
   savingsGoals?: SavingsGoal[];
   creditCards?: CreditCardSetting[];
   assets?: ManualAsset[];
+  categoryIcons?: CategoryIcon[];
+  events?: MoneyEvent[];
+  payPeriod?: PayPeriodSetting;
+  budgetRollover?: BudgetRollover;
+  merchantWatches?: MerchantWatch[];
   friendSplits?: SplitBill[];
 }
 
@@ -57,6 +67,11 @@ export function fullBackupExtraLabels(file: FullBackupExtras): string[] {
     ...(file.savingsGoals ? ['target tabungan'] : []),
     ...(file.creditCards ? ['kartu kredit'] : []),
     ...(file.assets ? ['aset lain'] : []),
+    ...(file.categoryIcons ? ['ikon kategori'] : []),
+    ...(file.events ? ['acara'] : []),
+    ...(file.payPeriod ? ['tanggal gajian'] : []),
+    ...(file.budgetRollover ? ['anggaran berlanjut'] : []),
+    ...(file.merchantWatches ? ['pantauan tempat belanja'] : []),
     ...(file.friendSplits ? ['patungan'] : []),
   ];
 }
@@ -79,6 +94,11 @@ export function serializeFullBackup(ledger: StoredData, categorySettings: Catego
     + section('savingsGoals', serializeSavingsGoals(extras.savingsGoals ?? []))
     + section('creditCards', serializeCreditCards(extras.creditCards ?? []))
     + section('assets', serializeAssets(extras.assets ?? []))
+    + section('categoryIcons', serializeCategoryIcons(extras.categoryIcons ?? []))
+    + section('events', serializeEvents(extras.events ?? []))
+    + section('payPeriod', serializePayPeriod(extras.payPeriod ?? null))
+    + section('budgetRollover', serializeBudgetRollover(extras.budgetRollover ?? []))
+    + section('merchantWatches', serializeMerchantWatches(extras.merchantWatches ?? []))
     + section('friendSplits', serializeFriendSplits(extras.friendSplits ?? []));
   // Embed the existing financial wire JSON directly, including its codec version.
   return `{"app":"${FULL_BACKUP_APP}","version":1,"ledger":${serializeBackup(ledger)},"categorySettings":${JSON.stringify(settings)}${budgetSection}${templateSection}${extraSections}}`;
@@ -148,6 +168,16 @@ export function parseRestoreFile(text: string): RestoreFile {
   if (creditCards) extras.creditCards = creditCards;
   const assets = extra('assets', ASSETS_LIMIT, 'aset lain', validateAssets);
   if (assets) extras.assets = assets;
+  const categoryIcons = extra('categoryIcons', CATEGORY_ICONS_LIMIT, 'ikon kategori', validateCategoryIcons);
+  if (categoryIcons) extras.categoryIcons = categoryIcons;
+  const events = extra('events', EVENTS_LIMIT, 'acara', validateEvents);
+  if (events) extras.events = events;
+  const payPeriod = extra('payPeriod', PAY_PERIOD_LIMIT, 'tanggal gajian', validatePayPeriod);
+  if (payPeriod) extras.payPeriod = payPeriod;
+  const budgetRollover = extra('budgetRollover', BUDGET_ROLLOVER_LIMIT, 'anggaran berlanjut', validateBudgetRollover);
+  if (budgetRollover) extras.budgetRollover = budgetRollover;
+  const merchantWatches = extra('merchantWatches', MERCHANT_WATCH_LIMIT, 'pantauan tempat belanja', validateMerchantWatches);
+  if (merchantWatches) extras.merchantWatches = merchantWatches;
   const friendSplits = extra('friendSplits', FRIEND_SPLITS_LIMIT, 'patungan', validateFriendSplits);
   if (friendSplits) extras.friendSplits = friendSplits;
   return { kind: 'full', ledger: readLedgerEnvelope(full.ledger), categorySettings, ...(budgets ? { budgets } : {}), ...(templates ? { templates } : {}), ...extras };
