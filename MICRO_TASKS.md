@@ -7497,3 +7497,24 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `src/components/WalletBalanceChart.test.tsx`; kasus browser
     `wallet-balance-chart-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
+
+- [ ] **MW-221 — Skenario kebebasan finansial**
+  Permintaan pemilik 16 Desember 2026 (ide 59 dari daftar ide app keuangan
+  lain): skenario financial freedom yang bisa digeser.
+  - [x] **a.** (S) Kartu “Angka kebebasan finansial” mendapat “Coba
+    skenario”: empat penggeser untuk setoran per bulan (0–200% dari median
+    pengeluaran bulanan), imbal hasil per tahun setelah inflasi (0–10%),
+    pengeluaran bulanan nanti (50–150%), dan persen yang ditarik per tahun
+    (3–5%). Hasilnya angka kebebasan finansial di skenario itu dan perkiraan
+    kapan tercapai (sampai 50 tahun), dimulai dari nilai investasi yang
+    dicatat atau dari nol. Tidak ada yang disimpan dan tidak ada kunci baru;
+    “Kembalikan” memulai lagi. Penggeser uang bergerak dalam persen, jadi saat
+    nominal disembunyikan tidak ada angka di halaman. Panduan mendapat bagian
+    “Skenario kebebasan finansial”.
+    *Keputusan agen (mudah dibatalkan):* setoran awal 20% dari pengeluaran
+    bulanan; nilai tumbuh tiap bulan dan setoran masuk tiap akhir bulan;
+    pilihan penggeser tidak disimpan.
+    *Tes:* `src/lib/fiScenario.test.ts`, bagian MW-221a di
+    `src/components/FinancialIndependenceCard.test.tsx`; kasus browser
+    `fi-scenario-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
