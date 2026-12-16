@@ -8,6 +8,7 @@ import { serializeDebts } from './debts';
 import { serializeSavingsGoals } from './savingsGoals';
 import { serializeCreditCards } from './creditCards';
 import { serializeAssets } from './assets';
+import { serializeMerchantWatches } from './merchantWatch';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -434,6 +435,31 @@ describe('MW-184a: other assets in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, assets: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian aset lain di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-195a: watched places in full backups', () => {
+  // Sample data only.
+  const merchantWatches = [{ id: 'm1', name: 'Kantin contoh', keyword: 'kantin', currency: 'IDR' as const, limit: 30000000 }];
+
+  it('writes the watches last, in their stored text, and reads them back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { merchantWatches });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'merchantWatches']);
+    expect(text).toContain(`"merchantWatches":${serializeMerchantWatches(merchantWatches)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.merchantWatches).toEqual(merchantWatches);
+    expect(fullBackupExtraLabels(restored)).toEqual(['pantauan tempat belanja']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { merchantWatches: [] })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the watches are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [{ ...merchantWatches[0], limit: 0 }], [{ ...merchantWatches[0], extra: 1 }]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, merchantWatches: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian pantauan tempat belanja di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });

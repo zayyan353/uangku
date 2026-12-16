@@ -1630,6 +1630,86 @@ def savings_goals(case):
     expect(card.get_by_test_id('goal-row')).to_have_count(0)
     case.assert_unchanged()
 
+def merchant_watch(case):
+    """MW-195a: a monthly limit for one place under its own key; matching expenses are only read, ledger bytes never change."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    key = 'uangku:merchant-watch:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('merchant-watch')
+    message = card.get_by_test_id('merchant-message')
+    row = card.get_by_test_id('merchant-row')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    expect(row).to_have_count(0)
+    card.get_by_role('button', name='Tambah pantauan', exact=True).click()
+    card.get_by_label('Nama tempat', exact=True).fill('Kantin')
+    limit = card.get_by_label('Batas per bulan (TRY)', exact=True)
+    limit.fill('0')
+    card.get_by_role('button', name='Simpan pantauan', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    assert stored() is None
+    limit.fill('200')
+    limit.scroll_into_view_if_needed()
+    result = page.evaluate(CONTROL_CONTRAST_JS)
+    result['kind'] = 'merchant-input'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.get_by_role('button', name='Simpan pantauan', exact=True).click()
+    expect(message).to_contain_text('Pantauan tersimpan di browser ini.')
+    saved = json.loads(stored())
+    assert [{k: v for k, v in item.items() if k != 'id'} for item in saved] == [{'name': 'Kantin', 'keyword': 'Kantin', 'currency': 'TRY', 'limit': 20_000}], saved
+    case.assert_unchanged()
+    # December's bank and cash rows at the canteen: 150 + 100 against 200. November and GoFood are left out.
+    expect(row).to_contain_text('2 transaksi bulan ini')
+    expect(row).to_have_attribute('data-over', 'true')
+    expect(row.get_by_test_id('merchant-spent')).to_have_attribute('data-amount', '25000')
+    expect(row.get_by_test_id('merchant-left')).to_have_attribute('data-amount', '-5000')
+    expect(row.get_by_test_id('merchant-left')).to_contain_text('Lewat')
+    for target in [card, row]:
+        area = target.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    row.scroll_into_view_if_needed()
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'merchant-row'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # A higher limit, kept after a reload.
+    card.get_by_role('button', name='Ubah pantauan Kantin', exact=True).click()
+    limit.fill('300')
+    card.get_by_role('button', name='Simpan pantauan', exact=True).click()
+    expect(message).to_contain_text('Pantauan diperbarui.')
+    page.reload(wait_until='networkidle')
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    card.scroll_into_view_if_needed()
+    expect(row.get_by_test_id('merchant-left')).to_have_attribute('data-amount', '5000')
+    expect(row).not_to_have_attribute('data-over', 'true')
+    case.assert_unchanged()
+    # Hidden amounts hide the name and the numbers.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(row).to_contain_text('Tempat 1')
+    assert 'Kantin' not in card.inner_text()
+    expect(row.get_by_test_id('merchant-spent')).not_to_have_attribute('data-amount', re.compile('.'))
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    card.get_by_role('button', name='Ubah pantauan Kantin', exact=True).click()
+    card.get_by_role('button', name='Hapus pantauan', exact=True).click()
+    expect(message).to_contain_text('Pantauan dihapus. Transaksinya tidak berubah.')
+    assert stored() is None
+    expect(row).to_have_count(0)
+    case.assert_unchanged()
+
+
 def net_worth(case):
     """MW-184a: net worth from every wallet, the other assets under their own key, and the debts; ledger bytes never change."""
     page = case.page
@@ -2109,6 +2189,14 @@ def cases():
     worth_data = document([], [wallet(opening=1_000_000), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash')])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'net-worth-{width}-{theme}', {'width': width, 'theme': theme, 'data': worth_data}, net_worth))
+    watch_data = document([
+        entry('canteen-bank', 15_000, 'expense', date='2026-12-02', category='Makan', note='Makan siang KANTIN sintetis'),
+        entry('canteen-cash', 10_000, 'expense', wallet_id='cash', date='2026-12-09', category='Makan', note='kantin sintetis'),
+        entry('canteen-old', 90_000, 'expense', date='2026-11-20', category='Makan', note='kantin sintetis'),
+        entry('delivery', 40_000, 'expense', date='2026-12-10', category='Makan', note='GoFood sintetis'),
+    ], [wallet(opening=1_000_000), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash')])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'merchant-watch-{width}-{theme}', {'width': width, 'theme': theme, 'data': watch_data}, merchant_watch))
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([

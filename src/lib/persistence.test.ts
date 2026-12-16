@@ -13,6 +13,7 @@ import { DEBTS_KEY } from './debts';
 import { SAVINGS_GOALS_KEY } from './savingsGoals';
 import { CREDIT_CARDS_KEY } from './creditCards';
 import { ASSETS_KEY } from './assets';
+import { MERCHANT_WATCH_KEY } from './merchantWatch';
 import { parseRestoreFile } from './fullBackup';
 import { TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 
@@ -1018,6 +1019,8 @@ describe('coordinated full restore', () => {
     { key: CREDIT_CARDS_KEY, section: { creditCards: [{ walletId: 'bank', statementDay: 15, dueDay: 5 }] }, replacement: { creditCards: [] } },
     // MW-184a: and the other assets.
     { key: ASSETS_KEY, section: { assets: [{ id: 'a1', name: 'Emas contoh', currency: 'TRY' as const, value: 25000, asOf: '2026-12-01' }] }, replacement: { assets: [] } },
+    // MW-195a: and the watched places.
+    { key: MERCHANT_WATCH_KEY, section: { merchantWatches: [{ id: 'm1', name: 'Kantin contoh', keyword: 'kantin', currency: 'TRY' as const, limit: 30000 }] }, replacement: { merchantWatches: [] } },
   ])('MW-164c: stale $key after a restore changed that section alone', ({ key, section, replacement }) => {
     async function setup() {
       const origin = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after });
