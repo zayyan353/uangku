@@ -169,6 +169,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Cari keterangan, kategori, atau nominal di kolom pencarian.',
       'Saring per dompet, jenis, atau kategori. Pilih beberapa baris untuk memberi kategori sekaligus.',
       'Klik judul transaksi untuk melihat rincian, mengubah, atau mencatatnya lagi.',
+      'Salah hapus, salah ubah, atau salah kategori? Tekan “Urungkan” di pesan yang muncul sesudahnya. Transaksi dari mutasi bank tidak bisa diurungkan dengan cara ini.',
     ],
   },
   {

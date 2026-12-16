@@ -221,7 +221,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const [confirmReason, setConfirmReason] = useState('');
   const [confirmBankAnnotations, setConfirmBankAnnotations] = useState(false);
   useEffect(() => { setConfirmReason(''); setConfirmBankAnnotations(false); }, [confirm]);
-  const [toast, setToast] = useState<{ text: string; error: boolean; inTransactionForm?: boolean; detail?: string; action?: { label: string; run: () => void } } | null>(null);
+  const [toast, setToast] = useState<{ text: string; error: boolean; inTransactionForm?: boolean; detail?: string; action?: { label: string; run: () => void }; undo?: () => void } | null>(null);
   const dismissPreviousSuccess = useCallback(() => setToast(current => current?.error ? current : null), []);
   const dismissToast = useCallback(() => {
     // Removing the focused receipt button must leave the keyboard in the open form.
@@ -245,11 +245,11 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const postingContext = useMemo(() => createPostingDateIndex(data.metadata), [data.metadata]);
   const undatedWallets = useMemo(() => new Set(state.entries.flatMap(entry => entryPostings(entry, postingContext).filter(posting => posting.date === null).map(posting => posting.walletId))), [state, postingContext]);
   /** `action` puts one button in the toast, for a success the user may want to follow. */
-  const notify = (text: string, action?: { label: string; run: () => void }) => setToast({ text, error: false, ...(action ? { action } : {}) });
+  const notify = (text: string, action?: { label: string; run: () => void }, undo?: () => void) => setToast({ text, error: false, ...(action ? { action } : {}), ...(undo ? { undo } : {}) });
   /** A failure stays on screen until it is closed; it is not styled or timed like a success. */
   const notifyError = (text: string, detail?: string) => { const shown = detail === undefined ? describeFailure(text) : { message: text, detail }; setToast({ text: shown.message, error: true, ...(shown.detail ? { detail: shown.detail } : {}) }); };
   // A toast that offers an action stays longer, so there is time to reach its button.
-  useEffect(() => { if (toast && !toast.error) { const id = setTimeout(dismissToast, toast.action ? 10000 : 5500); return () => clearTimeout(id); } }, [toast, dismissToast]);
+  useEffect(() => { if (toast && !toast.error) { const id = setTimeout(dismissToast, toast.action || toast.undo ? 10000 : 5500); return () => clearTimeout(id); } }, [toast, dismissToast]);
   useEffect(() => { writePreferences({ ...preferences, currency }); }, [preferences, currency]);
   useEffect(() => { setAmountDetail(null); }, [state]);
   async function persistCandidate(next: StoredData, options?: CandidateOptions & { replaceLedger?: boolean }): Promise<boolean> {
@@ -531,8 +531,10 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     try {
       if (selectedEntries.some(entry => isCashLinkedEntry(state, entry) || readOnlyEntryIds.has(entry.id))) throw Error('Histori cash lama atau dompet arsip bersifat baca saja. Pulihkan dompet bank/e-wallet untuk mengubahnya.');
       const next = applySourcedBulkCategory(data, selectedEntries.map(e => e.id), category, confirmUnreviewed);
-      if (!await saveDocument(next)) return;
-      notify(`${selectedEntries.length} transaksi dirapikan.${confirmUnreviewed ? ' Jenis yang dipilih sudah dikonfirmasi.' : ' Jenis yang belum dicek tetap ditandai.'}`);
+      const before = data, stored: { token?: string } = {};
+      if (!await saveDocument(next, undefined, stored)) return;
+      const undo = plainEntries(selectedEntries.map(e => e.id)) ? () => void undoEdit(before, stored.token ?? serializeBackup(next), 'Perubahan kategori') : undefined;
+      notify(`${selectedEntries.length} transaksi dirapikan.${confirmUnreviewed ? ' Jenis yang dipilih sudah dikonfirmasi.' : ' Jenis yang belum dicek tetap ditandai.'}`, undefined, undo);
       clearSelection();
     } catch (err) { notifyError(err instanceof Error ? err.message : 'Transaksi belum bisa dirapikan.'); }
   }
@@ -541,8 +543,9 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     if (mutationInFlight.current) return;
     try {
       if (isCashLinkedEntry(state, entry) || readOnlyEntryIds.has(entry.id)) throw Error('Histori cash lama atau dompet arsip bersifat baca saja. Pulihkan dompet bank/e-wallet untuk mengubahnya.');
-      if (!await saveDocument(applySourcedBulkCategory(data, [entry.id], category, false))) return;
-      notify(`Kategori ${category} disimpan.`);
+      const before = data, next = applySourcedBulkCategory(data, [entry.id], category, false), stored: { token?: string } = {};
+      if (!await saveDocument(next, undefined, stored)) return;
+      notify(`Kategori ${category} disimpan.`, undefined, plainEntries([entry.id]) ? () => void undoEdit(before, stored.token ?? serializeBackup(next), 'Perubahan kategori') : undefined);
     } catch (err) { notifyError(err instanceof Error ? err.message : 'Kategori belum bisa disimpan.'); }
   }
   function openCategoryManager() {
@@ -800,9 +803,13 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       focusListStatus.current = !!txModal?.existing;
       setTxModal(null);
       const checkedWallet = options?.balanceCheck ? state.wallets.find(w => w.id === entry.walletId)?.name : undefined;
+      // MW-209a: an edit of a row without bank data can be taken back from the same message.
+      const before = data, savedToken = editorBaseToken.current;
+      const undo = txModal?.existing && !options?.balanceCheck && removeIds.length === 0 && !entry.sourceKey && plainEntries([entry.id])
+        ? () => void undoEdit(before, savedToken, 'Perubahan transaksi') : undefined;
       notify(checkedWallet ? `Saldo ${checkedWallet} sudah sesuai. Selisihnya dicatat sebagai ${entry.type === 'expense' ? 'pengeluaran' : entry.type === 'income' ? 'pemasukan' : 'penyesuaian'}.`
         : entry.type === 'transfer' ? `Transfer tersimpan${where}. Kedua saldo sudah diperbarui.` : went ? `Tersimpan${where}.` : 'Transaksi tersimpan.',
-        went ? { label: 'Lihat', run: () => showSavedMonth(went, shownCurrency, entry.id) } : undefined);
+        went ? { label: 'Lihat', run: () => showSavedMonth(went, shownCurrency, entry.id) } : undefined, undo);
     }
     return true;
   }
@@ -855,17 +862,30 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     } });
   }
   /** MW-126b: writes back the document from before a deletion, only while the stored record is still the one that deletion left. */
-  async function undoDelete(before: StoredData, deleted: string) {
+  function undoDelete(before: StoredData, deleted: string) {
+    return undoSave(before, deleted, { busy: 'Transaksi belum dikembalikan karena penyimpanan lain masih berjalan. Catat ulang transaksinya bila masih diperlukan.',
+      saved: 'Transaksi dikembalikan.', changed: 'Catatan sudah berubah sejak transaksi itu dihapus, jadi penghapusannya tidak diurungkan. Catat ulang transaksinya bila masih diperlukan.',
+      failed: 'Transaksi belum dikembalikan.' });
+  }
+  /** MW-209a: the same for an edit or a category change; the transaction goes back to how it was before that save. */
+  function undoEdit(before: StoredData, saved: string, what: string) {
+    return undoSave(before, saved, { busy: `${what} belum dibatalkan karena penyimpanan lain masih berjalan.`, saved: `${what} dibatalkan.`,
+      changed: `Catatan sudah berubah lagi sejak itu, jadi ${what.toLocaleLowerCase('id-ID')} tidak dibatalkan. Ubah transaksinya langsung bila perlu.`,
+      failed: `${what} belum dibatalkan.` });
+  }
+  async function undoSave(before: StoredData, replacedBy: string, words: { busy: string; saved: string; changed: string; failed: string }) {
     // The button is gone once pressed, so a press that cannot be carried out still gets an answer.
-    if (mutationInFlight.current) { notifyError('Transaksi belum dikembalikan karena penyimpanan lain masih berjalan. Catat ulang transaksinya bila masih diperlukan.', ''); return; }
+    if (mutationInFlight.current) { notifyError(words.busy, ''); return; }
     mutationInFlight.current = true;
     try {
-      const result = await ledger.restorePrevious(before, deleted);
-      if (result.status === 'saved') notify('Transaksi dikembalikan.');
-      else if (result.status === 'changed') notifyError('Catatan sudah berubah sejak transaksi itu dihapus, jadi penghapusannya tidak diurungkan. Catat ulang transaksinya bila masih diperlukan.', '');
-      else if (result.status === 'failed') notifyError(`Transaksi belum dikembalikan. ${describeFailure(result.message).message}`, '');
+      const result = await ledger.restorePrevious(before, replacedBy);
+      if (result.status === 'saved') notify(words.saved);
+      else if (result.status === 'changed') notifyError(words.changed, '');
+      else if (result.status === 'failed') notifyError(`${words.failed} ${describeFailure(result.message).message}`, '');
     } finally { mutationInFlight.current = false; }
   }
+  /** MW-209a: a save can be taken back only when no row in it carries bank data, whose records keep their own history. */
+  const plainEntries = (ids: readonly string[]) => ids.every(id => !data.metadata?.links.some(link => link.entryId === id) && !data.state.entries.find(row => row.id === id)?.sourceKey);
   function unpairTransfer(entry: Entry) {
     if (mutationInFlight.current || isCashLinkedEntry(state, entry) || readOnlyEntryIds.has(entry.id)) return;
     const token = editorBaseToken.current;
@@ -1181,6 +1201,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       <summary>Detail teknis</summary><span>{toast.detail}</span>
     </details>}</span>
     {toast.action && <button type="button" className="toast-action" onClick={() => { const run = toast.action!.run; setToast(null); run(); }}>{toast.action.label}</button>}
+    {toast.undo && <button type="button" className="toast-action" onClick={() => { const run = toast.undo!; setToast(null); run(); }}>Urungkan</button>}
     <button type="button" aria-label="Tutup pemberitahuan" onClick={dismissToast}><X size={15} /></button>
   </div>;
   const conflictInForm = ledger.status === 'conflict' && !!(txModal || walletModal || categoryAutomation || currencyManager);
