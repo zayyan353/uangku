@@ -803,9 +803,10 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       focusListStatus.current = !!txModal?.existing;
       setTxModal(null);
       const checkedWallet = options?.balanceCheck ? state.wallets.find(w => w.id === entry.walletId)?.name : undefined;
-      // MW-209a: an edit of a row without bank data can be taken back from the same message.
+      // MW-209a: an edit of a row without bank data can be taken back from the same message. The form lists the row it
+      // replaces; a second id means a pending row was paired into a transfer, which is not offered back.
       const before = data, savedToken = editorBaseToken.current;
-      const undo = txModal?.existing && !options?.balanceCheck && removeIds.length === 0 && !entry.sourceKey && plainEntries([entry.id])
+      const undo = txModal?.existing && !options?.balanceCheck && removeIds.length <= 1 && !entry.sourceKey && plainEntries([...removeIds, entry.id])
         ? () => void undoEdit(before, savedToken, 'Perubahan transaksi') : undefined;
       notify(checkedWallet ? `Saldo ${checkedWallet} sudah sesuai. Selisihnya dicatat sebagai ${entry.type === 'expense' ? 'pengeluaran' : entry.type === 'income' ? 'pemasukan' : 'penyesuaian'}.`
         : entry.type === 'transfer' ? `Transfer tersimpan${where}. Kedua saldo sudah diperbarui.` : went ? `Tersimpan${where}.` : 'Transaksi tersimpan.',
