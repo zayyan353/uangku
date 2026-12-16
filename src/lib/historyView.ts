@@ -16,6 +16,8 @@ export interface HistoryQuery {
   walletId?: string;
   /** Exact category name; "Belum dikategorikan" also matches an empty category. Transfers and adjustments never match. */
   category?: string;
+  /** MW-233b: with a category, one sub-category name, or '' for rows of that category without one. */
+  subcategory?: string;
   /** The title a row shows on screen, which can be derived from the bank's wording instead of the stored note.
    *  Asked only for rows a search has not matched otherwise, so it costs nothing without a search. */
   shownText?: (entry: Entry) => string;
@@ -76,7 +78,7 @@ export function createHistoryIndex(state: State, context?: PostingContext): Hist
     if (destination) currencyAmounts[destination.currency] = Math.abs(entry.toAmount ?? entry.amount);
     if (source) currencyAmounts[source.currency] = Math.abs(entry.amount);
     return { entry, ordinal, currencies, currencyAmounts, dates, allDates, undatedCurrencies, walletDates, undatedWalletIds, amounts: [entry.amount, entry.toAmount, entry.fee].flatMap(value => value ? [String(Math.abs(value)).replace(/\D/g, '')] : []),
-      text: `${entry.note} ${entry.category} ${source?.name ?? ''} ${destination?.name ?? ''}`.toLocaleLowerCase('id-ID') };
+      text: `${entry.note} ${entry.category} ${entry.subcategory ?? ''} ${source?.name ?? ''} ${destination?.name ?? ''}`.toLocaleLowerCase('id-ID') };
   });
   rows.sort((a, b) => (b.allDates.at(-1) ?? '').localeCompare(a.allDates.at(-1) ?? '') || b.ordinal - a.ordinal);
   const rowsByCurrency = new Map<Currency, HistoryRow[]>();
@@ -127,6 +129,7 @@ export function queryHistory(index: HistoryIndex, options: HistoryQuery): Entry[
     if (needle && !row.text.includes(needle) && !(amountNeedle && row.amounts.some(amount => amount.startsWith(amountNeedle)))
       && !(options.shownText && index.searchTitle(row.entry, options.shownText).includes(needle))) return false;
     if (options.category && (row.entry.type === 'transfer' || row.entry.type === 'adjustment' || (row.entry.category.trim() || 'Belum dikategorikan') !== options.category)) return false;
+    if (options.category && options.subcategory !== undefined && (row.entry.subcategory ?? '') !== options.subcategory) return false;
     if ((options.reviewQueue || options.type === 'pending') && !needsEntryReview(row.entry, options.reviewReason)) return false;
     return options.type === 'all' || options.type === 'pending' || row.entry.type === options.type;
   });

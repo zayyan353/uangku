@@ -301,3 +301,22 @@ describe('MW-208a: amount and date range', () => {
     expect(otherCurrencyMatches(index, query({ currency: 'IDR', period: 'all', query: 'kopi', minAmount: 1000000 }))).toEqual([{ currency: 'TRY', count: 4 }]);
   });
 });
+
+describe('MW-233b: sub-categories in Transaksi', () => {
+  const rows = [entry('kopi', '2026-10-01', { category: 'Makan', subcategory: 'Kopi', note: 'Pagi' }),
+    entry('siang', '2026-10-02', { category: 'Makan', subcategory: 'Siang', note: 'Warung' }),
+    entry('polos', '2026-10-03', { category: 'Makan', note: 'Lain' }),
+    entry('buku', '2026-10-04', { category: 'Belanja', note: 'Toko' })];
+  const index = createHistoryIndex(makeState(rows));
+  const ids = (extra: Partial<HistoryQuery>) => queryHistory(index, query(extra)).map(row => row.id);
+  it('narrows a category to one sub-category, or to its rows without one', () => {
+    expect(ids({ category: 'Makan' })).toEqual(['polos', 'siang', 'kopi']);
+    expect(ids({ category: 'Makan', subcategory: 'Kopi' })).toEqual(['kopi']);
+    expect(ids({ category: 'Makan', subcategory: '' })).toEqual(['polos']);
+    // Without a category the sub-category choice does nothing.
+    expect(ids({ subcategory: 'Kopi' })).toHaveLength(4);
+  });
+  it('finds a row by its sub-category in the search box', () => {
+    expect(ids({ query: 'siang' })).toEqual(['siang']);
+  });
+});
