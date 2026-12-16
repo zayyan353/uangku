@@ -13,6 +13,13 @@ import { ASSETS_KEY, parseStoredAssets, serializeAssets } from './assets';
 import { CATEGORY_ICONS_KEY, parseStoredCategoryIcons, serializeCategoryIcons } from './categoryIcons';
 import { EVENTS_KEY, parseStoredEvents, serializeEvents } from './events';
 import { PAY_PERIOD_KEY, parseStoredPayPeriod, serializePayPeriod } from './payPeriod';
+import { BUDGET_ROLLOVER_KEY, parseStoredBudgetRollover, serializeBudgetRollover } from './budgetRollover';
+import { MERCHANT_WATCH_KEY, parseStoredMerchantWatches, serializeMerchantWatches } from './merchantWatch';
+import { FRIEND_SPLITS_KEY, parseStoredFriendSplits, serializeFriendSplits } from './friendSplits';
+import { WORK_HOURS_KEY, parseStoredWorkHours, serializeWorkHours } from './workHours';
+import { EMERGENCY_FUND_KEY, parseStoredEmergencyFund, serializeEmergencyFund } from './emergencyFund';
+import { OFFICIAL_INFLATION_KEY, parseStoredOfficialInflation, serializeOfficialInflation } from './personalInflation';
+import { PORTFOLIO_KEY, parseStoredPortfolio, serializePortfolio } from './portfolio';
 import { KAKEIBO_KEY, parseStoredKakeibo, serializeKakeibo } from './kakeibo';
 import { parseStoredTemplates, serializeTemplates, TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 import { BASE_CLAIM_MS, LEDGER_LOCK, CATEGORY_LOCK, RESTORE_JOURNAL, baseClaimName, recoverProfile, restorePending, withProfileLocks, writeRestoredProfile } from './fullRestoreStorage';
@@ -375,7 +382,12 @@ export class LedgerPersistenceController {
     // MW-174: null removes the key, as the value's own save does when nothing is left.
     let nextTotals: string | null | undefined, nextRates: string | null | undefined, nextInvestments: string | null | undefined;
     let nextDebts: string | null | undefined, nextGoals: string | null | undefined, nextCards: string | null | undefined, nextAssets: string | null | undefined, nextEvents: string | null | undefined;
-    let nextIcons: string | null | undefined, nextPay: string | null | undefined, nextKakeibo: string | null | undefined;
+    let nextIcons: string | null | undefined, nextPay: string | null | undefined, nextRollover: string | null | undefined;
+    let nextWatches: string | null | undefined;
+    let nextSplits: string | null | undefined;
+    let nextWork: string | null | undefined;
+    let nextFund: string | null | undefined;
+    let nextInflation: string | null | undefined, nextPortfolio: string | null | undefined, nextKakeibo: string | null | undefined;
     try {
       if (categories.totalBudgets) nextTotals = serializeTotalBudgets(categories.totalBudgets);
       if (categories.referenceRates) nextRates = serializeReferenceRates(categories.referenceRates);
@@ -387,6 +399,13 @@ export class LedgerPersistenceController {
       if (categories.categoryIcons) nextIcons = serializeCategoryIcons(categories.categoryIcons);
       if (categories.events) nextEvents = serializeEvents(categories.events);
       if (categories.payPeriod) nextPay = serializePayPeriod(categories.payPeriod);
+      if (categories.budgetRollover) nextRollover = serializeBudgetRollover(categories.budgetRollover);
+      if (categories.merchantWatches) nextWatches = serializeMerchantWatches(categories.merchantWatches);
+      if (categories.friendSplits) nextSplits = serializeFriendSplits(categories.friendSplits);
+      if (categories.workHours) nextWork = serializeWorkHours(categories.workHours);
+      if (categories.emergencyFund) nextFund = serializeEmergencyFund(categories.emergencyFund);
+      if (categories.officialInflation) nextInflation = serializeOfficialInflation(categories.officialInflation);
+      if (categories.portfolio) nextPortfolio = serializePortfolio(categories.portfolio);
       if (categories.kakeibo) nextKakeibo = serializeKakeibo(categories.kakeibo);
     } catch (error) { this.update({ error: error instanceof Error ? error.message : 'Isian pada cadangan tidak valid.' }); return false; }
     const unsavedSections: string[] = [];
@@ -422,6 +441,13 @@ export class LedgerPersistenceController {
             { key: CATEGORY_ICONS_KEY, label: 'ikon kategori', next: nextIcons },
             { key: EVENTS_KEY, label: 'acara', next: nextEvents },
             { key: PAY_PERIOD_KEY, label: 'tanggal gajian', next: nextPay },
+            { key: BUDGET_ROLLOVER_KEY, label: 'anggaran berlanjut', next: nextRollover },
+            { key: MERCHANT_WATCH_KEY, label: 'pantauan tempat belanja', next: nextWatches },
+            { key: FRIEND_SPLITS_KEY, label: 'patungan', next: nextSplits },
+            { key: WORK_HOURS_KEY, label: 'jam kerja', next: nextWork },
+            { key: EMERGENCY_FUND_KEY, label: 'dana darurat', next: nextFund },
+            { key: OFFICIAL_INFLATION_KEY, label: 'inflasi resmi', next: nextInflation },
+            { key: PORTFOLIO_KEY, label: 'portofolio', next: nextPortfolio },
             { key: KAKEIBO_KEY, label: 'refleksi bulanan', next: nextKakeibo },
           ];
           const sections = listed.map(section => ({ ...section, raw: locks.claim && section.next !== undefined ? storage.getItem(section.key) : undefined }));
@@ -496,15 +522,26 @@ export class LedgerPersistenceController {
       const budgets = storage.getItem(BUDGETS_KEY), templates = storage.getItem(TEMPLATES_KEY);
       const totals = storage.getItem(TOTAL_BUDGETS_KEY), rates = storage.getItem(REFERENCE_RATES_KEY), investments = storage.getItem(INVESTMENT_VALUES_KEY);
       const debts = storage.getItem(DEBTS_KEY), goals = storage.getItem(SAVINGS_GOALS_KEY), cards = storage.getItem(CREDIT_CARDS_KEY), assets = storage.getItem(ASSETS_KEY), events = storage.getItem(EVENTS_KEY);
-      const icons = storage.getItem(CATEGORY_ICONS_KEY), pay = storage.getItem(PAY_PERIOD_KEY), kakeiboRaw = storage.getItem(KAKEIBO_KEY);
+      const icons = storage.getItem(CATEGORY_ICONS_KEY), pay = storage.getItem(PAY_PERIOD_KEY), rollover = storage.getItem(BUDGET_ROLLOVER_KEY);
+      const watches = storage.getItem(MERCHANT_WATCH_KEY);
+      const splits = storage.getItem(FRIEND_SPLITS_KEY);
+      const work = storage.getItem(WORK_HOURS_KEY);
+      const fund = storage.getItem(EMERGENCY_FUND_KEY);
+      const inflation = storage.getItem(OFFICIAL_INFLATION_KEY), portfolio = storage.getItem(PORTFOLIO_KEY), kakeiboRaw = storage.getItem(KAKEIBO_KEY);
       const serialize = () => {
         // MW-174: an unreadable stored value refuses the backup, as an unreadable budget does, rather than leaving it out unseen.
         let extras: FullBackupExtras;
         try {
           const referenceRates = parseStoredReferenceRates(rates), payPeriod = parseStoredPayPeriod(pay), kakeibo = parseStoredKakeibo(kakeiboRaw);
+          const workHours = parseStoredWorkHours(work);
           extras = { totalBudgets: parseStoredTotalBudgets(totals), investmentValues: parseStoredInvestmentValues(investments), ...(referenceRates ? { referenceRates } : {}),
             debts: parseStoredDebts(debts), savingsGoals: parseStoredSavingsGoals(goals), creditCards: parseStoredCreditCards(cards), assets: parseStoredAssets(assets),
-            categoryIcons: parseStoredCategoryIcons(icons), events: parseStoredEvents(events), ...(payPeriod ? { payPeriod } : {}), ...(kakeibo ? { kakeibo } : {}) };
+            categoryIcons: parseStoredCategoryIcons(icons), events: parseStoredEvents(events), ...(payPeriod ? { payPeriod } : {}),
+            budgetRollover: parseStoredBudgetRollover(rollover),
+            merchantWatches: parseStoredMerchantWatches(watches),
+            friendSplits: parseStoredFriendSplits(splits), ...(workHours ? { workHours } : {}), emergencyFund: parseStoredEmergencyFund(fund),
+            officialInflation: parseStoredOfficialInflation(inflation),
+            portfolio: parseStoredPortfolio(portfolio), ...(kakeibo ? { kakeibo } : {}) };
         } catch (error) {
           throw new Error(`Cadangan lengkap belum dapat dibuat. ${error instanceof Error ? error.message : 'Isian tersimpan tidak dapat dibaca.'} Nilai itu tidak ditimpa. Sementara itu, “Cadangkan transaksi saja” tetap bisa dipakai.`);
         }
@@ -528,6 +565,13 @@ export class LedgerPersistenceController {
         { key: CATEGORY_ICONS_KEY, raw: icons, message },
         { key: EVENTS_KEY, raw: events, message },
         { key: PAY_PERIOD_KEY, raw: pay, message },
+        { key: BUDGET_ROLLOVER_KEY, raw: rollover, message },
+        { key: MERCHANT_WATCH_KEY, raw: watches, message },
+        { key: FRIEND_SPLITS_KEY, raw: splits, message },
+        { key: WORK_HOURS_KEY, raw: work, message },
+        { key: EMERGENCY_FUND_KEY, raw: fund, message },
+        { key: OFFICIAL_INFLATION_KEY, raw: inflation, message },
+        { key: PORTFOLIO_KEY, raw: portfolio, message },
         { key: KAKEIBO_KEY, raw: kakeiboRaw, message },
       ], serialize);
     };
