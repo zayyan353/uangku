@@ -17,6 +17,7 @@ import type { StoredData } from '../lib/storage';
 import { isWalletArchived, archivedReadOnlyEntryIds } from '../lib/walletLifecycle';
 import { templateFill, type TransactionTemplate } from '../lib/transactionTemplates';
 import { repeatEntryFill } from '../lib/repeatEntry';
+import type { QuickEntry } from '../lib/quickEntry';
 import { dayBefore, deviceDay } from '../lib/today';
 import { budgetRemaining, countedInBudget, type BudgetMap } from '../lib/budgets';
 import { buildCashflowReport } from '../lib/cashflowReport';
@@ -38,7 +39,7 @@ export interface EntrySaveOptions { reason: string; sourceDate: string | null; d
   /** MW-181: the entry is a new balance check's difference, computed from the balance the form saw. */
   balanceCheck?: true }
 
-export default function TransactionModal({ data, state, receipt, undatedWallets, initialMode, initialWallet, existing, onSave, onSaveTemplate, onRemoveTemplate, onRenameTemplate, onSetTemplateDueDay, onTemplateRecorded, initialTemplate, initialRepeat, templates = [], templatesError = '', budgets, onClose, onBalanceMatched, balanceNeedsRecovery = false, onDelete, onUnpair, disabled = false }: {
+export default function TransactionModal({ data, state, receipt, undatedWallets, initialMode, initialWallet, existing, onSave, onSaveTemplate, onRemoveTemplate, onRenameTemplate, onSetTemplateDueDay, onTemplateRecorded, initialTemplate, initialRepeat, initialQuick, templates = [], templatesError = '', budgets, onClose, onBalanceMatched, balanceNeedsRecovery = false, onDelete, onUnpair, disabled = false }: {
   receipt?: ReactNode;
   data: StoredData; state: State; undatedWallets: ReadonlySet<string>; initialMode: TxMode; initialWallet?: string; existing?: Entry;
   onSave: (entry: Entry, removeIds: string[], keepOpen?: boolean, options?: EntrySaveOptions) => Promise<boolean>; onClose: () => void; onBalanceMatched?: (walletName: string, walletId: string, day: string) => void; onDelete?: () => void; onUnpair?: () => void; disabled?: boolean;
@@ -57,6 +58,8 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   initialTemplate?: TransactionTemplate;
   /** Fills the new form from this earlier entry, dated today ("Catat lagi seperti ini"). The entry itself is not touched. */
   initialRepeat?: Entry;
+  /** MW-185a: fills the new form from a quick-entry address. Its template is never saved or marked. */
+  initialQuick?: QuickEntry;
   /** Saved templates offered as quick fills above a new expense or income form. */
   templates?: readonly TransactionTemplate[];
   templatesError?: string;
@@ -137,7 +140,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   const [templateError, setTemplateError] = useState('');
   const [savedTemplateName, setSavedTemplateName] = useState('');
   const [templateSaving, setTemplateSaving] = useState(false);
-  const [fillNotice, setFillNotice] = useState<{ name: string; warnings: string[] } | null>(null);
+  const [fillNotice, setFillNotice] = useState<{ name: string; warnings: string[]; quick?: true } | null>(null);
   // The template the form was last filled from; saving that transaction is what marks a routine as recorded.
   const filledTemplate = useRef<{ id: string; type: TransactionTemplate['type'] } | null>(null);
   const [repeatNotice, setRepeatNotice] = useState<{ date: string; warnings: string[] } | null>(null);
@@ -310,7 +313,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
     if (template.type !== 'transfer') return `${template.type === 'income' ? 'Pemasukan' : 'Pengeluaran'} · ${template.category}`;
     return `Transfer ke ${state.wallets.find(wallet => wallet.id === template.toWalletId)?.name ?? 'dompet yang sudah tidak ada'}`;
   }
-  function useTemplate(template: TransactionTemplate) {
+  function useTemplate(template: TransactionTemplate, quick?: QuickEntry) {
     if (saving.current || disabled) return;
     const fill = templateFill(template, activeWallets, categorySettings.names, today());
     setType(fill.type); setPairId(''); setConfirmed(false); setError('');
@@ -327,8 +330,8 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
       setSourceDate(fill.date); setDestinationDate(fill.date); setDatesSplit(false);
     }
     setTemplateName(null); setTemplateError(''); setSavedTemplateName('');
-    setFillNotice({ name: template.name, warnings: fill.warnings }); setRepeatNotice(null);
-    filledTemplate.current = { id: template.id, type: template.type };
+    setFillNotice(quick ? { name: template.name, warnings: [...quick.warnings, ...fill.warnings], quick: true } : { name: template.name, warnings: fill.warnings }); setRepeatNotice(null);
+    filledTemplate.current = quick ? null : { id: template.id, type: template.type };
     requestAnimationFrame(() => amountRef.current?.focus());
   }
   // MW-133d: the earlier entry only supplies starting values. The form stays a new transaction with a new id, so
@@ -348,10 +351,12 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   }
   const startTemplate = useRef(existing ? undefined : initialTemplate);
   const startRepeat = useRef(existing ? undefined : initialRepeat);
+  const startQuick = useRef(existing ? undefined : initialQuick);
   useEffect(() => {
-    const template = startTemplate.current, repeat = startRepeat.current;
-    startTemplate.current = undefined; startRepeat.current = undefined;
-    if (template) useTemplate(template);
+    const template = startTemplate.current, repeat = startRepeat.current, quick = startQuick.current;
+    startTemplate.current = undefined; startRepeat.current = undefined; startQuick.current = undefined;
+    if (quick) useTemplate(quick.template, quick);
+    else if (template) useTemplate(template);
     else if (repeat) useRepeat(repeat);
   }, []);
   function openTemplate() {
@@ -498,8 +503,9 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
         })}</div>}
         {manageTemplates && templateManageError && <p className="notice error" role="alert">{templateErrorText(templateManageError)}</p>}
         {manageTemplates && canManageTemplates && <p className="field-help">Menghapus atau mengganti nama template tidak mengubah transaksi yang sudah dicatat.{onSetTemplateDueDay && ' Template bertanggal jatuh tempo tampil di “Rutin bulan ini” pada Ringkasan; tidak ada yang dicatat otomatis. Bulan yang lebih pendek memakai hari terakhirnya. Memilih “Bukan rutin” juga menghapus tanda “sudah dicatat” template itu.'}</p>}
-        {fillNotice && <div className={`notice ${fillNotice.warnings.length ? 'warning' : 'success'}`} role="status">Formulir diisi dari template{!hidden && ` “${fillNotice.name}”`} dengan tanggal hari ini. Periksa lalu simpan.{fillNotice.warnings.map(warning => <span key={warning} className="template-fill-warning">{warning}</span>)}</div>}
+        {fillNotice && !fillNotice.quick && <div className={`notice ${fillNotice.warnings.length ? 'warning' : 'success'}`} role="status">Formulir diisi dari template{!hidden && ` “${fillNotice.name}”`} dengan tanggal hari ini. Periksa lalu simpan.{fillNotice.warnings.map(warning => <span key={warning} className="template-fill-warning">{warning}</span>)}</div>}
       </div>}
+      {fillNotice?.quick && <div className={`notice ${fillNotice.warnings.length ? 'warning' : 'success'}`} role="status" data-testid="quick-entry-notice">Formulir diisi dari alamat Catat cepat dengan tanggal hari ini. Belum ada yang dicatat; periksa lalu simpan.{fillNotice.warnings.map(warning => <span key={warning} className="template-fill-warning">{warning}</span>)}</div>}
       {repeatNotice && <div className={`notice ${repeatNotice.warnings.length ? 'warning' : 'success'}`} role="status" data-testid="repeat-notice">Formulir diisi dari transaksi {formatDate(repeatNotice.date)} dengan tanggal hari ini. Belum ada yang dicatat; periksa lalu simpan.{repeatNotice.warnings.map(warning => <span key={warning} className="template-fill-warning">{warning}</span>)}</div>}
       <TypeChoices options={options} type={type} onChange={changeType} />
       <p className="field-help type-hint" data-testid="type-hint">{typeHints[type]}</p>
