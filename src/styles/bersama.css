@@ -359,6 +359,10 @@ html[data-theme="dark"] .spending-calendar {
 .forecast-daily { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
 .forecast-daily .forecast-steps { margin-bottom: 8px; }
 .forecast-daily-caption { margin: 0; }
+.forecast-year { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.forecast-year .forecast-steps { margin-bottom: 8px; }
+.forecast-year-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; }
+.forecast-year-pick select { width: auto; max-width: 100%; }
 
 .currency-balances { margin: 0 0 18px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl); }
 .currency-balances h2 { margin: 0; font-size: var(--text-lg); color: var(--text); }
