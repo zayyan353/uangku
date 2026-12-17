@@ -59,7 +59,8 @@ export default function TransactionTable({ entries, state, data, onEdit, onDetai
     const rowLabel = hidden ? `${privateTitle} · ${wallet.name} · ${formatDate(entry.date)}` : entry.note || typeLabels[entry.type];
     const review = entryReviewStatus(entry);
     const knownCategory = review.category ? '' : entry.category;
-    let subtitle = entry.category || typeLabels[entry.type];
+    // MW-233b: a sub-category follows its category, as in "Makan › Kopi".
+    let subtitle = entry.category ? entry.subcategory ? `${entry.category} › ${entry.subcategory}` : entry.category : typeLabels[entry.type];
     if (quickCategory) subtitle = review.type ? knownCategory : typeLabels[entry.type];
     else if (entry.type === 'transfer') subtitle = `${wallet.name} → ${destination?.name}`;
     else if (review.type) subtitle = [knownCategory, 'Jenis belum dikonfirmasi'].filter(Boolean).join(' · ');

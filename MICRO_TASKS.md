@@ -7881,6 +7881,20 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Tes:* `src/lib/subcategories.test.ts`.
     *Belum terbukti:* belum ada tampilan untuk dicoba di browser.
 
+- [x] **MW-233b — Sub-kategori di formulir, Transaksi, dan saringan (ide 75, bagian 2).**
+    Formulir catat/ubah transaksi mendapat kolom “Sub-kategori” untuk
+    pengeluaran dan pemasukan yang kategorinya sudah dipilih; yang pernah
+    dipakai di kategori itu muncul sebagai pilihan. Mengganti kategori
+    mengosongkan sub-kategori. Riwayat menulis “Makan › Kopi”, pencarian ikut
+    mencari sub-kategori, dan saat satu kategori disaring muncul “Filter
+    sub-kategori” (semua, satu sub-kategori, atau tanpa sub-kategori).
+    Pilihan saringan tidak disimpan dan kembali ke semua saat kategori
+    berganti. Panduan mendapat bagian “Sub-kategori”.
+    *Tes:* `src/lib/subcategories.test.ts`, `src/lib/historyView.test.ts`,
+    `src/hooks/useHistoryView.test.tsx`; kasus browser `subcategories-*` di
+    `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+
 - [x] **MW-212a — Proyeksi saldo sampai akhir tahun** (S)
   Ide 42 dari daftar ide (dipilih pemilik 16 Desember 2026): perkiraan saldo
   akhir tahun ini atau akhir 2027.

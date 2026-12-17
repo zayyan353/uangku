@@ -46,14 +46,14 @@ export function useHistoryView({
 }: HistoryViewInput) {
   const state = data.state;
   const {
-    query, filter, reviewQueueOpen, reviewReason, historyWallet, historyPeriod, historyCategory, historySort, historyRange, historyPage, entryToShow, selectedEntryIds,
+    query, filter, reviewQueueOpen, reviewReason, historyWallet, historyPeriod, historyCategory, historySubcategory, historySort, historyRange, historyPage, entryToShow, selectedEntryIds,
   } = useHistoryValue(store, current => current);
   const { setHistoryPage, setHistoryWallet, setEntryToShow, setSelectedEntryIds } = store;
   // A change in the filters resets these controls. Selecting rows or paging alone must still work. Opening
   // Transaksi counts as a change, as a page change did when this ran in App: the selection is cleared on the way in.
-  useEffect(() => { if (selectedEntryIds.length) setSelectedEntryIds([]); }, [state, currency, month, query, filter, reviewQueueOpen, historyPeriod, historyPage, reviewReason, historyWallet, historyCategory, historySort, historyRange]);
+  useEffect(() => { if (selectedEntryIds.length) setSelectedEntryIds([]); }, [state, currency, month, query, filter, reviewQueueOpen, historyPeriod, historyPage, reviewReason, historyWallet, historyCategory, historySubcategory, historySort, historyRange]);
   // The store remembers the filters seen last, so coming back to Transaksi with the same filters keeps its page.
-  const pageFilters = [query, filter, reviewQueueOpen, historyPeriod, historyCurrency, historyMonth, reviewReason, historyWallet, historyCategory, historySort, historyRange];
+  const pageFilters = [query, filter, reviewQueueOpen, historyPeriod, historyCurrency, historyMonth, reviewReason, historyWallet, historyCategory, historySubcategory, historySort, historyRange];
   useEffect(() => { if (store.filtersChanged(pageFilters) && historyPage !== 1) setHistoryPage(1); }, pageFilters);
   const archivedWalletIds = useMemo(() => new Set(data.metadata?.walletArchives?.map(row => row.walletId) ?? []), [data.metadata]);
   const isReviewQueue = reviewQueueOpen;
@@ -69,9 +69,10 @@ export function useHistoryView({
   const from = DAY.test(historyRange.from) ? historyRange.from : undefined, to = DAY.test(historyRange.to) ? historyRange.to : undefined;
   const activityFilters = useMemo<HistoryQuery>(() => ({
     currency, month, query, type: filter, period: historyPeriod, walletId: validHistoryWallet, category: historyCategory !== 'all' ? historyCategory : undefined,
+    subcategory: historyCategory !== 'all' && historySubcategory !== null ? historySubcategory : undefined,
     reviewQueue: isReviewQueue, reviewReason, reviewExcludedWalletIds: archivedWalletIds, reviewExcludedEntryIds: readOnlyEntryIds,
     shownText: historyTitles, minAmount, maxAmount, from, to,
-  }), [minAmount, maxAmount, from, to, historyTitles, currency, month, query, filter, historyPeriod, validHistoryWallet, isReviewQueue, reviewReason, archivedWalletIds, readOnlyEntryIds, historyCategory]);
+  }), [minAmount, maxAmount, from, to, historyTitles, currency, month, query, filter, historyPeriod, validHistoryWallet, isReviewQueue, reviewReason, archivedWalletIds, readOnlyEntryIds, historyCategory, historySubcategory]);
   const allTransactions = useMemo(() => queryHistory(historyIndex, activityFilters), [historyIndex, activityFilters]);
   const matchesElsewhere = useMemo(() => allTransactions.length ? [] : otherCurrencyMatches(historyIndex, activityFilters),
     [allTransactions, historyIndex, activityFilters]);
@@ -124,7 +125,7 @@ export function useHistoryView({
     },
   };
   return {
-    query, filter, reviewReason, historyPeriod, historyCategory, historySort, historyRange,
+    query, filter, reviewReason, historyPeriod, historyCategory, historySubcategory, historySort, historyRange,
     rangeFrom: from, rangeTo: to,
     rangeActive: minAmount !== undefined || maxAmount !== undefined || !!from || !!to,
     isReviewQueue, validHistoryWallet, allTransactions, matchesElsewhere, historySlice, historyFiltered,
