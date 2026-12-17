@@ -189,6 +189,21 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'sub-kategori',
+    title: 'Sub-kategori',
+    summary: 'Rincian di bawah satu kategori, misalnya Makan › Kopi.',
+    open: 'transactions',
+    steps: [
+      'Saat mencatat atau mengubah pengeluaran atau pemasukan, pilih kategorinya dulu, lalu isi “Sub-kategori”. Yang pernah dipakai di kategori itu muncul sebagai pilihan.',
+      'Di Transaksi, sub-kategori tampil di samping kategorinya.',
+      'Saring satu kategori, lalu pilih di “Filter sub-kategori”: satu sub-kategori, atau “Tanpa sub-kategori”.',
+    ],
+    notes: [
+      'Sub-kategori boleh kosong. Kalau kategorinya diganti, sub-kategorinya ikut terhapus.',
+      'Sub-kategori ikut tersimpan di “Cadangkan semuanya” dan pulih bersama transaksinya. File cadangan lama tetap bisa dipulihkan.',
+    ],
+  },
+  {
     id: 'tempat-belanja-teratas',
     title: 'Tempat belanja teratas',
     summary: 'Tempat yang paling banyak menghabiskan uangmu, sepanjang catatan.',

@@ -110,6 +110,27 @@ describe('createHistoryStore (MW-144b)', () => {
     expect(store.periodBeforeSearch.current).toBeNull();
   });
 
+  it('MW-233b: a new category or a reset shows every sub-category again', () => {
+    const store = createHistoryStore();
+    store.setHistoryCategory('Makan'); store.setHistorySubcategory('Kopi');
+    expect(store.get().historySubcategory).toBe('Kopi');
+    store.setHistoryCategory('Belanja');
+    expect(store.get().historySubcategory).toBeNull();
+    store.setHistoryCategory('Makan'); store.setHistorySubcategory('');
+    store.resetHistoryFilters('all', 'month', 'history');
+    expect(store.get()).toMatchObject({ historyCategory: 'all', historySubcategory: null });
+  });
+
+  it('MW-233b: lists only the rows of the chosen sub-category', () => {
+    const data = sample();
+    data.state.entries[0].subcategory = 'Kopi';
+    const store = createHistoryStore();
+    store.setHistoryCategory('Makan'); store.setHistorySubcategory('Kopi');
+    expect(viewOf(store, data).allTransactions.map(row => row.subcategory)).toEqual(['Kopi']);
+    store.setHistorySubcategory('');
+    expect(viewOf(store, data).allTransactions.every(row => row.subcategory === undefined && row.category === 'Makan')).toBe(true);
+  });
+
   it('returns to page 1 only when the filters differ from the ones seen last, also across a page change', () => {
     const store = createHistoryStore();
     expect(store.filtersChanged(['', 'all', 'IDR', '2026-06'])).toBe(true);

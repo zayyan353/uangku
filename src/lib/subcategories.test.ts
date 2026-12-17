@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type SourceDocument } from './sourceModel';
 import { decodeSourceWire, encodeSourceWire, MULTICURRENCY_SOURCE_CODEC, SUBCATEGORY_SOURCE_CODEC } from './sourceCodec';
 import { parseBackupText, prepareBackup, serializeBackup, validateBackup } from './storage';
-import { subcategoryPart, subcategoryProblem, validateEntry, type Entry } from './finance';
+import { subcategoriesOf, subcategoryPart, subcategoryProblem, validateEntry, type Entry } from './finance';
 import { applySourcedBulkCategory } from './sourceCommands';
 
 function ordinary(subcategory?: string): SourceDocument {
@@ -80,5 +80,13 @@ describe('entry sub-categories', () => {
     expect(next.state.entries[0]).not.toHaveProperty('subcategory');
     expect(next.metadata!.annotations![0]).not.toHaveProperty('subcategory');
     expect(next.state.entries[0].category).toBe('Transport');
+  });
+
+  it('lists the sub-categories used under one category, once each and in order', () => {
+    const base = ordinary('Siang').state.entries[0];
+    const entries: Entry[] = [base, { ...base, id: 'b', subcategory: 'Kopi' }, { ...base, id: 'c', subcategory: 'Kopi' },
+      { ...base, id: 'd', category: 'Belanja', subcategory: 'Buku' }, { ...base, id: 'e', subcategory: undefined }];
+    expect(subcategoriesOf(entries, 'Makan')).toEqual(['Kopi', 'Siang']);
+    expect(subcategoriesOf(entries, 'Transport')).toEqual([]);
   });
 });

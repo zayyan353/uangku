@@ -212,6 +212,12 @@ const SUBCATEGORY_TYPES: ReadonlySet<EntryType> = new Set<EntryType>(['expense',
 const SUBCATEGORY_MAX = 80;
 
 /** Why a sub-category is not valid, or null: non-empty text of at most 80 characters with no spaces at either end. */
+/** MW-233b: the sub-categories already used under one category, in alphabetical order. */
+export function subcategoriesOf(entries: readonly Entry[], category: string): string[] {
+  const names = new Set<string>();
+  for (const entry of entries) if (entry.subcategory && entry.category === category) names.add(entry.subcategory);
+  return [...names].sort((a, b) => a.localeCompare(b, 'id-ID'));
+}
 /** Carries a sub-category along only where the entry type may hold one. */
 export function subcategoryPart(type: string, subcategory: string | undefined): { subcategory?: string } {
   return subcategory !== undefined && SUBCATEGORY_TYPES.has(type as EntryType) ? { subcategory } : {};

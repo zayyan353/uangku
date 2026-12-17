@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { CheckCircle2, ChevronLeft, ChevronRight, CircleHelp, History, Plus, Search } from 'lucide-react';
-import { formatDate, formatMoney, type Currency, type Entry, type State } from '../lib/finance';
+import { formatDate, formatMoney, subcategoriesOf, type Currency, type Entry, type State } from '../lib/finance';
 import type { StoredData } from '../lib/storage';
 import { monthLabel, type HistoryIndex } from '../lib/historyView';
 import type { PostingContext } from '../lib/transferPostings';
@@ -59,11 +59,13 @@ export default function TransactionsPage({
   const pendingCount = pendingReview.total;
   const reportMonth = monthLabel(month);
   const {
-    query, filter, reviewReason, historyPeriod, historyCategory, historySort, historyRange, rangeActive, rangeFrom, rangeTo,
+    query, filter, reviewReason, historyPeriod, historyCategory, historySubcategory, historySort, historyRange, rangeActive, rangeFrom, rangeTo,
     isReviewQueue, validHistoryWallet, allTransactions, matchesElsewhere, historySlice, historyFiltered,
     turnHistoryPage, historyTotals, selectedEntries, selectableIds, selection,
   } = useHistoryView({ store, data, activeState, historyIndex, currency, month, historyCurrency, historyMonth, readOnlyEntryIds });
-  const { setQuery, setFilter, setReviewQueueOpen, setReviewReason, setHistoryWallet, setHistoryPeriod, setHistoryCategory, setHistorySort, setHistoryRange, setSelectedEntryIds, periodBeforeSearch } = store;
+  const { setQuery, setFilter, setReviewQueueOpen, setReviewReason, setHistoryWallet, setHistoryPeriod, setHistoryCategory, setHistorySubcategory, setHistorySort, setHistoryRange, setSelectedEntryIds, periodBeforeSearch } = store;
+  // MW-233b: the sub-categories already used in the chosen category, for its own filter.
+  const subcategoryOptions = useMemo(() => historyCategory === 'all' ? [] : subcategoriesOf(state.entries, historyCategory), [state.entries, historyCategory]);
   function downloadHistoryCsv() {
     // Every row matching the current filters, not only the visible page.
     const presentation = createBankEntryPresentationLookup(data);
@@ -91,6 +93,9 @@ export default function TransactionsPage({
         category={historyCategory}
         categoryOptions={categoryNames}
         onCategoryChange={setHistoryCategory}
+        subcategory={historySubcategory}
+        subcategoryOptions={subcategoryOptions}
+        onSubcategoryChange={setHistorySubcategory}
         walletId={validHistoryWallet ?? 'all'}
         walletOptions={activeState.wallets.filter(wallet => isReviewQueue ? !isWalletArchived(data, wallet.id) : wallet.currency === currency).map(wallet => ({ id: wallet.id, name: wallet.name, archived: isWalletArchived(data, wallet.id) }))}
         onWalletChange={setHistoryWallet}

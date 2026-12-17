@@ -12,6 +12,8 @@ export interface HistoryFilterState {
   historyWallet: string;
   historyPeriod: HistoryPeriod;
   historyCategory: string;
+  /** MW-233b: null shows every sub-category of the chosen category, '' only rows without one. */
+  historySubcategory: string | null;
   historySort: HistorySort;
   /** MW-208a: the amount range as typed and the date range, all empty when unused. */
   historyRange: HistoryRange;
@@ -25,7 +27,7 @@ const EMPTY_RANGE: HistoryRange = { min: '', max: '', from: '', to: '' };
 
 const START: HistoryFilterState = {
   query: '', filter: 'all', reviewQueueOpen: false, reviewReason: 'all', historyWallet: 'all', historyPeriod: 'month',
-  historyCategory: 'all', historySort: 'newest', historyRange: EMPTY_RANGE, historyPage: 1, entryToShow: null, selectedEntryIds: [],
+  historyCategory: 'all', historySubcategory: null, historySort: 'newest', historyRange: EMPTY_RANGE, historyPage: 1, entryToShow: null, selectedEntryIds: [],
 };
 
 type Update<T> = T | ((current: T) => T);
@@ -59,7 +61,9 @@ export function createHistoryStore() {
     setReviewReason: setter('reviewReason'),
     setHistoryWallet: setter('historyWallet'),
     setHistoryPeriod: setter('historyPeriod'),
-    setHistoryCategory: setter('historyCategory'),
+    /** A new category starts with all of its sub-categories shown. */
+    setHistoryCategory(category: string) { patch({ historyCategory: category, historySubcategory: null }); },
+    setHistorySubcategory: setter('historySubcategory'),
     setHistorySort: setter('historySort'),
     setHistoryRange: setter('historyRange'),
     setHistoryPage: setter('historyPage'),
@@ -78,7 +82,7 @@ export function createHistoryStore() {
     /** Every filter back to its start, as openHistory in App.tsx sets them when it opens Transaksi. */
     resetHistoryFilters(walletId: string, period: HistoryPeriod, scope: 'history' | 'review') {
       patch({ query: '', historyWallet: walletId, filter: 'all', reviewQueueOpen: scope === 'review', reviewReason: 'all',
-        historyPeriod: period, historyPage: 1, selectedEntryIds: [], historyCategory: 'all', historySort: 'newest', historyRange: EMPTY_RANGE });
+        historyPeriod: period, historyPage: 1, selectedEntryIds: [], historyCategory: 'all', historySubcategory: null, historySort: 'newest', historyRange: EMPTY_RANGE });
       periodBeforeSearch.current = null;
     },
   };
