@@ -1,5 +1,5 @@
 import {
-  validateSourceDocument, sourceDocumentUsesMovement, sourceDocumentUsesCurrencyFeatures, canonicalSource, assertSourceJsonBudget, sourceCheck, sourceKeys, sourceRecord,
+  validateSourceDocument, sourceDocumentUsesMovement, sourceDocumentUsesCurrencyFeatures, sourceDocumentUsesSubcategories, canonicalSource, assertSourceJsonBudget, sourceCheck, sourceKeys, sourceRecord,
   hasOwn, utf8Size, SOURCE_LIMIT, SOURCE_RAW_LIMIT, SOURCE_EXPANDED_LIMIT, SOURCE_REFERENCE_LIMIT,
   type JsonRecord, type SourceDocument, type SourceMetadata, type TransferPairing,
 } from './sourceModel';
@@ -10,15 +10,19 @@ export const E5_SOURCE_CODEC = 'table-tuples-v3' as const;
 export const MOVEMENT_SOURCE_CODEC = 'table-tuples-v4' as const;
 export const WALLET_ARCHIVE_SOURCE_CODEC = 'table-tuples-v5' as const;
 export const MULTICURRENCY_SOURCE_CODEC = 'table-tuples-v6' as const;
-export type SourceCodec = typeof LEGACY_SOURCE_CODEC | typeof SOURCE_CODEC | typeof E5_SOURCE_CODEC | typeof MOVEMENT_SOURCE_CODEC | typeof WALLET_ARCHIVE_SOURCE_CODEC | typeof MULTICURRENCY_SOURCE_CODEC;
+/** MW-233a: everything v6 holds plus sub-categories on entries and saved source notes. */
+export const SUBCATEGORY_SOURCE_CODEC = 'table-tuples-v7' as const;
+export type SourceCodec = typeof LEGACY_SOURCE_CODEC | typeof SOURCE_CODEC | typeof E5_SOURCE_CODEC | typeof MOVEMENT_SOURCE_CODEC | typeof WALLET_ARCHIVE_SOURCE_CODEC | typeof MULTICURRENCY_SOURCE_CODEC | typeof SUBCATEGORY_SOURCE_CODEC;
+/** v7 holds everything v6 does. */
+const atLeastV6 = (codec: unknown): boolean => codec === MULTICURRENCY_SOURCE_CODEC || codec === SUBCATEGORY_SOURCE_CODEC;
 type FieldKind = 's' | 's?' | 'n' | 'o' | 'rw' | 're' | 'rf' | 'rt' | 'rb' | 'arf';
 const SCHEMAS = {
   wallets: { id:'s',name:'s',currency:'s',kind:'s',openingBalance:'n' },
-  entries: { id:'s',date:'s',type:'s',walletId:'rw',amount:'n',category:'s',note:'s',toWalletId:'rw',toAmount:'n',rate:'n',fee:'n',sourceKey:'s',toSourceKey:'s',importBatch:'s' },
+  entries: { id:'s',date:'s',type:'s',walletId:'rw',amount:'n',category:'s',note:'s',toWalletId:'rw',toAmount:'n',rate:'n',fee:'n',sourceKey:'s',toSourceKey:'s',importBatch:'s',subcategory:'s' },
   facts: { id:'s',walletId:'rw',currency:'s',postedOn:'s',signedAmount:'n',balanceAfter:'n',description:'s',reference:'s',fingerprintVersion:'s',fingerprint:'s' },
   links: { entryId:'re',source:'rf',destination:'rf',postingDates:'o',pairing:'o' },
   statements: { id:'s',walletId:'rw',currency:'s',periodStart:'s',periodEnd:'s',openingBalance:'n',closingBalance:'n',rowIds:'arf' },
-  annotations: { sourceId:'rf',category:'s',note:'s',confirmedType:'s',importBatch:'s' },
+  annotations: { sourceId:'rf',category:'s',note:'s',confirmedType:'s',importBatch:'s',subcategory:'s' },
   overrides: { entryId:'re',reason:'s',at:'s' },
   dispositions: { sourceId:'rf',kind:'s',reason:'s',at:'s' },
   baselines: { id:'s',walletId:'rw',boundary:'o',origin:'s',status:'s' },
@@ -112,16 +116,17 @@ function requiresE5Codec(metadata: SourceMetadata): boolean {
 /** The codec a save picks for a validated document: the oldest one that can hold every feature it uses. */
 function defaultCodec(metadata: SourceMetadata, data: SourceDocument): SourceCodec {
   const usesTransfers = metadata.transfers !== undefined || metadata.unpairings !== undefined || metadata.links.some(link => link.postingDates !== undefined || link.pairing !== undefined);
-  return sourceDocumentUsesCurrencyFeatures(data) ? MULTICURRENCY_SOURCE_CODEC : hasOwn(metadata,'walletArchives') ? WALLET_ARCHIVE_SOURCE_CODEC : sourceDocumentUsesMovement(data) ? MOVEMENT_SOURCE_CODEC : requiresE5Codec(metadata) ? E5_SOURCE_CODEC : usesTransfers ? SOURCE_CODEC : LEGACY_SOURCE_CODEC;
+  return sourceDocumentUsesSubcategories(data) ? SUBCATEGORY_SOURCE_CODEC : sourceDocumentUsesCurrencyFeatures(data) ? MULTICURRENCY_SOURCE_CODEC : hasOwn(metadata,'walletArchives') ? WALLET_ARCHIVE_SOURCE_CODEC : sourceDocumentUsesMovement(data) ? MOVEMENT_SOURCE_CODEC : requiresE5Codec(metadata) ? E5_SOURCE_CODEC : usesTransfers ? SOURCE_CODEC : LEGACY_SOURCE_CODEC;
 }
 function packValidatedDocument(data: SourceDocument, codec?: SourceCodec): SourceWire {
   sourceCheck(data.metadata,'Format baru memerlukan metadata; ledger tanpa metadata harus tetap v1.');
   const usesWalletArchives = hasOwn(data.metadata,'walletArchives');
   const selectedCodec = codec ?? defaultCodec(data.metadata,data);
-  sourceCheck(selectedCodec === MULTICURRENCY_SOURCE_CODEC || !sourceDocumentUsesCurrencyFeatures(data), 'Mata uang tambahan, konfigurasi, atau sumber impor umum memerlukan codec sumber table-tuples-v6.');
-  sourceCheck(selectedCodec === MULTICURRENCY_SOURCE_CODEC || selectedCodec === WALLET_ARCHIVE_SOURCE_CODEC || !usesWalletArchives, 'Arsip dompet memerlukan codec sumber table-tuples-v5.');
-  sourceCheck(selectedCodec === MULTICURRENCY_SOURCE_CODEC || selectedCodec === WALLET_ARCHIVE_SOURCE_CODEC || selectedCodec === MOVEMENT_SOURCE_CODEC || !sourceDocumentUsesMovement(data), 'Perpindahan tercatat memerlukan codec sumber table-tuples-v4.');
-  sourceCheck(selectedCodec === MULTICURRENCY_SOURCE_CODEC || selectedCodec === WALLET_ARCHIVE_SOURCE_CODEC || selectedCodec === E5_SOURCE_CODEC || selectedCodec === MOVEMENT_SOURCE_CODEC || !requiresE5Codec(data.metadata), 'Fitur metadata E5 memerlukan codec baru.');
+  sourceCheck(selectedCodec === SUBCATEGORY_SOURCE_CODEC || !sourceDocumentUsesSubcategories(data), 'Sub-kategori memerlukan codec sumber table-tuples-v7.');
+  sourceCheck(atLeastV6(selectedCodec) || !sourceDocumentUsesCurrencyFeatures(data), 'Mata uang tambahan, konfigurasi, atau sumber impor umum memerlukan codec sumber table-tuples-v6.');
+  sourceCheck(atLeastV6(selectedCodec) || selectedCodec === WALLET_ARCHIVE_SOURCE_CODEC || !usesWalletArchives, 'Arsip dompet memerlukan codec sumber table-tuples-v5.');
+  sourceCheck(atLeastV6(selectedCodec) || selectedCodec === WALLET_ARCHIVE_SOURCE_CODEC || selectedCodec === MOVEMENT_SOURCE_CODEC || !sourceDocumentUsesMovement(data), 'Perpindahan tercatat memerlukan codec sumber table-tuples-v4.');
+  sourceCheck(atLeastV6(selectedCodec) || selectedCodec === WALLET_ARCHIVE_SOURCE_CODEC || selectedCodec === E5_SOURCE_CODEC || selectedCodec === MOVEMENT_SOURCE_CODEC || !requiresE5Codec(data.metadata), 'Fitur metadata E5 memerlukan codec baru.');
   sourceCheck(selectedCodec !== LEGACY_SOURCE_CODEC || data.metadata.transfers === undefined && data.metadata.unpairings === undefined, 'Codec lama tidak dapat memuat konteks transfer E4.');
   const tables = pack(data); const dictionary = intern(tables);
   return canonicalSource({ app:'uangku',version:2,codec:selectedCodec,demo:data.demo,d:dictionary,t:tables,policy:data.metadata.policy }) as SourceWire;
@@ -135,14 +140,14 @@ export function encodeSourceWire(value: SourceDocument): SourceWire { return enc
 
 function unpack(value: unknown): { arrays: TableArrays; demo: boolean; policy: unknown; codec: SourceCodec } {
   const wire = sourceKeys(value,['app','version','codec','demo','d','t','policy'],['app','version','codec','demo','d','t','policy'],'format v2');
-  sourceCheck(wire.app === 'uangku' && wire.version === 2 && (wire.codec === MULTICURRENCY_SOURCE_CODEC || wire.codec === WALLET_ARCHIVE_SOURCE_CODEC || wire.codec === MOVEMENT_SOURCE_CODEC || wire.codec === E5_SOURCE_CODEC || wire.codec === SOURCE_CODEC || wire.codec === LEGACY_SOURCE_CODEC),'Versi/codec format sumber belum didukung.');
+  sourceCheck(wire.app === 'uangku' && wire.version === 2 && (atLeastV6(wire.codec) || wire.codec === WALLET_ARCHIVE_SOURCE_CODEC || wire.codec === MOVEMENT_SOURCE_CODEC || wire.codec === E5_SOURCE_CODEC || wire.codec === SOURCE_CODEC || wire.codec === LEGACY_SOURCE_CODEC),'Versi/codec format sumber belum didukung.');
   sourceCheck(typeof wire.demo === 'boolean','Penanda demo format sumber tidak valid.');
   sourceCheck(Array.isArray(wire.d) && wire.d.length <= 200_000 && wire.d.every(item => typeof item === 'string') && new Set(wire.d).size === wire.d.length,'Dictionary tidak valid atau berulang.');
   const dictionary = wire.d as string[]; const rawTables = sourceRecord(wire.t,'tabel v2');
-  sourceCheck(wire.codec === MULTICURRENCY_SOURCE_CODEC || !hasOwn(rawTables,'currencies'), 'Pengelolaan mata uang memerlukan codec sumber table-tuples-v6.');
-  sourceCheck(wire.codec === MULTICURRENCY_SOURCE_CODEC || wire.codec === WALLET_ARCHIVE_SOURCE_CODEC || !hasOwn(rawTables,'walletArchives'), 'Arsip dompet memerlukan codec sumber table-tuples-v5.');
-  sourceCheck(wire.codec === MULTICURRENCY_SOURCE_CODEC || wire.codec === WALLET_ARCHIVE_SOURCE_CODEC || wire.codec === E5_SOURCE_CODEC || wire.codec === MOVEMENT_SOURCE_CODEC || !hasOwn(rawTables,'deletedTransfers'), 'Tombstone transfer E5 tidak didukung codec lama.');
-  sourceCheck(wire.codec === MULTICURRENCY_SOURCE_CODEC || wire.codec === WALLET_ARCHIVE_SOURCE_CODEC || wire.codec === E5_SOURCE_CODEC || wire.codec === MOVEMENT_SOURCE_CODEC || !hasOwn(rawTables,'baselineDecisions'), 'Keputusan baseline E5 tidak didukung codec lama.');
+  sourceCheck(atLeastV6(wire.codec) || !hasOwn(rawTables,'currencies'), 'Pengelolaan mata uang memerlukan codec sumber table-tuples-v6.');
+  sourceCheck(atLeastV6(wire.codec) || wire.codec === WALLET_ARCHIVE_SOURCE_CODEC || !hasOwn(rawTables,'walletArchives'), 'Arsip dompet memerlukan codec sumber table-tuples-v5.');
+  sourceCheck(atLeastV6(wire.codec) || wire.codec === WALLET_ARCHIVE_SOURCE_CODEC || wire.codec === E5_SOURCE_CODEC || wire.codec === MOVEMENT_SOURCE_CODEC || !hasOwn(rawTables,'deletedTransfers'), 'Tombstone transfer E5 tidak didukung codec lama.');
+  sourceCheck(atLeastV6(wire.codec) || wire.codec === WALLET_ARCHIVE_SOURCE_CODEC || wire.codec === E5_SOURCE_CODEC || wire.codec === MOVEMENT_SOURCE_CODEC || !hasOwn(rawTables,'baselineDecisions'), 'Keputusan baseline E5 tidak didukung codec lama.');
   sourceCheck(wire.codec !== LEGACY_SOURCE_CODEC || !hasOwn(rawTables,'transfers') && !hasOwn(rawTables,'unpairings'), 'Tabel transfer E4 tidak didukung codec lama.');
   sourceCheck(Object.keys(rawTables).every(name => hasOwn(SCHEMAS,name)),'Nama tabel tidak didukung.');
   sourceCheck(hasOwn(rawTables,'wallets') && hasOwn(rawTables,'entries'),'Tabel finansial tidak lengkap.');
@@ -226,7 +231,7 @@ function decodeChecked(value: unknown, enforceLimit: boolean): { data: SourceDoc
   assertSourceJsonBudget(value,SOURCE_RAW_LIMIT,'Input format baru');
   const {arrays,demo,policy,codec} = unpack(value);
   const metadata: JsonRecord = {policy}; for (const name of META_TABLES) if (hasOwn(arrays,name)) metadata[name] = arrays[name];
-  const data = validateSourceDocument({ app:'uangku',version:1,demo,state:{version:1,wallets:arrays.wallets,entries:arrays.entries},metadata }, {allowMovement:codec === MOVEMENT_SOURCE_CODEC || codec === WALLET_ARCHIVE_SOURCE_CODEC || codec === MULTICURRENCY_SOURCE_CODEC,allowWalletArchives:codec === WALLET_ARCHIVE_SOURCE_CODEC || codec === MULTICURRENCY_SOURCE_CODEC,allowExtendedCurrencies:codec === MULTICURRENCY_SOURCE_CODEC,allowGenericFacts:codec === MULTICURRENCY_SOURCE_CODEC,allowCurrencyConfiguration:codec === MULTICURRENCY_SOURCE_CODEC});
+  const data = validateSourceDocument({ app:'uangku',version:1,demo,state:{version:1,wallets:arrays.wallets,entries:arrays.entries},metadata }, {allowMovement:codec === MOVEMENT_SOURCE_CODEC || codec === WALLET_ARCHIVE_SOURCE_CODEC || atLeastV6(codec),allowWalletArchives:codec === WALLET_ARCHIVE_SOURCE_CODEC || atLeastV6(codec),allowExtendedCurrencies:atLeastV6(codec),allowGenericFacts:atLeastV6(codec),allowCurrencyConfiguration:atLeastV6(codec),allowSubcategories:codec === SUBCATEGORY_SOURCE_CODEC});
   const wire = packValidatedDocument(data, codec);
   const encoded = JSON.stringify(wire);
   sourceCheck(JSON.stringify(canonicalSource(value)) === encoded,'Representasi format v2 tidak canonical; tidak ada data yang dibuang otomatis.');

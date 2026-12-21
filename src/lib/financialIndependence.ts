@@ -50,3 +50,43 @@ export function financialIndependenceTarget(data: SourceDocument, currency: Curr
   if (target > BigInt(Number.MAX_SAFE_INTEGER)) throw new RangeError('Angka target melewati batas aman.');
   return { months, monthlyMedian: Number(median), target: Number(target) };
 }
+
+interface FiContribution {
+  month: string;
+  income: number;
+  /** Spending without the investment category. */
+  living: number;
+  /** Spending under the category "Investasi"; it is part of what was put aside. */
+  invested: number;
+  /** income − living: what the month put toward independence; negative when spending was larger. */
+  saved: number;
+  /** saved as basis points of the target (100 = 1%); null without a target. */
+  shareBp: number | null;
+}
+
+/**
+ * MW-230a: what each counted full month put toward the target above. A month's contribution is its confirmed income
+ * minus its living spending, so money moved into "Investasi" counts as put aside. Same months, wallets and rows as the
+ * target. Read-only.
+ */
+export function fiContributions(data: SourceDocument, currency: Currency, today = deviceDay()) {
+  const { months, target } = financialIndependenceTarget(data, currency, today);
+  const trend = buildMonthlyTrend(data, { currency, today, months: FI_WINDOW_MONTHS + 1 });
+  const byMonth = new Map(trend.months.map(month => [month.month, month]));
+  let total = 0n;
+  const rows: FiContribution[] = months.map(key => {
+    const month = byMonth.get(key)!;
+    if (month.income === null || month.expense === null) throw new RangeError('Total bulanan melewati batas aman.');
+    const invested = month.categories.reduce((sum, [name, amount]) => isInvestment(name) ? sum + BigInt(amount) : sum, 0n);
+    const living = BigInt(month.expense) - invested;
+    const saved = BigInt(month.income) - living;
+    total += saved;
+    const shareBp = target ? Number(saved * 10_000n / BigInt(target)) : null;
+    return { month: key, income: month.income, living: Number(living), invested: Number(invested), saved: Number(saved), shareBp };
+  });
+  if (total > BigInt(Number.MAX_SAFE_INTEGER) || total < -BigInt(Number.MAX_SAFE_INTEGER)) throw new RangeError('Total kontribusi melewati batas aman.');
+  const count = BigInt(rows.length);
+  // Mean rounded half away from zero, like a hand-written average.
+  const average = rows.length ? Number((total * 2n + (total < 0n ? -count : count)) / (2n * count)) : null;
+  return { rows, total: Number(total), average, target };
+}
