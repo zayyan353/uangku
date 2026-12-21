@@ -22,6 +22,7 @@ import { serializeEmergencyFund } from './emergencyFund';
 import { serializeOfficialInflation } from './personalInflation';
 import { serializePortfolio, type PortfolioHolding } from './portfolio';
 import { serializeKakeibo } from './kakeibo';
+import { serializeWeeklyBudgets } from './weeklyBudget';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -783,6 +784,28 @@ describe('MW-232a: the saving targets in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, savingTargets: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian target hemat di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-213a: weekly budgets in full backups', () => {
+  it('writes the limits last, in their stored text, and reads them back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { weeklyBudgets: { IDR: 50_000_000 } });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'weeklyBudgets']);
+    expect(text).toContain(`"weeklyBudgets":${serializeWeeklyBudgets({ IDR: 50_000_000 })}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.weeklyBudgets).toEqual({ IDR: 50_000_000 });
+    expect(fullBackupExtraLabels(restored)).toEqual(['anggaran mingguan']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { weeklyBudgets: {} })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the limits are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [[], { XXX: 1 }, { IDR: 0 }, { IDR: 1.5 }]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, weeklyBudgets: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian anggaran mingguan di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });

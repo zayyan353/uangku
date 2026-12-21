@@ -1,0 +1,83 @@
+import { useState, type FormEvent } from 'react';
+import { formatDate, type Currency } from '../lib/finance';
+import { formatMoneyInput } from '../lib/moneyFormatting';
+import type { SourceDocument } from '../lib/sourceModel';
+import { setWeeklyBudget, weekStatus, weeklyBudgetInput, type WeekStatus } from '../lib/weeklyBudget';
+import { useWeeklyBudget } from '../hooks/useWeeklyBudget';
+import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+
+interface Props { demo: boolean; data: SourceDocument; currency: Currency; today: string }
+
+/** MW-213a "Anggaran mingguan": one spending limit per week, Monday to Sunday, apart from the monthly budgets. */
+export default function WeeklyBudgetCard({ demo, ...props }: Props) {
+  return <section className="panel weekly-budget-card" aria-labelledby="weekly-budget-title" data-testid="weekly-budget">
+    <h2 className="stat-label" id="weekly-budget-title">Anggaran mingguan</h2>
+    {demo
+      ? <p className="stat-foot">Anggaran mingguan bisa diatur setelah kamu memakai data sendiri.</p>
+      : <WeeklyBody {...props} />}
+  </section>;
+}
+
+function WeeklyBody({ data, currency, today }: Omit<Props, 'demo'>) {
+  const { hidden } = usePrivacyAmounts();
+  const store = useWeeklyBudget();
+  const [form, setForm] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
+  const limit = store.budgets[currency];
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (pending) return;
+    let next;
+    try { next = setWeeklyBudget(store.budgets, currency, weeklyBudgetInput(form ?? '', currency)); }
+    catch (error) { setMessage({ text: error instanceof Error ? error.message : 'Isian belum dapat dibaca.', ok: false }); return; }
+    setPending(true);
+    try {
+      await store.save(next);
+      setMessage({ text: next[currency] ? 'Anggaran mingguan tersimpan.' : `Anggaran mingguan ${currency} dihapus.`, ok: true });
+      setForm(null);
+    } catch (error) {
+      setMessage({ text: error instanceof Error ? error.message : 'Anggaran mingguan belum tersimpan.', ok: false });
+    } finally { setPending(false); }
+  }
+
+  let status: WeekStatus | null = null, problem = '';
+  if (limit) {
+    try { status = weekStatus(data, currency, today, limit); }
+    catch (error) { problem = error instanceof Error ? error.message : 'Minggu ini belum dapat dihitung.'; }
+  }
+  const shown = (value: number) => hidden ? undefined : value;
+  const used = status ? Math.min(100, Math.round(status.spent / status.limit * 100)) : 0;
+
+  return <div className="weekly-budget-body">
+    {store.error && <p className="notice warning" role="alert">{store.error}</p>}
+    {!limit && form === null && <p className="stat-foot">Kalau batas sebulan terasa terlalu jauh, pasang batas belanja per minggu. Minggunya Senin sampai Minggu, dari rekening dan e-wallet {currency}.</p>}
+    {status && <>
+      <p className="pay-period-range" data-testid="weekly-budget-range">{formatDate(status.start)} sampai {formatDate(status.end)}</p>
+      <div className="weekly-budget-bar" role="progressbar" aria-label="Pemakaian anggaran minggu ini" aria-valuemin={0} aria-valuemax={100} aria-valuenow={used}
+        data-over={status.left < 0}><span className="weekly-budget-fill" style={{ width: `${used}%` }} /></div>
+      <dl className="forecast-steps">
+        <div><dt>Terpakai minggu ini</dt><dd data-testid="weekly-budget-spent" data-amount={shown(status.spent)}><PrivateAmount value={status.spent} currency={currency} /></dd></div>
+        <div><dt>Batas per minggu</dt><dd data-testid="weekly-budget-limit" data-amount={shown(status.limit)}><PrivateAmount value={status.limit} currency={currency} /></dd></div>
+        <div><dt>{status.left < 0 ? 'Lewat dari batas' : 'Sisa minggu ini'}</dt><dd data-testid="weekly-budget-left" data-over={status.left < 0} data-amount={shown(Math.abs(status.left))}><PrivateAmount value={Math.abs(status.left)} currency={currency} /></dd></div>
+      </dl>
+      <p className="stat-foot" data-testid="weekly-budget-day">{status.left < 0
+        ? 'Minggu ini sudah lewat batas. Minggu depan mulai dari nol lagi.'
+        : <>Sekitar <PrivateAmount value={status.perDay} currency={currency} /> per hari untuk {status.daysLeft} hari lagi, termasuk hari ini.</>}</p>
+    </>}
+    {problem && <p className="notice warning" role="status">{problem}</p>}
+    {form !== null ? <form className="fi-investment-form goal-form" onSubmit={event => void submit(event)} noValidate data-testid="weekly-budget-form">
+      <label className="field"><span className="field-label">Batas per minggu · {currency}</span>
+        <input className="field-input" aria-label="Batas per minggu" inputMode="decimal" autoComplete="off" placeholder="Contoh: 500.000" value={form} disabled={pending}
+          onChange={event => { setForm(event.target.value); setMessage(null); }} /></label>
+      <p className="field-help">Kosongkan lalu simpan untuk menghapus batasnya. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p>
+      <div className="fi-investment-actions">
+        <button type="submit" className="button primary small" disabled={pending}>Simpan batas mingguan</button>
+        <button type="button" className="button ghost small" disabled={pending} onClick={() => { setForm(null); setMessage(null); }}>Batal</button>
+      </div>
+    </form> : !store.error && <button type="button" className="button secondary small" disabled={pending}
+      onClick={() => { setForm(limit ? formatMoneyInput(limit, currency) : ''); setMessage(null); }}>{limit ? 'Ubah batas mingguan' : 'Atur batas mingguan'}</button>}
+    {message && <p className={`notice ${message.ok ? 'success' : 'warning'}`} role={message.ok ? 'status' : 'alert'} data-testid="weekly-budget-message">{message.text}</p>}
+  </div>;
+}
