@@ -7,6 +7,7 @@ The report explicitly scopes contrast checks; it is not a general accessibility 
 from __future__ import annotations
 
 import argparse
+import faulthandler
 import hashlib
 import json
 import os
@@ -175,11 +176,23 @@ class Case:
 
     def capture(self, state, *, screenshot=True):
         page = self.page
-        page.evaluate('''async () => {
-          await Promise.all(document.getAnimations().filter(animation =>
-            animation.effect?.getComputedTiming().iterations !== Infinity
-          ).map(animation => animation.finished.catch(() => {})));
+        # A finite animation that never finishes used to hang this wait with no timeout; it now
+        # names the animations still pending after a few seconds so the case fails with a reason.
+        pending = page.evaluate('''async () => {
+          const finite = document.getAnimations().filter(animation =>
+            animation.effect?.getComputedTiming().iterations !== Infinity);
+          const settled = Promise.all(finite.map(animation => animation.finished.catch(() => {}))).then(() => []);
+          const late = new Promise(resolve => setTimeout(() => resolve(finite
+            .filter(animation => animation.playState !== 'finished' && animation.playState !== 'idle')
+            .map(animation => {
+              const target = animation.effect?.target;
+              return {type: animation.constructor.name, name: animation.transitionProperty ?? animation.animationName ?? animation.id,
+                      playState: animation.playState, currentTime: animation.currentTime,
+                      target: target ? `${target.tagName?.toLowerCase()}.${String(target.className?.baseVal ?? target.className ?? '').trim().replace(/\\s+/g, '.')}` : null};
+            })), 4000));
+          return Promise.race([settled, late]);
         }''')
+        assert not pending, f'{state}: animations never finished {pending[:8]}'
         target = page.locator('[role=dialog] .modal-body')
         modal = target.count() > 0
         extent = (target.evaluate('(el)=>Math.max(0,el.scrollHeight-el.clientHeight)') if modal
@@ -664,6 +677,8 @@ def main():
                 try:
                     assert assert_production_url(args.url) == dist_sha, 'Production build changed during suite'
                     case = Case(browser, args, name, **options)
+                    # Print where a case is stuck if a wait without its own timeout never returns.
+                    faulthandler.dump_traceback_later(180)
                     run(case)
                     case.finish()
                     result['status'] = 'passed'
@@ -675,6 +690,7 @@ def main():
                         except Exception:
                             pass
                 finally:
+                    faulthandler.cancel_dump_traceback_later()
                     if case:
                         result.update(case.details())
                         case.context.close()
