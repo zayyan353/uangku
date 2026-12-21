@@ -12,6 +12,7 @@ import { serializeCategoryIcons } from './categoryIcons';
 import { serializeEvents } from './events';
 import { serializeSaveRules } from './saveRules';
 import { serializeChallenge52 } from './challenge52';
+import { serializeReceiptSplits } from './receiptSplits';
 import { serializeSavingTargets } from './savingTargets';
 import { serializeViewMode } from './viewMode';
 import { serializePayPeriod } from './payPeriod';
@@ -858,6 +859,33 @@ describe('MW-214a: cost-per-use items in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, costPerUse: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian harga per pakai di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-235a: the receipt splits in full backups', () => {
+  const receiptSplits = new Map([['e1', [{ category: 'Makan', amount: 30000 }, { category: 'Kebutuhan rumah', amount: 8000 }]]]);
+
+  it('writes the splits last, in their stored text, and reads them back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { receiptSplits });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'receiptSplits']);
+    expect(text).toContain(`"receiptSplits":${serializeReceiptSplits(receiptSplits)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.receiptSplits).toEqual(receiptSplits);
+    expect(fullBackupExtraLabels(restored)).toEqual(['pecahan struk']);
+  });
+
+  it('leaves no section without a split', () => {
+    expect(serializeFullBackup(ledger(), categories, {}, [], { receiptSplits: new Map() })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the splits are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [[], { e1: [{ category: 'Makan', amount: 1 }] }, { e1: [{ category: 'Makan', amount: 1 }, { category: 'Makan', amount: 0 }] }, { e1: [{ category: 'Makan', amount: 1, extra: 1 }, { category: 'Makan', amount: 1 }] }]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, receiptSplits: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian pecahan struk di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });

@@ -3508,6 +3508,76 @@ def subcategories(case):
     expect(page.locator('.transactions-table tbody tr').filter(has_text='Sub siang').locator('.transaction-note').first).to_have_text('Makan & minum › Siang')
 
 
+def receipt_split(case):
+    """MW-235a: one receipt shared out over two categories; the ledger stays byte for byte, the report counts each line."""
+    page = case.page
+    key = 'uangku:receipt-splits:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    assert stored() is None
+    nav(page, 'Transaksi')
+    page.get_by_label('Periode transaksi', exact=True).select_option('2026-12')
+    rows = page.locator('.transactions-table tbody tr')
+    rows.filter(has_text='Struk pasar').get_by_role('button', name=re.compile('^Rincian transaksi')).click()
+    detail = page.get_by_role('dialog', name='Rincian transaksi')
+    detail.get_by_test_id('receipt-split-open').click()
+    form = page.get_by_test_id('receipt-split')
+    expect(form).to_be_visible()
+    expect(form.get_by_role('combobox', name='Kategori baris 1', exact=True)).to_have_value('Belanja')
+    form.get_by_role('combobox', name='Kategori baris 1', exact=True).select_option('Makan & minum')
+    form.get_by_label('Nominal baris 1', exact=True).fill('300')
+    remainder = form.get_by_test_id('receipt-remainder')
+    expect(remainder).to_have_attribute('data-remainder', '8000')
+    form.get_by_label('Nominal baris 2', exact=True).fill('90')
+    expect(remainder).to_have_attribute('data-remainder', '-1000')
+    save = page.get_by_role('button', name='Simpan pecahan', exact=True)
+    expect(save).to_be_disabled()
+    form.get_by_label('Nominal baris 2', exact=True).fill('80')
+    form.get_by_role('combobox', name='Kategori baris 2', exact=True).select_option('Kesehatan')
+    expect(remainder).to_have_attribute('data-remainder', '0')
+    expect(save).to_be_enabled()
+    page.evaluate("() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {})))")
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    area = form.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'receipt-split'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    form.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    save.click()
+    expect(form).to_have_count(0)
+    assert json.loads(stored()) == {'split-receipt': [{'category': 'Makan & minum', 'amount': 30_000}, {'category': 'Kesehatan', 'amount': 8_000}]}, stored()
+    case.assert_unchanged()
+    expect(rows.filter(has_text='Struk pasar').locator('.transaction-note').first).to_have_text('Dipecah: Makan & minum, Kesehatan')
+    # The category report and its total count each line under its own category.
+    nav(page, 'Ringkasan')
+    page.get_by_label('Bulan laporan', exact=True).select_option('2026-12')
+    case.unfold()
+    panel = page.locator('.panel').filter(has=page.get_by_role('heading', name=re.compile('^Kategori pengeluaran terkonfirmasi')))
+    total = panel.get_by_test_id('category-total')
+    expect(total).to_have_attribute('data-amount', '38000')
+    expect(total.locator('span')).to_have_text('Total pengeluaran · 2 kategori')
+    expect(panel).to_contain_text('Kesehatan')
+    # Kept after a reload; "Hapus pecahan" removes the key and the transaction counts under its own category again.
+    page.reload(wait_until='networkidle')
+    nav(page, 'Transaksi')
+    page.get_by_label('Periode transaksi', exact=True).select_option('2026-12')
+    rows.filter(has_text='Struk pasar').get_by_role('button', name=re.compile('^Rincian transaksi')).click()
+    detail = page.get_by_role('dialog', name='Rincian transaksi')
+    expect(detail.get_by_test_id('receipt-split-list').locator('li')).to_have_count(2)
+    detail.get_by_test_id('receipt-split-open').click()
+    expect(page.get_by_test_id('receipt-split').get_by_label('Nominal baris 2', exact=True)).to_have_value(re.compile('^80'))
+    page.get_by_role('button', name='Hapus pecahan', exact=True).click()
+    expect(page.get_by_test_id('receipt-split')).to_have_count(0)
+    assert stored() is None
+    expect(rows.filter(has_text='Struk pasar').locator('.transaction-note').first).to_have_text('Belanja')
+    case.assert_unchanged()
+
+
 def tidy_check(case):
     """MW-210a: "Cek kerapian data" lists twins, future dates and minus balances; Ubah opens the row; nothing is stored."""
     page = case.page
@@ -4111,6 +4181,11 @@ def cases():
     ], [wallet(opening=100_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'subcategories-{width}-{theme}', {'width': width, 'theme': theme, 'data': sub_data}, subcategories))
+    split_data = document([
+        entry('split-receipt', 38_000, 'expense', date='2026-12-08', category='Belanja', note='Struk pasar'),
+    ], [wallet(opening=100_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'receipt-split-{width}-{theme}', {'width': width, 'theme': theme, 'data': split_data}, receipt_split))
     tidy_data = document([
         entry('twin-a', 2_500, 'expense', date='2026-12-10', category='Makan', note='Kopi kembar'),
         entry('twin-b', 2_500, 'expense', date='2026-12-10', category='Makan', note='Kopi kembar'),

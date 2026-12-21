@@ -376,3 +376,24 @@ describe('MW-233c: sub-category totals', () => {
     expect(result.categoryTotals.find(([name]) => name === 'Makan')).toEqual(['Makan', 160]);
   });
 });
+
+describe('MW-235a: split receipts in the category totals', () => {
+  const expense = (id: string, amount: number, category: string, fee?: number): Entry =>
+    ({ ...ordinary(id, amount, 'expense'), category, ...(fee ? { fee } : {}) });
+  it('counts each line in its own category and keeps the spending total', () => {
+    const source = data([expense('struk', 100, 'Belanja', 5), expense('lain', 40, 'Makan')]);
+    const splits = new Map([['struk', [{ category: 'Makan', amount: 70 }, { category: 'Kesehatan', amount: 30 }]]]);
+    const plain = report(source), split = report(source, { splits });
+    expect(plain.categoryTotals).toEqual([['Belanja', 100], ['Makan', 40], ['Biaya transfer', 5]]);
+    expect(split.categoryTotals).toEqual([['Makan', 110], ['Kesehatan', 30], ['Biaya transfer', 5]]);
+    expect(split.categoryExpenseTotal).toBe(plain.categoryExpenseTotal);
+    expect(split.outflow).toBe(plain.outflow);
+    expect(split.expenseByDay).toEqual(plain.expenseByDay);
+    reconciles(split);
+  });
+  it('ignores a split whose lines no longer match the transaction', () => {
+    const source = data([expense('struk', 120, 'Belanja')]);
+    const splits = new Map([['struk', [{ category: 'Makan', amount: 70 }, { category: 'Kesehatan', amount: 30 }]]]);
+    expect(report(source, { splits }).categoryTotals).toEqual([['Belanja', 120]]);
+  });
+});

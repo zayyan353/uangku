@@ -5,6 +5,7 @@ import { interpretBankDescription, normalizeBankDescription } from './bankDescri
 import { entryFingerprintVersion, indexBankWording } from './bankWording';
 import { payPeriodRange } from './payPeriod';
 import { actualBalanceProblem, createPostingDateIndex, entryPostings, isExpensePosting, type EntryPosting } from './transferPostings';
+import { activeReceiptSplit, type ReceiptSplits } from './receiptSplits';
 
 export interface CashflowQuery {
   currency: Currency;
@@ -14,6 +15,8 @@ export interface CashflowQuery {
   walletId?: string;
   /** MW-189a: payday, 1 to 31. A month then runs from that day to the day before the next payday. Default 1. */
   startDay?: number;
+  /** MW-235a: split receipts. An expense whose lines still add up to it counts each line in that line's category. */
+  splits?: ReceiptSplits;
 }
 interface CashflowBreakdown {
   id: string;
@@ -197,9 +200,13 @@ export function buildCashflowReport(data: SourceDocument, query: CashflowQuery):
       if (amount > 0n) group.inflow += amount; else group.outflow -= amount;
       group.entries.add(entry.id); groups.set(id, group);
       if (isExpensePosting(entry, posting)) {
+        const lines = posting.role === 'ordinary' ? activeReceiptSplit(query.splits, entry) : null;
         const category = posting.role === 'fee' ? 'Biaya transfer' : entry.category.trim() || 'Belum dikategorikan';
-        categories.set(category, (categories.get(category) ?? 0n) - amount);
-        if (posting.role !== 'fee' && entry.subcategory) {
+        if (lines) {
+          // The lines add up to the posting, so the category total and the period's spending stay the same sum.
+          for (const line of lines) categories.set(line.category, (categories.get(line.category) ?? 0n) + BigInt(line.amount));
+        } else categories.set(category, (categories.get(category) ?? 0n) - amount);
+        if (!lines && posting.role !== 'fee' && entry.subcategory) {
           const key = JSON.stringify([category, entry.subcategory]), row = subcategories.get(key);
           subcategories.set(key, [category, entry.subcategory, (row?.[2] ?? 0n) - amount]);
         }

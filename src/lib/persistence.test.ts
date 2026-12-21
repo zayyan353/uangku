@@ -26,6 +26,7 @@ import { PORTFOLIO_KEY } from './portfolio';
 import { KAKEIBO_KEY } from './kakeibo';
 import { SAVE_RULES_KEY } from './saveRules';
 import { CHALLENGE52_KEY } from './challenge52';
+import { RECEIPT_SPLITS_KEY } from './receiptSplits';
 import { SAVING_TARGETS_KEY } from './savingTargets';
 import { WEEKLY_BUDGET_KEY } from './weeklyBudget';
 import { VIEW_MODE_KEY } from './viewMode';
@@ -1070,6 +1071,8 @@ describe('coordinated full restore', () => {
     { key: VIEW_MODE_KEY, section: { viewMode: { overview: 'sederhana' as const } }, replacement: { viewMode: { overview: 'lengkap' as const } } },
     // MW-214a: and the cost-per-use items.
     { key: COST_PER_USE_KEY, section: { costPerUse: [{ id: 'laptop', name: 'Laptop contoh', currency: 'TRY' as const, price: 3_000_000, bought: '2026-10-01', uses: 12 }] }, replacement: { costPerUse: [] } },
+    // MW-235a: and the receipt splits.
+    { key: RECEIPT_SPLITS_KEY, section: { receiptSplits: new Map([['e1', [{ category: 'Makan', amount: 2 }, { category: 'Belanja', amount: 1 }]]]) }, replacement: { receiptSplits: new Map([['e1', [{ category: 'Makan', amount: 1 }, { category: 'Belanja', amount: 2 }]]]) } },
   ])('MW-164c: stale $key after a restore changed that section alone', ({ key, section, replacement }) => {
     async function setup() {
       const origin = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after });
@@ -1084,7 +1087,8 @@ describe('coordinated full restore', () => {
       const { origin, reader } = await setup();
       await expect(reader.controller.exportFullBackup(after)).rejects.toThrow();
       origin.deliver();
-      expect(JSON.parse(await reader.controller.exportFullBackup(after))).toMatchObject(section);
+      // MW-235a: a Map section (the receipt splits) is an object in the file.
+      expect(JSON.parse(await reader.controller.exportFullBackup(after))).toMatchObject(JSON.parse(JSON.stringify(section, (_key, value: unknown) => value instanceof Map ? Object.fromEntries(value) : value)));
     });
 
     it('rejects a stale included section before writing any of the profile', async () => {

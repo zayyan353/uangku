@@ -26,6 +26,7 @@ import { SAVING_TARGETS_LIMIT, serializeSavingTargets, validateSavingTargets, ty
 import { WEEKLY_BUDGET_LIMIT, serializeWeeklyBudgets, validateWeeklyBudgets, type WeeklyBudgets } from './weeklyBudget';
 import { VIEW_MODE_LIMIT, serializeViewMode, validateViewMode, type ViewMode } from './viewMode';
 import { COST_PER_USE_LIMIT, serializeUseItems, validateUseItems, type UseItem } from './costPerUse';
+import { RECEIPT_SPLITS_LIMIT, serializeReceiptSplits, validateReceiptSplits, type ReceiptSplits } from './receiptSplits';
 import { NewerVersionError, rejectNewerVersion } from './newerVersion';
 import { sourceKeys } from './sourceModel';
 import { MAX_RESTORE_BYTES, serializeBackup, readLedgerEnvelope, type StoredData } from './storage';
@@ -36,7 +37,7 @@ const FULL_BACKUP_FIELDS = ['app', 'version', 'ledger', 'categorySettings'] as c
 // templates stay byte-identical to earlier backups.
 // MW-174: the overall spending limit, the reference rates and the investment values follow the same rule.
 // MW-178c: so does the debt list, and MW-182a the savings goals.
-const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'categoryIcons', 'events', 'payPeriod', 'budgetRollover', 'merchantWatches', 'friendSplits', 'workHours', 'emergencyFund', 'officialInflation', 'portfolio', 'kakeibo', 'saveRules', 'challenge52', 'savingTargets', 'weeklyBudgets', 'viewMode', 'costPerUse'] as const;
+const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'categoryIcons', 'events', 'payPeriod', 'budgetRollover', 'merchantWatches', 'friendSplits', 'workHours', 'emergencyFund', 'officialInflation', 'portfolio', 'kakeibo', 'saveRules', 'challenge52', 'savingTargets', 'weeklyBudgets', 'viewMode', 'costPerUse', 'receiptSplits'] as const;
 
 /**
  * MW-174: values kept under their own keys beside the ledger. Each is undefined when the file has no such section
@@ -67,6 +68,8 @@ export interface FullBackupExtras {
   weeklyBudgets?: WeeklyBudgets;
   viewMode?: ViewMode;
   costPerUse?: UseItem[];
+  /** MW-235a: receipt splits keyed by transaction id. */
+  receiptSplits?: ReceiptSplits;
 }
 
 export type RestoreFile =
@@ -106,6 +109,7 @@ export function fullBackupExtraLabels(file: FullBackupExtras): string[] {
     ...(file.weeklyBudgets ? ['anggaran mingguan'] : []),
     ...(file.viewMode ? ['mode tampilan'] : []),
     ...(file.costPerUse ? ['harga per pakai'] : []),
+    ...(file.receiptSplits ? ['pecahan struk'] : []),
   ];
 }
 
@@ -143,7 +147,8 @@ export function serializeFullBackup(ledger: StoredData, categorySettings: Catego
     + section('savingTargets', serializeSavingTargets(extras.savingTargets ?? []))
     + section('weeklyBudgets', serializeWeeklyBudgets(extras.weeklyBudgets ?? {}))
     + section('viewMode', serializeViewMode(extras.viewMode ?? null))
-    + section('costPerUse', serializeUseItems(extras.costPerUse ?? []));
+    + section('costPerUse', serializeUseItems(extras.costPerUse ?? []))
+    + section('receiptSplits', serializeReceiptSplits(extras.receiptSplits ?? null));
   // Embed the existing financial wire JSON directly, including its codec version.
   return `{"app":"${FULL_BACKUP_APP}","version":1,"ledger":${serializeBackup(ledger)},"categorySettings":${JSON.stringify(settings)}${budgetSection}${templateSection}${extraSections}}`;
 }
@@ -246,5 +251,7 @@ export function parseRestoreFile(text: string): RestoreFile {
   if (viewMode) extras.viewMode = viewMode;
   const costPerUse = extra('costPerUse', COST_PER_USE_LIMIT, 'harga per pakai', validateUseItems);
   if (costPerUse) extras.costPerUse = costPerUse;
+  const receiptSplits = extra('receiptSplits', RECEIPT_SPLITS_LIMIT, 'pecahan struk', validateReceiptSplits);
+  if (receiptSplits) extras.receiptSplits = receiptSplits;
   return { kind: 'full', ledger: readLedgerEnvelope(full.ledger), categorySettings, ...(budgets ? { budgets } : {}), ...(templates ? { templates } : {}), ...extras };
 }
