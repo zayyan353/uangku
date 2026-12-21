@@ -197,6 +197,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Saat mencatat atau mengubah pengeluaran atau pemasukan, pilih kategorinya dulu, lalu isi “Sub-kategori”. Yang pernah dipakai di kategori itu muncul sebagai pilihan.',
       'Di Transaksi, sub-kategori tampil di samping kategorinya.',
       'Saring satu kategori, lalu pilih di “Filter sub-kategori”: satu sub-kategori, atau “Tanpa sub-kategori”.',
+      'Di Ringkasan, kategori yang punya sub-kategori menampilkan total tiap sub-kategori di bawahnya. File CSV dari Transaksi punya kolom Sub-kategori sendiri.',
     ],
     notes: [
       'Sub-kategori boleh kosong. Kalau kategorinya diganti, sub-kategorinya ikut terhapus.',
