@@ -17,7 +17,7 @@ const DOCUMENT_KEYS=new Set(['app','version','demo','state']);
 const STATE_KEYS=new Set(['version','wallets','entries']);
 const WALLET_KEYS=new Set(['id','name','currency','kind','openingBalance']);
 const ENTRY_REQUIRED=['id','date','type','walletId','amount','category','note'] as const;
-const ENTRY_KEYS=new Set([...ENTRY_REQUIRED,'toWalletId','toAmount','rate','fee','sourceKey','toSourceKey','importBatch']);
+const ENTRY_KEYS=new Set([...ENTRY_REQUIRED,'toWalletId','toAmount','rate','fee','sourceKey','toSourceKey','importBatch','subcategory']);
 /** Closed financial schema replaces sorting/stringifying both whole documents. */
 function keys(source:Record<string,unknown>,allowed:ReadonlySet<string>,required:readonly string[],label:string):void{
   const own=Object.keys(source);
@@ -84,6 +84,7 @@ function readEntry(value: unknown, index: number): Entry {
   if (sourceKey !== undefined) result.sourceKey = sourceKey;
   if (toSourceKey !== undefined) result.toSourceKey = toSourceKey;
   if (importBatch !== undefined) result.importBatch = importBatch;
+  if (source.subcategory !== undefined) result.subcategory = stringField(source.subcategory, 'Sub-kategori transaksi', 80);
   if (source.toAmount !== undefined) {
     result.toAmount = moneyField(source.toAmount, 'Nominal yang diterima');
     if (result.toAmount <= 0) throw new Error('Nominal yang diterima harus lebih besar dari nol.');
@@ -108,7 +109,7 @@ function assertSafeTotal(total: bigint): void {
 }
 
 /** Validate a backup and copy only documented fields; unknown properties never enter state. */
-export function validateLegacyBackup(value: unknown, options: { skipMonthlyTotals?: boolean; allowMovement?: boolean; allowExtendedCurrencies?: boolean } = {}): LegacyData {
+export function validateLegacyBackup(value: unknown, options: { skipMonthlyTotals?: boolean; allowMovement?: boolean; allowExtendedCurrencies?: boolean; allowSubcategories?: boolean } = {}): LegacyData {
   const source = record(value, 'Cadangan');
   keys(source,DOCUMENT_KEYS,[...DOCUMENT_KEYS],'Cadangan');
   if (source.app !== 'uangku' || source.version !== 1) {
@@ -136,6 +137,7 @@ export function validateLegacyBackup(value: unknown, options: { skipMonthlyTotal
   const validationState: State = { version: 1, wallets, entries: [] };
   for (const [index, entry] of entries.entries()) {
     if (entry.type === 'movement' && !options.allowMovement) throw new Error('Perpindahan tercatat memerlukan format cadangan versi 3 atau codec sumber table-tuples-v4.');
+    if (entry.subcategory !== undefined && !options.allowSubcategories) throw new Error('Sub-kategori memerlukan codec sumber table-tuples-v7.');
     if (entryIds.has(entry.id)) throw new Error('Ada ID transaksi yang berulang dalam cadangan.');
     entryIds.add(entry.id);
     if (entry.toWalletId !== undefined && !walletIds.has(entry.toWalletId)) {

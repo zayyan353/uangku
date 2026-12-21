@@ -3,10 +3,46 @@ import { FoldHeader } from './CashflowOverview';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import { formatDate, formatMoney, type Currency } from '../lib/finance';
 import { buildMonthlyTrend, type MonthlyTrend } from '../lib/monthlyTrend';
+import { readTrendRange, trendRangeLabel, trendRangeSpan, TREND_RANGES, trendStorage, writeTrendRange, type TrendRange } from '../lib/trendRange';
 import type { SourceDocument } from '../lib/sourceModel';
 
 interface Props { data: SourceDocument; currency: Currency; today: string }
 const monthName = new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+const shortMonth = new Intl.DateTimeFormat('id-ID', { month: 'short', timeZone: 'UTC' });
+
+/**
+ * MW-201a: the same months as bars, oldest on the left. Without a category, income and spending side by side; with
+ * one, that category's spending. Bar heights are measured against the largest amount shown. Hidden while amounts are
+ * hidden, as the table's bars are.
+ */
+function MonthlyTrendChart({ trend, category }: { trend: MonthlyTrend; category?: string }) {
+  const { months } = trend;
+  const chosen = (month: MonthlyTrend['months'][number]) => month.expense === null ? null : month.categories.find(([name]) => name === category)?.[1] ?? 0;
+  const series = (month: MonthlyTrend['months'][number]): Array<['income' | 'expense', number | null]> =>
+    category ? [['expense', chosen(month)]] : [['income', month.income], ['expense', month.expense]];
+  const largest = Math.max(0, ...months.flatMap(month => series(month).map(([, value]) => value ?? 0)));
+  if (largest === 0) return null;
+  // Every month is labelled up to 6 months, then every second, third or fourth, so labels keep their room.
+  const every = Math.ceil(months.length / 6);
+  const label = (index: number) => {
+    const month = months[index].month, date = new Date(`${month}-01T12:00:00Z`);
+    const name = shortMonth.format(date);
+    return index === 0 || month.endsWith('-01') ? `${name} ${month.slice(2, 4)}` : name;
+  };
+  const range = `${monthName.format(new Date(`${months[0].month}-01T12:00:00Z`))} sampai ${monthName.format(new Date(`${months[months.length - 1].month}-01T12:00:00Z`))}`;
+  return <div className="trend-chart-wrap">
+    <div className="trend-chart" role="img" data-testid="trend-chart" data-months={months.length}
+      aria-label={`Grafik ${category ? `pengeluaran ${category}` : 'pemasukan dan pengeluaran'} per bulan, ${range}. Angkanya ada di tabel di bawah.`}>
+      {months.map((month, index) => <div key={month.month} className={`trend-col${month.partial ? ' partial' : ''}`} data-chart-month={month.month}>
+        <div className="trend-col-bars">{series(month).map(([kind, value]) =>
+          <span key={kind} className={`trend-col-bar ${kind}`} data-kind={kind}
+            style={{ height: `${value ? Math.max(1, value / largest * 100).toFixed(1) : 0}%` }} />)}</div>
+        <span className="trend-col-label" aria-hidden="true">{index % every === 0 ? label(index) : ''}</span>
+      </div>)}
+    </div>
+    {!category && <p className="trend-legend" aria-hidden="true"><span className="trend-key income" />Pemasukan<span className="trend-key expense" />Pengeluaran</p>}
+  </div>;
+}
 
 /**
  * One row per month, oldest first. Without a category: income and spending, every bar measured against the
@@ -26,14 +62,14 @@ export function MonthlyTrendTable({ trend, category }: { trend: MonthlyTrend; ca
   const empty = months.every(month => month.income === 0 && month.expense === 0);
   const tooLarge = months.some(month => category ? month.expense === null : month.income === null || month.expense === null);
   return <>
-    {empty ? <p className="field-help" data-testid="trend-empty">Belum ada pemasukan atau pengeluaran terkonfirmasi dalam enam bulan ini.</p>
-      : <div className="trend-wrap"><table className="cashflow-table trend-table" data-testid="trend-table" data-category={category || undefined}>
+    {empty ? <p className="field-help" data-testid="trend-empty">Belum ada pemasukan atau pengeluaran terkonfirmasi dalam rentang ini.</p>
+      : <>{!hidden && <MonthlyTrendChart trend={trend} category={category} />}<div className="trend-wrap"><table className="cashflow-table trend-table" data-testid="trend-table" data-category={category || undefined}>
         <thead><tr><th scope="col">Bulan</th>{category ? <th scope="col">Pengeluaran</th> : <><th scope="col">Pemasukan</th><th scope="col">Pengeluaran</th></>}</tr></thead>
         <tbody>{months.map(month => <tr key={month.month} data-month={month.month}>
           <th scope="row">{monthName.format(new Date(`${month.month}-01T12:00:00Z`))}{month.partial && <small className="trend-partial">sampai {formatDate(month.through)}</small>}</th>
           {category ? cell('category', chosen(month)) : <>{cell('income', month.income)}{cell('expense', month.expense)}</>}
         </tr>)}</tbody>
-      </table></div>}
+      </table></div></>}
     <p className="field-help trend-caption">{category ? `Hanya pengeluaran “${category}” yang terkonfirmasi di rekening dan e-wallet ${currency}.` : `Hanya yang terkonfirmasi di rekening dan e-wallet ${currency}, tanpa pindah uang antar dompetmu.`} Catatan “Perlu dicek” belum ikut.{!empty && !hidden && (category ? ' Panjang batang dibandingkan dengan bulan terbesar kategori ini.' : ' Panjang batang dibandingkan dengan angka terbesar di tabel ini.')}{tooLarge && ' “Terlalu besar” berarti jumlah bulan itu melampaui batas hitung aplikasi.'}{trend.undatedPostings > 0 && ` ${trend.undatedPostings} catatan tanpa tanggal tidak masuk bulan mana pun.`}</p>
   </>;
 }
@@ -52,22 +88,39 @@ export function MonthlyTrendView({ trend, category, onCategory }: { trend: Month
   </>;
 }
 
-function TrendBody({ data, currency, today }: Props) {
+function TrendBody({ data, currency, today, range, onRange }: Props & { range: TrendRange; onRange: (range: TrendRange) => void }) {
   const [category, setCategory] = useState('');
   const result = useMemo(() => {
-    try { return { trend: buildMonthlyTrend(data, { currency, today }) }; }
-    catch (error) { return { error: error instanceof Error ? error.message : 'Tren belum dapat dihitung.' }; }
-  }, [data, currency, today]);
-  return result.trend ? <MonthlyTrendView trend={result.trend} category={category} onCategory={setCategory} /> : <p className="notice warning" role="alert">{result.error}</p>;
+    try {
+      const span = trendRangeSpan(range, data, currency, today);
+      return { trend: buildMonthlyTrend(data, { currency, today, months: span.months }), capped: span.capped };
+    } catch (error) { return { error: error instanceof Error ? error.message : 'Tren belum dapat dihitung.' }; }
+  }, [data, currency, today, range]);
+  return <>
+    <label className="field trend-range"><span className="field-label">Rentang</span>
+      <select className="select-input" aria-label="Rentang tren" value={range} onChange={event => onRange(event.target.value as TrendRange)}>
+        {TREND_RANGES.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
+      </select></label>
+    {result.trend ? <>
+      <MonthlyTrendView trend={result.trend} category={category} onCategory={setCategory} />
+      {result.capped && <p className="field-help" data-testid="trend-capped">Tren menampilkan paling lama 2 tahun terakhir.</p>}
+    </> : <p className="notice warning" role="alert">{result.error}</p>}
+  </>;
 }
 
-/** Folded until asked for: the six-month totals are only worked out while the panel is open. */
+/** Folded until asked for: the monthly totals are only worked out while the panel is open. MW-201a: the range is remembered on this device. */
 export default function MonthlyTrendPanel(props: Props) {
   const [open, setOpen] = useState(false);
+  const [range, setRange] = useState<TrendRange>(() => readTrendRange(trendStorage()));
   const controls = useId();
+  const pick = (next: TrendRange) => {
+    setRange(next);
+    writeTrendRange(trendStorage(), next);
+  };
+  const title = range === 'all' ? 'Tren semua catatan' : `Tren ${trendRangeLabel(range)}`;
   return <section className="panel monthly-trend">
-    <FoldHeader mark="trend" title="Tren 6 bulan" description={`Pemasukan dan pengeluaran per bulan · semua rekening ${props.currency}`}
+    <FoldHeader mark="trend" title={title} description={`Pemasukan dan pengeluaran per bulan · semua rekening ${props.currency}`}
       open={open} controls={controls} onToggle={() => setOpen(value => !value)} />
-    <div id={controls} hidden={!open}>{open && <TrendBody {...props} />}</div>
+    <div id={controls} hidden={!open}>{open && <TrendBody {...props} range={range} onRange={pick} />}</div>
   </section>;
 }

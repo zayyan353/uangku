@@ -1,0 +1,97 @@
+import { useMemo, useState } from 'react';
+import { maskedMoney, PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import { formatDate, formatMoney, type Currency } from '../lib/finance';
+import type { SourceDocument } from '../lib/sourceModel';
+import type { PostingContext } from '../lib/transferPostings';
+import { weeklyRecap, type RecapWeek } from '../lib/weeklyRecap';
+
+interface Props { data: SourceDocument; currency: Currency; today: string; postings?: PostingContext }
+
+const DAY_NAMES = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+const LONG_DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+const short = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const percent = new Intl.NumberFormat('id-ID', { style: 'percent', maximumFractionDigits: 0 });
+
+/** “7–13 Des 2026”, or “28 Des 2026–3 Jan 2027” across a year. */
+function weekRange(week: RecapWeek): string {
+  const end = formatDate(week.end);
+  if (week.start.slice(0, 4) !== week.end.slice(0, 4)) return `${formatDate(week.start)}–${end}`;
+  if (week.start.slice(0, 7) !== week.end.slice(0, 7)) return `${short.format(new Date(week.start))}–${end}`;
+  return `${Number(week.start.slice(8))}–${end}`;
+}
+
+/** The only inline style: a bar's height, which comes from the amounts. */
+function Bar({ ratio }: { ratio: number }) {
+  return <span className="recap-bar" aria-hidden="true"><span className="recap-bar-fill" style={{ height: `${Math.round(Math.max(0, Math.min(1, ratio)) * 100)}%` }} /></span>;
+}
+
+function changeText(week: RecapWeek): string {
+  const before = week.current ? 'minggu lalu sampai hari yang sama' : 'minggu sebelumnya';
+  if (week.total === 0 && week.previous === 0) return week.current ? 'Belum ada pengeluaran minggu ini.' : 'Tidak ada pengeluaran minggu itu.';
+  if (week.previous === 0) return `Tidak ada pengeluaran di ${before}.`;
+  const change = (week.total - week.previous) / week.previous;
+  if (Math.abs(change) < 0.005) return `Sama dengan ${before}.`;
+  return `${change > 0 ? 'Naik' : 'Turun'} ${percent.format(Math.abs(change))} dari ${before}.`;
+}
+
+/**
+ * MW-204a “Rekap mingguan”: the last 12 weeks as bars to pick from, and for the picked week its spending per day,
+ * the change against the week before, the top categories, the biggest purchase and the most frequent place.
+ */
+export default function WeeklyRecapCard({ data, currency, today, postings }: Props) {
+  const { hidden } = usePrivacyAmounts();
+  const model = useMemo(() => {
+    try { return { weeks: weeklyRecap(data, currency, today, postings) }; }
+    catch (error) { return { error: error instanceof Error ? error.message : 'Rekap mingguan belum dapat dihitung.' }; }
+  }, [data, currency, today, postings]);
+  const [picked, setPicked] = useState<string | null>(null);
+  return <section className="panel weekly-recap" aria-labelledby="weekly-recap-title" data-testid="weekly-recap">
+    <h2 className="stat-label" id="weekly-recap-title">Rekap mingguan · {currency}</h2>
+    {model.weeks ? <RecapBody weeks={model.weeks} currency={currency} hidden={hidden} picked={picked} onPick={setPicked} />
+      : <p className="notice warning" role="alert">{model.error}</p>}
+  </section>;
+}
+
+function RecapBody({ weeks, currency, hidden, picked, onPick }: {
+  weeks: RecapWeek[]; currency: Currency; hidden: boolean; picked: string | null; onPick: (start: string) => void;
+}) {
+  const week = weeks.find(item => item.start === picked) ?? weeks[weeks.length - 1];
+  const most = Math.max(1, ...weeks.map(item => item.total));
+  const dayMost = Math.max(1, ...week.days);
+  const money = (value: number) => hidden ? maskedMoney(currency) : formatMoney(value, currency);
+  const amount = (value: number) => hidden ? undefined : value;
+  return <div className="recap-body">
+    <div className="recap-weeks" role="group" aria-label="Pilih minggu">
+      {weeks.map(item => <button key={item.start} type="button" className="recap-week" aria-pressed={item.start === week.start}
+        aria-label={`${item.current ? 'Minggu ini' : `Minggu ${weekRange(item)}`}: ${money(item.total)}`} data-testid="recap-week" data-start={item.start}
+        data-total={amount(item.total)} onClick={() => onPick(item.start)}>
+        <Bar ratio={item.total / most} />
+        <span className="recap-week-label">{short.format(new Date(item.start))}</span>
+      </button>)}
+    </div>
+    <h3 className="forecast-heading" data-testid="recap-range">{week.current ? `Minggu ini, ${weekRange(week)}` : weekRange(week)}</h3>
+    <p className="recap-total"><strong data-testid="recap-total" data-amount={amount(week.total)}><PrivateAmount value={week.total} currency={currency} /></strong>
+      <span className="stat-foot" data-testid="recap-change">{changeText(week)}{week.previous > 0 && <> Sebelumnya <PrivateAmount value={week.previous} currency={currency} />.</>}</span></p>
+    <ul className="recap-days" aria-label="Pengeluaran per hari">
+      {week.days.map((value, index) => {
+        const future = index >= week.elapsed;
+        return <li key={index} className={future ? 'recap-future' : undefined} data-testid="recap-day" data-amount={future ? undefined : amount(value)}
+          aria-label={`${LONG_DAYS[index]}: ${future ? 'belum lewat' : money(value)}`}>
+          <Bar ratio={future ? 0 : value / dayMost} />
+          <span className="recap-day-name" aria-hidden="true">{DAY_NAMES[index]}</span>
+        </li>;
+      })}
+    </ul>
+    {week.categories.length > 0 && <>
+      <h3 className="forecast-heading">Kategori teratas</h3>
+      <ol className="recap-list">{week.categories.map(item => <li key={item.category} data-testid="recap-category" data-amount={amount(item.amount)}>
+        <span>{item.category}</span><span><PrivateAmount value={item.amount} currency={currency} /></span></li>)}</ol>
+    </>}
+    {(week.biggest || week.frequent) && <dl className="forecast-steps recap-facts">
+      {week.biggest && <div data-testid="recap-biggest" data-amount={amount(week.biggest.amount)}><dt>Belanja paling besar</dt>
+        <dd>{hidden || !week.biggest.note ? week.biggest.category : week.biggest.note} · {formatDate(week.biggest.date)} · <PrivateAmount value={week.biggest.amount} currency={currency} /></dd></div>}
+      {week.frequent && <div data-testid="recap-frequent" data-count={week.frequent.count}><dt>Tempat paling sering</dt>
+        <dd>{hidden ? 'Satu tempat' : week.frequent.name} · {week.frequent.count} kali · <PrivateAmount value={week.frequent.amount} currency={currency} /></dd></div>}
+    </dl>}
+  </div>;
+}
