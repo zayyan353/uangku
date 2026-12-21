@@ -10,7 +10,7 @@ export interface ViewMode { overview: OverviewMode }
 
 export const VIEW_MODE_KEY = 'uangku:view-mode:v1';
 export const VIEW_MODE_LIMIT = 256;
-export const OVERVIEW_MODES: readonly OverviewMode[] = ['lengkap', 'sederhana'];
+const OVERVIEW_MODES: readonly OverviewMode[] = ['lengkap', 'sederhana'];
 
 const invalid = (detail = 'format tidak valid.') => new Error(`Mode tampilan: ${detail}`);
 
