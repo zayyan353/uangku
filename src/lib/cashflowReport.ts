@@ -46,6 +46,8 @@ export interface CashflowReport {
   /** Confirmed expense purpose only; deliberately narrower than all bank debits. */
   categoryTotals: Array<[string, number]>;
   categoryExpenseTotal: number;
+  /** MW-233c: [category, sub-category, amount] for spending that has a sub-category; by category, then largest first. */
+  subcategoryTotals: Array<[string, string, number]>;
   /** MW-186a: the same confirmed spending by posting date, oldest first; only days with spending. Sums to categoryExpenseTotal. */
   expenseByDay: Array<[string, number]>;
   /** Confirmed income only: no transfers in, no one-sided movements, no rows that still wait for a check. */
@@ -147,6 +149,7 @@ export function buildCashflowReport(data: SourceDocument, query: CashflowQuery):
   const groups = new Map<GroupId, { inflow: bigint; outflow: bigint; entries: Set<string> }>();
   const categories = new Map<string, bigint>();
   const expenseDays = new Map<string, bigint>();
+  const subcategories = new Map<string, [string, string, bigint]>();
   let income = 0n;
   const descriptions = indexBankWording(data);
   for (const wallet of wallets) {
@@ -196,6 +199,10 @@ export function buildCashflowReport(data: SourceDocument, query: CashflowQuery):
       if (isExpensePosting(entry, posting)) {
         const category = posting.role === 'fee' ? 'Biaya transfer' : entry.category.trim() || 'Belum dikategorikan';
         categories.set(category, (categories.get(category) ?? 0n) - amount);
+        if (posting.role !== 'fee' && entry.subcategory) {
+          const key = JSON.stringify([category, entry.subcategory]), row = subcategories.get(key);
+          subcategories.set(key, [category, entry.subcategory, (row?.[2] ?? 0n) - amount]);
+        }
         expenseDays.set(posting.date, (expenseDays.get(posting.date) ?? 0n) - amount);
       }
       if (amount > 0n && posting.role === 'ordinary' && entry.type === 'income') income += amount;
@@ -223,6 +230,8 @@ export function buildCashflowReport(data: SourceDocument, query: CashflowQuery):
     categoryTotals: [...categories].map(([name, amount]): [string, number] => [name, safeNumber(amount)])
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])),
     categoryExpenseTotal: safeNumber([...categories.values()].reduce((sum, amount) => sum + amount, 0n)),
+    subcategoryTotals: [...subcategories.values()].map(([category, name, amount]): [string, string, number] => [category, name, safeNumber(amount)])
+      .sort((a, b) => a[0].localeCompare(b[0]) || b[2] - a[2] || a[1].localeCompare(b[1])),
     expenseByDay: [...expenseDays].sort((a, b) => a[0].localeCompare(b[0])).map(([day, amount]): [string, number] => [day, safeNumber(amount)]),
     incomeTotal: safeNumber(income),
   };
