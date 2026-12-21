@@ -189,6 +189,21 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'sub-kategori',
+    title: 'Sub-kategori',
+    summary: 'Rincian di bawah satu kategori, misalnya Makan › Kopi.',
+    open: 'transactions',
+    steps: [
+      'Saat mencatat atau mengubah pengeluaran atau pemasukan, pilih kategorinya dulu, lalu isi “Sub-kategori”. Yang pernah dipakai di kategori itu muncul sebagai pilihan.',
+      'Di Transaksi, sub-kategori tampil di samping kategorinya.',
+      'Saring satu kategori, lalu pilih di “Filter sub-kategori”: satu sub-kategori, atau “Tanpa sub-kategori”.',
+    ],
+    notes: [
+      'Sub-kategori boleh kosong. Kalau kategorinya diganti, sub-kategorinya ikut terhapus.',
+      'Sub-kategori ikut tersimpan di “Cadangkan semuanya” dan pulih bersama transaksinya. File cadangan lama tetap bisa dipulihkan.',
+    ],
+  },
+  {
     id: 'tempat-belanja-teratas',
     title: 'Tempat belanja teratas',
     summary: 'Tempat yang paling banyak menghabiskan uangmu, sepanjang catatan.',
@@ -254,7 +269,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Aman dibelanjakan hari ini”: saldo rekening dan e-wallet dikurangi rutin dan cicilan yang belum dibayar bulan ini, dibagi sisa hari.',
       '“Kelihatannya rutin”: tagihan dan pemasukan yang tampak berulang dari riwayat. Tiap tagihan dan langganan diberi perkiraan biaya setahun beserta totalnya, dan ditandai “Harga naik” bila tagihan terbarunya lebih mahal dari yang sebelumnya.',
       '“Perkiraan saldo akhir bulan”: saldo hari ini ditambah pola rutin yang belum lewat.',
-      '“Tren” dan “Kalender pengeluaran”: naik turunnya belanja dari bulan ke bulan dan dari hari ke hari. Di “Tren”, pilih “Rentang” 1 bulan, 3 bulan, 6 bulan, 1 tahun, 2 tahun, atau semua catatan; grafiknya ada di atas tabel, dan pilihan rentang diingat di perangkat ini.',
+      '“Tren” dan “Kalender pengeluaran”: naik turunnya belanja dari bulan ke bulan dan dari hari ke hari. Di “Tren”, pilih “Rentang” 1 bulan, 3 bulan, 6 bulan, 1 tahun, 2 tahun, atau semua catatan; grafiknya ada di atas tabel, pilihan rentang diingat di perangkat ini, dan dari hari ke hari.',
       'Di bawah “Kalender pengeluaran” ada pola belanja: rata-rata per hari dalam seminggu (hari paling boros) dan per bagian bulan (tanggal 1–10, 11–20, 21 sampai akhir).',
       '“Umur uang”: rata-rata waktu dari uang diterima sampai dipakai.',
       '“Angka kebebasan finansial”: perkiraan kasar, dan nilai investasimu bisa diisi di kartu itu. Pilih “Lihat kontribusi per bulan” untuk melihat berapa yang kamu sisihkan tiap bulan ke arah angka itu: pemasukan dikurangi biaya hidup, dan uang yang masuk kategori Investasi ikut dihitung sebagai disisihkan.',

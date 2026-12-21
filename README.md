@@ -38,6 +38,9 @@ dalam aplikasi (sidebar, atau menu akun di HP).
 - **Kategori:** tambah atau kurangi pilihan dan kelola aturan kata kunci sendiri.
   Kecocokan yang jelas dapat diisi otomatis, sedangkan yang ambigu menjadi saran.
   Kategori dan aturan pribadi tidak ditimpa oleh pembaruan aturan bawaan.
+- **Sub-kategori:** pemasukan dan pengeluaran boleh diberi rincian di bawah
+  kategorinya, misalnya Makan › Kopi, lalu disaring di Transaksi. Ikut ke
+  cadangan; file cadangan lama tetap bisa dipulihkan.
 - **Impor:** pembaca otomatis XLSX Ziraat TRY/TL, pembaca otomatis PDF riwayat
   transaksi Bank Jago (IDR), dan pemetaan kolom CSV, TSV, atau XLSX umum untuk
   dompet aktif dalam mata uang yang didukung.

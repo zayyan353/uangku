@@ -7881,6 +7881,34 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Tes:* `src/lib/subcategories.test.ts`.
     *Belum terbukti:* belum ada tampilan untuk dicoba di browser.
 
+- [x] **MW-233b — Sub-kategori di formulir, Transaksi, dan saringan (ide 75, bagian 2).**
+    Formulir catat/ubah transaksi mendapat kolom “Sub-kategori” untuk
+    pengeluaran dan pemasukan yang kategorinya sudah dipilih; yang pernah
+    dipakai di kategori itu muncul sebagai pilihan. Mengganti kategori
+    mengosongkan sub-kategori. Riwayat menulis “Makan › Kopi”, pencarian ikut
+    mencari sub-kategori, dan saat satu kategori disaring muncul “Filter
+    sub-kategori” (semua, satu sub-kategori, atau tanpa sub-kategori).
+    Pilihan saringan tidak disimpan dan kembali ke semua saat kategori
+    berganti. Panduan mendapat bagian “Sub-kategori”.
+    *Tes:* `src/lib/subcategories.test.ts`, `src/lib/historyView.test.ts`,
+    `src/hooks/useHistoryView.test.tsx`; kasus browser `subcategories-*` di
+    `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+
+- [x] **MW-212a — Proyeksi saldo sampai akhir tahun** (S)
+  Ide 42 dari daftar ide (dipilih pemilik 16 Desember 2026): perkiraan saldo
+  akhir tahun ini atau akhir 2027.
+  *Selesai:* `src/lib/yearEndProjection.ts` menghitung saldo rekening dan
+  e-wallet hari ini ditambah rata-rata pemasukan dikurangi pengeluaran per
+  bulan (paling banyak 6 bulan terakhir yang sudah selesai, mulai dari bulan
+  pertama yang ada isinya) dikali sisa bulan sampai 31 Desember. Kartu
+  "Perkiraan saldo akhir bulan" mendapat bagian "Proyeksi saldo akhir tahun"
+  dengan pilihan tahun ini atau tahun depan. Tunai tidak ikut, sama seperti
+  perkiraan akhir bulan. Hanya dibaca, tidak ada yang disimpan.
+  *Keputusan agen (mudah dibatalkan):* garis lurus dari rata-rata, bukan pola
+  rutin per bulan; sisa bulan berjalan dihitung sebagai pecahan hari.
+  Pilihan tahun tidak diingat setelah halaman ditutup.
+
 - [x] **MW-234a — Mode sederhana dan lengkap untuk Ringkasan (ide 79).**
     Menu akun mendapat “Tampilan Ringkasan” dengan pilihan “Lengkap” (bawaan,
     sama seperti sebelumnya) dan “Sederhana”. Mode sederhana menyembunyikan

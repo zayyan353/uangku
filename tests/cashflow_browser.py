@@ -1239,8 +1239,24 @@ def forecast_card(case):
     expect(daily.locator('.forecast-daily-caption')).to_contain_text('90 hari terakhir (2 Agu 2026–30 Okt 2026)')
     assert amount('daily-total') == 0 and amount('daily-balance') == amount('total'), 'Daily guess changed the month-end figure'
     assert panel.evaluate("el => el.querySelector('.forecast-caption').compareDocumentPosition(el.querySelector('.forecast-daily')) & Node.DOCUMENT_POSITION_FOLLOWING"), 'Daily guess is not below the estimate'
-    # Read-only: the fold toggle is the card's only control.
-    expect(panel.locator('button, input, select, a')).to_have_count(1)
+    # MW-212a: under it, a straight line to 31 December from the average of the finished months. On 31 October
+    # two whole months are left this year and fourteen up to the end of next year.
+    year = panel.get_by_test_id('year-end')
+    expect(year.locator('.forecast-heading')).to_have_text('Tebakan Proyeksi saldo akhir tahun')
+    pick = year.get_by_label('Proyeksi sampai', exact=True)
+    expect(pick).to_have_value('0')
+    assert panel.evaluate("el => el.querySelector('.forecast-daily').compareDocumentPosition(el.querySelector('[data-testid=year-end]')) & Node.DOCUMENT_POSITION_FOLLOWING"), 'Year-end line is not below the daily guess'
+    expect(year).to_contain_text('× 2 bulan lagi')
+    yearly = lambda name: int(year.get_by_test_id('year-end-' + name).get_attribute('data-amount'))
+    assert yearly('balance') == amount('balance') and yearly('total') == yearly('balance') + 2 * yearly('average'), 'Year-end line is not balance plus the average'
+    pick.select_option('1')
+    expect(year).to_contain_text('Saldo 31 Des 2027')
+    expect(year).to_contain_text('× 14 bulan lagi')
+    assert yearly('total') == yearly('balance') + 14 * yearly('average')
+    expect(year.locator('.forecast-daily-caption')).to_contain_text('Garis lurus, bukan janji')
+    assert year.evaluate('el => el.scrollWidth <= el.clientWidth + 1'), 'Year-end line does not fit'
+    # Read-only: the fold toggle and the year choice are the card's only controls.
+    expect(panel.locator('button, input, select, a')).to_have_count(2)
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
     assert panel.evaluate('el => el.scrollWidth <= el.clientWidth + 1'), 'Forecast card does not fit its panel'
     panel.evaluate("el => el.scrollIntoView({ block: 'center' })")
@@ -3365,6 +3381,45 @@ def history_range(case):
     case.assert_unchanged()
 
 
+def subcategories(case):
+    """MW-233b: a sub-category typed in the form shows beside its category and narrows Transaksi; the ledger then uses v7."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    nav(page, 'Transaksi')
+    page.get_by_label('Periode transaksi', exact=True).select_option('2026-12')
+    count = page.get_by_test_id('history-scope').locator('strong')
+    expect(count).to_have_text('3 transaksi')
+    for note, sub in [('Sub kopi', 'Kopi'), ('Sub siang', 'Siang')]:
+        page.get_by_role('button', name=f'Ubah {note}', exact=True).click()
+        dialog = page.get_by_role('dialog')
+        dialog.get_by_label('Sub-kategori', exact=True).fill(sub)
+        dialog.get_by_role('button', name='Simpan transaksi', exact=True).click()
+        expect(dialog).to_have_count(0)
+    rows = page.locator('.transactions-table tbody tr')
+    expect(rows.filter(has_text='Sub kopi').locator('.transaction-note').first).to_have_text('Makan & minum › Kopi')
+    stored = page.evaluate('(key)=>JSON.parse(localStorage.getItem(key))', FINANCE)
+    assert stored['codec'] == 'table-tuples-v7', stored.get('codec')
+    page.get_by_label('Filter kategori', exact=True).select_option('Makan & minum')
+    sub = page.get_by_label('Filter sub-kategori', exact=True)
+    expect(sub.locator('option')).to_have_text(['Semua sub-kategori', 'Kopi', 'Siang', 'Tanpa sub-kategori'])
+    sub.select_option(label='Kopi')
+    expect(count).to_have_text('1 transaksi')
+    sub.select_option(label='Tanpa sub-kategori')
+    expect(count).to_have_text('1 transaksi')
+    expect(rows.filter(has_text='Sub polos')).to_have_count(1)
+    page.get_by_label('Filter kategori', exact=True).select_option('all')
+    expect(page.get_by_label('Filter sub-kategori', exact=True)).to_have_count(0)
+    page.get_by_label('Cari transaksi', exact=True).fill('siang')
+    expect(rows.filter(has_text='Sub siang')).to_have_count(1)
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    page.reload(wait_until='networkidle')
+    nav(page, 'Transaksi')
+    page.get_by_label('Periode transaksi', exact=True).select_option('2026-12')
+    expect(page.locator('.transactions-table tbody tr').filter(has_text='Sub siang').locator('.transaction-note').first).to_have_text('Makan & minum › Siang')
+
+
 def tidy_check(case):
     """MW-210a: "Cek kerapian data" lists twins, future dates and minus balances; Ubah opens the row; nothing is stored."""
     page = case.page
@@ -3913,6 +3968,13 @@ def cases():
     ], [wallet(opening=100_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'history-range-{width}-{theme}', {'width': width, 'theme': theme, 'data': range_data}, history_range))
+    sub_data = document([
+        entry('sub-kopi', 3_000, 'expense', date='2026-12-03', category='Makan & minum', note='Sub kopi'),
+        entry('sub-siang', 9_000, 'expense', date='2026-12-05', category='Makan & minum', note='Sub siang'),
+        entry('sub-polos', 4_000, 'expense', date='2026-12-07', category='Makan & minum', note='Sub polos'),
+    ], [wallet(opening=100_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'subcategories-{width}-{theme}', {'width': width, 'theme': theme, 'data': sub_data}, subcategories))
     tidy_data = document([
         entry('twin-a', 2_500, 'expense', date='2026-12-10', category='Makan', note='Kopi kembar'),
         entry('twin-b', 2_500, 'expense', date='2026-12-10', category='Makan', note='Kopi kembar'),
