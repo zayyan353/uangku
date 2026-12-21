@@ -27,6 +27,7 @@ import { WEEKLY_BUDGET_LIMIT, serializeWeeklyBudgets, validateWeeklyBudgets, typ
 import { VIEW_MODE_LIMIT, serializeViewMode, validateViewMode, type ViewMode } from './viewMode';
 import { COST_PER_USE_LIMIT, serializeUseItems, validateUseItems, type UseItem } from './costPerUse';
 import { RECEIPT_SPLITS_LIMIT, serializeReceiptSplits, validateReceiptSplits, type ReceiptSplits } from './receiptSplits';
+import { NO_SPEND_LIMIT, serializeNoSpend, validateNoSpend, type NoSpendCategories } from './noSpend';
 import { NewerVersionError, rejectNewerVersion } from './newerVersion';
 import { sourceKeys } from './sourceModel';
 import { MAX_RESTORE_BYTES, serializeBackup, readLedgerEnvelope, type StoredData } from './storage';
@@ -37,7 +38,7 @@ const FULL_BACKUP_FIELDS = ['app', 'version', 'ledger', 'categorySettings'] as c
 // templates stay byte-identical to earlier backups.
 // MW-174: the overall spending limit, the reference rates and the investment values follow the same rule.
 // MW-178c: so does the debt list, and MW-182a the savings goals.
-const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'categoryIcons', 'events', 'payPeriod', 'budgetRollover', 'merchantWatches', 'friendSplits', 'workHours', 'emergencyFund', 'officialInflation', 'portfolio', 'kakeibo', 'saveRules', 'challenge52', 'savingTargets', 'weeklyBudgets', 'viewMode', 'costPerUse', 'receiptSplits'] as const;
+const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'categoryIcons', 'events', 'payPeriod', 'budgetRollover', 'merchantWatches', 'friendSplits', 'workHours', 'emergencyFund', 'officialInflation', 'portfolio', 'kakeibo', 'saveRules', 'challenge52', 'savingTargets', 'weeklyBudgets', 'viewMode', 'costPerUse', 'receiptSplits', 'noSpend'] as const;
 
 /**
  * MW-174: values kept under their own keys beside the ledger. Each is undefined when the file has no such section
@@ -70,6 +71,7 @@ export interface FullBackupExtras {
   costPerUse?: UseItem[];
   /** MW-235a: receipt splits keyed by transaction id. */
   receiptSplits?: ReceiptSplits;
+  noSpend?: NoSpendCategories;
 }
 
 export type RestoreFile =
@@ -110,6 +112,7 @@ export function fullBackupExtraLabels(file: FullBackupExtras): string[] {
     ...(file.viewMode ? ['mode tampilan'] : []),
     ...(file.costPerUse ? ['harga per pakai'] : []),
     ...(file.receiptSplits ? ['pecahan struk'] : []),
+    ...(file.noSpend ? ['hari tanpa jajan'] : []),
   ];
 }
 
@@ -148,7 +151,8 @@ export function serializeFullBackup(ledger: StoredData, categorySettings: Catego
     + section('weeklyBudgets', serializeWeeklyBudgets(extras.weeklyBudgets ?? {}))
     + section('viewMode', serializeViewMode(extras.viewMode ?? null))
     + section('costPerUse', serializeUseItems(extras.costPerUse ?? []))
-    + section('receiptSplits', serializeReceiptSplits(extras.receiptSplits ?? null));
+    + section('receiptSplits', serializeReceiptSplits(extras.receiptSplits ?? null))
+    + section('noSpend', serializeNoSpend(extras.noSpend ?? []));
   // Embed the existing financial wire JSON directly, including its codec version.
   return `{"app":"${FULL_BACKUP_APP}","version":1,"ledger":${serializeBackup(ledger)},"categorySettings":${JSON.stringify(settings)}${budgetSection}${templateSection}${extraSections}}`;
 }
@@ -253,5 +257,7 @@ export function parseRestoreFile(text: string): RestoreFile {
   if (costPerUse) extras.costPerUse = costPerUse;
   const receiptSplits = extra('receiptSplits', RECEIPT_SPLITS_LIMIT, 'pecahan struk', validateReceiptSplits);
   if (receiptSplits) extras.receiptSplits = receiptSplits;
+  const noSpend = extra('noSpend', NO_SPEND_LIMIT, 'hari tanpa jajan', validateNoSpend);
+  if (noSpend) extras.noSpend = noSpend;
   return { kind: 'full', ledger: readLedgerEnvelope(full.ledger), categorySettings, ...(budgets ? { budgets } : {}), ...(templates ? { templates } : {}), ...extras };
 }
