@@ -14,6 +14,7 @@ import { serializeSaveRules } from './saveRules';
 import { serializeChallenge52 } from './challenge52';
 import { serializeReceiptSplits } from './receiptSplits';
 import { serializeSavingTargets } from './savingTargets';
+import { serializeViewMode } from './viewMode';
 import { serializePayPeriod } from './payPeriod';
 import { serializeBudgetRollover } from './budgetRollover';
 import { serializeMerchantWatches } from './merchantWatch';
@@ -24,6 +25,7 @@ import { serializeOfficialInflation } from './personalInflation';
 import { serializePortfolio, type PortfolioHolding } from './portfolio';
 import { serializeKakeibo } from './kakeibo';
 import { serializeWeeklyBudgets } from './weeklyBudget';
+import { serializeUseItems } from './costPerUse';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -807,6 +809,56 @@ describe('MW-213a: weekly budgets in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, weeklyBudgets: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian anggaran mingguan di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-234a: the view mode in full backups', () => {
+  const viewMode = { overview: 'sederhana' as const };
+
+  it('writes the simple mode last, in its stored text, and reads it back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { viewMode });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'viewMode']);
+    expect(text).toContain(`"viewMode":${serializeViewMode(viewMode)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.viewMode).toEqual(viewMode);
+    expect(fullBackupExtraLabels(restored)).toEqual(['mode tampilan']);
+  });
+
+  it('leaves the default out, so a file without the choice stays as before', () => {
+    expect(serializeFullBackup(ledger(), categories, {}, [], { viewMode: { overview: 'lengkap' } })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the mode is damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of ['sederhana', { overview: 'mini' }, { overview: 'sederhana', extra: 1 }]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, viewMode: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian mode tampilan di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-214a: cost-per-use items in full backups', () => {
+  const item = { id: 'laptop', name: 'Laptop contoh', currency: 'TRY' as const, price: 3_000_000, bought: '2026-10-01', uses: 12 };
+  it('writes the list last, in its stored text, and reads it back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { costPerUse: [item] });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'costPerUse']);
+    expect(text).toContain(`"costPerUse":${serializeUseItems([item])}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.costPerUse).toEqual([item]);
+    expect(fullBackupExtraLabels(restored)).toEqual(['harga per pakai']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { costPerUse: [] })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the list is damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [{ id: 'x' }], [{ ...item, uses: -1 }], [item, item]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, costPerUse: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian harga per pakai di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });

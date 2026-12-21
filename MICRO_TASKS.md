@@ -7935,6 +7935,46 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `subcategories-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
 
+- [x] **MW-234a — Mode sederhana dan lengkap untuk Ringkasan (ide 79).**
+    Menu akun mendapat “Tampilan Ringkasan” dengan pilihan “Lengkap” (bawaan,
+    sama seperti sebelumnya) dan “Sederhana”. Mode sederhana menyembunyikan
+    kartu tambahan (ikon kategori sampai inflasi pribadi) dan menyisakan saldo,
+    angka aman dibelanjakan, arus uang, kategori dengan anggaran, rutin bulan
+    ini, dan transaksi terbaru, lalu menaruh catatan dengan tombol “Tampilkan
+    semua kartu” di bawah Ringkasan. Pilihan disimpan di kunci sendiri
+    `uangku:view-mode:v1` (hanya ada saat “Sederhana”) dan ikut “Cadangkan
+    semuanya” serta pemulihannya. Panduan mendapat bagian “Mode sederhana”.
+    *Keputusan agen (mudah dibatalkan):* bawaan tetap lengkap; yang disembunyikan
+    satu blok kartu tambahan, bukan pilihan per kartu.
+    *Tes:* `src/lib/viewMode.test.ts`, `src/lib/fullBackup.test.ts`,
+    `src/lib/persistence.test.ts`, `src/components/SimpleOverviewNote.test.tsx`;
+    kasus browser `simple-overview-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+
+- [ ] **MW-214 — Harga per pakai buat barang mahal**
+  Permintaan pemilik 16 Desember 2026 (ide 44 dari daftar ide app keuangan
+  lain): lihat berapa harga sekali pakai barang mahal yang dibeli.
+  - [x] **a.** (S–M) Kartu “Harga per pakai” di Ringkasan, sesudah
+    “Kekayaan bersih”. Tiap barang punya nama, mata uang, harga beli, tanggal
+    beli, dan jumlah pakai; baris menampilkan harga beli dibagi jumlah pakai
+    (“Belum dipakai” sebelum pakai pertama) dan harga per hari sejak tanggal
+    beli. “+1 pakai” menambah satu, “Ubah” membetulkan atau menghapus. Tidak
+    mencatat transaksi. Disimpan di `uangku:cost-per-use:v1` (paling banyak
+    50 barang, 16 KiB), di luar ledger, dan ikut “Cadangkan semuanya” serta
+    pemulihannya sebagai bagian `costPerUse` (keputusan pemilik “Semuanya ke
+    file cadangan”). Mode privasi menyembunyikan nama dan nominal. Panduan
+    mendapat bagian “Harga per pakai”.
+    *Keputusan agen (mudah dibatalkan):* jumlah pakai dicatat manual, tidak
+    ditebak dari transaksi; harga per hari menghitung hari beli sebagai hari
+    pertama.
+    *Tes:* `src/lib/costPerUse.test.ts`, `src/components/CostPerUseCard.test.tsx`,
+    bagian MW-214a di `src/lib/fullBackup.test.ts` dan
+    `src/lib/persistence.test.ts`; kasus browser `cost-per-use-*` di
+    `tests/cashflow_browser.py`, serta isi cadangan di
+    `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (S) Pilih transaksi pembelian untuk mengisi harga dan tanggal.
+
 - [x] **MW-235a — Pecah struk ke beberapa kategori** (M)
   Ide 30 dari daftar ide (dipilih pemilik 16 Desember 2026; cara simpan
   "Disimpan terpisah", 21 Desember 2026).

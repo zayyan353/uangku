@@ -1946,6 +1946,45 @@ def save_rules(case):
     case.assert_unchanged()
 
 
+def simple_overview(case):
+    """MW-234a: "Sederhana" folds the extra Ringkasan cards away under its own key; nothing in the ledger changes."""
+    page = case.page
+    key = 'uangku:view-mode:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    expect(page.get_by_test_id('challenge-52')).to_be_visible()
+    expect(page.get_by_test_id('simple-overview-note')).to_have_count(0)
+    page.get_by_role('button', name='Menu akun', exact=True).click()
+    page.get_by_test_id('overview-mode-sederhana').click()
+    expect(page.get_by_test_id('overview-mode-sederhana')).to_have_attribute('aria-pressed', 'true')
+    page.keyboard.press('Escape')
+    note = page.get_by_test_id('simple-overview-note')
+    expect(note).to_be_visible()
+    expect(page.get_by_test_id('challenge-52')).to_have_count(0)
+    expect(page.get_by_test_id('safe-to-spend')).to_have_count(1)
+    assert json.loads(stored()) == {'overview': 'sederhana'}, stored()
+    case.assert_unchanged()
+    note.scroll_into_view_if_needed()
+    area = note.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'simple-overview'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    note.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # Kept after a reload, and "Tampilkan semua kartu" brings every card back and removes the key.
+    page.reload(wait_until='networkidle')
+    expect(page.get_by_test_id('simple-overview-note')).to_be_visible()
+    page.get_by_test_id('simple-overview-note').get_by_role('button', name='Tampilkan semua kartu', exact=True).click()
+    expect(page.get_by_test_id('simple-overview-note')).to_have_count(0)
+    expect(page.get_by_test_id('challenge-52')).to_be_visible()
+    assert stored() is None
+    case.assert_unchanged()
+
+
 def challenge_52(case):
     """MW-207a: the 52-week challenge under its own key; ticking never changes ledger bytes."""
     page = case.page
@@ -2469,6 +2508,74 @@ def net_worth(case):
     expect(message).to_contain_text('Aset dihapus dari daftar.')
     assert stored() is None
     expect(card.get_by_test_id('asset-row')).to_have_count(0)
+    case.assert_unchanged()
+
+
+def cost_per_use(case):
+    """MW-214a: expensive items under their own key with what one use and one day cost; ledger bytes never change."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    key = 'uangku:cost-per-use:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('cost-per-use')
+    message = card.get_by_test_id('cost-per-use-message')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    card.get_by_role('button', name='Tambah barang', exact=True).click()
+    card.get_by_label('Nama barang', exact=True).fill('Laptop sintetis')
+    price = card.get_by_label('Harga beli (TRY)', exact=True)
+    price.fill('0')
+    card.get_by_role('button', name='Simpan barang', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    expect(message).to_contain_text('isi nominal positif')
+    assert stored() is None
+    price.fill('3000')
+    card.get_by_label('Tanggal beli', exact=True).fill('2026-12-06')
+    card.get_by_label('Sudah dipakai', exact=True).fill('5')
+    price.scroll_into_view_if_needed()
+    result = page.evaluate(CONTROL_CONTRAST_JS)
+    result['kind'] = 'cost-per-use-input'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.get_by_role('button', name='Simpan barang', exact=True).click()
+    expect(message).to_contain_text('Barang tersimpan di browser ini.')
+    saved = json.loads(stored())
+    assert [{k: v for k, v in row.items() if k != 'id'} for row in saved] == [{'name': 'Laptop sintetis', 'currency': 'TRY',
+        'price': 300_000, 'bought': '2026-12-06', 'uses': 5}], saved
+    case.assert_unchanged()
+    row = card.get_by_test_id('cost-per-use-row')
+    # 3.000 over 5 uses is 600 each; 10 days counting the purchase day is 300 a day.
+    expect(row.get_by_test_id('cost-per-use-each')).to_have_attribute('data-amount', '60000')
+    expect(row.get_by_test_id('cost-per-use-day')).to_have_attribute('data-amount', '30000')
+    expect(row.get_by_test_id('cost-per-use-day')).to_contain_text('selama 10 hari')
+    row.get_by_role('button', name='Tambah satu pakai Laptop sintetis', exact=True).click()
+    expect(message).to_contain_text('Laptop sintetis: 6 kali dipakai.')
+    expect(row.get_by_test_id('cost-per-use-each')).to_have_attribute('data-amount', '50000')
+    assert json.loads(stored())[0]['uses'] == 6, stored()
+    case.assert_unchanged()
+    for target_box in [card, row]:
+        area = target_box.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # Hidden amounts hide the item's name and the numbers.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(row).to_contain_text('Barang 1')
+    assert 'Laptop sintetis' not in card.inner_text()
+    expect(row.get_by_test_id('cost-per-use-each')).not_to_have_attribute('data-amount', re.compile('.'))
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    card.get_by_role('button', name='Ubah barang Laptop sintetis', exact=True).click()
+    card.get_by_role('button', name='Hapus barang', exact=True).click()
+    expect(message).to_contain_text('Barang dihapus dari daftar.')
+    assert stored() is None
+    expect(row).to_have_count(0)
     case.assert_unchanged()
 
 
@@ -3919,6 +4026,9 @@ def cases():
     portfolio_data = document([], [wallet(opening=1_000_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'portfolio-{width}-{theme}', {'width': width, 'theme': theme, 'data': portfolio_data}, portfolio))
+    use_data = document([], [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'cost-per-use-{width}-{theme}', {'width': width, 'theme': theme, 'data': use_data}, cost_per_use))
     icon_data = document([
         entry('shop-1', 2_350, 'expense', date='2026-12-03', category='Belanja'),
         entry('food-1', 1_210, 'expense', date='2026-12-08', category='Makan & minum'),
@@ -4046,6 +4156,8 @@ def cases():
     challenge_data = document([entry('meal', 1_000, 'expense', date='2026-12-10', category='Makan')], [wallet(opening=1_000_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'challenge-52-{width}-{theme}', {'width': width, 'theme': theme, 'data': challenge_data}, challenge_52))
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'simple-overview-{width}-{theme}', {'width': width, 'theme': theme, 'data': challenge_data}, simple_overview))
     targets_data = document([
         entry('sep-meal', 30_000, 'expense', date='2026-09-12', category='Makan'),
         entry('oct-meal', 30_000, 'expense', date='2026-10-12', category='Makan'),

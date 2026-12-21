@@ -520,6 +520,21 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'harga-per-pakai',
+    title: 'Harga per pakai',
+    summary: 'Lihat berapa harga sekali pakai barang mahal yang kamu beli.',
+    open: 'overview',
+    steps: [
+      'Di kartu “Harga per pakai” di Ringkasan, pilih “Tambah barang”, isi nama, harga beli, tanggal beli, dan sudah berapa kali dipakai, lalu “Simpan barang”.',
+      'Tiap kali memakainya, pilih “+1 pakai” di barang itu. Harga per pakainya turun sendiri.',
+      'Salah isi? Pilih “Ubah” untuk membetulkan atau menghapus barangnya.',
+    ],
+    notes: [
+      'Harga per pakai adalah harga beli dibagi jumlah pakai. Di bawahnya ada harga per hari sejak tanggal beli.',
+      'Tidak mencatat transaksi apa pun; pembeliannya tetap kamu catat seperti biasa.',
+    ],
+  },
+  {
     id: 'acara',
     title: 'Acara dan trip',
     summary: 'Kumpulkan pengeluaran satu acara, misalnya trip Bali, dan lihat totalnya per kategori dan per mata uang.',
@@ -644,7 +659,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
     ],
     notes: [
-      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, dan pecahan struk.',
+      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, mode tampilan, harga per pakai, dan pecahan struk.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
       '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',
@@ -671,6 +686,18 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Pilih “Salin untuk SankeyMATIC” untuk membuat diagram aliran uang di situs SankeyMATIC.',
     ],
     notes: ['Teks yang disalin hanya berisi angka ringkasan yang terlihat di pratinjaunya.'],
+  },
+  {
+    id: 'mode-sederhana',
+    title: 'Mode sederhana',
+    summary: 'Ringkasan yang lebih pendek kalau kartu tambahannya terasa terlalu banyak.',
+    open: 'overview',
+    steps: [
+      'Buka menu akun (huruf bulat di kanan atas), lalu di “Tampilan Ringkasan” pilih “Sederhana”.',
+      'Ringkasan tinggal menampilkan saldo, angka aman dibelanjakan, arus uang, kategori dengan anggarannya, dan transaksi terbaru.',
+      'Mau lihat semuanya lagi? Pilih “Tampilkan semua kartu” di bawah Ringkasan, atau “Lengkap” di menu akun.',
+    ],
+    notes: ['Kartu yang disembunyikan tidak dihapus. Datanya tetap ada dan tetap ikut “Cadangkan semuanya”, begitu juga pilihan modenya.'],
   },
   {
     id: 'tampilan',
