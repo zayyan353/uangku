@@ -51,6 +51,7 @@ import { createHistoryIndex, monthLabel, previousMonth, sameDayLastMonth, type H
 import { useRecentEntries, validHistoryWalletId } from './hooks/useHistoryView';
 import { createHistoryStore, useHistoryValue } from './hooks/historyStore';
 import TransactionsPage from './components/TransactionsPage';
+import { SubcategoryTotals } from './components/SubcategoryTotals';
 import { createPostingDateIndex, entryPostings } from './lib/transferPostings';
 import { applySourcedEntryEdit, applySourcedBulkCategory, deleteSourcedEntry, saveTransferEntry } from './lib/sourceCommands';
 import { executeTransferCommand } from './lib/transferCommands';
@@ -85,6 +86,7 @@ import MerchantWatchCard from './components/MerchantWatchCard';
 import FriendSplitsCard from './components/FriendSplitsCard';
 import PersonalInflationCard from './components/PersonalInflationCard';
 import KakeiboCard from './components/KakeiboCard';
+import WeeklyBudgetCard from './components/WeeklyBudgetCard';
 import MonthlyTrendPanel from './components/MonthlyTrendPanel';
 import RecurringPanel from './components/RecurringPanel';
 import BalanceForecastCard from './components/BalanceForecastCard';
@@ -622,6 +624,14 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const openCategoryAutomation = () => { if (!mutationInFlight.current) setCategoryAutomation({ data, token: ledger.revisionToken }); };
   const categoryTools = <div className="category-toolbar"><button className="button secondary small" disabled={categoryPreferences.recovering} onClick={openCategoryManager}><Tags size={16} /> Kelola kategori</button><button className="button secondary small" aria-describedby="category-automation-help" disabled={ledger.pending || ledger.dirty || !ledger.supported || blocked || categoryPreferences.recovering} onClick={openCategoryAutomation}><CheckCheck size={16} /> Isi kategori otomatis</button><span className="field-help" id="category-automation-help">Kategori kosong & konfirmasi mutasi bank · semua periode</span>{categoryPreferences.error && <p className="notice warning">{categoryPreferences.error}</p>}</div>;
   const categoryTotals = cashflowResult.report?.categoryTotals ?? [];
+  // MW-233c: each category's sub-categories, for the rows under it on Ringkasan.
+  const subcategoryRows = useMemo(() => {
+    const rows = new Map<string, Array<[string, number]>>();
+    for (const [category, name, amount] of cashflowResult.report?.subcategoryTotals ?? []) {
+      const list = rows.get(category) ?? []; list.push([name, amount]); rows.set(category, list);
+    }
+    return rows;
+  }, [cashflowResult.report]);
   const categoryExpenseTotal = cashflowResult.report?.categoryExpenseTotal ?? 0;
   // Budgets are monthly limits across all wallets, so progress is shown only for that view.
   const monthlyBudgets = categoryPreferences.budgets[currency];
@@ -988,7 +998,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       const backupFirst = { label: 'Cadangkan dulu', primary: backupForward, run: () => { if (blocked || data.demo) backupCurrent(); else void backupAll(); } };
       if (backup.kind === 'full') {
         const settings = backup.categorySettings;
-        const { totalBudgets, referenceRates, investmentValues, debts, savingsGoals, creditCards, assets, categoryIcons, events, payPeriod, budgetRollover, merchantWatches, friendSplits, workHours, emergencyFund, officialInflation, portfolio, kakeibo, saveRules, challenge52, savingTargets, receiptSplits: restoredReceiptSplits } = backup, extras = fullBackupExtraLabels(backup);
+        const { totalBudgets, referenceRates, investmentValues, debts, savingsGoals, creditCards, assets, categoryIcons, events, payPeriod, budgetRollover, merchantWatches, friendSplits, workHours, emergencyFund, officialInflation, portfolio, kakeibo, saveRules, challenge52, savingTargets, weeklyBudgets, receiptSplits: restoredReceiptSplits } = backup, extras = fullBackupExtraLabels(backup);
         setConfirm({
           title: 'Pulihkan cadangan lengkap?',
           text: `${counts}, ${settings.names.length} kategori, dan ${settings.rules.length} aturan dari file akan menggantikan catatan dan pengaturan kategori di browser ini.${extras.length ? ` ${listWords(extras).replace(/^./, first => first.toUpperCase())} dari file juga menggantikan isian di browser ini.` : ''} Cadangkan isi saat ini dulu jika masih diperlukan.`,
@@ -996,7 +1006,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           action: async () => {
             const saved = await persistCandidate(restored, {
               ...options, restoreCategories: { settings, expectedRaw: categoryPreferences.raw, ...(backup.budgets ? { budgets: backup.budgets } : {}), ...(backup.templates ? { templates: backup.templates } : {}),
-                ...(totalBudgets ? { totalBudgets } : {}), ...(referenceRates ? { referenceRates } : {}), ...(investmentValues ? { investmentValues } : {}), ...(debts ? { debts } : {}), ...(savingsGoals ? { savingsGoals } : {}), ...(creditCards ? { creditCards } : {}), ...(assets ? { assets } : {}), ...(categoryIcons ? { categoryIcons } : {}), ...(events ? { events } : {}), ...(payPeriod ? { payPeriod } : {}), ...(budgetRollover ? { budgetRollover } : {}), ...(merchantWatches ? { merchantWatches } : {}), ...(friendSplits ? { friendSplits } : {}), ...(workHours ? { workHours } : {}), ...(emergencyFund ? { emergencyFund } : {}), ...(officialInflation ? { officialInflation } : {}), ...(portfolio ? { portfolio } : {}), ...(kakeibo ? { kakeibo } : {}), ...(saveRules ? { saveRules } : {}), ...(challenge52 ? { challenge52 } : {}), ...(savingTargets ? { savingTargets } : {}), ...(restoredReceiptSplits ? { receiptSplits: restoredReceiptSplits } : {}) },
+                ...(totalBudgets ? { totalBudgets } : {}), ...(referenceRates ? { referenceRates } : {}), ...(investmentValues ? { investmentValues } : {}), ...(debts ? { debts } : {}), ...(savingsGoals ? { savingsGoals } : {}), ...(creditCards ? { creditCards } : {}), ...(assets ? { assets } : {}), ...(categoryIcons ? { categoryIcons } : {}), ...(events ? { events } : {}), ...(payPeriod ? { payPeriod } : {}), ...(budgetRollover ? { budgetRollover } : {}), ...(merchantWatches ? { merchantWatches } : {}), ...(friendSplits ? { friendSplits } : {}), ...(workHours ? { workHours } : {}), ...(emergencyFund ? { emergencyFund } : {}), ...(officialInflation ? { officialInflation } : {}), ...(portfolio ? { portfolio } : {}), ...(kakeibo ? { kakeibo } : {}), ...(saveRules ? { saveRules } : {}), ...(challenge52 ? { challenge52 } : {}), ...(savingTargets ? { savingTargets } : {}), ...(weeklyBudgets ? { weeklyBudgets } : {}), ...(restoredReceiptSplits ? { receiptSplits: restoredReceiptSplits } : {}) },
             });
             if (saved) {
               setLastBackup(readLastBackup());
@@ -1487,7 +1497,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             const carry = limit !== undefined && rolledBudgets && Object.hasOwn(rolledBudgets.carry, row.name) ? rolledBudgets.carry[row.name] : 0;
             const carried = carry > 0 ? ` · termasuk sisa bulan lalu ${displayMoney(carry, currency)}` : carry < 0 ? ` · sudah dipotong lewat bulan lalu ${displayMoney(-carry, currency)}` : '';
             const status = limit === undefined ? '' : (row.over ? `Lewat ${displayMoney(-(row.remaining ?? 0), currency)} dari anggaran` : `Sisa ${displayMoney(row.remaining ?? 0, currency)}`) + carried;
-            return <div className={`category-row${limit !== undefined ? ' budgeted' : ''}${row.over ? ' over-budget' : ''}`} key={row.name}><div className="category-labels"><button type="button" className="category-name category-open" title={`Lihat transaksi ${row.name}`} onClick={() => openCategoryHistory(row.name)}><span className="category-dot" style={{ background: color }} />{categoryEmojis.has(row.name) && <span className="category-emoji" aria-hidden="true">{categoryEmojis.get(row.name)}</span>}{row.name}<ChevronRight size={13} aria-hidden="true" /></button><strong className="category-value">{used}</strong></div>{!hidden && <div className="category-track" {...(limit !== undefined ? { role: 'progressbar', 'aria-label': `Anggaran ${row.name}`, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(width), 'aria-valuetext': `${used}. ${status}` } : {})}><span className="category-fill" style={{ width: `${width}%`, ...(row.over ? {} : { background: color }) }} /></div>}{status && <span className="category-budget-note">{status}</span>}</div>;
+            return <div className={`category-row${limit !== undefined ? ' budgeted' : ''}${row.over ? ' over-budget' : ''}`} key={row.name}><div className="category-labels"><button type="button" className="category-name category-open" title={`Lihat transaksi ${row.name}`} onClick={() => openCategoryHistory(row.name)}><span className="category-dot" style={{ background: color }} />{categoryEmojis.has(row.name) && <span className="category-emoji" aria-hidden="true">{categoryEmojis.get(row.name)}</span>}{row.name}<ChevronRight size={13} aria-hidden="true" /></button><strong className="category-value">{used}</strong></div>{!hidden && <div className="category-track" {...(limit !== undefined ? { role: 'progressbar', 'aria-label': `Anggaran ${row.name}`, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(width), 'aria-valuetext': `${used}. ${status}` } : {})}><span className="category-fill" style={{ width: `${width}%`, ...(row.over ? {} : { background: color }) }} /></div>}{status && <span className="category-budget-note">{status}</span>}<SubcategoryTotals category={row.name} rows={subcategoryRows.get(row.name) ?? []} spent={row.spent} currency={currency} /></div>;
           })}{(categoryRows.hidden > 0 || allCategoriesShown) && <button type="button" className="text-link category-more" data-testid="category-more" aria-expanded={allCategoriesShown} onClick={() => setAllCategoriesShown(shown => !shown)}>{allCategoriesShown ? 'Tampilkan lebih sedikit' : `+${categoryRows.hidden} kategori lainnya`}</button>}</div> : <div className="empty-state compact"><Leaf size={27} /><p>Belum ada pengeluaran terkonfirmasi dalam cakupan ini.</p></div>}{budgetsShown && !data.demo && !!monthlyBudgets && Object.keys(monthlyBudgets).length > 0 && <BudgetRolloverToggle currency={currency} on={rolloverOn} error={budgetRollover.error} onChange={on => budgetRollover.save(setBudgetRollover(budgetRollover.rollover, currency, on))} />}{budgetSuggestions && !categoryPreferences.budgetsError && !categoryPreferences.error && !categoryPreferences.recovering && !isUnreadableCategorySettings(categoryPreferences.raw) && <BudgetSuggest currency={currency} current={monthlyBudgets} average={budgetSuggestions.average} lastMonth={budgetSuggestions.lastMonth} onApply={applyBudgetSuggestion} />}{budgetsHidden && <p className="field-help category-budget-hint">Anggaran bulanan tampil saat periode bulanan dan semua rekening dipilih.</p>}{cashflowResult.report && <p className="category-legend">Hanya kategori pengeluaran terkonfirmasi. Semua debit rekening tetap dihitung pada arus di atas.</p>}</div></section></div>
         {!mobileOverview && overviewRecent}
         <CategoryIconsCard names={categoryPreferences.settings.names} />
@@ -1498,6 +1508,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         <PayPeriodCard demo={data.demo} data={data} currency={currency} today={clockDay} budgets={monthlyBudgets} totalLimit={totalLimit} />
         <KakeiboCard demo={data.demo} data={data} currency={currency} month={month} postings={postingContext} />
         <SavingTargetsCard demo={data.demo} data={data} currency={currency} today={clockDay} />
+        <WeeklyBudgetCard demo={data.demo} data={data} currency={currency} today={clockDay} />
         <DebtsCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
         <FriendSplitsCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
         <SavingsGoalsCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} postings={postingContext} />

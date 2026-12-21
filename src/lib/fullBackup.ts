@@ -23,6 +23,7 @@ import { KAKEIBO_LIMIT, serializeKakeibo, validateKakeibo, type KakeiboSetting }
 import { SAVE_RULES_LIMIT, serializeSaveRules, validateSaveRules, type SaveRule } from './saveRules';
 import { CHALLENGE52_LIMIT, serializeChallenge52, validateChallenge52, type Challenge52 } from './challenge52';
 import { SAVING_TARGETS_LIMIT, serializeSavingTargets, validateSavingTargets, type SavingTarget } from './savingTargets';
+import { WEEKLY_BUDGET_LIMIT, serializeWeeklyBudgets, validateWeeklyBudgets, type WeeklyBudgets } from './weeklyBudget';
 import { RECEIPT_SPLITS_LIMIT, serializeReceiptSplits, validateReceiptSplits, type ReceiptSplits } from './receiptSplits';
 import { NewerVersionError, rejectNewerVersion } from './newerVersion';
 import { sourceKeys } from './sourceModel';
@@ -34,7 +35,7 @@ const FULL_BACKUP_FIELDS = ['app', 'version', 'ledger', 'categorySettings'] as c
 // templates stay byte-identical to earlier backups.
 // MW-174: the overall spending limit, the reference rates and the investment values follow the same rule.
 // MW-178c: so does the debt list, and MW-182a the savings goals.
-const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'categoryIcons', 'events', 'payPeriod', 'budgetRollover', 'merchantWatches', 'friendSplits', 'workHours', 'emergencyFund', 'officialInflation', 'portfolio', 'kakeibo', 'saveRules', 'challenge52', 'savingTargets', 'receiptSplits'] as const;
+const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'categoryIcons', 'events', 'payPeriod', 'budgetRollover', 'merchantWatches', 'friendSplits', 'workHours', 'emergencyFund', 'officialInflation', 'portfolio', 'kakeibo', 'saveRules', 'challenge52', 'savingTargets', 'weeklyBudgets', 'receiptSplits'] as const;
 
 /**
  * MW-174: values kept under their own keys beside the ledger. Each is undefined when the file has no such section
@@ -62,6 +63,7 @@ export interface FullBackupExtras {
   saveRules?: SaveRule[];
   challenge52?: Challenge52;
   savingTargets?: SavingTarget[];
+  weeklyBudgets?: WeeklyBudgets;
   /** MW-235a: receipt splits keyed by transaction id. */
   receiptSplits?: ReceiptSplits;
 }
@@ -100,6 +102,7 @@ export function fullBackupExtraLabels(file: FullBackupExtras): string[] {
     ...(file.saveRules ? ['aturan nabung'] : []),
     ...(file.challenge52 ? ['tantangan 52 minggu'] : []),
     ...(file.savingTargets ? ['target hemat'] : []),
+    ...(file.weeklyBudgets ? ['anggaran mingguan'] : []),
     ...(file.receiptSplits ? ['pecahan struk'] : []),
   ];
 }
@@ -136,6 +139,7 @@ export function serializeFullBackup(ledger: StoredData, categorySettings: Catego
     + section('saveRules', serializeSaveRules(extras.saveRules ?? []))
     + section('challenge52', serializeChallenge52(extras.challenge52 ?? null))
     + section('savingTargets', serializeSavingTargets(extras.savingTargets ?? []))
+    + section('weeklyBudgets', serializeWeeklyBudgets(extras.weeklyBudgets ?? {}))
     + section('receiptSplits', serializeReceiptSplits(extras.receiptSplits ?? null));
   // Embed the existing financial wire JSON directly, including its codec version.
   return `{"app":"${FULL_BACKUP_APP}","version":1,"ledger":${serializeBackup(ledger)},"categorySettings":${JSON.stringify(settings)}${budgetSection}${templateSection}${extraSections}}`;
@@ -233,6 +237,8 @@ export function parseRestoreFile(text: string): RestoreFile {
   if (challenge52) extras.challenge52 = challenge52;
   const savingTargets = extra('savingTargets', SAVING_TARGETS_LIMIT, 'target hemat', validateSavingTargets);
   if (savingTargets) extras.savingTargets = savingTargets;
+  const weeklyBudgets = extra('weeklyBudgets', WEEKLY_BUDGET_LIMIT, 'anggaran mingguan', validateWeeklyBudgets);
+  if (weeklyBudgets) extras.weeklyBudgets = weeklyBudgets;
   const receiptSplits = extra('receiptSplits', RECEIPT_SPLITS_LIMIT, 'pecahan struk', validateReceiptSplits);
   if (receiptSplits) extras.receiptSplits = receiptSplits;
   return { kind: 'full', ledger: readLedgerEnvelope(full.ledger), categorySettings, ...(budgets ? { budgets } : {}), ...(templates ? { templates } : {}), ...extras };

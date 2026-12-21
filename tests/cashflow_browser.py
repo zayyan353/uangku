@@ -3373,6 +3373,26 @@ def subcategories(case):
     expect(page.get_by_label('Filter sub-kategori', exact=True)).to_have_count(0)
     page.get_by_label('Cari transaksi', exact=True).fill('siang')
     expect(rows.filter(has_text='Sub siang')).to_have_count(1)
+    page.get_by_label('Cari transaksi', exact=True).fill('')
+    # MW-233c: the history CSV gets its own sub-category column.
+    with page.expect_download() as pending:
+        page.get_by_role('button', name='Unduh CSV', exact=True).click()
+    with pending.value.path().open(encoding='utf-8-sig', newline='') as downloaded:
+        exported = {row['Keterangan']: row['Sub-kategori'] for row in csv.DictReader(downloaded)}
+    assert exported == {'Sub kopi': 'Kopi', 'Sub siang': 'Siang', 'Sub polos': ''}, exported
+    # MW-233c: Ringkasan lists the sub-categories under their category.
+    nav(page, 'Ringkasan')
+    page.get_by_label('Bulan laporan', exact=True).select_option('2026-12')
+    case.unfold()
+    totals = page.get_by_test_id('subcategory-totals')
+    expect(totals.locator('.subcategory-name')).to_have_text(['Siang', 'Kopi', 'Tanpa sub-kategori'])
+    expect(totals.locator('.subcategory-value')).to_have_count(3)
+    assert [totals.locator('.subcategory-value').nth(i).get_attribute('data-amount') for i in range(3)] == ['9000', '3000', '4000']
+    contrast = page.evaluate(TEXT_CONTRAST_JS)
+    contrast['kind'] = 'subcategory-totals'
+    case.contrasts.append(contrast)
+    assert not contrast['failures'], contrast['failures']
+    totals.screenshot(path=str(case.args.output / f'{case.name}.png'))
     expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
     page.reload(wait_until='networkidle')
@@ -3476,6 +3496,51 @@ def tidy_check(case):
     expect(page.get_by_role('dialog')).to_be_visible()
     page.get_by_role('dialog').get_by_role('button', name='Batal', exact=True).click()
     assert page.evaluate('Object.keys(localStorage).sort()') == before, 'The check stored something'
+    case.assert_unchanged()
+
+
+def weekly_budget(case):
+    """MW-213a: one limit per week, Monday to Sunday, under its own key; the ledger bytes never change."""
+    page = case.page
+    page.clock.set_system_time('2026-12-16T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    key = 'uangku:weekly-budget:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    card = page.get_by_test_id('weekly-budget')
+    card.scroll_into_view_if_needed()
+    assert stored() is None
+    card.get_by_role('button', name='Atur batas mingguan', exact=True).click()
+    card.get_by_label('Batas per minggu', exact=True).fill('500')
+    card.get_by_role('button', name='Simpan batas mingguan', exact=True).click()
+    expect(card.get_by_test_id('weekly-budget-message')).to_have_text('Anggaran mingguan tersimpan.')
+    assert json.loads(stored()) == {'TRY': 50_000}
+    # Monday 14 and Wednesday 16 December count; Sunday 13, Thursday 17 and the cash row do not.
+    expect(card.get_by_test_id('weekly-budget-range')).to_have_text('14 Des 2026 sampai 20 Des 2026')
+    expect(card.get_by_test_id('weekly-budget-spent')).to_have_attribute('data-amount', '20000')
+    expect(card.get_by_test_id('weekly-budget-left')).to_have_attribute('data-amount', '30000')
+    expect(card.get_by_role('progressbar', name='Pemakaian anggaran minggu ini')).to_have_attribute('aria-valuenow', '40')
+    expect(card.get_by_test_id('weekly-budget-day')).to_contain_text('untuk 5 hari lagi, termasuk hari ini')
+    area = card.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    contrast = page.evaluate(TEXT_CONTRAST_JS)
+    contrast['kind'] = 'weekly-budget'
+    case.contrasts.append(contrast)
+    assert not contrast['failures'], contrast['failures']
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    case.assert_unchanged()
+    # A smaller limit goes over; clearing the field removes the key.
+    card.get_by_role('button', name='Ubah batas mingguan', exact=True).click()
+    card.get_by_label('Batas per minggu', exact=True).fill('150')
+    card.get_by_role('button', name='Simpan batas mingguan', exact=True).click()
+    expect(card.get_by_test_id('weekly-budget-left')).to_have_attribute('data-over', 'true')
+    expect(card.get_by_test_id('weekly-budget-day')).to_contain_text('sudah lewat batas')
+    card.get_by_role('button', name='Ubah batas mingguan', exact=True).click()
+    card.get_by_label('Batas per minggu', exact=True).fill('')
+    card.get_by_role('button', name='Simpan batas mingguan', exact=True).click()
+    expect(card.get_by_test_id('weekly-budget-message')).to_have_text('Anggaran mingguan TRY dihapus.')
+    assert stored() is None
     case.assert_unchanged()
 
 
@@ -4015,6 +4080,15 @@ def cases():
     ], [wallet(opening=100_000), wallet('ewallet', 'Synthetic ewallet', opening=0, kind='ewallet')])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'tidy-check-{width}-{theme}', {'width': width, 'theme': theme, 'data': tidy_data}, tidy_check))
+    week_data = document([
+        entry('week-sunday', 9_000, 'expense', date='2026-12-13', category='Makan'),
+        entry('week-monday', 12_000, 'expense', date='2026-12-14', category='Makan'),
+        entry('week-wednesday', 8_000, 'expense', date='2026-12-16', category='Transport'),
+        entry('week-cash', 7_000, 'expense', date='2026-12-16', wallet_id='cash', category='Makan'),
+        entry('week-thursday', 5_000, 'expense', date='2026-12-17', category='Makan'),
+    ], [wallet(opening=100_000), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash')])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'weekly-budget-{width}-{theme}', {'width': width, 'theme': theme, 'data': week_data}, weekly_budget))
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([
