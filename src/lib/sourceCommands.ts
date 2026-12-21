@@ -1,5 +1,5 @@
 /** Source-aware commands. No command invents bank facts from mutable entries. */
-import { validateEntry, walletBalance, transferPostingDates, createPostingDateIndex, entryPostings, type Entry, type State, type Wallet } from './finance';
+import { validateEntry, walletBalance, transferPostingDates, createPostingDateIndex, subcategoryPart, entryPostings, type Entry, type State, type Wallet } from './finance';
 import { executeTransferCommand } from './transferCommands';
 import { inspectImport, MANUAL_MATCH_DAYS, nearbyDates, prepareImport, type ImportDecisions, type ImportInspection } from './importCommit';
 import { entriesFromImport, type ImportPreview, type ImportRow } from './importer';
@@ -75,7 +75,8 @@ export function sourceEntryComparison(data: SourceDocument, entryId: string) {
 function annotation(sourceId: string, entry: Entry): SourceAnnotation {
   return { sourceId, category: entry.category, note: entry.note,
     ...(['income','expense','unreviewed','movement'].includes(entry.type) ? { confirmedType: entry.type as SourceAnnotation['confirmedType'] } : {}),
-    ...(entry.importBatch ? { importBatch: entry.importBatch } : {}) };
+    ...(entry.importBatch ? { importBatch: entry.importBatch } : {}),
+    ...subcategoryPart(entry.type, entry.subcategory) };
 }
 function putAnnotation(metadata: SourceMetadata, sourceId: string, entry: Entry): void {
   metadata.annotations = [...(metadata.annotations ?? []).filter(item => item.sourceId !== sourceId), annotation(sourceId, entry)];
@@ -379,7 +380,7 @@ function chronologicalSourceRows(preview:ImportPreview):ImportRow[]{
 function bankEntry(fact:SourceFact,id:string,batchId:string,previous?:Entry,saved?:SourceAnnotation):Entry {
   const chosenType=previous&&['income','expense','unreviewed','movement'].includes(previous.type)?previous.type:saved?.confirmedType??'unreviewed';
   const type=chosenType==='income'&&fact.signedAmount<0||chosenType==='expense'&&fact.signedAmount>0?'unreviewed':chosenType;
-  return{id,date:fact.postedOn,walletId:fact.walletId,type:type as Entry['type'],amount:type==='unreviewed'||type==='movement'?fact.signedAmount:Math.abs(fact.signedAmount),category:previous?.category??saved?.category??'Belum dikategorikan',note:previous?.note??saved?.note??fact.description,sourceKey:fact.fingerprint,importBatch:previous?.importBatch??saved?.importBatch??batchId};
+  return{id,date:fact.postedOn,walletId:fact.walletId,type:type as Entry['type'],amount:type==='unreviewed'||type==='movement'?fact.signedAmount:Math.abs(fact.signedAmount),category:previous?.category??saved?.category??'Belum dikategorikan',note:previous?.note??saved?.note??fact.description,sourceKey:fact.fingerprint,importBatch:previous?.importBatch??saved?.importBatch??batchId,...subcategoryPart(type,previous?previous.subcategory:saved?.subcategory)};
 }
 export function prepareSourcedImport(data:SourceDocument,wallet:Wallet,preview:ImportPreview,decisions:SourcedImportDecisions,useOpening:boolean,batchId:string,at:string):SourcedImportPreparation {
   const inspection=inspectSourcedImport(data,wallet,preview,decisions);
@@ -451,7 +452,7 @@ export function applySourcedBulkCategory(data:SourceDocument,ids:readonly string
   if(category.length>80)throw new Error('Kategori maksimal 80 karakter.');
   const next=structuredClone(data),wanted=new Set(ids),found=new Set<string>(),links=new Map((next.metadata?.links??[]).map(link=>[link.entryId,link]));
   const annotations=new Map((next.metadata?.annotations??[]).map(row=>[row.sourceId,row]));
-  for(const entry of next.state.entries)if(wanted.has(entry.id)){found.add(entry.id);if(entry.type==='transfer'||entry.type==='adjustment')throw new Error('Pilih catatan pemasukan, pengeluaran, atau mutasi untuk kategori massal.');entry.category=category;if(confirm&&entry.type==='unreviewed'){entry.type=entry.amount>0?'income':'expense';entry.amount=Math.abs(entry.amount);}for(const ref of sourceRefs(links.get(entry.id)??{entryId:entry.id}))annotations.set(ref,annotation(ref,entry));}
+  for(const entry of next.state.entries)if(wanted.has(entry.id)){found.add(entry.id);if(entry.type==='transfer'||entry.type==='adjustment')throw new Error('Pilih catatan pemasukan, pengeluaran, atau mutasi untuk kategori massal.');entry.category=category;delete entry.subcategory;if(confirm&&entry.type==='unreviewed'){entry.type=entry.amount>0?'income':'expense';entry.amount=Math.abs(entry.amount);}for(const ref of sourceRefs(links.get(entry.id)??{entryId:entry.id}))annotations.set(ref,annotation(ref,entry));}
   if(found.size!==wanted.size)throw new Error('Sebagian transaksi sudah berubah atau dihapus. Pilih ulang daftar.');
   if(next.metadata)next.metadata.annotations=[...annotations.values()];return finalDocument(next);
 }

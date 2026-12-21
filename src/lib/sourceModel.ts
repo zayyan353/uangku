@@ -1,5 +1,5 @@
 import { validateLegacyBackup, type LegacyData } from './legacyValidation';
-import { assertPostingMonthTotals, type Currency, type Entry } from './finance';
+import { assertPostingMonthTotals, subcategoryProblem, type Currency, type Entry } from './finance';
 import { assertJsonBudget, utf8Bytes } from './jsonBudget';
 import { isCurrencyConversionConsistent, isCurrencyCode, LEGACY_CURRENCY_CODES } from './currencyCatalog';
 
@@ -18,7 +18,7 @@ export interface SourceStatement {
   id: string; walletId: string; currency: Currency; periodStart: string; periodEnd: string;
   openingBalance: number; closingBalance: number; rowIds: string[];
 }
-export interface SourceAnnotation { sourceId: string; category?: string; note?: string; confirmedType?: 'income' | 'expense' | 'unreviewed' | 'movement'; importBatch?: string }
+export interface SourceAnnotation { sourceId: string; category?: string; subcategory?: string; note?: string; confirmedType?: 'income' | 'expense' | 'unreviewed' | 'movement'; importBatch?: string }
 export interface SourceOverride { entryId: string; reason: string; at: string }
 interface SourceDisposition { sourceId: string; kind: 'excluded' | 'deleted' | 'deferred'; reason?: string; at?: string }
 interface SourceBaseline { id: string; walletId: string; boundary: { kind: 'before-source' | 'end-of-day'; date: string; sourceId?: string }; origin: 'bank' | 'manual'; status: 'confirmed' | 'provisional' }
@@ -26,7 +26,7 @@ interface SourceBaseline { id: string; walletId: string; boundary: { kind: 'befo
 interface SourceBaselineDecision { baselineId: string; reason: string; at: string }
 interface SourceCompletion { statementId: string; baselineId: string; sourceIds: string[]; at: string }
 interface SourceCreationOrigin { entryId: string; origin: 'manual' | 'bank' }
-export interface TransferLegAnnotation { type: 'income' | 'expense' | 'unreviewed' | 'movement'; category: string; note: string; importBatch?: string }
+export interface TransferLegAnnotation { type: 'income' | 'expense' | 'unreviewed' | 'movement'; category: string; subcategory?: string; note: string; importBatch?: string }
 export interface TransferDecision { reason: string; at: string }
 export interface TransferPairing {
   sourceEntryId: string; destinationEntryId: string;
@@ -217,9 +217,10 @@ function validateSourceMetadata(financial: LegacyData, value: unknown): SourceMe
         if (entryId || proof) sourceCheck(proof?.[role], `${label}: override pasangan kehilangan data mutasi bank.`);
       }
       if (hasOwn(value, annotation)) {
-        const saved = sourceKeys(value[annotation], ['type','category','note','importBatch'], ['type','category','note'], `${label}.${annotation}`);
+        const saved = sourceKeys(value[annotation], ['type','category','subcategory','note','importBatch'], ['type','category','note'], `${label}.${annotation}`);
         sourceCheck(['income','expense','unreviewed','movement'].includes(saved.type as string), `${label}: jenis anotasi pasangan tidak didukung.`);
         text(saved.category, `${label}.${annotation}.category`, 80); text(saved.note, `${label}.${annotation}.note`, 4_000);
+        if (hasOwn(saved, 'subcategory')) sourceCheck(subcategoryProblem(saved.subcategory) === null && saved.type !== 'movement', `${label}: sub-kategori pasangan tidak valid.`);
         if (hasOwn(saved, 'importBatch')) text(saved.importBatch, `${label}.${annotation}.importBatch`, 200, true);
         if (entryId) sourceCheck(!proof?.[role], `${label}: anotasi sumber terverifikasi harus berada pada tabel anotasi sumber.`);
       }
@@ -308,8 +309,9 @@ function validateSourceMetadata(financial: LegacyData, value: unknown): SourceMe
   }
   for (const override of m.overrides ?? []) sourceCheck(links.has(override.entryId), 'Override kehilangan asosiasi sumber.');
   for (const annotation of m.annotations ?? []) {
-    sourceKeys(annotation, ['sourceId','category','note','confirmedType','importBatch'], ['sourceId'], 'annotation'); id(annotation.sourceId, 'annotation.sourceId'); sourceCheck(facts.has(annotation.sourceId), 'Sumber anotasi tidak ditemukan.');
+    sourceKeys(annotation, ['sourceId','category','subcategory','note','confirmedType','importBatch'], ['sourceId'], 'annotation'); id(annotation.sourceId, 'annotation.sourceId'); sourceCheck(facts.has(annotation.sourceId), 'Sumber anotasi tidak ditemukan.');
     if (hasOwn(annotation, 'category')) text(annotation.category, 'annotation.category', 80);
+    if (hasOwn(annotation, 'subcategory')) sourceCheck(subcategoryProblem(annotation.subcategory) === null && annotation.confirmedType !== 'movement', 'Sub-kategori anotasi tidak valid.');
     if (hasOwn(annotation, 'note')) text(annotation.note, 'annotation.note');
     if (hasOwn(annotation, 'importBatch')) text(annotation.importBatch, 'annotation.importBatch', 200, true);
     if (hasOwn(annotation, 'confirmedType')) sourceCheck(['income','expense','unreviewed','movement'].includes(annotation.confirmedType!), 'Jenis anotasi tidak valid.');
@@ -433,7 +435,7 @@ function validateSourceMetadata(financial: LegacyData, value: unknown): SourceMe
 }
 
 /** Semantic in-memory validation; external callers must explicitly gate old wire formats. */
-export function validateSourceDocument(value: unknown, options: { allowMovement?: boolean; allowWalletArchives?: boolean; allowExtendedCurrencies?: boolean; allowGenericFacts?: boolean; allowCurrencyConfiguration?: boolean } = {}): SourceDocument {
+export function validateSourceDocument(value: unknown, options: { allowMovement?: boolean; allowWalletArchives?: boolean; allowExtendedCurrencies?: boolean; allowGenericFacts?: boolean; allowCurrencyConfiguration?: boolean; allowSubcategories?: boolean } = {}): SourceDocument {
   const raw = sourceKeys(value, ['app','version','demo','state','metadata'], ['app','version','demo','state'], 'document');
   const state = sourceRecord(raw.state, 'state');
   sourceCheck(!Array.isArray(state.wallets) || state.wallets.length <= 100, 'Daftar dompet maksimal 100 dompet.');
@@ -441,7 +443,7 @@ export function validateSourceDocument(value: unknown, options: { allowMovement?
   const withMetadata=hasOwn(raw,'metadata');
   if(withMetadata)assertSourceJsonBudget(raw, SOURCE_EXPANDED_LIMIT, 'Data sumber terurai');
   const financial = { app: raw.app, version: raw.version, demo: raw.demo, state: raw.state };
-  const normalized = validateLegacyBackup(financial, { skipMonthlyTotals: withMetadata, allowMovement: options.allowMovement !== false, allowExtendedCurrencies: options.allowExtendedCurrencies !== false });
+  const normalized = validateLegacyBackup(financial, { skipMonthlyTotals: withMetadata, allowMovement: options.allowMovement !== false, allowExtendedCurrencies: options.allowExtendedCurrencies !== false, allowSubcategories: options.allowSubcategories !== false });
   if (!withMetadata) return normalized;
   const metadata = validateSourceMetadata(normalized, raw.metadata);
   sourceCheck(options.allowWalletArchives !== false || !hasOwn(metadata,'walletArchives'), 'Arsip dompet memerlukan codec sumber table-tuples-v5.');
@@ -451,6 +453,7 @@ export function validateSourceDocument(value: unknown, options: { allowMovement?
   assertPostingMonthTotals(normalized.state, metadata);
   const result = { ...normalized, metadata };
   sourceCheck(options.allowMovement !== false || !sourceDocumentUsesMovement(result), 'Perpindahan tercatat memerlukan codec sumber table-tuples-v4.');
+  sourceCheck(options.allowSubcategories !== false || !sourceDocumentUsesSubcategories(result), 'Sub-kategori memerlukan codec sumber table-tuples-v7.');
   return result;
 }
 
@@ -462,6 +465,16 @@ export function sourceDocumentUsesMovement(data: SourceDocument): boolean {
     || !!data.metadata?.transfers?.some(context => pairingUsesMovement(context.pairing))
     || !!data.metadata?.unpairings?.some(witness => pairingUsesMovement(witness.pairing))
     || !!data.metadata?.deletedTransfers?.some(tombstone => tombstone.entry.type === 'movement' || pairingUsesMovement(tombstone.context?.pairing));
+}
+
+/** MW-233a: whether any entry, saved source note or kept transfer side carries a sub-category. */
+export function sourceDocumentUsesSubcategories(data: SourceDocument): boolean {
+  const pairing = (value: TransferPairing | undefined): boolean => hasOwn(value?.sourceAnnotation ?? {}, 'subcategory') || hasOwn(value?.destinationAnnotation ?? {}, 'subcategory');
+  return data.state.entries.some(entry => hasOwn(entry, 'subcategory'))
+    || !!data.metadata?.annotations?.some(annotation => hasOwn(annotation, 'subcategory'))
+    || !!data.metadata?.transfers?.some(context => pairing(context.pairing))
+    || !!data.metadata?.unpairings?.some(witness => pairing(witness.pairing))
+    || !!data.metadata?.deletedTransfers?.some(tombstone => pairing(tombstone.context?.pairing));
 }
 
 /** Feature detection never converts stored monetary values. */

@@ -7,6 +7,7 @@ import type { PostingContext } from '../lib/transferPostings';
 import { useAssets } from '../hooks/useAssets';
 import { useDebts } from '../hooks/useDebts';
 import { useInvestmentValues } from '../hooks/useInvestmentValues';
+import { usePortfolio } from '../hooks/usePortfolio';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 
@@ -32,15 +33,16 @@ function NetWorthBody({ data, currency, currencies, today, postings }: Omit<Prop
   const store = useAssets();
   const investments = useInvestmentValues();
   const debts = useDebts();
+  const portfolio = usePortfolio();
   const [form, setForm] = useState<Form | null>(null);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
-  const unreadable = [investments.error && 'nilai investasi', debts.error && 'daftar utang', store.error && 'aset lain'].filter(Boolean) as string[];
+  const unreadable = [investments.error && 'nilai investasi', debts.error && 'daftar utang', store.error && 'aset lain', portfolio.error && 'portofolio'].filter(Boolean) as string[];
   const result = useMemo((): { rows: NetWorthRow[]; problem: string } => {
     if (unreadable.length) return { rows: [], problem: '' };
-    try { return { rows: netWorth(data.state, today, postings, investments.values, store.assets, debts.debts), problem: '' }; }
+    try { return { rows: netWorth(data.state, today, postings, investments.values, store.assets, debts.debts, portfolio.holdings), problem: '' }; }
     catch (error) { return { rows: [], problem: error instanceof Error ? error.message : 'Kekayaan bersih belum dapat dihitung.' }; }
-  }, [data.state, today, postings, investments.values, store.assets, debts.debts, unreadable.length]);
+  }, [data.state, today, postings, investments.values, store.assets, debts.debts, portfolio.holdings, unreadable.length]);
   const choices = currencies.length ? currencies : [currency];
 
   async function persist(next: ManualAsset[], done: string) {
@@ -85,12 +87,13 @@ function NetWorthBody({ data, currency, currencies, today, postings }: Omit<Prop
         <div><dt>Saldo semua dompet, termasuk tunai</dt><dd data-testid="net-worth-wallets" data-amount={shown(row.wallets)}>{row.wallets === null ? 'Belum diketahui' : <PrivateAmount value={row.wallets} currency={row.currency} />}</dd></div>
         {row.investments > 0 && <div><dt>+ Nilai investasi</dt><dd data-testid="net-worth-investments" data-amount={shown(row.investments)}><PrivateAmount value={row.investments} currency={row.currency} /></dd></div>}
         {row.assets > 0 && <div><dt>+ Aset lain</dt><dd data-testid="net-worth-assets" data-amount={shown(row.assets)}><PrivateAmount value={row.assets} currency={row.currency} /></dd></div>}
+        {row.portfolio > 0 && <div><dt>+ Portofolio{row.portfolioAtCost > 0 ? ' (sebagian memakai modal karena harganya belum diisi)' : ''}</dt><dd data-testid="net-worth-portfolio" data-amount={shown(row.portfolio)}><PrivateAmount value={row.portfolio} currency={row.currency} /></dd></div>}
         {row.debts > 0 && <div><dt>− Sisa utang dan cicilan</dt><dd data-testid="net-worth-debts" data-amount={shown(row.debts)}><PrivateAmount value={row.debts} currency={row.currency} /></dd></div>}
       </dl>
       {row.wallets === null && <p className="stat-foot">Ada dompet {row.currency} yang saldonya hari ini belum diketahui karena cek saldo berlaku sesudah tanggal ini.</p>}
     </div>)}
     <h3 className="forecast-heading">Aset lain</h3>
-    {store.assets.length === 0 && !form && <p className="stat-foot">Catat yang kamu punya di luar dompet, misalnya emas atau kripto, dengan perkiraan nilainya sekarang. Nilai investasi diisi di “Angka kebebasan finansial”, utang di “Utang dan cicilan”.</p>}
+    {store.assets.length === 0 && !form && <p className="stat-foot">Catat yang kamu punya di luar dompet, misalnya emas atau kripto, dengan perkiraan nilainya sekarang. Nilai investasi diisi di “Angka kebebasan finansial”, beli dan jual kripto atau reksa dana bisa dicatat di “Portofolio”, utang di “Utang dan cicilan”.</p>}
     {store.assets.length > 0 && <ul className="goal-list" data-testid="asset-list">{store.assets.map((asset, index) => {
       const name = hidden ? `Aset ${index + 1}` : asset.name;
       return <li key={asset.id} data-testid="asset-row">

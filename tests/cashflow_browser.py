@@ -867,6 +867,17 @@ def spending_calendar_controls(case):
     cells = grid.get_by_role('button')
     expect(cells).to_have_count(371)
     expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    # MW-211a: the weekday and month-part averages sit under the grid, inside the panel.
+    pattern = page.get_by_test_id('spending-pattern')
+    expect(pattern.locator('h3')).to_contain_text('Paling boros di hari')
+    expect(pattern.get_by_test_id('spending-weekday-pattern').locator('li')).to_have_count(7)
+    expect(pattern.get_by_test_id('spending-month-pattern').locator('li')).to_have_count(3)
+    pattern_box = pattern.bounding_box()
+    assert pattern_box and pattern_box['x'] >= -1 and pattern_box['x'] + pattern_box['width'] <= case.width + 1, pattern_box
+    pattern_contrast = page.evaluate(TEXT_CONTRAST_JS)
+    pattern_contrast['kind'] = 'spending-pattern'
+    case.contrasts.append(pattern_contrast)
+    assert not pattern_contrast['failures'], pattern_contrast['failures']
     expect(page.locator('.spending-weekdays span')).to_have_text(['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'])
     expect(grid.locator('[tabindex="0"]')).to_have_count(1)
     scroll = page.locator('.spending-scroll')
@@ -879,6 +890,9 @@ def spending_calendar_controls(case):
         assert box['width'] >= 44 and box['height'] >= 44, box
 
     toggle.focus()
+    # MW-228a: the range picker sits between the header and the grid.
+    page.keyboard.press('Tab')
+    expect(page.get_by_label('Rentang kalender', exact=True)).to_be_focused()
     page.keyboard.press('Tab')
     expect(cells.last).to_be_focused()
     for key, date in [('ArrowLeft', '24 Okt 2026'), ('ArrowUp', '23 Okt 2026'),
@@ -916,10 +930,63 @@ def spending_calendar_controls(case):
     case.assert_unchanged()
 
 
+def spending_calendar_year(case):
+    """MW-228a: the calendar shows the last 53 weeks or one whole year, with a line that sums the days shown; nothing is stored."""
+    page = case.page
+    toggle = page.get_by_role('button', name=re.compile('^Kalender pengeluaran'))
+    toggle.click()
+    panel = page.locator('.spending-calendar')
+    grid = page.get_by_role('group', name='Pengeluaran per hari')
+    cells = grid.get_by_role('button')
+    summary = page.get_by_test_id('spending-calendar-summary')
+    picker = page.get_by_label('Rentang kalender', exact=True)
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    expect(cells).to_have_count(371)
+    expect(picker.locator('option')).to_have_text(['53 minggu terakhir', 'Tahun 2026', 'Tahun 2025'])
+    # 26 Oct 2025 to 31 Oct 2026: the 31 December and 2 October rows.
+    expect(summary).to_have_attribute('data-total', '600')
+    expect(summary).to_have_attribute('data-days', '2')
+    expect(summary).to_have_attribute('data-quiet', '369')
+    picker.select_option('2025')
+    expect(cells).to_have_count(365)
+    expect(cells.first).to_have_attribute('aria-label', re.compile('^1 Jan 2025:'))
+    expect(cells.last).to_have_attribute('aria-label', re.compile('^31 Des 2025:'))
+    expect(summary).to_have_attribute('data-total', '1400')
+    expect(summary).to_have_attribute('data-days', '2')
+    expect(summary).to_have_attribute('data-quiet', '363')
+    expect(summary).to_contain_text('terbesar 4 Mar 2025')
+    expect(grid.get_by_role('button', name=re.compile('^4 Mar 2025:'))).to_have_attribute('data-level', '3')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    for target in [picker, summary]:
+        area = target.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    panel.evaluate("el => el.scrollIntoView({ block: 'center' })")
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'spending-calendar-year'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    panel.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    picker.select_option('2026')
+    expect(cells).to_have_count(304)
+    expect(cells.last).to_have_attribute('aria-label', re.compile('^31 Okt 2026:'))
+    expect(summary).to_have_attribute('data-total', '200')
+    case.assert_unchanged()
+    # Hidden amounts keep the counts but drop the total and the colours.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    page.get_by_role('button', name=re.compile('^Kalender pengeluaran')).click()
+    expect(summary).to_have_attribute('data-days', '2')
+    expect(summary).not_to_have_attribute('data-total', re.compile('.'))
+    expect(grid.locator('[data-level="0"]')).to_have_count(371)
+    case.assert_unchanged()
+
+
 def monthly_trend(case):
     page = case.page
     mobile = case.width < 600
-    toggle = page.get_by_role('button', name=re.compile('^Tren 6 bulan'))
+    # The fold's name follows the chosen range (MW-201a), so the same button is found under every range.
+    toggle = page.get_by_role('button', name=re.compile('^Tren (\\d+ (bulan|tahun)|semua catatan)'))
     table = page.get_by_test_id('trend-table')
     expect(toggle).to_have_attribute('aria-expanded', 'false')
     expect(table).to_have_count(0)
@@ -1007,6 +1074,34 @@ def monthly_trend(case):
     expect(table.locator('td[data-trend="income"]')).to_have_count(6)
     expect(table.locator('td[data-trend="category"]')).to_have_count(0)
     case.assert_unchanged()
+    # MW-201a: the same months as a chart, and a range that is remembered on this device.
+    chart = page.get_by_test_id('trend-chart')
+    expect(chart).to_have_attribute('data-months', '6')
+    expect(chart.locator('.trend-col')).to_have_count(6)
+    october = chart.locator('[data-chart-month="2026-10"]')
+    heights = october.evaluate("""col => [...col.querySelectorAll('.trend-col-bar')].map(bar => bar.getBoundingClientRect().height)""")
+    tallest = chart.evaluate("""chart => Math.max(...[...chart.querySelectorAll('.trend-col-bar')].map(bar => bar.getBoundingClientRect().height))""")
+    # October: 200 income and 500 spending against May's 1000 income.
+    assert tallest > 0 and abs(heights[0] / tallest - .2) <= .03 and abs(heights[1] / tallest - .5) <= .03, (heights, tallest)
+    assert chart.evaluate('el => el.getBoundingClientRect().right <= innerWidth + 1'), 'Trend chart leaves the screen'
+    range_choice = page.get_by_label('Rentang tren', exact=True)
+    expect(range_choice).to_have_value('6')
+    range_choice.select_option(label='1 tahun')
+    expect(rows).to_have_count(12)
+    expect(chart).to_have_attribute('data-months', '12')
+    expect(toggle).to_contain_text('Tren 1 tahun')
+    assert page.evaluate("localStorage.getItem('uangku:trend-range:v1')") == '12'
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
+    panel.screenshot(path=str(case.args.output / f'{case.name}-year.png'))
+    range_choice.select_option(label='1 bulan')
+    expect(rows).to_have_count(1)
+    expect(chart.locator('.trend-col')).to_have_count(1)
+    range_choice.select_option(label='Semua catatan')
+    expect(toggle).to_contain_text('Tren semua catatan')
+    range_choice.select_option(label='6 bulan')
+    expect(rows).to_have_count(6)
+    assert page.evaluate("localStorage.getItem('uangku:trend-range:v1')") is None
+    case.assert_unchanged()
     press()
     expect(toggle).to_have_attribute('aria-expanded', 'false')
     expect(table).to_have_count(0)
@@ -1018,7 +1113,7 @@ def monthly_trend_empty(case):
     toggle = page.get_by_role('button', name=re.compile('^Tren 6 bulan'))
     expect(toggle).to_contain_text('semua rekening USD')
     toggle.click()
-    expect(page.get_by_test_id('trend-empty')).to_have_text('Belum ada pemasukan atau pengeluaran terkonfirmasi dalam enam bulan ini.')
+    expect(page.get_by_test_id('trend-empty')).to_have_text('Belum ada pemasukan atau pengeluaran terkonfirmasi dalam rentang ini.')
     expect(page.get_by_test_id('trend-table')).to_have_count(0)
     expect(page.locator('.trend-caption')).not_to_contain_text('Panjang batang')
     expect(page.get_by_label('Kategori tren', exact=True)).to_have_count(0)
@@ -1144,8 +1239,24 @@ def forecast_card(case):
     expect(daily.locator('.forecast-daily-caption')).to_contain_text('90 hari terakhir (2 Agu 2026–30 Okt 2026)')
     assert amount('daily-total') == 0 and amount('daily-balance') == amount('total'), 'Daily guess changed the month-end figure'
     assert panel.evaluate("el => el.querySelector('.forecast-caption').compareDocumentPosition(el.querySelector('.forecast-daily')) & Node.DOCUMENT_POSITION_FOLLOWING"), 'Daily guess is not below the estimate'
-    # Read-only: the fold toggle is the card's only control.
-    expect(panel.locator('button, input, select, a')).to_have_count(1)
+    # MW-212a: under it, a straight line to 31 December from the average of the finished months. On 31 October
+    # two whole months are left this year and fourteen up to the end of next year.
+    year = panel.get_by_test_id('year-end')
+    expect(year.locator('.forecast-heading')).to_have_text('Tebakan Proyeksi saldo akhir tahun')
+    pick = year.get_by_label('Proyeksi sampai', exact=True)
+    expect(pick).to_have_value('0')
+    assert panel.evaluate("el => el.querySelector('.forecast-daily').compareDocumentPosition(el.querySelector('[data-testid=year-end]')) & Node.DOCUMENT_POSITION_FOLLOWING"), 'Year-end line is not below the daily guess'
+    expect(year).to_contain_text('× 2 bulan lagi')
+    yearly = lambda name: int(year.get_by_test_id('year-end-' + name).get_attribute('data-amount'))
+    assert yearly('balance') == amount('balance') and yearly('total') == yearly('balance') + 2 * yearly('average'), 'Year-end line is not balance plus the average'
+    pick.select_option('1')
+    expect(year).to_contain_text('Saldo 31 Des 2027')
+    expect(year).to_contain_text('× 14 bulan lagi')
+    assert yearly('total') == yearly('balance') + 14 * yearly('average')
+    expect(year.locator('.forecast-daily-caption')).to_contain_text('Garis lurus, bukan janji')
+    assert year.evaluate('el => el.scrollWidth <= el.clientWidth + 1'), 'Year-end line does not fit'
+    # Read-only: the fold toggle and the year choice are the card's only controls.
+    expect(panel.locator('button, input, select, a')).to_have_count(2)
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
     assert panel.evaluate('el => el.scrollWidth <= el.clientWidth + 1'), 'Forecast card does not fit its panel'
     panel.evaluate("el => el.scrollIntoView({ block: 'center' })")
@@ -1358,6 +1469,55 @@ def fi_target(case):
     case.assert_unchanged()
 
 
+def fi_contributions(case):
+    """MW-230a: what each counted month put toward the number: income minus living spending, folded until asked."""
+    page = case.page
+    card = page.get_by_role('region', name='Angka kebebasan finansial', exact=True)
+    part = card.get_by_test_id('fi-contributions')
+    toggle = part.get_by_role('button', name='Lihat kontribusi per bulan', exact=True)
+    rows = part.get_by_test_id('fi-contribution-row')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    expect(toggle).to_have_attribute('aria-expanded', 'false')
+    expect(rows).to_have_count(0)
+    toggle.click()
+    expect(rows).to_have_count(3)
+    # Income 1.000 a month; living cost 100, 300 and 200 (the 5.000 fund purchase is put aside, not spent).
+    for month, saved, share in [('2026-07', '90000', '150'), ('2026-08', '70000', '116'), ('2026-09', '80000', '133')]:
+        row = part.locator(f'[data-month="{month}"]')
+        expect(row).to_have_attribute('data-amount', saved)
+        expect(row).to_have_attribute('data-share', share)
+    expect(part.locator('[data-month="2026-07"]')).to_contain_text('1,5% dari target')
+    expect(part.locator('[data-month="2026-08"]')).to_contain_text('investasi')
+    total = part.get_by_test_id('fi-contributions-total')
+    expect(total).to_have_attribute('data-amount', '240000')
+    expect(total).to_have_attribute('data-average', '80000')
+    for target in [card, rows.first]:
+        area = target.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    part.scroll_into_view_if_needed()
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'fi-contributions'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    part.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    part.get_by_role('button', name='Sembunyikan kontribusi per bulan', exact=True).click()
+    expect(rows.first).to_be_hidden()
+    case.assert_unchanged()
+    # Hidden amounts keep the months but drop the numbers and shares.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    toggle.click()
+    expect(rows).to_have_count(3)
+    expect(rows.first).not_to_have_attribute('data-amount', re.compile('.'))
+    expect(rows.first).not_to_have_attribute('data-share', re.compile('.'))
+    assert 'dari target' not in part.inner_text()
+    case.assert_unchanged()
+
+
 def fi_investment(case):
     """MW-159b: the owner's investment value under its own key against the MW-159a target; ledger bytes never change."""
     page = case.page
@@ -1520,6 +1680,53 @@ def same_day_last_month(case):
     case.assert_unchanged()
 
 
+def weekly_recap(case):
+    """MW-204a: the last 12 weeks; the current week against last week up to the same day; reading never changes ledger bytes."""
+    page = case.page
+    page.clock.set_system_time('2026-12-16T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    card = page.get_by_test_id('weekly-recap')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    weeks = card.get_by_test_id('recap-week')
+    expect(weeks).to_have_count(12)
+    expect(weeks.last).to_have_attribute('aria-pressed', 'true')
+    expect(card.get_by_test_id('recap-range')).to_have_text('Minggu ini, 14–20 Des 2026')
+    total = card.get_by_test_id('recap-total')
+    expect(total).to_have_attribute('data-amount', '64000')
+    expect(card.get_by_test_id('recap-change')).to_contain_text('Naik 220% dari minggu lalu sampai hari yang sama.')
+    expect(card.get_by_test_id('recap-day')).to_have_count(7)
+    expect(card.get_by_test_id('recap-category').first).to_contain_text('Belanja')
+    expect(card.get_by_test_id('recap-biggest')).to_contain_text('Synthetic shop')
+    expect(card.get_by_test_id('recap-frequent')).to_have_attribute('data-count', '2')
+    for target in [card, weeks.first, weeks.last]:
+        area = target.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    # The week bars are buttons, which the control audit (form fields only) does not sample; the text audit covers the card.
+    for kind, target in [('recap-total', total)]:
+        target.scroll_into_view_if_needed()
+        result = page.evaluate(TEXT_CONTRAST_JS)
+        result['kind'] = kind
+        case.contrasts.append(result)
+        assert result['samples'] > 0, 'No visible contrast samples'
+        assert not result['failures'], result['failures']
+    # Picking last week shows the whole week against the week before.
+    weeks.nth(10).click()
+    expect(weeks.nth(10)).to_have_attribute('aria-pressed', 'true')
+    expect(card.get_by_test_id('recap-range')).to_have_text('7–13 Des 2026')
+    expect(total).to_have_attribute('data-amount', '20000')
+    expect(card.get_by_test_id('recap-change')).to_contain_text('Tidak ada pengeluaran di minggu sebelumnya.')
+    # Hidden amounts hide the numbers and the notes.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(total).not_to_have_attribute('data-amount', re.compile('.'))
+    assert 'Synthetic shop' not in card.inner_text() and 'Synthetic cafe' not in card.inner_text()
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    case.assert_unchanged()
+
+
 def safe_to_spend(case):
     """MW-179a: today's bank balance minus unpaid installments this month, per day left; reading never changes ledger bytes."""
     page = case.page
@@ -1673,6 +1880,240 @@ def savings_goals(case):
     expect(card.get_by_test_id('goal-row')).to_have_count(0)
     case.assert_unchanged()
 
+def save_rules(case):
+    """MW-206a: saving rules under their own key; marking moves the goal's marked amount and never the ledger bytes."""
+    page = case.page
+    page.clock.set_system_time('2026-12-16T12:00:00Z')
+    goals_key, rules_key = 'uangku:savings-goals:v1', 'uangku:save-rules:v1'
+    page.evaluate('([key, value]) => localStorage.setItem(key, value)', [goals_key, json.dumps([{
+        'id': 'g1', 'name': 'Tiket sintetis', 'currency': 'TRY', 'target': 1_200_000, 'saved': 0, 'startMonth': '2026-12', 'dueOn': '2027-11-30'}])])
+    page.reload(wait_until='networkidle')
+    stored = lambda key: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('save-rules')
+    message = card.get_by_test_id('save-rules-message')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored(rules_key) is None
+    card.get_by_role('button', name='Tambah aturan', exact=True).click()
+    card.get_by_label('Kategori aturan', exact=True).fill('Kopi')
+    card.get_by_label('Sisihkan tiap kali', exact=True).fill('abc')
+    card.get_by_role('button', name='Simpan aturan', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    assert stored(rules_key) is None
+    card.get_by_label('Sisihkan tiap kali', exact=True).fill('100')
+    card.get_by_role('button', name='Simpan aturan', exact=True).click()
+    expect(message).to_contain_text('Aturan tersimpan.')
+    saved = json.loads(stored(rules_key))
+    assert [{k: v for k, v in row.items() if k != 'id'} for row in saved] == [{'kind': 'habit', 'goalId': 'g1', 'match': 'category',
+        'value': 'Kopi', 'amount': 10_000, 'markedThrough': '2026-12-15'}], saved
+    case.assert_unchanged()
+    # Two coffees today count; yesterday's does not, since the rule starts today.
+    progress = card.get_by_test_id('save-rule-progress')
+    expect(progress).to_have_attribute('data-count', '2')
+    expect(progress).to_have_attribute('data-amount', '20000')
+    progress.scroll_into_view_if_needed()
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'save-rule-progress'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    for target_box in [card, card.get_by_test_id('save-rule')]:
+        area = target_box.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    card.get_by_role('button', name='Tandai ke Tiket sintetis', exact=True).click()
+    expect(message).to_contain_text('tidak ada transaksi yang dibuat')
+    assert json.loads(stored(goals_key))[0]['saved'] == 20_000
+    assert json.loads(stored(rules_key))[0]['markedThrough'] == '2026-12-16'
+    expect(progress).to_have_attribute('data-amount', '0')
+    expect(card.get_by_role('button', name='Tandai ke Tiket sintetis', exact=True)).to_have_count(0)
+    goals = page.get_by_test_id('savings-goals')
+    expect(goals.get_by_test_id('goal-progress')).to_have_attribute('data-amount', '20000')
+    case.assert_unchanged()
+    # Hidden amounts hide the goal's name; removing the rule removes the key.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    assert 'Tiket sintetis' not in card.inner_text()
+    expect(progress).not_to_have_attribute('data-amount', re.compile('.'))
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    card.get_by_role('button', name='Hapus aturan', exact=True).click()
+    expect(message).to_contain_text('Aturan dihapus.')
+    assert stored(rules_key) is None
+    case.assert_unchanged()
+
+
+def simple_overview(case):
+    """MW-234a: "Sederhana" folds the extra Ringkasan cards away under its own key; nothing in the ledger changes."""
+    page = case.page
+    key = 'uangku:view-mode:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    expect(page.get_by_test_id('challenge-52')).to_be_visible()
+    expect(page.get_by_test_id('simple-overview-note')).to_have_count(0)
+    page.get_by_role('button', name='Menu akun', exact=True).click()
+    page.get_by_test_id('overview-mode-sederhana').click()
+    expect(page.get_by_test_id('overview-mode-sederhana')).to_have_attribute('aria-pressed', 'true')
+    page.keyboard.press('Escape')
+    note = page.get_by_test_id('simple-overview-note')
+    expect(note).to_be_visible()
+    expect(page.get_by_test_id('challenge-52')).to_have_count(0)
+    expect(page.get_by_test_id('safe-to-spend')).to_have_count(1)
+    assert json.loads(stored()) == {'overview': 'sederhana'}, stored()
+    case.assert_unchanged()
+    note.scroll_into_view_if_needed()
+    area = note.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'simple-overview'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    note.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # Kept after a reload, and "Tampilkan semua kartu" brings every card back and removes the key.
+    page.reload(wait_until='networkidle')
+    expect(page.get_by_test_id('simple-overview-note')).to_be_visible()
+    page.get_by_test_id('simple-overview-note').get_by_role('button', name='Tampilkan semua kartu', exact=True).click()
+    expect(page.get_by_test_id('simple-overview-note')).to_have_count(0)
+    expect(page.get_by_test_id('challenge-52')).to_be_visible()
+    assert stored() is None
+    case.assert_unchanged()
+
+
+def challenge_52(case):
+    """MW-207a: the 52-week challenge under its own key; ticking never changes ledger bytes."""
+    page = case.page
+    page.clock.set_system_time('2026-12-16T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    key = 'uangku:challenge-52:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('challenge-52')
+    message = card.get_by_test_id('challenge-message')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    card.get_by_role('button', name='Mulai tantangan', exact=True).click()
+    card.get_by_label('Satu bagian (TRY)', exact=True).fill('nol')
+    card.get_by_role('button', name='Mulai', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    assert stored() is None
+    card.get_by_label('Satu bagian (TRY)', exact=True).fill('10')
+    card.get_by_label('Tanggal mulai tantangan', exact=True).fill('2026-12-02')
+    card.get_by_role('button', name='Mulai', exact=True).click()
+    expect(message).to_contain_text('Tantangan dimulai.')
+    assert json.loads(stored()) == {'currency': 'TRY', 'unit': 1_000, 'start': '2026-11-30', 'done': 0}, stored()
+    case.assert_unchanged()
+    # 16 December is week 3; weeks 1 and 2 were missed, so 1 + 2 + 3 parts are due.
+    due = card.get_by_test_id('challenge-due')
+    expect(due).to_have_attribute('data-amount', '6000')
+    expect(due).to_have_attribute('data-missed', '2')
+    expect(card.locator('.challenge-week')).to_have_count(52)
+    expect(card.locator('.challenge-week.missed')).to_have_count(2)
+    card.get_by_role('button', name='Sudah nabung minggu ini', exact=True).click()
+    expect(message).to_contain_text('tidak ada transaksi yang dibuat')
+    assert json.loads(stored())['done'] == 3
+    expect(due).to_have_count(0)
+    expect(card.get_by_test_id('challenge-saved')).to_have_attribute('data-amount', '6000')
+    expect(card.locator('.challenge-week.done')).to_have_count(3)
+    case.assert_unchanged()
+    grid = card.locator('.challenge-grid')
+    grid.scroll_into_view_if_needed()
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'challenge-grid'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    for target_box in [card, grid]:
+        area = target_box.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    card.get_by_role('button', name='Batalkan centang terakhir', exact=True).click()
+    expect(message).to_contain_text('Centang minggu ke-3 dibatalkan.')
+    assert json.loads(stored())['done'] == 2
+    expect(due).to_have_attribute('data-amount', '3000')
+    # Kept after a reload; hidden amounts hide the numbers.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(due).not_to_have_attribute('data-amount', re.compile('.'))
+    expect(card.locator('.challenge-week.done')).to_have_count(2)
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    card.get_by_role('button', name='Hapus tantangan', exact=True).click()
+    card.get_by_role('button', name='Ya, hapus tantangan', exact=True).click()
+    expect(message).to_contain_text('Tantangan dihapus.')
+    assert stored() is None
+    case.assert_unchanged()
+
+
+def saving_targets(case):
+    """MW-232a: a saving target per category under its own key; saving never changes ledger bytes."""
+    page = case.page
+    page.clock.set_system_time('2026-12-16T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    key = 'uangku:saving-targets:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('saving-targets')
+    message = card.get_by_test_id('saving-target-message')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    card.get_by_role('button', name='Tambah target hemat', exact=True).click()
+    card.get_by_label('Kategori target hemat', exact=True).select_option('Makan')
+    card.get_by_label('Potongan persen', exact=True).fill('95')
+    card.get_by_role('button', name='Simpan target', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    assert stored() is None
+    card.get_by_label('Potongan persen', exact=True).fill('20')
+    card.get_by_role('button', name='Simpan target', exact=True).click()
+    expect(message).to_contain_text('Target hemat Makan tersimpan')
+    assert json.loads(stored()) == [{'currency': 'TRY', 'category': 'Makan', 'percent': 20}], stored()
+    case.assert_unchanged()
+    # Usual is TL300 a month; 20% less is TL240. TL130 spent by the 16th is ahead of the pace for 16 of 31 days.
+    target = card.get_by_test_id('saving-target')
+    expect(target).to_have_attribute('data-state', 'fast')
+    expect(card.get_by_test_id('saving-target-usual')).to_have_attribute('data-amount', '30000')
+    expect(card.get_by_test_id('saving-target-left')).to_have_attribute('data-amount', '11000')
+    expect(card.get_by_test_id('saving-target-state')).to_contain_text('Lebih cepat dari jadwal')
+    target.scroll_into_view_if_needed()
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'saving-target'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    for target_box in [card, target]:
+        area = target_box.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    card.get_by_role('button', name='Ubah target hemat Makan', exact=True).click()
+    card.get_by_label('Potongan persen', exact=True).fill('60')
+    card.get_by_role('button', name='Simpan target', exact=True).click()
+    expect(message).to_contain_text('tersimpan')
+    assert json.loads(stored())[0]['percent'] == 60
+    expect(target).to_have_attribute('data-state', 'over')
+    case.assert_unchanged()
+    # Kept after a reload; hidden amounts hide the numbers.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(card.get_by_test_id('saving-target-left')).not_to_have_attribute('data-amount', re.compile('.'))
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    card.get_by_role('button', name='Hapus target hemat Makan', exact=True).click()
+    expect(message).to_contain_text('Target hemat Makan dihapus.')
+    assert stored() is None
+    case.assert_unchanged()
+
+
 def pay_split(case):
     """MW-191a: this month's salary split into bills, installments, goals and the rest; nothing is stored or recorded."""
     page = case.page
@@ -1817,6 +2258,239 @@ def budget_suggest(case):
     case.assert_unchanged()
 
 
+def upcoming(case):
+    """MW-194a: "Akan datang" lists installments due in the next 14 days, scrolls sideways inside itself; reading never changes ledger bytes."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    strip = page.get_by_test_id('upcoming')
+    strip.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    expect(strip).to_contain_text('Akan datang · 14 hari ke depan')
+    expect(strip.get_by_test_id('upcoming-empty')).to_be_visible()
+    case.assert_unchanged()
+    # Sample debts only: one due in 5 days, one already late, one outside the window.
+    debts = [
+        {'id': 'd1', 'name': 'Paylater sintetis', 'currency': 'TRY', 'installment': 50_000, 'total': 6, 'paid': 2, 'dueDay': 20, 'firstMonth': '2026-10'},
+        {'id': 'd2', 'name': 'Cicilan contoh', 'currency': 'TRY', 'installment': 25_000, 'total': 4, 'paid': 1, 'dueDay': 12, 'firstMonth': '2026-11'},
+        {'id': 'd3', 'name': 'Pinjaman jauh', 'currency': 'TRY', 'installment': 10_000, 'total': 3, 'paid': 0, 'dueDay': 5, 'firstMonth': '2027-01'},
+    ]
+    page.evaluate('([key, value]) => localStorage.setItem(key, value)', ['uangku:debts:v1', json.dumps(debts)])
+    page.reload(wait_until='networkidle')
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    strip.scroll_into_view_if_needed()
+    items = strip.get_by_test_id('upcoming-item')
+    expect(items).to_have_count(2)
+    expect(items.nth(0)).to_have_attribute('data-due', '2026-12-12')
+    expect(items.nth(0)).to_contain_text('Terlambat · 3 hari lalu')
+    expect(items.nth(1)).to_have_attribute('data-due', '2026-12-20')
+    expect(items.nth(1)).to_contain_text('Paylater sintetis · cicilan ke-3')
+    expect(items.nth(1).locator('.upcoming-amount')).to_have_attribute('data-amount', '50000')
+    assert 'Pinjaman jauh' not in strip.inner_text()
+    area = strip.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'upcoming'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    strip.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    case.assert_unchanged()
+    # Hidden amounts hide the names and the numbers.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    strip.scroll_into_view_if_needed()
+    assert 'Paylater sintetis' not in strip.inner_text()
+    expect(items.nth(1)).to_contain_text('Cicilan 2')
+    expect(strip.locator('.upcoming-amount[data-amount]')).to_have_count(0)
+    case.assert_unchanged()
+
+
+def merchant_watch(case):
+    """MW-195a: a monthly limit for one place under its own key; matching expenses are only read, ledger bytes never change."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    key = 'uangku:merchant-watch:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('merchant-watch')
+    message = card.get_by_test_id('merchant-message')
+    row = card.get_by_test_id('merchant-row')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    expect(row).to_have_count(0)
+    card.get_by_role('button', name='Tambah pantauan', exact=True).click()
+    card.get_by_label('Nama tempat', exact=True).fill('Kantin')
+    limit = card.get_by_label('Batas per bulan (TRY)', exact=True)
+    limit.fill('0')
+    card.get_by_role('button', name='Simpan pantauan', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    assert stored() is None
+    limit.fill('200')
+    limit.scroll_into_view_if_needed()
+    result = page.evaluate(CONTROL_CONTRAST_JS)
+    result['kind'] = 'merchant-input'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.get_by_role('button', name='Simpan pantauan', exact=True).click()
+    expect(message).to_contain_text('Pantauan tersimpan di browser ini.')
+    saved = json.loads(stored())
+    assert [{k: v for k, v in item.items() if k != 'id'} for item in saved] == [{'name': 'Kantin', 'keyword': 'Kantin', 'currency': 'TRY', 'limit': 20_000}], saved
+    case.assert_unchanged()
+    # December's bank and cash rows at the canteen: 150 + 100 against 200. November and GoFood are left out.
+    expect(row).to_contain_text('2 transaksi bulan ini')
+    expect(row).to_have_attribute('data-over', 'true')
+    expect(row.get_by_test_id('merchant-spent')).to_have_attribute('data-amount', '25000')
+    expect(row.get_by_test_id('merchant-left')).to_have_attribute('data-amount', '-5000')
+    expect(row.get_by_test_id('merchant-left')).to_contain_text('Lewat')
+    for target in [card, row]:
+        area = target.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    row.scroll_into_view_if_needed()
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'merchant-row'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # A higher limit, kept after a reload.
+    card.get_by_role('button', name='Ubah pantauan Kantin', exact=True).click()
+    limit.fill('300')
+    card.get_by_role('button', name='Simpan pantauan', exact=True).click()
+    expect(message).to_contain_text('Pantauan diperbarui.')
+    page.reload(wait_until='networkidle')
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    card.scroll_into_view_if_needed()
+    expect(row.get_by_test_id('merchant-left')).to_have_attribute('data-amount', '5000')
+    expect(row).not_to_have_attribute('data-over', 'true')
+    case.assert_unchanged()
+    # Hidden amounts hide the name and the numbers.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(row).to_contain_text('Tempat 1')
+    assert 'Kantin' not in card.inner_text()
+    expect(row.get_by_test_id('merchant-spent')).not_to_have_attribute('data-amount', re.compile('.'))
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    card.get_by_role('button', name='Ubah pantauan Kantin', exact=True).click()
+    card.get_by_role('button', name='Hapus pantauan', exact=True).click()
+    expect(message).to_contain_text('Pantauan dihapus. Transaksinya tidak berubah.')
+    assert stored() is None
+    expect(row).to_have_count(0)
+    case.assert_unchanged()
+
+
+def no_spend(case):
+    """MW-215a: no-spend days from the ledger and the picked categories under their own key; ledger bytes never change."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    key = 'uangku:no-spend:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('no-spend')
+    count = card.get_by_test_id('no-spend-count')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    # Every expense counts: the 2nd, 10th and 14th are spent, so 12 of 15 days are clear; the 3rd to the 9th is the best run.
+    expect(count).to_have_attribute('data-clear', '12')
+    expect(count).to_have_attribute('data-elapsed', '15')
+    expect(card.get_by_test_id('no-spend-streak')).to_have_text('1 hari')
+    expect(card.get_by_test_id('no-spend-best')).to_have_text('7 hari')
+    expect(card.locator('.no-spend-day')).to_have_count(31)
+    expect(card.locator('.no-spend-day[data-state="spent"]')).to_have_count(3)
+    expect(card.locator('.no-spend-day[data-state="ahead"]')).to_have_count(16)
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'no-spend-days'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    for target_box in [card, card.locator('.no-spend-days')]:
+        area = target_box.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # Only shopping counts as jajan: the 14th alone is spent.
+    card.get_by_role('button', name='Pilih yang dihitung jajan', exact=True).click()
+    card.get_by_test_id('no-spend-form').get_by_label('Belanja', exact=True).check()
+    card.get_by_role('button', name='Simpan pilihan jajan', exact=True).click()
+    expect(card.get_by_test_id('no-spend-message')).to_contain_text('Yang dihitung jajan: Belanja.')
+    assert json.loads(stored()) == ['Belanja'], stored()
+    case.assert_unchanged()
+    expect(count).to_have_attribute('data-clear', '14')
+    expect(card.get_by_test_id('no-spend-best')).to_have_text('13 hari')
+    expect(card.get_by_test_id('no-spend-counted')).to_contain_text('Dihitung jajan: Belanja.')
+    # Unticking everything removes the key and every expense counts again.
+    card.get_by_role('button', name='Pilih yang dihitung jajan', exact=True).click()
+    card.get_by_test_id('no-spend-form').get_by_label('Belanja', exact=True).uncheck()
+    card.get_by_role('button', name='Simpan pilihan jajan', exact=True).click()
+    expect(card.get_by_test_id('no-spend-message')).to_contain_text('Semua pengeluaran dihitung jajan.')
+    assert stored() is None
+    expect(count).to_have_attribute('data-clear', '12')
+    case.assert_unchanged()
+
+
+def top_merchants(case):
+    """MW-229a: places with the most spending across every record, folded until opened; nothing is stored."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    card = page.get_by_test_id('top-merchants')
+    toggle = card.get_by_role('button', name=re.compile('^Tempat belanja teratas'))
+    rows = card.get_by_test_id('top-merchant-row')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    expect(toggle).to_have_attribute('aria-expanded', 'false')
+    expect(rows).to_have_count(0)
+    toggle.click()
+    # Twelve places; the canteen leads with a bank row from last year and a cash row this month.
+    expect(rows).to_have_count(10)
+    expect(card.get_by_test_id('top-merchants-total')).to_have_attribute('data-places', '12')
+    first = rows.first
+    expect(first).to_contain_text('kantin sintetis')
+    expect(first).to_have_attribute('data-count', '2')
+    expect(first).to_have_attribute('data-amount', '30000')
+    expect(first).to_contain_text('terakhir 9 Des 2026')
+    more = card.get_by_role('button', name='Tampilkan 2 lagi', exact=True)
+    more.click()
+    expect(rows).to_have_count(12)
+    expect(more).to_have_count(0)
+    for target in [card, first]:
+        area = target.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    first.scroll_into_view_if_needed()
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'top-merchants'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    case.assert_unchanged()
+    # Hidden amounts hide the names and the numbers.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    card.scroll_into_view_if_needed()
+    toggle.click()
+    expect(first).to_contain_text('Tempat 1')
+    assert 'kantin' not in card.inner_text().lower()
+    expect(first).not_to_have_attribute('data-amount', re.compile('.'))
+    case.assert_unchanged()
+
+
+
 def net_worth(case):
     """MW-184a: net worth from every wallet, the other assets under their own key, and the debts; ledger bytes never change."""
     page = case.page
@@ -1887,53 +2561,237 @@ def net_worth(case):
     case.assert_unchanged()
 
 
-def no_spend(case):
-    """MW-215a: no-spend days from the ledger and the picked categories under their own key; ledger bytes never change."""
+def cost_per_use(case):
+    """MW-214a: expensive items under their own key with what one use and one day cost; ledger bytes never change."""
     page = case.page
     page.clock.set_system_time('2026-12-15T12:00:00Z')
     page.evaluate('window.dispatchEvent(new Event("focus"))')
-    key = 'uangku:no-spend:v1'
+    key = 'uangku:cost-per-use:v1'
     stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
-    card = page.get_by_test_id('no-spend')
-    count = card.get_by_test_id('no-spend-count')
+    card = page.get_by_test_id('cost-per-use')
+    message = card.get_by_test_id('cost-per-use-message')
     card.scroll_into_view_if_needed()
     expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
     assert stored() is None
-    # Every expense counts: the 2nd, 10th and 14th are spent, so 12 of 15 days are clear; the 3rd to the 9th is the best run.
-    expect(count).to_have_attribute('data-clear', '12')
-    expect(count).to_have_attribute('data-elapsed', '15')
-    expect(card.get_by_test_id('no-spend-streak')).to_have_text('1 hari')
-    expect(card.get_by_test_id('no-spend-best')).to_have_text('7 hari')
-    expect(card.locator('.no-spend-day')).to_have_count(31)
-    expect(card.locator('.no-spend-day[data-state="spent"]')).to_have_count(3)
-    expect(card.locator('.no-spend-day[data-state="ahead"]')).to_have_count(16)
-    result = page.evaluate(TEXT_CONTRAST_JS)
-    result['kind'] = 'no-spend-days'
+    card.get_by_role('button', name='Tambah barang', exact=True).click()
+    card.get_by_label('Nama barang', exact=True).fill('Laptop sintetis')
+    price = card.get_by_label('Harga beli (TRY)', exact=True)
+    price.fill('0')
+    card.get_by_role('button', name='Simpan barang', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    expect(message).to_contain_text('isi nominal positif')
+    assert stored() is None
+    price.fill('3000')
+    card.get_by_label('Tanggal beli', exact=True).fill('2026-12-06')
+    card.get_by_label('Sudah dipakai', exact=True).fill('5')
+    price.scroll_into_view_if_needed()
+    result = page.evaluate(CONTROL_CONTRAST_JS)
+    result['kind'] = 'cost-per-use-input'
     case.contrasts.append(result)
     assert result['samples'] > 0, 'No visible contrast samples'
     assert not result['failures'], result['failures']
-    for target_box in [card, card.locator('.no-spend-days')]:
+    card.get_by_role('button', name='Simpan barang', exact=True).click()
+    expect(message).to_contain_text('Barang tersimpan di browser ini.')
+    saved = json.loads(stored())
+    assert [{k: v for k, v in row.items() if k != 'id'} for row in saved] == [{'name': 'Laptop sintetis', 'currency': 'TRY',
+        'price': 300_000, 'bought': '2026-12-06', 'uses': 5}], saved
+    case.assert_unchanged()
+    row = card.get_by_test_id('cost-per-use-row')
+    # 3.000 over 5 uses is 600 each; 10 days counting the purchase day is 300 a day.
+    expect(row.get_by_test_id('cost-per-use-each')).to_have_attribute('data-amount', '60000')
+    expect(row.get_by_test_id('cost-per-use-day')).to_have_attribute('data-amount', '30000')
+    expect(row.get_by_test_id('cost-per-use-day')).to_contain_text('selama 10 hari')
+    row.get_by_role('button', name='Tambah satu pakai Laptop sintetis', exact=True).click()
+    expect(message).to_contain_text('Laptop sintetis: 6 kali dipakai.')
+    expect(row.get_by_test_id('cost-per-use-each')).to_have_attribute('data-amount', '50000')
+    assert json.loads(stored())[0]['uses'] == 6, stored()
+    case.assert_unchanged()
+    for target_box in [card, row]:
         area = target_box.bounding_box()
         assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
     card.screenshot(path=str(case.args.output / f'{case.name}.png'))
-    # Only shopping counts as jajan: the 14th alone is spent.
-    card.get_by_role('button', name='Pilih yang dihitung jajan', exact=True).click()
-    card.get_by_test_id('no-spend-form').get_by_label('Belanja', exact=True).check()
-    card.get_by_role('button', name='Simpan pilihan jajan', exact=True).click()
-    expect(card.get_by_test_id('no-spend-message')).to_contain_text('Yang dihitung jajan: Belanja.')
-    assert json.loads(stored()) == ['Belanja'], stored()
-    case.assert_unchanged()
-    expect(count).to_have_attribute('data-clear', '14')
-    expect(card.get_by_test_id('no-spend-best')).to_have_text('13 hari')
-    expect(card.get_by_test_id('no-spend-counted')).to_contain_text('Dihitung jajan: Belanja.')
-    # Unticking everything removes the key and every expense counts again.
-    card.get_by_role('button', name='Pilih yang dihitung jajan', exact=True).click()
-    card.get_by_test_id('no-spend-form').get_by_label('Belanja', exact=True).uncheck()
-    card.get_by_role('button', name='Simpan pilihan jajan', exact=True).click()
-    expect(card.get_by_test_id('no-spend-message')).to_contain_text('Semua pengeluaran dihitung jajan.')
+    # Hidden amounts hide the item's name and the numbers.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(row).to_contain_text('Barang 1')
+    assert 'Laptop sintetis' not in card.inner_text()
+    expect(row.get_by_test_id('cost-per-use-each')).not_to_have_attribute('data-amount', re.compile('.'))
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    card.get_by_role('button', name='Ubah barang Laptop sintetis', exact=True).click()
+    card.get_by_role('button', name='Hapus barang', exact=True).click()
+    expect(message).to_contain_text('Barang dihapus dari daftar.')
     assert stored() is None
-    expect(count).to_have_attribute('data-clear', '12')
+    expect(row).to_have_count(0)
+    case.assert_unchanged()
+
+
+def wallet_balance_chart(case):
+    """MW-218a: one wallet's month-end balances as a line on the Dompet page; nothing is stored."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    keys = lambda: page.evaluate('() => Object.keys(localStorage).sort()')
+    before = keys()
+    nav(page, 'Dompet')
+    chart = page.get_by_test_id('wallet-balance-chart')
+    chart.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    change = chart.get_by_test_id('wallet-balance-change')
+    expect(chart).to_have_attribute('data-range', '6')
+    expect(chart).to_have_attribute('data-wallet-id', 'bank')
+    # Month ends of Jul to Nov 2026, then today: 100, 600, 600, 400, 400, 700.
+    expect(change).to_have_attribute('data-change', '60000')
+    expect(change).to_contain_text('naik')
+    expect(change).to_contain_text('akhir Jul 2026')
+    expect(chart.get_by_test_id('wallet-balance-range')).to_contain_text('(akhir Jul 2026)')
+    expect(chart.get_by_test_id('wallet-balance-range')).to_contain_text('(hari ini)')
+    assert len(chart.get_by_test_id('wallet-balance-line').get_attribute('points').split()) == 6
+    chart.get_by_role('button', name='3 bulan', exact=True).click()
+    expect(chart).to_have_attribute('data-range', '3')
+    expect(change).to_have_attribute('data-change', '30000')
+    expect(change).to_contain_text('akhir Okt 2026')
+    chart.get_by_role('button', name='12 bulan', exact=True).click()
+    assert len(chart.get_by_test_id('wallet-balance-line').get_attribute('points').split()) == 12
+    expect(change).to_have_attribute('data-change', '60000')
+    chart.get_by_label('Dompet untuk grafik saldo', exact=True).select_option('ewallet')
+    expect(chart).to_have_attribute('data-wallet-id', 'ewallet')
+    expect(change).to_have_attribute('data-change', '0')
+    expect(change).to_contain_text('sama dengan')
+    for kind, script in [('wallet-balance-text', TEXT_CONTRAST_JS), ('wallet-balance-controls', CONTROL_CONTRAST_JS)]:
+        result = page.evaluate(script)
+        result['kind'] = kind
+        case.contrasts.append(result)
+        assert result['samples'] > 0, 'No visible contrast samples'
+        assert not result['failures'], result['failures']
+    area = chart.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    chart.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    assert keys() == before, keys()
+    case.assert_unchanged()
+    # Hidden amounts keep only the direction.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    nav(page, 'Dompet')
+    chart.scroll_into_view_if_needed()
+    expect(change).to_contain_text('naik')
+    expect(change).not_to_have_attribute('data-change', re.compile('.'))
+    expect(chart.get_by_test_id('wallet-balance-line')).to_have_count(0)
+    expect(chart.get_by_test_id('wallet-balance-range')).to_have_count(0)
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    case.assert_unchanged()
+
+
+def portfolio(case):
+    """MW-203a: buys and sells under their own key, average cost and results, counted in net worth; ledger bytes never change."""
+    page = case.page
+    page.clock.set_system_time('2026-12-16T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    key = 'uangku:portfolio:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('portfolio')
+    message = card.get_by_test_id('portfolio-message')
+    worth = page.get_by_test_id('net-worth')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    card.get_by_role('button', name='Tambah aset portofolio', exact=True).click()
+    card.get_by_label('Nama aset portofolio', exact=True).fill('Koin sintetis')
+    card.get_by_role('button', name='Simpan aset portofolio', exact=True).click()
+    expect(message).to_contain_text('Aset portofolio tersimpan di browser ini.')
+    saved = json.loads(stored())
+    assert [{k: v for k, v in row.items() if k != 'id'} for row in saved] == [{'name': 'Koin sintetis', 'currency': 'TRY',
+        'price': None, 'priceAsOf': None, 'trades': []}], saved
+
+    def trade(side, date, units, amount):
+        card.get_by_role('button', name='Catat beli atau jual Koin sintetis', exact=True).click()
+        form = card.get_by_test_id('portfolio-trade-form')
+        form.get_by_label('Jual' if side == 'sell' else 'Beli', exact=True).check()
+        form.get_by_label('Tanggal transaksi portofolio', exact=True).fill(date)
+        form.get_by_label('Jumlah unit', exact=True).fill(units)
+        label = 'Total diterima, sesudah biaya (TRY)' if side == 'sell' else 'Total dibayar, termasuk biaya (TRY)'
+        form.get_by_label(label, exact=True).fill(amount)
+        form.get_by_role('button', name='Simpan transaksi', exact=True).click()
+
+    trade('buy', '2026-12-01', '2', '200')
+    expect(message).to_contain_text('Pembelian dicatat.')
+    trade('buy', '2026-12-05', '2', '300')
+    expect(message).to_contain_text('Pembelian dicatat.')
+    trade('sell', '2026-12-10', '5', '900')
+    expect(message).to_have_attribute('role', 'alert')
+    expect(message).to_contain_text('lebih banyak dari unit')
+    units = card.get_by_label('Jumlah unit', exact=True)
+    units.fill('3')
+    units.scroll_into_view_if_needed()
+    result = page.evaluate(CONTROL_CONTRAST_JS)
+    result['kind'] = 'portfolio-input'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.get_by_label('Total diterima, sesudah biaya (TRY)', exact=True).fill('540')
+    card.get_by_role('button', name='Simpan transaksi', exact=True).click()
+    expect(message).to_contain_text('Penjualan dicatat.')
+    assert [(t['side'], t['units'], t['amount']) for t in json.loads(stored())[0]['trades']] == [
+        ('buy', 200_000_000, 20_000), ('buy', 200_000_000, 30_000), ('sell', 300_000_000, 54_000)], stored()
+    case.assert_unchanged()
+    # Average 125 a unit; selling 3 for 540 took 165 profit; 1 unit left at 125.
+    holding = card.get_by_test_id('portfolio-holding')
+    expect(holding.get_by_test_id('portfolio-units')).to_have_attribute('data-units', '100000000')
+    expect(holding.get_by_test_id('portfolio-average')).to_have_attribute('data-amount', '12500')
+    expect(holding.get_by_test_id('portfolio-cost')).to_have_attribute('data-amount', '12500')
+    expect(holding.get_by_test_id('portfolio-realized')).to_have_attribute('data-amount', '16500')
+    expect(holding.get_by_test_id('portfolio-price')).to_contain_text('Harga sekarang belum diisi')
+    worth.scroll_into_view_if_needed()
+    expect(worth.get_by_test_id('net-worth-portfolio')).to_have_attribute('data-amount', '12500')
+    expect(worth.get_by_test_id('net-worth-total')).to_have_attribute('data-amount', '1012500')
+    card.scroll_into_view_if_needed()
+    card.get_by_role('button', name='Ubah harga atau nama Koin sintetis', exact=True).click()
+    card.get_by_label('Harga sekarang per unit (TRY)', exact=True).fill('150')
+    card.get_by_role('button', name='Simpan aset portofolio', exact=True).click()
+    expect(message).to_contain_text('Aset portofolio diperbarui.')
+    assert json.loads(stored())[0]['price'] == 15_000 and json.loads(stored())[0]['priceAsOf'] == '2026-12-16', stored()
+    expect(holding.get_by_test_id('portfolio-value')).to_have_attribute('data-amount', '15000')
+    expect(holding.get_by_test_id('portfolio-unrealized')).to_have_attribute('data-amount', '2500')
+    expect(holding.get_by_test_id('portfolio-unrealized')).to_contain_text('+20,0%')
+    expect(worth.get_by_test_id('net-worth-total')).to_have_attribute('data-amount', '1015000')
+    card.get_by_role('button', name='Riwayat Koin sintetis', exact=True).click()
+    expect(card.get_by_test_id('portfolio-trade')).to_have_count(3)
+    card.get_by_role('button', name='Hapus transaksi beli 1 Des 2026', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    expect(message).to_contain_text('penjualan sesudahnya')
+    expect(card.get_by_test_id('portfolio-trade')).to_have_count(3)
+    case.assert_unchanged()
+    for target_box in [card, holding]:
+        area = target_box.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    contrast = page.evaluate(TEXT_CONTRAST_JS)
+    contrast['kind'] = 'portfolio'
+    case.contrasts.append(contrast)
+    assert contrast['samples'] > 0, 'No visible contrast samples'
+    assert not contrast['failures'], contrast['failures']
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # Hidden amounts hide the name, the units and the numbers.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(holding).to_contain_text('Aset 1')
+    expect(holding).to_contain_text('Jumlah unit disembunyikan')
+    assert 'Koin sintetis' not in card.inner_text()
+    expect(holding.get_by_test_id('portfolio-value')).not_to_have_attribute('data-amount', re.compile('.'))
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    card.get_by_role('button', name='Ubah harga atau nama Koin sintetis', exact=True).click()
+    card.get_by_role('button', name='Hapus dari portofolio', exact=True).click()
+    expect(message).to_contain_text('Aset dihapus dari portofolio.')
+    assert stored() is None
+    expect(card.get_by_test_id('portfolio-holding')).to_have_count(0)
+    expect(worth.get_by_test_id('net-worth-portfolio')).to_have_count(0)
     case.assert_unchanged()
 
 
@@ -2169,6 +3027,91 @@ def round_up(case):
     page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
 
 
+def kakeibo(case):
+    """MW-205a: four monthly questions; answers and groups under their own key; reading and saving never change ledger bytes."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.reload(wait_until='networkidle')
+    key = 'uangku:kakeibo:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('kakeibo')
+    message = card.get_by_test_id('kakeibo-message')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    expect(card.get_by_test_id('kakeibo-income')).to_have_attribute('data-amount', '200000')
+    expect(card.get_by_test_id('kakeibo-expense')).to_have_attribute('data-amount', '42000')
+    expect(card.locator('[data-group="none"]')).to_have_attribute('data-amount', '42000')
+    expect(card.get_by_test_id('kakeibo-last')).to_have_count(0)
+
+    # A bad target is refused in words and nothing is stored.
+    card.get_by_role('button', name='Isi refleksi Desember 2026', exact=True).click()
+    goal = card.get_by_label('Target menabung bulan ini (TRY)', exact=True)
+    goal.fill('abc')
+    card.get_by_role('button', name='Simpan refleksi', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    expect(message).to_contain_text('Target menabung harus angka lebih dari nol.')
+    assert stored() is None
+    goal.fill('1.800')
+    card.get_by_label('Kelompok Makan', exact=True).select_option('kebutuhan')
+    card.get_by_label('Kelompok Kopi', exact=True).select_option('keinginan')
+    card.get_by_label('Apa yang mau kamu perbaiki bulan depan?', exact=True).fill('Bawa bekal sintetis')
+    for target in [card, goal]:
+        area = target.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    card.get_by_role('button', name='Simpan refleksi', exact=True).click()
+    expect(message).to_have_text('Refleksi Desember 2026 disimpan.')
+    assert json.loads(stored()) == {
+        'months': [{'month': '2026-12', 'currency': 'TRY', 'saveGoal': 180_000, 'improve': 'Bawa bekal sintetis'}],
+        'groups': [{'category': 'Kopi', 'group': 'keinginan'}, {'category': 'Makan', 'group': 'kebutuhan'}],
+    }
+    save = card.get_by_test_id('kakeibo-save')
+    expect(save).to_have_attribute('data-goal', '180000')
+    expect(save).to_have_attribute('data-left', '158000')
+    expect(card.locator('[data-group="kebutuhan"]')).to_have_attribute('data-amount', '30000')
+    expect(card.locator('[data-group="keinginan"]')).to_have_attribute('data-amount', '12000')
+    expect(card.locator('[data-group="none"]')).to_have_count(0)
+    case.assert_unchanged()
+
+    # Last month's answer shows at the top of the next month.
+    case.month('2026-11')
+    card.get_by_role('button', name='Isi refleksi November 2026', exact=True).click()
+    card.get_by_label('Apa yang mau kamu perbaiki bulan depan?', exact=True).fill('Kurangi kopi sintetis')
+    card.get_by_role('button', name='Simpan refleksi', exact=True).click()
+    expect(message).to_have_text('Refleksi November 2026 disimpan.')
+    case.month('2026-12')
+    last = card.get_by_test_id('kakeibo-last')
+    expect(last).to_have_text('Bulan lalu kamu menulis: “Kurangi kopi sintetis”')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    for kind, target in [('kakeibo-income', card.get_by_test_id('kakeibo-income')), ('kakeibo-last', last)]:
+        target.scroll_into_view_if_needed()
+        result = page.evaluate(TEXT_CONTRAST_JS)
+        result['kind'] = kind
+        case.contrasts.append(result)
+        assert result['samples'] > 0, 'No visible contrast samples'
+        assert not result['failures'], result['failures']
+
+    # Hidden amounts hide the numbers and the written answers.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(card.get_by_test_id('kakeibo-income')).not_to_have_attribute('data-amount', re.compile('.'))
+    expect(card.get_by_test_id('kakeibo-last')).to_have_text('Jawabanmu bulan lalu disembunyikan.')
+    assert 'Bawa bekal sintetis' not in card.inner_text()
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+
+    # Removing this month's answers keeps last month and the groups.
+    card.get_by_role('button', name='Ubah refleksi Desember 2026', exact=True).click()
+    expect(card.get_by_label('Target menabung bulan ini (TRY)', exact=True)).to_have_value('1800')
+    card.get_by_role('button', name='Hapus refleksi bulan ini', exact=True).click()
+    expect(message).to_have_text('Refleksi Desember 2026 dihapus.')
+    assert json.loads(stored())['months'] == [{'month': '2026-11', 'currency': 'TRY', 'saveGoal': None, 'improve': 'Kurangi kopi sintetis'}]
+    expect(card.get_by_test_id('kakeibo-improve')).to_contain_text('Belum dijawab.')
+    case.assert_unchanged()
+
+
 def pay_period(case):
     """MW-189a: the payday under its own key; the pay period's spending and limits never change ledger bytes."""
     page = case.page
@@ -2227,6 +3170,466 @@ def pay_period(case):
     expect(message).to_contain_text('Periode gajian kembali ke tanggal 1.')
     assert stored() is None
     expect(card.get_by_test_id('pay-period-range')).to_have_count(0)
+    case.assert_unchanged()
+
+
+def friend_splits(case):
+    """MW-196a: bills shared with friends under their own key; who owes whom is netted, ledger bytes never change."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    key = 'uangku:friend-splits:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('friend-splits')
+    message = card.get_by_test_id('split-message')
+    balances = card.get_by_test_id('split-balance')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    expect(card.get_by_test_id('split-row')).to_have_count(0)
+    card.get_by_role('button', name='Tambah patungan', exact=True).click()
+    card.get_by_label('Untuk apa', exact=True).fill('Makan malam')
+    total = card.get_by_label('Total (TRY)', exact=True)
+    total.fill('0')
+    card.get_by_label('Teman yang ikut', exact=True).fill('Rina, Dodi')
+    card.get_by_role('button', name='Simpan patungan', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    assert stored() is None
+    total.fill('300')
+    total.scroll_into_view_if_needed()
+    result = page.evaluate(CONTROL_CONTRAST_JS)
+    result['kind'] = 'split-input'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.get_by_role('button', name='Simpan patungan', exact=True).click()
+    expect(message).to_contain_text('Patungan tersimpan di browser ini.')
+    saved = json.loads(stored())
+    assert [{k: v for k, v in item.items() if k != 'id'} for item in saved] == [{
+        'title': 'Makan malam', 'date': '2026-12-15', 'currency': 'TRY', 'total': 30_000, 'payer': '',
+        'shares': [{'name': '', 'amount': 10_000, 'settled': False}, {'name': 'Rina', 'amount': 10_000, 'settled': False},
+                   {'name': 'Dodi', 'amount': 10_000, 'settled': False}]}], saved
+    case.assert_unchanged()
+    expect(balances).to_have_count(2)
+    # Rina paid the tickets; the owner's own share of 50 is set by hand, and a total that does not add up is refused.
+    card.get_by_role('button', name='Tambah patungan', exact=True).click()
+    card.get_by_label('Untuk apa', exact=True).fill('Tiket')
+    total.fill('80')
+    card.get_by_label('Teman yang ikut', exact=True).fill('Rina')
+    card.get_by_label('Yang bayar duluan', exact=True).select_option(label='Rina')
+    card.get_by_label('Bagi rata', exact=True).uncheck()
+    card.get_by_label('Bagian kamu', exact=True).fill('50')
+    card.get_by_label('Bagian Rina', exact=True).fill('20')
+    card.get_by_role('button', name='Simpan patungan', exact=True).click()
+    expect(message).to_contain_text('belum sama dengan total')
+    assert len(json.loads(stored())) == 1
+    card.get_by_label('Bagian Rina', exact=True).fill('30')
+    card.get_by_role('button', name='Simpan patungan', exact=True).click()
+    expect(message).to_contain_text('Patungan tersimpan di browser ini.')
+    # Dodi owes 100; Rina owes 100 less the 50 the owner owes her.
+    expect(balances).to_have_count(2)
+    expect(balances.nth(0)).to_contain_text('Dodi utang ke kamu')
+    expect(balances.nth(0)).to_have_attribute('data-net', '10000')
+    expect(balances.nth(1)).to_contain_text('Rina utang ke kamu')
+    expect(balances.nth(1)).to_have_attribute('data-net', '5000')
+    for target in [card, balances.nth(0)]:
+        area = target.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.get_by_test_id('split-list').scroll_into_view_if_needed()
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'split-row'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    card.get_by_role('button', name='Tandai lunas Dodi ke kamu untuk Makan malam', exact=True).click()
+    expect(message).to_contain_text('Ditandai lunas.')
+    expect(balances).to_have_count(1)
+    case.assert_unchanged()
+    page.reload(wait_until='networkidle')
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    card.scroll_into_view_if_needed()
+    expect(balances).to_have_count(1)
+    expect(balances.nth(0)).to_have_attribute('data-net', '5000')
+    expect(card.get_by_role('button', name='Batal lunas Dodi ke kamu untuk Makan malam', exact=True)).to_be_visible()
+    # Hidden amounts hide the names, the titles and the numbers.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(balances.nth(0)).to_contain_text('Teman 1 utang ke kamu')
+    text = card.inner_text()
+    assert 'Rina' not in text and 'Dodi' not in text and 'Makan malam' not in text, text
+    expect(balances.nth(0)).not_to_have_attribute('data-net', re.compile('.'))
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    for title in ['Makan malam', 'Tiket']:
+        card.get_by_role('button', name=f'Ubah patungan {title}', exact=True).click()
+        card.get_by_role('button', name='Hapus patungan', exact=True).click()
+        expect(message).to_contain_text('Patungan dihapus. Transaksinya tidak berubah.')
+    assert stored() is None
+    case.assert_unchanged()
+
+
+def work_hours(case):
+    """MW-199a: an hourly wage and this month's hours under their own key; spending shown as hours of work, ledger bytes never change."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    key = 'uangku:work-hours:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('work-hours')
+    message = card.get_by_test_id('work-message')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    card.get_by_role('button', name='Isi upah per jam', exact=True).click()
+    wage = card.get_by_label('Upah per jam', exact=True)
+    wage.fill('0')
+    card.get_by_role('button', name='Simpan upah', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    assert stored() is None
+    wage.fill('50')
+    wage.scroll_into_view_if_needed()
+    result = page.evaluate(CONTROL_CONTRAST_JS)
+    result['kind'] = 'work-hours-input'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.get_by_role('button', name='Simpan upah', exact=True).click()
+    expect(message).to_contain_text('Upah per jam tersimpan di browser ini.')
+    assert json.loads(stored()) == {'currency': 'TRY', 'wage': 5000, 'months': []}, stored()
+    card.get_by_role('button', name='Isi jam bulan ini', exact=True).click()
+    hours = card.get_by_label('Jam kerja Desember 2026', exact=True)
+    hours.fill('abc')
+    card.get_by_role('button', name='Simpan jam', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    hours.fill('86,5')
+    card.get_by_role('button', name='Simpan jam', exact=True).click()
+    expect(message).to_contain_text('Jam kerja Desember 2026 tersimpan.')
+    assert json.loads(stored()) == {'currency': 'TRY', 'wage': 5000, 'months': [{'month': '2026-12', 'minutes': 5190}]}, stored()
+    # 86.5 hours at 50 an hour; 23.50 + 12.10 of December purchases is about 43 minutes of work.
+    expect(card.get_by_test_id('work-pay')).to_have_attribute('data-amount', '432500')
+    expect(card.get_by_test_id('work-spending')).to_contain_text('43 menit')
+    expect(card.get_by_test_id('work-spending')).to_contain_text('dari 2 transaksi')
+    card.get_by_label('Harga barang (TRY)', exact=True).fill('700')
+    expect(card.get_by_test_id('work-price-result')).to_contain_text('14 jam')
+    area = card.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'work-hours'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    case.assert_unchanged()
+    # Kept after a reload; hidden amounts hide the pay and the hours that come from spending.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    card.scroll_into_view_if_needed()
+    expect(card.get_by_test_id('work-month-hours')).to_contain_text('86,5 jam')
+    expect(card.get_by_test_id('work-pay')).not_to_have_attribute('data-amount', re.compile('.'))
+    assert '43 menit' not in card.inner_text()
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    card.get_by_role('button', name='Hapus upah', exact=True).click()
+    expect(message).to_contain_text('Upah dan jam kerja dihapus.')
+    assert stored() is None
+    case.assert_unchanged()
+
+
+def emergency_fund(case):
+    """MW-200a: months of the owner's own spending as a target, the chosen accounts as progress; ledger bytes never change."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    key = 'uangku:emergency-fund:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('emergency-fund')
+    message = card.get_by_test_id('emergency-message')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    card.get_by_role('button', name='Atur dana darurat', exact=True).click()
+    card.get_by_role('button', name='Simpan target', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    assert stored() is None
+    card.get_by_label('Target berapa bulan pengeluaran', exact=True).select_option(label='6 bulan')
+    card.get_by_label('Synthetic savings', exact=True).check()
+    result = page.evaluate(CONTROL_CONTRAST_JS)
+    result['kind'] = 'emergency-input'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.get_by_role('button', name='Simpan target', exact=True).click()
+    expect(message).to_contain_text('Target dana darurat tersimpan di browser ini.')
+    assert json.loads(stored()) == {'TRY': {'months': 6, 'wallets': ['savings']}}, stored()
+    # 500 a month for September to November: a target of 3000, with 1500 in the savings account.
+    expect(card.get_by_test_id('emergency-summary')).to_have_attribute('data-percent', '50')
+    expect(card.get_by_test_id('emergency-summary')).to_contain_text('Cukup untuk sekitar 3 bulan')
+    expect(card.get_by_test_id('emergency-target')).to_have_attribute('data-amount', '300000')
+    expect(card.get_by_test_id('emergency-saved')).to_have_attribute('data-amount', '150000')
+    area = card.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'emergency-fund'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    case.assert_unchanged()
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    card.scroll_into_view_if_needed()
+    expect(card.get_by_test_id('emergency-summary')).to_have_attribute('data-percent', '50')
+    expect(card.get_by_test_id('emergency-target')).not_to_have_attribute('data-amount', re.compile('.'))
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    card.get_by_role('button', name='Ubah target', exact=True).click()
+    card.get_by_role('button', name='Hapus target', exact=True).click()
+    expect(message).to_contain_text('Target dana darurat dihapus.')
+    assert stored() is None
+    case.assert_unchanged()
+
+
+def personal_inflation(case):
+    """MW-202a: the owner's own price change from repeated places; the official rate under its own key; ledger bytes never change."""
+    page = case.page
+    page.clock.set_system_time('2026-12-16T12:00:00Z')
+    page.reload(wait_until='networkidle')
+    key = 'uangku:official-inflation:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('personal-inflation')
+    message = card.get_by_test_id('inflation-message')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    # Makan (+10%) weighs 8 of 10 in September to November 2025, Transport (+20%) 2 of 10: 12% a year.
+    expect(card.get_by_test_id('inflation-annual')).to_have_attribute('data-basis', '1200')
+    expect(card.get_by_test_id('inflation-window')).to_contain_text('dari September–November 2025 ke September–November 2026')
+    expect(card.get_by_test_id('inflation-place')).to_have_count(3)
+    expect(card.get_by_test_id('inflation-place').first).to_contain_text('Synthetic ride')
+    card.get_by_role('button', name='Isi inflasi resmi', exact=True).click()
+    rate = card.get_by_label('Inflasi resmi per tahun · TRY (%)', exact=True)
+    rate.fill('abc')
+    card.get_by_role('button', name='Simpan inflasi resmi', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    assert stored() is None
+    rate.fill('10')
+    rate.scroll_into_view_if_needed()
+    result = page.evaluate(CONTROL_CONTRAST_JS)
+    result['kind'] = 'personal-inflation-input'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.get_by_role('button', name='Simpan inflasi resmi', exact=True).click()
+    expect(message).to_contain_text('Inflasi resmi TRY disimpan: 10,0% per tahun.')
+    assert json.loads(stored()) == {'TRY': 1000}, stored()
+    expect(card.get_by_test_id('inflation-official-compare')).to_contain_text('Inflasimu lebih tinggi 2,0 poin.')
+    case.assert_unchanged()
+    area = card.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    contrast = page.evaluate(TEXT_CONTRAST_JS)
+    contrast['kind'] = 'personal-inflation'
+    case.contrasts.append(contrast)
+    assert contrast['samples'] > 0, 'No visible contrast samples'
+    assert not contrast['failures'], contrast['failures']
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # Hidden amounts hide the places and their prices, not the rate.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(card.get_by_test_id('inflation-annual')).to_have_attribute('data-basis', '1200')
+    expect(card).not_to_contain_text('Synthetic ride')
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    card.get_by_role('button', name='Hapus inflasi resmi', exact=True).click()
+    expect(message).to_contain_text('Inflasi resmi dihapus.')
+    assert stored() is None
+    expect(card.get_by_test_id('inflation-official-compare')).to_have_count(0)
+    case.assert_unchanged()
+
+
+def history_range(case):
+    """MW-208a: the amount and date range in Transaksi narrow the list across months; nothing is stored."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    before = page.evaluate('Object.keys(localStorage).sort()')
+    nav(page, 'Transaksi')
+    page.get_by_label('Periode transaksi', exact=True).select_option('2026-12')
+    count = page.get_by_test_id('history-scope').locator('strong')
+    expect(count).to_have_text('2 transaksi')
+    box = page.get_by_test_id('history-range')
+    box.locator('summary').click()
+    box.get_by_label('Tanggal dari', exact=True).fill('2026-11-15')
+    expect(count).to_have_text('3 transaksi')
+    expect(page.get_by_test_id('history-range-on')).to_be_visible()
+    box.get_by_label('Nominal dari', exact=True).fill('20')
+    expect(count).to_have_text('2 transaksi')
+    box.get_by_label('Nominal sampai', exact=True).fill('100')
+    expect(count).to_have_text('1 transaksi')
+    expect(page.locator('.transactions-table tbody tr').filter(has_text='Range middle')).to_have_count(1)
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    area = box.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    contrast = page.evaluate(TEXT_CONTRAST_JS)
+    contrast['kind'] = 'history-range'
+    case.contrasts.append(contrast)
+    assert contrast['samples'] > 0, 'No visible contrast samples'
+    assert not contrast['failures'], contrast['failures']
+    box.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    page.get_by_role('button', name='Reset filter', exact=True).first.click()
+    expect(count).to_have_text('2 transaksi')
+    expect(box.get_by_label('Nominal dari', exact=True)).to_have_value('')
+    assert page.evaluate('Object.keys(localStorage).sort()') == before, 'The range stored something'
+    case.assert_unchanged()
+
+
+def subcategories(case):
+    """MW-233b: a sub-category typed in the form shows beside its category and narrows Transaksi; the ledger then uses v7."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    nav(page, 'Transaksi')
+    page.get_by_label('Periode transaksi', exact=True).select_option('2026-12')
+    count = page.get_by_test_id('history-scope').locator('strong')
+    expect(count).to_have_text('3 transaksi')
+    for note, sub in [('Sub kopi', 'Kopi'), ('Sub siang', 'Siang')]:
+        page.get_by_role('button', name=f'Ubah {note}', exact=True).click()
+        dialog = page.get_by_role('dialog')
+        dialog.get_by_label('Sub-kategori', exact=True).fill(sub)
+        dialog.get_by_role('button', name='Simpan transaksi', exact=True).click()
+        expect(dialog).to_have_count(0)
+    rows = page.locator('.transactions-table tbody tr')
+    expect(rows.filter(has_text='Sub kopi').locator('.transaction-note').first).to_have_text('Makan & minum › Kopi')
+    stored = page.evaluate('(key)=>JSON.parse(localStorage.getItem(key))', FINANCE)
+    assert stored['codec'] == 'table-tuples-v7', stored.get('codec')
+    page.get_by_label('Filter kategori', exact=True).select_option('Makan & minum')
+    sub = page.get_by_label('Filter sub-kategori', exact=True)
+    expect(sub.locator('option')).to_have_text(['Semua sub-kategori', 'Kopi', 'Siang', 'Tanpa sub-kategori'])
+    sub.select_option(label='Kopi')
+    expect(count).to_have_text('1 transaksi')
+    sub.select_option(label='Tanpa sub-kategori')
+    expect(count).to_have_text('1 transaksi')
+    expect(rows.filter(has_text='Sub polos')).to_have_count(1)
+    page.get_by_label('Filter kategori', exact=True).select_option('all')
+    expect(page.get_by_label('Filter sub-kategori', exact=True)).to_have_count(0)
+    page.get_by_label('Cari transaksi', exact=True).fill('siang')
+    expect(rows.filter(has_text='Sub siang')).to_have_count(1)
+    page.get_by_label('Cari transaksi', exact=True).fill('')
+    # MW-233c: the history CSV gets its own sub-category column.
+    with page.expect_download() as pending:
+        page.get_by_role('button', name='Unduh CSV', exact=True).click()
+    with pending.value.path().open(encoding='utf-8-sig', newline='') as downloaded:
+        exported = {row['Keterangan']: row['Sub-kategori'] for row in csv.DictReader(downloaded)}
+    assert exported == {'Sub kopi': 'Kopi', 'Sub siang': 'Siang', 'Sub polos': ''}, exported
+    # MW-233c: Ringkasan lists the sub-categories under their category.
+    nav(page, 'Ringkasan')
+    page.get_by_label('Bulan laporan', exact=True).select_option('2026-12')
+    case.unfold()
+    totals = page.get_by_test_id('subcategory-totals')
+    expect(totals.locator('.subcategory-name')).to_have_text(['Siang', 'Kopi', 'Tanpa sub-kategori'])
+    expect(totals.locator('.subcategory-value')).to_have_count(3)
+    assert [totals.locator('.subcategory-value').nth(i).get_attribute('data-amount') for i in range(3)] == ['9000', '3000', '4000']
+    contrast = page.evaluate(TEXT_CONTRAST_JS)
+    contrast['kind'] = 'subcategory-totals'
+    case.contrasts.append(contrast)
+    assert not contrast['failures'], contrast['failures']
+    totals.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    page.reload(wait_until='networkidle')
+    nav(page, 'Transaksi')
+    page.get_by_label('Periode transaksi', exact=True).select_option('2026-12')
+    expect(page.locator('.transactions-table tbody tr').filter(has_text='Sub siang').locator('.transaction-note').first).to_have_text('Makan & minum › Siang')
+
+
+def tidy_check(case):
+    """MW-210a: "Cek kerapian data" lists twins, future dates and minus balances; Ubah opens the row; nothing is stored."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    before = page.evaluate('Object.keys(localStorage).sort()')
+    nav(page, 'Transaksi')
+    box = page.get_by_test_id('tidy-check')
+    expect(box).to_have_attribute('data-count', '3')
+    box.locator('summary').click()
+    expect(page.get_by_test_id('tidy-duplicates')).to_have_attribute('data-count', '1')
+    expect(page.get_by_test_id('tidy-future')).to_have_attribute('data-count', '1')
+    expect(page.get_by_test_id('tidy-negative')).to_have_attribute('data-count', '1')
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    area = box.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    contrast = page.evaluate(TEXT_CONTRAST_JS)
+    contrast['kind'] = 'tidy-check'
+    case.contrasts.append(contrast)
+    assert contrast['samples'] > 0, 'No visible contrast samples'
+    assert not contrast['failures'], contrast['failures']
+    box.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    page.get_by_test_id('tidy-future').get_by_role('button', name='Ubah', exact=True).click()
+    expect(page.get_by_role('dialog')).to_be_visible()
+    page.get_by_role('dialog').get_by_role('button', name='Batal', exact=True).click()
+    assert page.evaluate('Object.keys(localStorage).sort()') == before, 'The check stored something'
+    case.assert_unchanged()
+
+
+def weekly_budget(case):
+    """MW-213a: one limit per week, Monday to Sunday, under its own key; the ledger bytes never change."""
+    page = case.page
+    page.clock.set_system_time('2026-12-16T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    key = 'uangku:weekly-budget:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    card = page.get_by_test_id('weekly-budget')
+    card.scroll_into_view_if_needed()
+    assert stored() is None
+    card.get_by_role('button', name='Atur batas mingguan', exact=True).click()
+    card.get_by_label('Batas per minggu', exact=True).fill('500')
+    card.get_by_role('button', name='Simpan batas mingguan', exact=True).click()
+    expect(card.get_by_test_id('weekly-budget-message')).to_have_text('Anggaran mingguan tersimpan.')
+    assert json.loads(stored()) == {'TRY': 50_000}
+    # Monday 14 and Wednesday 16 December count; Sunday 13, Thursday 17 and the cash row do not.
+    expect(card.get_by_test_id('weekly-budget-range')).to_have_text('14 Des 2026 sampai 20 Des 2026')
+    expect(card.get_by_test_id('weekly-budget-spent')).to_have_attribute('data-amount', '20000')
+    expect(card.get_by_test_id('weekly-budget-left')).to_have_attribute('data-amount', '30000')
+    expect(card.get_by_role('progressbar', name='Pemakaian anggaran minggu ini')).to_have_attribute('aria-valuenow', '40')
+    expect(card.get_by_test_id('weekly-budget-day')).to_contain_text('untuk 5 hari lagi, termasuk hari ini')
+    area = card.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    contrast = page.evaluate(TEXT_CONTRAST_JS)
+    contrast['kind'] = 'weekly-budget'
+    case.contrasts.append(contrast)
+    assert not contrast['failures'], contrast['failures']
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    case.assert_unchanged()
+    # A smaller limit goes over; clearing the field removes the key.
+    card.get_by_role('button', name='Ubah batas mingguan', exact=True).click()
+    card.get_by_label('Batas per minggu', exact=True).fill('150')
+    card.get_by_role('button', name='Simpan batas mingguan', exact=True).click()
+    expect(card.get_by_test_id('weekly-budget-left')).to_have_attribute('data-over', 'true')
+    expect(card.get_by_test_id('weekly-budget-day')).to_contain_text('sudah lewat batas')
+    card.get_by_role('button', name='Ubah batas mingguan', exact=True).click()
+    card.get_by_label('Batas per minggu', exact=True).fill('')
+    card.get_by_role('button', name='Simpan batas mingguan', exact=True).click()
+    expect(card.get_by_test_id('weekly-budget-message')).to_have_text('Anggaran mingguan TRY dihapus.')
+    assert stored() is None
     case.assert_unchanged()
 
 
@@ -2486,6 +3889,13 @@ def cases():
         for theme in ['light', 'dark']:
             result.append((f'spending-calendar-controls-{width}-{theme}',
                 {'width': width, 'theme': theme, 'data': level_data}, spending_calendar_controls))
+    year_data = document([
+        entry('year-old', 1_000, 'expense', date='2025-03-04', category='Pendidikan'),
+        entry('year-end', 400, 'expense', date='2025-12-31', category='Pendidikan'),
+        entry('year-new', 200, 'expense', date='2026-10-02', category='Pendidikan'),
+    ])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'spending-calendar-year-{width}-{theme}', {'width': width, 'theme': theme, 'data': year_data}, spending_calendar_year))
     trend_data = document([
         entry('trend-pay', 100_000, 'income', date='2026-05-10', category='Pemasukan'),
         entry('trend-may', 25_000, 'expense', date='2026-05-31', category='Pendidikan'),
@@ -2560,6 +3970,12 @@ def cases():
         [wallet(opening=2_000_000), wallet('usd', 'Synthetic dollar bank', currency='USD', opening=0)])
     for width, theme in [(1440, 'light'), (1440, 'dark'), (390, 'light'), (320, 'dark')]:
         result.append((f'fi-target-{width}-{theme}', {'width': width, 'theme': theme, 'data': fi_data}, fi_target))
+    contribution_data = document([
+        *[entry(f'pay-{m}', 100_000, 'income', date=f'2026-{m}-01', category='Pemasukan') for m in ('07', '08', '09')],
+        *fi_data['state']['entries'],
+    ], [wallet(opening=2_000_000), wallet('usd', 'Synthetic dollar bank', currency='USD', opening=0)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'fi-contributions-{width}-{theme}', {'width': width, 'theme': theme, 'data': contribution_data}, fi_contributions))
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'fi-investment-{width}-{theme}', {'width': width, 'theme': theme, 'data': fi_data}, fi_investment))
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
@@ -2580,6 +3996,19 @@ def cases():
     worth_data = document([], [wallet(opening=1_000_000), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash')])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'net-worth-{width}-{theme}', {'width': width, 'theme': theme, 'data': worth_data}, net_worth))
+    balance_data = document([
+        entry('wb-in-1', 50_000, 'income', date='2026-08-10', category='Gaji'),
+        entry('wb-out-1', 20_000, 'expense', date='2026-10-05', category='Belanja'),
+        entry('wb-in-2', 30_000, 'income', date='2026-12-02', category='Gaji'),
+    ], [wallet(opening=10_000), wallet('ewallet', 'Synthetic e-wallet', opening=5_000, kind='ewallet')])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'wallet-balance-chart-{width}-{theme}', {'width': width, 'theme': theme, 'data': balance_data}, wallet_balance_chart))
+    portfolio_data = document([], [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'portfolio-{width}-{theme}', {'width': width, 'theme': theme, 'data': portfolio_data}, portfolio))
+    use_data = document([], [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'cost-per-use-{width}-{theme}', {'width': width, 'theme': theme, 'data': use_data}, cost_per_use))
     spend_data = document([
         entry('snack', 2_000, 'expense', date='2026-12-02', category='Makan & minum'),
         entry('rent', 90_000, 'expense', date='2026-12-10', category='Rumah & sewa'),
@@ -2649,6 +4078,113 @@ def cases():
     ], [wallet(opening=1_000_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'budget-suggest-{width}-{theme}', {'width': width, 'theme': theme, 'data': suggest_data}, budget_suggest))
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'upcoming-{width}-{theme}', {'width': width, 'theme': theme, 'data': safe_data}, upcoming))
+    watch_data = document([
+        entry('canteen-bank', 15_000, 'expense', date='2026-12-02', category='Makan', note='Makan siang KANTIN sintetis'),
+        entry('canteen-cash', 10_000, 'expense', wallet_id='cash', date='2026-12-09', category='Makan', note='kantin sintetis'),
+        entry('canteen-old', 90_000, 'expense', date='2026-11-20', category='Makan', note='kantin sintetis'),
+        entry('delivery', 40_000, 'expense', date='2026-12-10', category='Makan', note='GoFood sintetis'),
+    ], [wallet(opening=1_000_000), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash')])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'merchant-watch-{width}-{theme}', {'width': width, 'theme': theme, 'data': watch_data}, merchant_watch))
+    places_data = document([
+        entry('canteen-old', 18_000, 'expense', date='2025-11-20', category='Makan', note='Kantin sintetis'),
+        entry('canteen-now', 12_000, 'expense', wallet_id='cash', date='2026-12-09', category='Makan', note='kantin sintetis'),
+        *[entry(f'place-{i}', 1_000 * (12 - i), 'expense', date='2026-12-01', category='Belanja', note=f'Toko sintetis {chr(65 + i)}')
+          for i in range(11)],
+        entry('unnamed', 500, 'expense', date='2026-12-02', category='Belanja', note='0000 1234'),
+    ], [wallet(opening=1_000_000), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash')])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'top-merchants-{width}-{theme}', {'width': width, 'theme': theme, 'data': places_data}, top_merchants))
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'friend-splits-{width}-{theme}', {'width': width, 'theme': theme, 'data': safe_data}, friend_splits))
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'work-hours-{width}-{theme}', {'width': width, 'theme': theme, 'data': round_data}, work_hours))
+    fund_data = document([
+        entry(f'spend-{month}', 50_000, 'expense', date=f'2026-{month}-10', category='Belanja') for month in ('09', '10', '11')
+    ], [wallet(opening=1_000_000), wallet('savings', 'Synthetic savings', opening=150_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'emergency-fund-{width}-{theme}', {'width': width, 'theme': theme, 'data': fund_data}, emergency_fund))
+    inflation_rows = []
+    for place, category, before, after in [('Synthetic coffee', 'Makan', 3_000, 3_300), ('Synthetic bakery', 'Makan', 5_000, 5_500),
+                                           ('Synthetic ride', 'Transport', 2_000, 2_400)]:
+        slug = place.split()[1]
+        inflation_rows.append({**entry(f'{slug}-2025', before, 'expense', date='2025-10-10', category=category), 'note': place})
+        inflation_rows.append({**entry(f'{slug}-2026', after, 'expense', date='2026-10-10', category=category), 'note': place})
+    inflation_data = document(inflation_rows, [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'personal-inflation-{width}-{theme}', {'width': width, 'theme': theme, 'data': inflation_data}, personal_inflation))
+    weekly_data = document([
+        entry('week-p1', 10_000, 'expense', date='2026-12-07', category='Makan', note='Synthetic cafe'),
+        entry('week-p2', 10_000, 'expense', date='2026-12-08', category='Makan', note='Synthetic cafe'),
+        entry('week-n1', 15_000, 'expense', date='2026-12-14', category='Makan', note='Synthetic cafe'),
+        entry('week-n2', 9_000, 'expense', date='2026-12-15', category='Makan', note='Synthetic cafe'),
+        entry('week-n3', 40_000, 'expense', date='2026-12-16', category='Belanja', note='Synthetic shop'),
+    ], [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'weekly-recap-{width}-{theme}', {'width': width, 'theme': theme, 'data': weekly_data}, weekly_recap))
+    kakeibo_data = document([
+        entry('kak-nov', 5_000, 'expense', date='2026-11-20', category='Makan'),
+        entry('kak-pay', 200_000, 'income', date='2026-12-01', category='Gaji'),
+        entry('kak-meal', 30_000, 'expense', date='2026-12-03', category='Makan'),
+        entry('kak-coffee', 12_000, 'expense', date='2026-12-05', category='Kopi'),
+    ], [wallet(opening=100_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'kakeibo-{width}-{theme}', {'width': width, 'theme': theme, 'data': kakeibo_data}, kakeibo))
+    rules_data = document([
+        entry('coffee-old', 3_000, 'expense', date='2026-12-15', category='Kopi'),
+        entry('coffee-1', 3_000, 'expense', date='2026-12-16', category='Kopi'),
+        entry('coffee-2', 2_500, 'expense', date='2026-12-16', category='Kopi'),
+        entry('meal', 9_000, 'expense', date='2026-12-16', category='Makan'),
+    ], [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'save-rules-{width}-{theme}', {'width': width, 'theme': theme, 'data': rules_data}, save_rules))
+    challenge_data = document([entry('meal', 1_000, 'expense', date='2026-12-10', category='Makan')], [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'challenge-52-{width}-{theme}', {'width': width, 'theme': theme, 'data': challenge_data}, challenge_52))
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'simple-overview-{width}-{theme}', {'width': width, 'theme': theme, 'data': challenge_data}, simple_overview))
+    targets_data = document([
+        entry('sep-meal', 30_000, 'expense', date='2026-09-12', category='Makan'),
+        entry('oct-meal', 30_000, 'expense', date='2026-10-12', category='Makan'),
+        entry('nov-meal', 30_000, 'expense', date='2026-11-12', category='Makan'),
+        entry('nov-coffee', 2_000, 'expense', date='2026-11-13', category='Kopi'),
+        entry('dec-meal', 13_000, 'expense', date='2026-12-10', category='Makan'),
+    ], [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'saving-targets-{width}-{theme}', {'width': width, 'theme': theme, 'data': targets_data}, saving_targets))
+    range_data = document([
+        entry('range-early', 1_500, 'expense', date='2026-11-20', category='Makan', note='Range early'),
+        entry('range-middle', 4_000, 'expense', date='2026-12-03', category='Makan', note='Range middle'),
+        entry('range-large', 12_000, 'expense', date='2026-12-10', category='Makan', note='Range large'),
+    ], [wallet(opening=100_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'history-range-{width}-{theme}', {'width': width, 'theme': theme, 'data': range_data}, history_range))
+    sub_data = document([
+        entry('sub-kopi', 3_000, 'expense', date='2026-12-03', category='Makan & minum', note='Sub kopi'),
+        entry('sub-siang', 9_000, 'expense', date='2026-12-05', category='Makan & minum', note='Sub siang'),
+        entry('sub-polos', 4_000, 'expense', date='2026-12-07', category='Makan & minum', note='Sub polos'),
+    ], [wallet(opening=100_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'subcategories-{width}-{theme}', {'width': width, 'theme': theme, 'data': sub_data}, subcategories))
+    tidy_data = document([
+        entry('twin-a', 2_500, 'expense', date='2026-12-10', category='Makan', note='Kopi kembar'),
+        entry('twin-b', 2_500, 'expense', date='2026-12-10', category='Makan', note='Kopi kembar'),
+        entry('later', 1_000, 'expense', date='2027-12-01', category='Makan', note='Salah tahun'),
+        entry('cash-out', 4_000, 'expense', date='2026-12-05', category='Makan', note='Belanja e-wallet', wallet_id='ewallet'),
+    ], [wallet(opening=100_000), wallet('ewallet', 'Synthetic ewallet', opening=0, kind='ewallet')])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'tidy-check-{width}-{theme}', {'width': width, 'theme': theme, 'data': tidy_data}, tidy_check))
+    week_data = document([
+        entry('week-sunday', 9_000, 'expense', date='2026-12-13', category='Makan'),
+        entry('week-monday', 12_000, 'expense', date='2026-12-14', category='Makan'),
+        entry('week-wednesday', 8_000, 'expense', date='2026-12-16', category='Transport'),
+        entry('week-cash', 7_000, 'expense', date='2026-12-16', wallet_id='cash', category='Makan'),
+        entry('week-thursday', 5_000, 'expense', date='2026-12-17', category='Makan'),
+    ], [wallet(opening=100_000), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash')])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'weekly-budget-{width}-{theme}', {'width': width, 'theme': theme, 'data': week_data}, weekly_budget))
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([
