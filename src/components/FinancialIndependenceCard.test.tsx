@@ -73,3 +73,13 @@ describe('MW-159b investment value in the financial independence card', () => {
     expect(demo).not.toContain('data-testid="fi-investment"');
   });
 });
+
+describe('MW-230a contributions per month', () => {
+  it('stays folded and computes nothing until asked', () => {
+    stored.values = {}; stored.error = ''; privacy.hidden = false;
+    const html = render();
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('Lihat kontribusi per bulan');
+    expect(html).not.toContain('fi-contribution-row');
+  });
+});

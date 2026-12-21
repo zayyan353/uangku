@@ -37,6 +37,9 @@ dalam aplikasi (sidebar, atau menu akun di HP).
 - **Kategori:** tambah atau kurangi pilihan dan kelola aturan kata kunci sendiri.
   Kecocokan yang jelas dapat diisi otomatis, sedangkan yang ambigu menjadi saran.
   Kategori dan aturan pribadi tidak ditimpa oleh pembaruan aturan bawaan.
+- **Sub-kategori:** pemasukan dan pengeluaran boleh diberi rincian di bawah
+  kategorinya, misalnya Makan › Kopi, lalu disaring di Transaksi. Ikut ke
+  cadangan; file cadangan lama tetap bisa dipulihkan.
 - **Impor:** pembaca otomatis XLSX Ziraat TRY/TL, pembaca otomatis PDF riwayat
   transaksi Bank Jago (IDR), dan pemetaan kolom CSV, TSV, atau XLSX umum untuk
   dompet aktif dalam mata uang yang didukung.
@@ -182,7 +185,7 @@ jaringan tidak terjangkau, dan footer lalu menulis "Offline · versi `<commit>`"
   fakta sumber, pengaturan mata uang, daftar kategori, dan aturan kategori,
   serta (bila diisi) anggaran, template, batas seluruh pengeluaran, kurs acuan,
   nilai investasi, daftar utang, target tabungan, pengaturan kartu kredit, aset
-  lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, dan anggaran mingguan. Tanggal cek saldo, tampilan, dan pilihan perangkat tidak ikut.
+  lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan dengan teman, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, dan target hemat. Tanggal cek saldo, tampilan, pilihan perangkat tidak ikut, dan pilihan perangkat tidak ikut.
 - Untuk memulihkannya, pilih **Pulihkan cadangan**, periksa jumlah tiap jenis
   data, lalu pilih **Pulihkan semuanya**. Catatan dan pengaturan kategori di
   browser tujuan akan diganti bersama; isian lain yang ada di file ikut
