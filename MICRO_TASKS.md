@@ -7999,3 +7999,27 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   `src/lib/fullBackup.test.ts`, `src/lib/persistence.test.ts`; kasus browser
   `receipt-split-*` di `tests/cashflow_browser.py`.
   *Belum terbukti:* tes browser hanya dijalankan di CI.
+
+- [ ] **MW-215 — Hari tanpa jajan**
+  Permintaan pemilik 16 Desember 2026 (ide 46 dari daftar ide app keuangan
+  lain): hitung hari tanpa jajan.
+  - [x] **a.** (S–M) Kartu “Hari tanpa jajan” di Ringkasan, sesudah periode
+    gajian. Menampilkan jumlah hari bulan ini (sampai hari ini) tanpa
+    pengeluaran bank atau e-wallet di kategori yang dihitung jajan, deret
+    berturut-turut sampai hari ini, rekor terpanjang bulan ini, dan satu kotak
+    per hari. “Pilih yang dihitung jajan” mencentang kategori; tanpa centang,
+    semua pengeluaran dihitung. Pilihan disimpan di `uangku:no-spend:v1`
+    (daftar nama kategori), di luar ledger dan pengaturan kategori, dan ikut
+    “Cadangkan semuanya” serta pemulihannya sebagai bagian `noSpend`
+    (keputusan pemilik “Semuanya ke file cadangan”). Panduan mendapat bagian
+    “Hari tanpa jajan”. Berkas kategori tidak diubah.
+    *Keputusan agen (mudah dibatalkan):* biaya transfer tidak punya kategori,
+    jadi hanya dihitung saat semua pengeluaran dihitung; dompet tunai lama
+    tidak dihitung, sama seperti kalender pengeluaran.
+    *Tes:* `src/lib/noSpend.test.ts`, `src/components/NoSpendCard.test.tsx`,
+    bagian MW-215a di `src/lib/fullBackup.test.ts` dan
+    `src/lib/persistence.test.ts`; kasus browser `no-spend-*` di
+    `tests/cashflow_browser.py`, serta isi cadangan di
+    `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (S) Pilih bulan lain untuk melihat hari tanpa jajan bulan lalu.
