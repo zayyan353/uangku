@@ -26,6 +26,7 @@ import { PORTFOLIO_KEY } from './portfolio';
 import { KAKEIBO_KEY } from './kakeibo';
 import { SAVE_RULES_KEY } from './saveRules';
 import { CHALLENGE52_KEY } from './challenge52';
+import { RECEIPT_SPLITS_KEY } from './receiptSplits';
 import { SAVING_TARGETS_KEY } from './savingTargets';
 import { parseRestoreFile } from './fullBackup';
 import { TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
@@ -1061,6 +1062,8 @@ describe('coordinated full restore', () => {
     { key: CHALLENGE52_KEY, section: { challenge52: { currency: 'TRY' as const, unit: 1000, start: '2026-11-30', done: 2 } }, replacement: { challenge52: { currency: 'TRY' as const, unit: 1000, start: '2026-11-30', done: 3 } } },
     // MW-232a: and the saving targets.
     { key: SAVING_TARGETS_KEY, section: { savingTargets: [{ currency: 'TRY' as const, category: 'Makan', percent: 20 }] }, replacement: { savingTargets: [] } },
+    // MW-235a: and the receipt splits.
+    { key: RECEIPT_SPLITS_KEY, section: { receiptSplits: new Map([['e1', [{ category: 'Makan', amount: 2 }, { category: 'Belanja', amount: 1 }]]]) }, replacement: { receiptSplits: new Map([['e1', [{ category: 'Makan', amount: 1 }, { category: 'Belanja', amount: 2 }]]]) } },
   ])('MW-164c: stale $key after a restore changed that section alone', ({ key, section, replacement }) => {
     async function setup() {
       const origin = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after });
@@ -1075,7 +1078,8 @@ describe('coordinated full restore', () => {
       const { origin, reader } = await setup();
       await expect(reader.controller.exportFullBackup(after)).rejects.toThrow();
       origin.deliver();
-      expect(JSON.parse(await reader.controller.exportFullBackup(after))).toMatchObject(section);
+      // MW-235a: a Map section (the receipt splits) is an object in the file.
+      expect(JSON.parse(await reader.controller.exportFullBackup(after))).toMatchObject(JSON.parse(JSON.stringify(section, (_key, value: unknown) => value instanceof Map ? Object.fromEntries(value) : value)));
     });
 
     it('rejects a stale included section before writing any of the profile', async () => {
