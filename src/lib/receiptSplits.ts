@@ -14,7 +14,7 @@ export type ReceiptSplits = ReadonlyMap<string, readonly ReceiptLine[]>;
 
 export const RECEIPT_SPLITS_KEY = 'uangku:receipt-splits:v1';
 export const RECEIPT_SPLITS_LIMIT = 256 * 1024;
-export const RECEIPT_MIN_LINES = 2;
+const RECEIPT_MIN_LINES = 2;
 export const RECEIPT_MAX_LINES = 10;
 const MAX_SPLITS = 2000;
 
@@ -40,7 +40,7 @@ function validateLine(value: unknown): ReceiptLine {
 }
 
 /** Checks the lines of one split: 2 to 10 lines, each a category and a positive amount, with a safe total. */
-export function validateReceiptLines(value: unknown): ReceiptLine[] {
+function validateReceiptLines(value: unknown): ReceiptLine[] {
   if (!Array.isArray(value) || value.length < RECEIPT_MIN_LINES || value.length > RECEIPT_MAX_LINES) throw invalid(`satu struk dipecah ke ${RECEIPT_MIN_LINES} sampai ${RECEIPT_MAX_LINES} baris.`);
   const lines = value.map(validateLine);
   if (!Number.isSafeInteger(lines.reduce((sum, line) => sum + line.amount, 0))) throw invalid('jumlah baris melewati batas nominal aman.');

@@ -219,6 +219,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   /** MW-235a: the expense whose receipt is being split. */
   const [splitEntry, setSplitEntry] = useState<Entry | null>(null);
   const receiptSplits = useReceiptSplits();
+  // MW-235a: the main report and the budgets count each line of a split receipt in its own category.
+  const reportSplits = receiptSplits.setting ?? undefined;
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [guideJump, setGuideJump] = useState<{ id: string } | undefined>();
   const [persistence, setPersistence] = useState<PersistenceStatus>('not-requested');
@@ -497,9 +499,9 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   useEffect(() => { if (cashflowScope !== cashflowWallet) setCashflowWallet('all'); }, [cashflowScope, cashflowWallet]);
   const cashflowResult = useMemo<{ report?: CashflowReport; error?: string }>(() => {
     if (page !== 'overview') return {};
-    try { return { report: buildCashflowReport(data, { currency, month, today: clockDay, period: cashflowPeriod, walletId: cashflowScope === 'all' ? undefined : cashflowScope }) }; }
+    try { return { report: buildCashflowReport(data, { currency, month, today: clockDay, period: cashflowPeriod, walletId: cashflowScope === 'all' ? undefined : cashflowScope, splits: reportSplits }) }; }
     catch (error) { return { error: error instanceof Error ? error.message : 'Laporan arus rekening belum dapat dihitung dengan tepat.' }; }
-  }, [data, currency, month, clockDay, cashflowPeriod, cashflowScope, page]);
+  }, [data, currency, month, clockDay, cashflowPeriod, cashflowScope, page, reportSplits]);
   // Last month's totals for the same scope, shown under the two cards as a point of comparison.
   // MW-190a: while this month is still running, last month is cut at the same day.
   const previousFlow = useMemo(() => {
@@ -507,7 +509,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     if (page !== 'overview' || cashflowPeriod !== 'month' || !before || !current || current.notStarted) return undefined;
     const through = sameDayLastMonth(month, clockDay);
     try {
-      const report = buildCashflowReport(data, { currency, month: before, today: through ?? clockDay, period: 'month', walletId: cashflowScope === 'all' ? undefined : cashflowScope });
+      const report = buildCashflowReport(data, { currency, month: before, today: through ?? clockDay, period: 'month', walletId: cashflowScope === 'all' ? undefined : cashflowScope, splits: reportSplits });
       if (!report.inflow && !report.outflow) return undefined;
       return {
         label: through ? `1–${formatDate(through)}` : monthLabel(before), partial: through !== null,
@@ -515,7 +517,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         income: report.incomeTotal, expense: report.categoryExpenseTotal,
       };
     } catch { return undefined; }
-  }, [data, currency, month, clockDay, cashflowPeriod, cashflowScope, page, cashflowResult.report]);
+  }, [data, currency, month, clockDay, cashflowPeriod, cashflowScope, page, cashflowResult.report, reportSplits]);
   // Read only on the wallets page: it walks every record once.
   const walletFreshnessRows = useMemo(() => {
     if (page !== 'wallets' || ledger.dirty || blocked) return null;
@@ -648,10 +650,10 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     if (page !== 'overview' || !rolloverOn || !monthlyBudgets) return null;
     try {
       const before = previousMonth(budgetMonth);
-      const report = before ? buildCashflowReport(data, { currency, month: before, today: clockDay, period: 'month' }) : null;
+      const report = before ? buildCashflowReport(data, { currency, month: before, today: clockDay, period: 'month', splits: reportSplits }) : null;
       return report && !report.notStarted ? rollBudgetLimits(monthlyBudgets, report.categoryTotals) : null;
     } catch { return null; }
-  }, [page, rolloverOn, monthlyBudgets, budgetMonth, data, currency, clockDay]);
+  }, [page, rolloverOn, monthlyBudgets, budgetMonth, data, currency, clockDay, reportSplits]);
   const activeBudgets = rolledBudgets?.limits ?? monthlyBudgets;
   // MW-193a: suggested limits from the three months before the shown one, and from last month alone.
   const budgetSuggestions = useMemo(() => {
@@ -661,7 +663,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       let cursor: string | null = budgetMonth;
       for (let step = 0; step < 3 && cursor; step += 1) {
         cursor = previousMonth(cursor);
-        const report = cursor ? buildCashflowReport(data, { currency, month: cursor, today: clockDay, period: 'month' }) : null;
+        const report = cursor ? buildCashflowReport(data, { currency, month: cursor, today: clockDay, period: 'month', splits: reportSplits }) : null;
         if (!report || report.notStarted) break;
         months.push(report.categoryTotals);
       }
@@ -673,7 +675,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         lastMonth: { label: `Pengeluaran ${monthLabel(previousMonth(budgetMonth)!)}`, limits: suggestBudgets(months.slice(0, 1), currency) },
       };
     } catch { return null; }
-  }, [page, data, budgetsShown, budgetMonth, currency, clockDay]);
+  }, [page, data, budgetsShown, budgetMonth, currency, clockDay, reportSplits]);
   async function applyBudgetSuggestion(limits: Record<string, number>) {
     await categoryPreferences.save(categoryPreferences.settings, categoryPreferences.raw,
       { budgets: applySuggestedBudgets(categoryPreferences.budgets, currency, limits), expectedRaw: categoryPreferences.budgetsRaw });
@@ -686,14 +688,14 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const budgetWarning = useMemo(() => {
     if (!canShowBudgetWarning || (!monthlyBudgets && totalLimit === undefined)) return null;
     try {
-      const report = budgetsShown ? cashflowResult.report : buildCashflowReport(data, { currency, month: budgetMonth, today: clockDay, period: 'month' });
+      const report = budgetsShown ? cashflowResult.report : buildCashflowReport(data, { currency, month: budgetMonth, today: clockDay, period: 'month', splits: reportSplits });
       if (!report || report.notStarted) return null;
       return budgetAlert(report.categoryTotals, activeBudgets, report.categoryExpenseTotal, totalLimit, budgetMonth, clockDay);
     } catch {
       // A monthly total outside the safe range cannot support a budget comparison.
       return null;
     }
-  }, [canShowBudgetWarning, monthlyBudgets, activeBudgets, totalLimit, budgetsShown, cashflowResult.report, data, currency, budgetMonth, clockDay]);
+  }, [canShowBudgetWarning, monthlyBudgets, activeBudgets, totalLimit, budgetsShown, cashflowResult.report, data, currency, budgetMonth, clockDay, reportSplits]);
   const [allCategoriesShown, setAllCategoriesShown] = useState(false);
   // The category panel folds like the two cashflow panels; open by default, and the choice lasts while the app stays open.
   const [categoryPanelOpen, setCategoryPanelOpen] = useState(true);
