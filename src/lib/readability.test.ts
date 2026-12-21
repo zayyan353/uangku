@@ -62,6 +62,22 @@ describe('readability preference', () => {
     expect(target.documentElement.dataset).toEqual({});
     expect(() => applyReadability(DEFAULT_READABILITY, undefined)).not.toThrow();
   });
+
+  it('ends the colour transitions a change after startup starts', () => {
+    class CSSTransition { finish = vi.fn(); }
+    class CSSAnimation { finish = vi.fn(); }
+    const transitions = [new CSSTransition(), new CSSTransition()];
+    const looping = new CSSAnimation();
+    const dataset: Record<string, string> = {};
+    const getAnimations = vi.fn(() => [...transitions, looping]);
+    const target = { documentElement: { dataset }, getAnimations } as unknown as Document;
+    applyReadability({ textSize: 'larger', contrast: true }, target);
+    expect(dataset).toEqual({ textSize: 'larger', contrast: 'high' });
+    expect(transitions.map(t => t.finish.mock.calls.length)).toEqual([1, 1]);
+    expect(looping.finish).not.toHaveBeenCalled();
+    applyReadability({ textSize: 'larger', contrast: true }, target);
+    expect(getAnimations).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('first paint agrees with the mounted readability choice', () => {

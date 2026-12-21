@@ -33,12 +33,21 @@ export function writeReadability(value: Readability): boolean {
   } catch { return false; }
 }
 
-/** Kept in step with the uangku-readability-bootstrap script in index.html, which runs before React. */
+/** Kept in step with the uangku-readability-bootstrap script in index.html, which runs before React.
+ * A change after startup shows its colours at once: every button would otherwise start a colour
+ * transition, and Firefox left some of them stuck at their first frame. */
 export function applyReadability(value: Readability, target: Document | undefined = globalThis.document): void {
   if (!target) return;
   const dataset = target.documentElement.dataset;
-  if (value.textSize === 'normal') delete dataset.textSize;
-  else dataset.textSize = value.textSize;
-  if (value.contrast) dataset.contrast = 'high';
+  const textSize = value.textSize === 'normal' ? undefined : value.textSize;
+  const contrast = value.contrast ? 'high' : undefined;
+  if (dataset.textSize === textSize && dataset.contrast === contrast) return;
+  if (textSize) dataset.textSize = textSize;
+  else delete dataset.textSize;
+  if (contrast) dataset.contrast = contrast;
   else delete dataset.contrast;
+  if (typeof target.getAnimations !== 'function') return;
+  for (const animation of target.getAnimations()) {
+    if (animation.constructor.name === 'CSSTransition') animation.finish();
+  }
 }
