@@ -68,6 +68,9 @@ import SavingsGoalsCard from './components/SavingsGoalsCard';
 import SaveRulesCard from './components/SaveRulesCard';
 import Challenge52Card from './components/Challenge52Card';
 import SavingTargetsCard from './components/SavingTargetsCard';
+import SimpleOverviewNote from './components/SimpleOverviewNote';
+import { useViewMode } from './hooks/useViewMode';
+import { overviewMode, type OverviewMode } from './lib/viewMode';
 import CategoryIconsCard from './components/CategoryIconsCard';
 import { useCategoryIcons } from './hooks/useCategoryIcons';
 import { categoryIconMap } from './lib/categoryIcons';
@@ -694,6 +697,13 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     if (!writeNickname(value) && !nicknameUnsaved.current) { nicknameUnsaved.current = true; notify('Nama panggilan berlaku untuk sesi ini. Browser belum bisa menyimpannya.'); }
   }
   const avatarInitial = nicknameInitial(sanitizeNickname(nickname));
+  // MW-234a: Ringkasan shows every card (“Lengkap”, the default) or only the core ones (“Sederhana”).
+  const viewMode = useViewMode();
+  const shownOverviewMode = overviewMode(viewMode.setting);
+  function changeOverviewMode(next: OverviewMode) {
+    if (next === shownOverviewMode) return;
+    viewMode.save({ overview: next }).catch((error: unknown) => notifyError(error instanceof Error ? error.message : 'Mode tampilan belum tersimpan.'));
+  }
   const shownTotalLimit = budgetsShown ? totalLimit : undefined;
   const categoryRows = categoryBudgetRows(categoryTotals, budgetsShown ? activeBudgets : undefined, allCategoriesShown ? Infinity : undefined);
   function startOwn() {
@@ -982,7 +992,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       const backupFirst = { label: 'Cadangkan dulu', primary: backupForward, run: () => { if (blocked || data.demo) backupCurrent(); else void backupAll(); } };
       if (backup.kind === 'full') {
         const settings = backup.categorySettings;
-        const { totalBudgets, referenceRates, investmentValues, debts, savingsGoals, creditCards, assets, categoryIcons, events, payPeriod, budgetRollover, merchantWatches, friendSplits, workHours, emergencyFund, officialInflation, portfolio, kakeibo, saveRules, challenge52, savingTargets } = backup, extras = fullBackupExtraLabels(backup);
+        const { totalBudgets, referenceRates, investmentValues, debts, savingsGoals, creditCards, assets, categoryIcons, events, payPeriod, budgetRollover, merchantWatches, friendSplits, workHours, emergencyFund, officialInflation, portfolio, kakeibo, saveRules, challenge52, savingTargets, viewMode } = backup, extras = fullBackupExtraLabels(backup);
         setConfirm({
           title: 'Pulihkan cadangan lengkap?',
           text: `${counts}, ${settings.names.length} kategori, dan ${settings.rules.length} aturan dari file akan menggantikan catatan dan pengaturan kategori di browser ini.${extras.length ? ` ${listWords(extras).replace(/^./, first => first.toUpperCase())} dari file juga menggantikan isian di browser ini.` : ''} Cadangkan isi saat ini dulu jika masih diperlukan.`,
@@ -990,7 +1000,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           action: async () => {
             const saved = await persistCandidate(restored, {
               ...options, restoreCategories: { settings, expectedRaw: categoryPreferences.raw, ...(backup.budgets ? { budgets: backup.budgets } : {}), ...(backup.templates ? { templates: backup.templates } : {}),
-                ...(totalBudgets ? { totalBudgets } : {}), ...(referenceRates ? { referenceRates } : {}), ...(investmentValues ? { investmentValues } : {}), ...(debts ? { debts } : {}), ...(savingsGoals ? { savingsGoals } : {}), ...(creditCards ? { creditCards } : {}), ...(assets ? { assets } : {}), ...(categoryIcons ? { categoryIcons } : {}), ...(events ? { events } : {}), ...(payPeriod ? { payPeriod } : {}), ...(budgetRollover ? { budgetRollover } : {}), ...(merchantWatches ? { merchantWatches } : {}), ...(friendSplits ? { friendSplits } : {}), ...(workHours ? { workHours } : {}), ...(emergencyFund ? { emergencyFund } : {}), ...(officialInflation ? { officialInflation } : {}), ...(portfolio ? { portfolio } : {}), ...(kakeibo ? { kakeibo } : {}), ...(saveRules ? { saveRules } : {}), ...(challenge52 ? { challenge52 } : {}), ...(savingTargets ? { savingTargets } : {}) },
+                ...(totalBudgets ? { totalBudgets } : {}), ...(referenceRates ? { referenceRates } : {}), ...(investmentValues ? { investmentValues } : {}), ...(debts ? { debts } : {}), ...(savingsGoals ? { savingsGoals } : {}), ...(creditCards ? { creditCards } : {}), ...(assets ? { assets } : {}), ...(categoryIcons ? { categoryIcons } : {}), ...(events ? { events } : {}), ...(payPeriod ? { payPeriod } : {}), ...(budgetRollover ? { budgetRollover } : {}), ...(merchantWatches ? { merchantWatches } : {}), ...(friendSplits ? { friendSplits } : {}), ...(workHours ? { workHours } : {}), ...(emergencyFund ? { emergencyFund } : {}), ...(officialInflation ? { officialInflation } : {}), ...(portfolio ? { portfolio } : {}), ...(kakeibo ? { kakeibo } : {}), ...(saveRules ? { saveRules } : {}), ...(challenge52 ? { challenge52 } : {}), ...(savingTargets ? { savingTargets } : {}), ...(viewMode ? { viewMode } : {}) },
             });
             if (saved) {
               setLastBackup(readLastBackup());
@@ -1338,6 +1348,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             nickname={nickname}
             initial={avatarInitial}
             onNicknameChange={changeNickname}
+            overviewMode={shownOverviewMode}
+            onOverviewModeChange={changeOverviewMode}
             lastBackupText={lastBackupText}
             onBackupAll={() => void backupAll()}
             onShareBackup={canShareBackup ? () => void shareBackupAll() : undefined}
@@ -1484,6 +1496,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             return <div className={`category-row${limit !== undefined ? ' budgeted' : ''}${row.over ? ' over-budget' : ''}`} key={row.name}><div className="category-labels"><button type="button" className="category-name category-open" title={`Lihat transaksi ${row.name}`} onClick={() => openCategoryHistory(row.name)}><span className="category-dot" style={{ background: color }} />{categoryEmojis.has(row.name) && <span className="category-emoji" aria-hidden="true">{categoryEmojis.get(row.name)}</span>}{row.name}<ChevronRight size={13} aria-hidden="true" /></button><strong className="category-value">{used}</strong></div>{!hidden && <div className="category-track" {...(limit !== undefined ? { role: 'progressbar', 'aria-label': `Anggaran ${row.name}`, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(width), 'aria-valuetext': `${used}. ${status}` } : {})}><span className="category-fill" style={{ width: `${width}%`, ...(row.over ? {} : { background: color }) }} /></div>}{status && <span className="category-budget-note">{status}</span>}</div>;
           })}{(categoryRows.hidden > 0 || allCategoriesShown) && <button type="button" className="text-link category-more" data-testid="category-more" aria-expanded={allCategoriesShown} onClick={() => setAllCategoriesShown(shown => !shown)}>{allCategoriesShown ? 'Tampilkan lebih sedikit' : `+${categoryRows.hidden} kategori lainnya`}</button>}</div> : <div className="empty-state compact"><Leaf size={27} /><p>Belum ada pengeluaran terkonfirmasi dalam cakupan ini.</p></div>}{budgetsShown && !data.demo && !!monthlyBudgets && Object.keys(monthlyBudgets).length > 0 && <BudgetRolloverToggle currency={currency} on={rolloverOn} error={budgetRollover.error} onChange={on => budgetRollover.save(setBudgetRollover(budgetRollover.rollover, currency, on))} />}{budgetSuggestions && !categoryPreferences.budgetsError && !categoryPreferences.error && !categoryPreferences.recovering && !isUnreadableCategorySettings(categoryPreferences.raw) && <BudgetSuggest currency={currency} current={monthlyBudgets} average={budgetSuggestions.average} lastMonth={budgetSuggestions.lastMonth} onApply={applyBudgetSuggestion} />}{budgetsHidden && <p className="field-help category-budget-hint">Anggaran bulanan tampil saat periode bulanan dan semua rekening dipilih.</p>}{cashflowResult.report && <p className="category-legend">Hanya kategori pengeluaran terkonfirmasi. Semua debit rekening tetap dihitung pada arus di atas.</p>}</div></section></div>
         {!mobileOverview && overviewRecent}
+        {shownOverviewMode === 'sederhana' ? <SimpleOverviewNote onShowAll={() => changeOverviewMode('lengkap')} /> : <>
         <CategoryIconsCard names={categoryPreferences.settings.names} />
         <MonthlyTrendPanel data={data} currency={currency} today={clockDay} />
         <RecurringPanel data={data} currency={currency} today={clockDay} />
@@ -1514,6 +1527,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         <EmergencyFundCard demo={data.demo} data={data} currency={currency} today={clockDay} postings={postingContext} />
         <FinancialIndependenceCard data={data} currency={currency} today={clockDay} />
         <PersonalInflationCard demo={data.demo} data={data} currency={currency} today={clockDay} postings={postingContext} />
+        </>}
       </>}
       {page === 'wallets' && currencyBalances}
       {page === 'wallets' && walletView === 'active' && transferPairs.length > 0 && <div className="notice transfer-pairs-notice" data-testid="transfer-pairs-notice"><span>Ada {transferPairs.length} pasangan catatan yang mungkin cuma pindah antar dompetmu sendiri. Kalau digabung jadi transfer, tidak dihitung pemasukan atau pengeluaran.</span><button type="button" className="button secondary small" onClick={() => setPairFinderOpen(true)}>Periksa</button></div>}

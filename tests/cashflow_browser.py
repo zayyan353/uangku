@@ -1930,6 +1930,45 @@ def save_rules(case):
     case.assert_unchanged()
 
 
+def simple_overview(case):
+    """MW-234a: "Sederhana" folds the extra Ringkasan cards away under its own key; nothing in the ledger changes."""
+    page = case.page
+    key = 'uangku:view-mode:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    expect(page.get_by_test_id('challenge-52')).to_be_visible()
+    expect(page.get_by_test_id('simple-overview-note')).to_have_count(0)
+    page.get_by_role('button', name='Menu akun', exact=True).click()
+    page.get_by_test_id('overview-mode-sederhana').click()
+    expect(page.get_by_test_id('overview-mode-sederhana')).to_have_attribute('aria-pressed', 'true')
+    page.keyboard.press('Escape')
+    note = page.get_by_test_id('simple-overview-note')
+    expect(note).to_be_visible()
+    expect(page.get_by_test_id('challenge-52')).to_have_count(0)
+    expect(page.get_by_test_id('safe-to-spend')).to_have_count(1)
+    assert json.loads(stored()) == {'overview': 'sederhana'}, stored()
+    case.assert_unchanged()
+    note.scroll_into_view_if_needed()
+    area = note.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'simple-overview'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    note.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # Kept after a reload, and "Tampilkan semua kartu" brings every card back and removes the key.
+    page.reload(wait_until='networkidle')
+    expect(page.get_by_test_id('simple-overview-note')).to_be_visible()
+    page.get_by_test_id('simple-overview-note').get_by_role('button', name='Tampilkan semua kartu', exact=True).click()
+    expect(page.get_by_test_id('simple-overview-note')).to_have_count(0)
+    expect(page.get_by_test_id('challenge-52')).to_be_visible()
+    assert stored() is None
+    case.assert_unchanged()
+
+
 def challenge_52(case):
     """MW-207a: the 52-week challenge under its own key; ticking never changes ledger bytes."""
     page = case.page
@@ -3856,6 +3895,8 @@ def cases():
     challenge_data = document([entry('meal', 1_000, 'expense', date='2026-12-10', category='Makan')], [wallet(opening=1_000_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'challenge-52-{width}-{theme}', {'width': width, 'theme': theme, 'data': challenge_data}, challenge_52))
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'simple-overview-{width}-{theme}', {'width': width, 'theme': theme, 'data': challenge_data}, simple_overview))
     targets_data = document([
         entry('sep-meal', 30_000, 'expense', date='2026-09-12', category='Makan'),
         entry('oct-meal', 30_000, 'expense', date='2026-10-12', category='Makan'),
