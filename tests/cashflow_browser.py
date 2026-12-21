@@ -867,6 +867,17 @@ def spending_calendar_controls(case):
     cells = grid.get_by_role('button')
     expect(cells).to_have_count(371)
     expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    # MW-211a: the weekday and month-part averages sit under the grid, inside the panel.
+    pattern = page.get_by_test_id('spending-pattern')
+    expect(pattern.locator('h3')).to_contain_text('Paling boros di hari')
+    expect(pattern.get_by_test_id('spending-weekday-pattern').locator('li')).to_have_count(7)
+    expect(pattern.get_by_test_id('spending-month-pattern').locator('li')).to_have_count(3)
+    pattern_box = pattern.bounding_box()
+    assert pattern_box and pattern_box['x'] >= -1 and pattern_box['x'] + pattern_box['width'] <= case.width + 1, pattern_box
+    pattern_contrast = page.evaluate(TEXT_CONTRAST_JS)
+    pattern_contrast['kind'] = 'spending-pattern'
+    case.contrasts.append(pattern_contrast)
+    assert not pattern_contrast['failures'], pattern_contrast['failures']
     expect(page.locator('.spending-weekdays span')).to_have_text(['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'])
     expect(grid.locator('[tabindex="0"]')).to_have_count(1)
     scroll = page.locator('.spending-scroll')
@@ -1228,8 +1239,24 @@ def forecast_card(case):
     expect(daily.locator('.forecast-daily-caption')).to_contain_text('90 hari terakhir (2 Agu 2026–30 Okt 2026)')
     assert amount('daily-total') == 0 and amount('daily-balance') == amount('total'), 'Daily guess changed the month-end figure'
     assert panel.evaluate("el => el.querySelector('.forecast-caption').compareDocumentPosition(el.querySelector('.forecast-daily')) & Node.DOCUMENT_POSITION_FOLLOWING"), 'Daily guess is not below the estimate'
-    # Read-only: the fold toggle is the card's only control.
-    expect(panel.locator('button, input, select, a')).to_have_count(1)
+    # MW-212a: under it, a straight line to 31 December from the average of the finished months. On 31 October
+    # two whole months are left this year and fourteen up to the end of next year.
+    year = panel.get_by_test_id('year-end')
+    expect(year.locator('.forecast-heading')).to_have_text('Tebakan Proyeksi saldo akhir tahun')
+    pick = year.get_by_label('Proyeksi sampai', exact=True)
+    expect(pick).to_have_value('0')
+    assert panel.evaluate("el => el.querySelector('.forecast-daily').compareDocumentPosition(el.querySelector('[data-testid=year-end]')) & Node.DOCUMENT_POSITION_FOLLOWING"), 'Year-end line is not below the daily guess'
+    expect(year).to_contain_text('× 2 bulan lagi')
+    yearly = lambda name: int(year.get_by_test_id('year-end-' + name).get_attribute('data-amount'))
+    assert yearly('balance') == amount('balance') and yearly('total') == yearly('balance') + 2 * yearly('average'), 'Year-end line is not balance plus the average'
+    pick.select_option('1')
+    expect(year).to_contain_text('Saldo 31 Des 2027')
+    expect(year).to_contain_text('× 14 bulan lagi')
+    assert yearly('total') == yearly('balance') + 14 * yearly('average')
+    expect(year.locator('.forecast-daily-caption')).to_contain_text('Garis lurus, bukan janji')
+    assert year.evaluate('el => el.scrollWidth <= el.clientWidth + 1'), 'Year-end line does not fit'
+    # Read-only: the fold toggle and the year choice are the card's only controls.
+    expect(panel.locator('button, input, select, a')).to_have_count(2)
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
     assert panel.evaluate('el => el.scrollWidth <= el.clientWidth + 1'), 'Forecast card does not fit its panel'
     panel.evaluate("el => el.scrollIntoView({ block: 'center' })")
@@ -3374,6 +3401,36 @@ def subcategories(case):
     expect(page.locator('.transactions-table tbody tr').filter(has_text='Sub siang').locator('.transaction-note').first).to_have_text('Makan & minum › Siang')
 
 
+def tidy_check(case):
+    """MW-210a: "Cek kerapian data" lists twins, future dates and minus balances; Ubah opens the row; nothing is stored."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    before = page.evaluate('Object.keys(localStorage).sort()')
+    nav(page, 'Transaksi')
+    box = page.get_by_test_id('tidy-check')
+    expect(box).to_have_attribute('data-count', '3')
+    box.locator('summary').click()
+    expect(page.get_by_test_id('tidy-duplicates')).to_have_attribute('data-count', '1')
+    expect(page.get_by_test_id('tidy-future')).to_have_attribute('data-count', '1')
+    expect(page.get_by_test_id('tidy-negative')).to_have_attribute('data-count', '1')
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    area = box.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    contrast = page.evaluate(TEXT_CONTRAST_JS)
+    contrast['kind'] = 'tidy-check'
+    case.contrasts.append(contrast)
+    assert contrast['samples'] > 0, 'No visible contrast samples'
+    assert not contrast['failures'], contrast['failures']
+    box.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    page.get_by_test_id('tidy-future').get_by_role('button', name='Ubah', exact=True).click()
+    expect(page.get_by_role('dialog')).to_be_visible()
+    page.get_by_role('dialog').get_by_role('button', name='Batal', exact=True).click()
+    assert page.evaluate('Object.keys(localStorage).sort()') == before, 'The check stored something'
+    case.assert_unchanged()
+
+
 def monthly_age_fixture(outflow):
     wallets = [wallet(opening=0)]
     if outflow == 'legacy-cash':
@@ -3897,6 +3954,14 @@ def cases():
     ], [wallet(opening=100_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'subcategories-{width}-{theme}', {'width': width, 'theme': theme, 'data': sub_data}, subcategories))
+    tidy_data = document([
+        entry('twin-a', 2_500, 'expense', date='2026-12-10', category='Makan', note='Kopi kembar'),
+        entry('twin-b', 2_500, 'expense', date='2026-12-10', category='Makan', note='Kopi kembar'),
+        entry('later', 1_000, 'expense', date='2027-12-01', category='Makan', note='Salah tahun'),
+        entry('cash-out', 4_000, 'expense', date='2026-12-05', category='Makan', note='Belanja e-wallet', wallet_id='ewallet'),
+    ], [wallet(opening=100_000), wallet('ewallet', 'Synthetic ewallet', opening=0, kind='ewallet')])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'tidy-check-{width}-{theme}', {'width': width, 'theme': theme, 'data': tidy_data}, tidy_check))
     for outflow in ('movement', 'legacy-cash'):
         result.append((f'monthly-fifo-{outflow}', {'data': monthly_age_fixture(outflow)}, monthly_age_in_overview_and_recap))
     recap_data = document([

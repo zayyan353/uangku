@@ -90,3 +90,33 @@ export function summarizeSpendingCalendar(days: readonly CalendarDay[]) {
   }
   return { total, spendingDays, quietDays: days.length - spendingDays, busiest };
 }
+
+export interface SpendingPatternRow { key: string; label: string; total: number; days: number; average: number }
+export interface SpendingPattern {
+  /** Monday first; each average is the spending of that weekday divided by how many of them the calendar holds. */
+  weekdays: SpendingPatternRow[];
+  /** Days 1–10, 11–20 and 21 to the month's end. */
+  monthParts: SpendingPatternRow[];
+  /** The weekday with the highest average, or null when nothing was spent. */
+  topWeekday: SpendingPatternRow | null;
+}
+
+const WEEKDAY_NAMES = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+
+/** MW-211a: which weekdays and which part of the month the calendar's spending falls on. */
+export function spendingPattern(days: readonly CalendarDay[]): SpendingPattern {
+  const row = (key: string, label: string): SpendingPatternRow => ({ key, label, total: 0, days: 0, average: 0 });
+  const weekdays = WEEKDAY_NAMES.map((name, i) => row(String(i), name));
+  const monthParts = [row('awal', 'Tanggal 1–10'), row('tengah', 'Tanggal 11–20'), row('akhir', 'Tanggal 21 sampai akhir')];
+  for (const day of days) {
+    const weekday = (new Date(`${day.date}T00:00:00Z`).getUTCDay() + 6) % 7;
+    const date = Number(day.date.slice(8, 10));
+    for (const target of [weekdays[weekday], monthParts[date <= 10 ? 0 : date <= 20 ? 1 : 2]]) {
+      target.total += day.total;
+      target.days += 1;
+    }
+  }
+  for (const target of [...weekdays, ...monthParts]) target.average = target.days ? Math.round(target.total / target.days) : 0;
+  const top = weekdays.reduce((best, current) => current.average > best.average ? current : best, weekdays[0]);
+  return { weekdays, monthParts, topWeekday: top.average > 0 ? top : null };
+}

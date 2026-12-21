@@ -7724,6 +7724,34 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     ditawari Urungkan, sama seperti hapusnya, karena riwayat sumbernya
     disimpan sendiri; begitu juga cek saldo dan pencocokan transfer.
 
+- [ ] **MW-210 — Cek kerapian data** (ide 40)
+  Pilihan pemilik 16 Desember 2026. Antrean "Perlu dirapikan" sudah menangani
+  jenis dan kategori; yang belum ada pemeriksaan catatan yang janggal.
+  - [x] **MW-210a — Kartu "Cek kerapian data" di Transaksi** (S)
+    *Selesai:* bagian lipat di atas daftar Transaksi menampilkan kelompok
+    yang mungkin dobel (dompet, tanggal, jenis, dan nominal sama, setidaknya
+    satu dicatat manual), catatan bertanggal setelah hari ini, catatan
+    bernominal nol, dan dompet yang saldonya minus. Tiap baris punya tombol
+    Ubah. Hanya membaca; tidak menyimpan apa pun.
+    *Keputusan agen (mudah dibatalkan):* dua baris yang sama-sama dari
+    mutasi bank tidak dianggap dobel; penyesuaian saldo dan histori baca
+    saja dilewati.
+  - [ ] **MW-210b — Tandai "bukan dobel"** (S): simpan pilihan di kunci
+    sendiri dan ikut file cadangan, bila pemilik merasa temuan yang sama
+    terus muncul.
+
+- [ ] **MW-211 — Peta hari dan jam boros** (ide 41)
+  Pilihan pemilik 16 Desember 2026. Kalender pengeluaran 53 minggu sudah ada;
+  yang belum ada ringkasan polanya.
+  - [x] **MW-211a — Pola hari boros di Kalender pengeluaran** (S)
+    *Selesai:* di bawah kalender ada judul "Paling boros di hari …" dengan
+    batang rata-rata pengeluaran per hari dalam seminggu (Senin sampai
+    Minggu) dan per bagian bulan (1–10, 11–20, 21 sampai akhir), dari hari
+    yang sama dengan kalender. Mode privasi menyembunyikan nominal dan
+    batangnya.
+    *Keputusan agen (mudah dibatalkan):* jam tidak dipetakan karena
+    transaksi hanya menyimpan tanggal; dicatat di teks kartu.
+
 - [x] **MW-240 — Panduan desain anti-slop** (S)
   Permintaan pemilik 16 Desember 2026: tampilan Uangku tidak boleh terasa
   seperti hasil AI yang asal jadi; skill anti-slop dan unslop di GitHub dicek,
@@ -7866,6 +7894,20 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `src/hooks/useHistoryView.test.tsx`; kasus browser `subcategories-*` di
     `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
+
+- [x] **MW-212a — Proyeksi saldo sampai akhir tahun** (S)
+  Ide 42 dari daftar ide (dipilih pemilik 16 Desember 2026): perkiraan saldo
+  akhir tahun ini atau akhir 2027.
+  *Selesai:* `src/lib/yearEndProjection.ts` menghitung saldo rekening dan
+  e-wallet hari ini ditambah rata-rata pemasukan dikurangi pengeluaran per
+  bulan (paling banyak 6 bulan terakhir yang sudah selesai, mulai dari bulan
+  pertama yang ada isinya) dikali sisa bulan sampai 31 Desember. Kartu
+  "Perkiraan saldo akhir bulan" mendapat bagian "Proyeksi saldo akhir tahun"
+  dengan pilihan tahun ini atau tahun depan. Tunai tidak ikut, sama seperti
+  perkiraan akhir bulan. Hanya dibaca, tidak ada yang disimpan.
+  *Keputusan agen (mudah dibatalkan):* garis lurus dari rata-rata, bukan pola
+  rutin per bulan; sisa bulan berjalan dihitung sebagai pecahan hari.
+  Pilihan tahun tidak diingat setelah halaman ditutup.
 
 - [x] **MW-233c — Total sub-kategori di Ringkasan dan kolom CSV (ide 75, bagian 3).**
     Di “Kategori pengeluaran terkonfirmasi”, kategori yang punya sub-kategori

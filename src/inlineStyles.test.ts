@@ -9,6 +9,7 @@ const ALLOWED: Record<string, number> = {
   'components/MonthlyTrendPanel.tsx': 2, // panjang bilah tren bulanan, tinggi batang grafik tren (MW-201a)
   'components/PaySplitCard.tsx': 1, // lebar bagian di bilah pembagi gaji
   'components/WeeklyRecapCard.tsx': 1, // tinggi bilah rekap mingguan
+  'components/SpendingCalendar.tsx': 1, // panjang bilah pola hari boros
 };
 
 function sources(dir: URL, prefix = ''): string[] {
