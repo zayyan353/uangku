@@ -10,6 +10,7 @@ const ALLOWED: Record<string, number> = {
   'components/PaySplitCard.tsx': 1, // lebar bagian di bilah pembagi gaji
   'components/WeeklyRecapCard.tsx': 1, // tinggi bilah rekap mingguan
   'components/SpendingCalendar.tsx': 1, // panjang bilah pola hari boros
+  'components/WeeklyBudgetCard.tsx': 1, // panjang bilah anggaran mingguan
 };
 
 function sources(dir: URL, prefix = ''): string[] {
