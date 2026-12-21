@@ -3373,6 +3373,26 @@ def subcategories(case):
     expect(page.get_by_label('Filter sub-kategori', exact=True)).to_have_count(0)
     page.get_by_label('Cari transaksi', exact=True).fill('siang')
     expect(rows.filter(has_text='Sub siang')).to_have_count(1)
+    page.get_by_label('Cari transaksi', exact=True).fill('')
+    # MW-233c: the history CSV gets its own sub-category column.
+    with page.expect_download() as pending:
+        page.get_by_role('button', name='Unduh CSV', exact=True).click()
+    with pending.value.path().open(encoding='utf-8-sig', newline='') as downloaded:
+        exported = {row['Keterangan']: row['Sub-kategori'] for row in csv.DictReader(downloaded)}
+    assert exported == {'Sub kopi': 'Kopi', 'Sub siang': 'Siang', 'Sub polos': ''}, exported
+    # MW-233c: Ringkasan lists the sub-categories under their category.
+    nav(page, 'Ringkasan')
+    page.get_by_label('Bulan laporan', exact=True).select_option('2026-12')
+    case.unfold()
+    totals = page.get_by_test_id('subcategory-totals')
+    expect(totals.locator('.subcategory-name')).to_have_text(['Siang', 'Kopi', 'Tanpa sub-kategori'])
+    expect(totals.locator('.subcategory-value')).to_have_count(3)
+    assert [totals.locator('.subcategory-value').nth(i).get_attribute('data-amount') for i in range(3)] == ['9000', '3000', '4000']
+    contrast = page.evaluate(TEXT_CONTRAST_JS)
+    contrast['kind'] = 'subcategory-totals'
+    case.contrasts.append(contrast)
+    assert not contrast['failures'], contrast['failures']
+    totals.screenshot(path=str(case.args.output / f'{case.name}.png'))
     expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
     page.reload(wait_until='networkidle')
