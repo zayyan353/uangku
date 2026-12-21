@@ -8000,6 +8000,51 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   `receipt-split-*` di `tests/cashflow_browser.py`.
   *Belum terbukti:* tes browser hanya dijalankan di CI.
 
+- [ ] **MW-215 — Hari tanpa jajan**
+  Permintaan pemilik 16 Desember 2026 (ide 46 dari daftar ide app keuangan
+  lain): hitung hari tanpa jajan.
+  - [x] **a.** (S–M) Kartu “Hari tanpa jajan” di Ringkasan, sesudah periode
+    gajian. Menampilkan jumlah hari bulan ini (sampai hari ini) tanpa
+    pengeluaran bank atau e-wallet di kategori yang dihitung jajan, deret
+    berturut-turut sampai hari ini, rekor terpanjang bulan ini, dan satu kotak
+    per hari. “Pilih yang dihitung jajan” mencentang kategori; tanpa centang,
+    semua pengeluaran dihitung. Pilihan disimpan di `uangku:no-spend:v1`
+    (daftar nama kategori), di luar ledger dan pengaturan kategori, dan ikut
+    “Cadangkan semuanya” serta pemulihannya sebagai bagian `noSpend`
+    (keputusan pemilik “Semuanya ke file cadangan”). Panduan mendapat bagian
+    “Hari tanpa jajan”. Berkas kategori tidak diubah.
+    *Keputusan agen (mudah dibatalkan):* biaya transfer tidak punya kategori,
+    jadi hanya dihitung saat semua pengeluaran dihitung; dompet tunai lama
+    tidak dihitung, sama seperti kalender pengeluaran.
+    *Tes:* `src/lib/noSpend.test.ts`, `src/components/NoSpendCard.test.tsx`,
+    bagian MW-215a di `src/lib/fullBackup.test.ts` dan
+    `src/lib/persistence.test.ts`; kasus browser `no-spend-*` di
+    `tests/cashflow_browser.py`, serta isi cadangan di
+    `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (S) Pilih bulan lain untuk melihat hari tanpa jajan bulan lalu.
+
+- [ ] **MW-216 — Jatuh tempo tagihan ke Kalender iPhone**
+  Permintaan pemilik 16 Desember 2026 (ide 48 dari daftar ide app keuangan
+  lain): tanggal jatuh tempo masuk ke Kalender iPhone.
+  - [x] **a.** (S) Kartu “Jatuh tempo ke kalender” di Ringkasan, sesudah
+    kartu kredit. Menyusun sisa cicilan dari “Utang dan cicilan” (mulai hari
+    ini) dan tanggal jatuh tempo tiap kartu kredit 12 bulan ke depan, lalu
+    “Unduh untuk Kalender iPhone” mengunduh satu file iCalendar (.ics): acara
+    seharian dengan pengingat jam 09.00 sehari sebelumnya dan UID tetap.
+    Nominal cicilan tidak ikut saat nominal disembunyikan. Tidak ada kunci
+    baru; file dibuat di perangkat dan tidak dikirim ke mana pun. Panduan
+    mendapat bagian “Jatuh tempo ke Kalender iPhone”.
+    *Keputusan agen (mudah dibatalkan):* tagihan kartu kredit tanpa nominal
+    karena jumlahnya baru diketahui saat cetak tagihan; cicilan yang sudah
+    lewat tidak ikut.
+    *Tes:* `src/lib/dueCalendar.test.ts`, `src/components/DueCalendarCard.test.tsx`;
+    kasus browser `due-calendar-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI; belum dicoba di
+    iPhone sungguhan.
+  - [ ] **b.** (S) Langganan kalender (URL) supaya perubahan ikut sendiri,
+    bila nanti ada server.
+
 - [ ] **MW-217 — Ukuran huruf dan kontras**
   Permintaan pemilik 16 Desember 2026 (ide 51 dari daftar ide app keuangan
   lain): teks bisa dibesarkan dan dibuat lebih tegas.

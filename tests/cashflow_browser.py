@@ -2390,6 +2390,94 @@ def merchant_watch(case):
     case.assert_unchanged()
 
 
+def no_spend(case):
+    """MW-215a: no-spend days from the ledger and the picked categories under their own key; ledger bytes never change."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    key = 'uangku:no-spend:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('no-spend')
+    count = card.get_by_test_id('no-spend-count')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    # Every expense counts: the 2nd, 10th and 14th are spent, so 12 of 15 days are clear; the 3rd to the 9th is the best run.
+    expect(count).to_have_attribute('data-clear', '12')
+    expect(count).to_have_attribute('data-elapsed', '15')
+    expect(card.get_by_test_id('no-spend-streak')).to_have_text('1 hari')
+    expect(card.get_by_test_id('no-spend-best')).to_have_text('7 hari')
+    expect(card.locator('.no-spend-day')).to_have_count(31)
+    expect(card.locator('.no-spend-day[data-state="spent"]')).to_have_count(3)
+    expect(card.locator('.no-spend-day[data-state="ahead"]')).to_have_count(16)
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'no-spend-days'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    for target_box in [card, card.locator('.no-spend-days')]:
+        area = target_box.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # Only shopping counts as jajan: the 14th alone is spent.
+    card.get_by_role('button', name='Pilih yang dihitung jajan', exact=True).click()
+    card.get_by_test_id('no-spend-form').get_by_label('Belanja', exact=True).check()
+    card.get_by_role('button', name='Simpan pilihan jajan', exact=True).click()
+    expect(card.get_by_test_id('no-spend-message')).to_contain_text('Yang dihitung jajan: Belanja.')
+    assert json.loads(stored()) == ['Belanja'], stored()
+    case.assert_unchanged()
+    expect(count).to_have_attribute('data-clear', '14')
+    expect(card.get_by_test_id('no-spend-best')).to_have_text('13 hari')
+    expect(card.get_by_test_id('no-spend-counted')).to_contain_text('Dihitung jajan: Belanja.')
+    # Unticking everything removes the key and every expense counts again.
+    card.get_by_role('button', name='Pilih yang dihitung jajan', exact=True).click()
+    card.get_by_test_id('no-spend-form').get_by_label('Belanja', exact=True).uncheck()
+    card.get_by_role('button', name='Simpan pilihan jajan', exact=True).click()
+    expect(card.get_by_test_id('no-spend-message')).to_contain_text('Semua pengeluaran dihitung jajan.')
+    assert stored() is None
+    expect(count).to_have_attribute('data-clear', '12')
+    case.assert_unchanged()
+
+
+def due_calendar(case):
+    """MW-216a: installment and card due dates downloaded as one iCalendar file; nothing is stored, ledger bytes never change."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('([debts, cards]) => { localStorage.setItem("uangku:debts:v1", debts); localStorage.setItem("uangku:credit-cards:v1", cards); }', [
+        json.dumps([{'id': 'd1', 'name': 'Paylater sintetis', 'currency': 'TRY', 'installment': 50_000, 'total': 6, 'paid': 2, 'dueDay': 20, 'firstMonth': '2026-10'}]),
+        json.dumps([{'walletId': 'card', 'statementDay': 15, 'dueDay': 5}])])
+    page.reload(wait_until='networkidle')
+    card = page.get_by_test_id('due-calendar')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    # Installments 3 to 6 from 20 December, and the card on the 5th of each of the next 12 months.
+    expect(card.get_by_test_id('due-calendar-count')).to_have_attribute('data-count', '16')
+    expect(card.get_by_test_id('due-calendar-row').first).to_contain_text('Cicilan Paylater sintetis (3/6)')
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'due-calendar'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    area = card.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    keys = page.evaluate('Object.keys(localStorage).sort()')
+    with page.expect_download() as download:
+        card.get_by_role('button', name='Unduh untuk Kalender iPhone', exact=True).click()
+    assert download.value.suggested_filename == 'uangku-jatuh-tempo-2026-12-15.ics', download.value.suggested_filename
+    # Bytes, not read_text: universal newlines would turn the CRLF the format requires into \n.
+    text = Path(download.value.path()).read_bytes().decode('utf-8')
+    assert text.startswith('BEGIN:VCALENDAR\r\n') and text.endswith('END:VCALENDAR\r\n'), text[:80]
+    assert text.count('BEGIN:VEVENT') == 16, text.count('BEGIN:VEVENT')
+    assert 'SUMMARY:Cicilan Paylater sintetis (3/6)' in text and 'DTSTART;VALUE=DATE:20261220' in text, text[:600]
+    assert 'SUMMARY:Jatuh tempo Synthetic card' in text and 'DTSTART;VALUE=DATE:20270105' in text
+    expect(card.get_by_test_id('due-calendar-message')).to_contain_text('16 tanggal diunduh')
+    assert page.evaluate('Object.keys(localStorage).sort()') == keys, 'The download stored something'
+    case.assert_unchanged()
+
+
 def top_merchants(case):
     """MW-229a: places with the most spending across every record, folded until opened; nothing is stored."""
     page = case.page
@@ -4029,6 +4117,16 @@ def cases():
     use_data = document([], [wallet(opening=1_000_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'cost-per-use-{width}-{theme}', {'width': width, 'theme': theme, 'data': use_data}, cost_per_use))
+    spend_data = document([
+        entry('snack', 2_000, 'expense', date='2026-12-02', category='Makan & minum'),
+        entry('rent', 90_000, 'expense', date='2026-12-10', category='Rumah & sewa'),
+        entry('shop', 5_000, 'expense', date='2026-12-14', category='Belanja'),
+    ], [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'no-spend-{width}-{theme}', {'width': width, 'theme': theme, 'data': spend_data}, no_spend))
+    due_data = document([], [wallet(opening=1_000_000), wallet('card', 'Synthetic card', opening=0)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'due-calendar-{width}-{theme}', {'width': width, 'theme': theme, 'data': due_data}, due_calendar))
     icon_data = document([
         entry('shop-1', 2_350, 'expense', date='2026-12-03', category='Belanja'),
         entry('food-1', 1_210, 'expense', date='2026-12-08', category='Makan & minum'),

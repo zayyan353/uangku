@@ -1,0 +1,92 @@
+import { isValidDate, type Currency } from './finance';
+import type { SourceDocument } from './sourceModel';
+import { dailySpending } from './spendingCalendar';
+
+/**
+ * MW-215a: which expense categories count as “jajan” for the no-spend days, by category name. An empty list means
+ * every expense counts.
+ *
+ * Kept under its own key, outside the ledger and the category settings, and written into “Cadangkan semuanya”
+ * (owner decision of 15 December 2026, “Semuanya ke file cadangan”). The key does not exist until a category is
+ * picked and is removed when the list is emptied again.
+ */
+export type NoSpendCategories = string[];
+
+export const NO_SPEND_KEY = 'uangku:no-spend:v1';
+export const NO_SPEND_LIMIT = 8 * 1024;
+const MAX_NAMES = 100;
+
+/** Validates the list: names of 1 to 80 characters, each once. Throws on anything else. */
+export function validateNoSpend(value: unknown): NoSpendCategories {
+  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype) throw new Error('Hari tanpa jajan: format tidak valid.');
+  if (value.length > MAX_NAMES) throw new Error(`Hari tanpa jajan: paling banyak ${MAX_NAMES} kategori.`);
+  const seen = new Set<string>();
+  for (const name of value) {
+    if (typeof name !== 'string' || name !== name.trim() || !name || [...name].length > 80 || /[\u0000-\u001f\u007f]/.test(name)) throw new Error('Hari tanpa jajan: nama kategori tidak valid.');
+    if (seen.has(name)) throw new Error(`Hari tanpa jajan: ${name} tercatat lebih dari sekali.`);
+    seen.add(name);
+  }
+  const result = [...seen];
+  if (new TextEncoder().encode(JSON.stringify(result)).byteLength > NO_SPEND_LIMIT) throw new Error('Hari tanpa jajan melewati batas 8 KiB.');
+  return result;
+}
+
+/** Canonical JSON, or null for an empty list: the key is then removed instead of holding "[]". */
+export function serializeNoSpend(value: NoSpendCategories): string | null {
+  const checked = validateNoSpend(value);
+  return checked.length ? JSON.stringify(checked) : null;
+}
+
+/** A missing key is an empty list; a corrupt or oversized value throws, so it is never overwritten unseen. */
+export function parseStoredNoSpend(raw: string | null): NoSpendCategories {
+  if (raw === null) return [];
+  if (raw.length > NO_SPEND_LIMIT) throw new Error('Pilihan hari tanpa jajan tersimpan melewati batas 8 KiB.');
+  let value: unknown;
+  try { value = JSON.parse(raw); } catch { throw new Error('Pilihan hari tanpa jajan tersimpan tidak dapat dibaca.'); }
+  return validateNoSpend(value);
+}
+
+type NoSpendDayState = 'clear' | 'spent' | 'ahead';
+export interface NoSpendMonth {
+  days: { date: string; state: NoSpendDayState }[];
+  /** Days so far this month with no counted expense. */
+  clear: number;
+  /** Days so far, today included. */
+  elapsed: number;
+  /** Clear days in a row ending on the last day counted. */
+  streak: number;
+  /** The longest run of clear days in the month so far. */
+  best: number;
+}
+
+/**
+ * The no-spend days of `month` (YYYY-MM) in one currency, up to `today`. A day is spent when a bank or e-wallet
+ * expense in one of `categories` is dated that day, or any expense at all when `categories` is empty.
+ */
+export function noSpendMonth(data: SourceDocument, currency: Currency, month: string, today: string, categories: readonly string[]): NoSpendMonth {
+  const from = `${month}-01`;
+  if (!/^\d{4}-\d{2}$/.test(month) || !isValidDate(from) || !isValidDate(today)) throw new RangeError('Bulan hari tanpa jajan tidak valid.');
+  const [year, number] = month.split('-').map(Number);
+  const length = new Date(Date.UTC(year, number, 0)).getUTCDate();
+  const end = `${month}-${String(length).padStart(2, '0')}`;
+  const through = today < end ? today : end;
+  const counted = new Set(categories);
+  const categoryOf = new Map(data.state.entries.map(entry => [entry.id, entry.category]));
+  const spending: Map<string, { entryIds: string[] }> = through >= from ? dailySpending(data, currency, from, through) : new Map();
+  const days = Array.from({ length }, (_, index) => {
+    const date = `${month}-${String(index + 1).padStart(2, '0')}`;
+    if (date > through) return { date, state: 'ahead' as const };
+    const ids = spending.get(date)?.entryIds ?? [];
+    const spent = counted.size ? ids.some(id => counted.has(categoryOf.get(id) ?? '')) : ids.length > 0;
+    return { date, state: spent ? 'spent' as const : 'clear' as const };
+  });
+  let streak = 0, best = 0, run = 0;
+  for (const day of days) {
+    if (day.state === 'ahead') break;
+    run = day.state === 'clear' ? run + 1 : 0;
+    best = Math.max(best, run);
+    streak = run;
+  }
+  const past = days.filter(day => day.state !== 'ahead');
+  return { days, clear: past.filter(day => day.state === 'clear').length, elapsed: past.length, streak, best };
+}
