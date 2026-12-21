@@ -8023,3 +8023,24 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
   - [ ] **b.** (S) Pilih bulan lain untuk melihat hari tanpa jajan bulan lalu.
+
+- [ ] **MW-216 — Jatuh tempo tagihan ke Kalender iPhone**
+  Permintaan pemilik 16 Desember 2026 (ide 48 dari daftar ide app keuangan
+  lain): tanggal jatuh tempo masuk ke Kalender iPhone.
+  - [x] **a.** (S) Kartu “Jatuh tempo ke kalender” di Ringkasan, sesudah
+    kartu kredit. Menyusun sisa cicilan dari “Utang dan cicilan” (mulai hari
+    ini) dan tanggal jatuh tempo tiap kartu kredit 12 bulan ke depan, lalu
+    “Unduh untuk Kalender iPhone” mengunduh satu file iCalendar (.ics): acara
+    seharian dengan pengingat jam 09.00 sehari sebelumnya dan UID tetap.
+    Nominal cicilan tidak ikut saat nominal disembunyikan. Tidak ada kunci
+    baru; file dibuat di perangkat dan tidak dikirim ke mana pun. Panduan
+    mendapat bagian “Jatuh tempo ke Kalender iPhone”.
+    *Keputusan agen (mudah dibatalkan):* tagihan kartu kredit tanpa nominal
+    karena jumlahnya baru diketahui saat cetak tagihan; cicilan yang sudah
+    lewat tidak ikut.
+    *Tes:* `src/lib/dueCalendar.test.ts`, `src/components/DueCalendarCard.test.tsx`;
+    kasus browser `due-calendar-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI; belum dicoba di
+    iPhone sungguhan.
+  - [ ] **b.** (S) Langganan kalender (URL) supaya perubahan ikut sendiri,
+    bila nanti ada server.
