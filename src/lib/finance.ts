@@ -26,6 +26,8 @@ export interface Entry {
   /** Positive for income/expense/transfer; signed for adjustments, movements and unreviewed flows. */
   amount: number;
   category: string;
+  /** MW-233a: an optional finer label under the category, such as Kopi under Makan. Absent when not set. */
+  subcategory?: string;
   note: string;
   toWalletId?: string;
   toAmount?: number;
@@ -205,6 +207,26 @@ export function validateWallet(wallet: Wallet): string | null {
   return null;
 }
 
+/** MW-233a: the entry types that carry a category, and so may carry a sub-category. */
+const SUBCATEGORY_TYPES: ReadonlySet<EntryType> = new Set<EntryType>(['expense', 'income', 'unreviewed']);
+const SUBCATEGORY_MAX = 80;
+
+/** Why a sub-category is not valid, or null: non-empty text of at most 80 characters with no spaces at either end. */
+/** MW-233b: the sub-categories already used under one category, in alphabetical order. */
+export function subcategoriesOf(entries: readonly Entry[], category: string): string[] {
+  const names = new Set<string>();
+  for (const entry of entries) if (entry.subcategory && entry.category === category) names.add(entry.subcategory);
+  return [...names].sort((a, b) => a.localeCompare(b, 'id-ID'));
+}
+/** Carries a sub-category along only where the entry type may hold one. */
+export function subcategoryPart(type: string, subcategory: string | undefined): { subcategory?: string } {
+  return subcategory !== undefined && SUBCATEGORY_TYPES.has(type as EntryType) ? { subcategory } : {};
+}
+export function subcategoryProblem(value: unknown): string | null {
+  if (typeof value !== 'string' || !value || value.length > SUBCATEGORY_MAX || value !== value.trim()) return `Sub-kategori harus berupa teks 1 sampai ${SUBCATEGORY_MAX} karakter tanpa spasi di awal atau akhir.`;
+  return null;
+}
+
 export function validateEntry(state: State, entry: Entry): string | null {
   if (!entry.id?.trim()) return 'ID transaksi belum tersedia.';
   if (state.entries.some((existing) => existing.id === entry.id)) return 'Transaksi dengan ID ini sudah tersimpan.';
@@ -222,6 +244,11 @@ export function validateEntry(state: State, entry: Entry): string | null {
       ? 'Saldo sudah cocok; tidak perlu penyesuaian.'
       : 'Transaksi tanpa perubahan nominal tidak perlu disimpan.';
   } else if (entry.amount <= 0) return 'Nominal harus lebih besar dari nol.';
+  if (Object.hasOwn(entry, 'subcategory')) {
+    const problem = subcategoryProblem(entry.subcategory);
+    if (problem) return problem;
+    if (!SUBCATEGORY_TYPES.has(entry.type)) return 'Sub-kategori hanya untuk pemasukan, pengeluaran, atau transaksi yang belum dicek.';
+  }
   if (entry.fee !== undefined && (!Number.isSafeInteger(entry.fee) || entry.fee < 0)) {
     return 'Biaya harus berupa nominal nol atau lebih.';
   }
