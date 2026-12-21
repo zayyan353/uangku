@@ -7935,6 +7935,22 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `subcategories-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
 
+- [x] **MW-234a — Mode sederhana dan lengkap untuk Ringkasan (ide 79).**
+    Menu akun mendapat “Tampilan Ringkasan” dengan pilihan “Lengkap” (bawaan,
+    sama seperti sebelumnya) dan “Sederhana”. Mode sederhana menyembunyikan
+    kartu tambahan (ikon kategori sampai inflasi pribadi) dan menyisakan saldo,
+    angka aman dibelanjakan, arus uang, kategori dengan anggaran, rutin bulan
+    ini, dan transaksi terbaru, lalu menaruh catatan dengan tombol “Tampilkan
+    semua kartu” di bawah Ringkasan. Pilihan disimpan di kunci sendiri
+    `uangku:view-mode:v1` (hanya ada saat “Sederhana”) dan ikut “Cadangkan
+    semuanya” serta pemulihannya. Panduan mendapat bagian “Mode sederhana”.
+    *Keputusan agen (mudah dibatalkan):* bawaan tetap lengkap; yang disembunyikan
+    satu blok kartu tambahan, bukan pilihan per kartu.
+    *Tes:* `src/lib/viewMode.test.ts`, `src/lib/fullBackup.test.ts`,
+    `src/lib/persistence.test.ts`, `src/components/SimpleOverviewNote.test.tsx`;
+    kasus browser `simple-overview-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+
 - [ ] **MW-214 — Harga per pakai buat barang mahal**
   Permintaan pemilik 16 Desember 2026 (ide 44 dari daftar ide app keuangan
   lain): lihat berapa harga sekali pakai barang mahal yang dibeli.

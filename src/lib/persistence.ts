@@ -25,6 +25,7 @@ import { SAVE_RULES_KEY, parseStoredSaveRules, serializeSaveRules } from './save
 import { CHALLENGE52_KEY, parseStoredChallenge52, serializeChallenge52 } from './challenge52';
 import { SAVING_TARGETS_KEY, parseStoredSavingTargets, serializeSavingTargets } from './savingTargets';
 import { WEEKLY_BUDGET_KEY, parseStoredWeeklyBudgets, serializeWeeklyBudgets } from './weeklyBudget';
+import { VIEW_MODE_KEY, parseStoredViewMode, serializeViewMode } from './viewMode';
 import { COST_PER_USE_KEY, parseStoredUseItems, serializeUseItems } from './costPerUse';
 import { parseStoredTemplates, serializeTemplates, TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 import { BASE_CLAIM_MS, LEDGER_LOCK, CATEGORY_LOCK, RESTORE_JOURNAL, baseClaimName, recoverProfile, restorePending, withProfileLocks, writeRestoredProfile } from './fullRestoreStorage';
@@ -392,7 +393,7 @@ export class LedgerPersistenceController {
     let nextSplits: string | null | undefined;
     let nextWork: string | null | undefined;
     let nextFund: string | null | undefined;
-    let nextInflation: string | null | undefined, nextPortfolio: string | null | undefined, nextKakeibo: string | null | undefined, nextRules: string | null | undefined, nextChallenge: string | null | undefined, nextTargets: string | null | undefined;
+    let nextInflation: string | null | undefined, nextPortfolio: string | null | undefined, nextKakeibo: string | null | undefined, nextRules: string | null | undefined, nextChallenge: string | null | undefined, nextTargets: string | null | undefined, nextViewMode: string | null | undefined;
     let nextWeekly: string | null | undefined;
     let nextCostPerUse: string | null | undefined;
     try {
@@ -418,6 +419,7 @@ export class LedgerPersistenceController {
       if (categories.challenge52) nextChallenge = serializeChallenge52(categories.challenge52);
       if (categories.savingTargets) nextTargets = serializeSavingTargets(categories.savingTargets);
       if (categories.weeklyBudgets) nextWeekly = serializeWeeklyBudgets(categories.weeklyBudgets);
+      if (categories.viewMode) nextViewMode = serializeViewMode(categories.viewMode);
       if (categories.costPerUse) nextCostPerUse = serializeUseItems(categories.costPerUse);
     } catch (error) { this.update({ error: error instanceof Error ? error.message : 'Isian pada cadangan tidak valid.' }); return false; }
     const unsavedSections: string[] = [];
@@ -465,6 +467,7 @@ export class LedgerPersistenceController {
             { key: CHALLENGE52_KEY, label: 'tantangan 52 minggu', next: nextChallenge },
             { key: SAVING_TARGETS_KEY, label: 'target hemat', next: nextTargets },
             { key: WEEKLY_BUDGET_KEY, label: 'anggaran mingguan', next: nextWeekly },
+            { key: VIEW_MODE_KEY, label: 'mode tampilan', next: nextViewMode },
             { key: COST_PER_USE_KEY, label: 'harga per pakai', next: nextCostPerUse },
           ];
           const sections = listed.map(section => ({ ...section, raw: locks.claim && section.next !== undefined ? storage.getItem(section.key) : undefined }));
@@ -544,7 +547,7 @@ export class LedgerPersistenceController {
       const splits = storage.getItem(FRIEND_SPLITS_KEY);
       const work = storage.getItem(WORK_HOURS_KEY);
       const fund = storage.getItem(EMERGENCY_FUND_KEY);
-      const inflation = storage.getItem(OFFICIAL_INFLATION_KEY), portfolio = storage.getItem(PORTFOLIO_KEY), kakeiboRaw = storage.getItem(KAKEIBO_KEY), saveRules = storage.getItem(SAVE_RULES_KEY), challenge = storage.getItem(CHALLENGE52_KEY), targets = storage.getItem(SAVING_TARGETS_KEY);
+      const inflation = storage.getItem(OFFICIAL_INFLATION_KEY), portfolio = storage.getItem(PORTFOLIO_KEY), kakeiboRaw = storage.getItem(KAKEIBO_KEY), saveRules = storage.getItem(SAVE_RULES_KEY), challenge = storage.getItem(CHALLENGE52_KEY), targets = storage.getItem(SAVING_TARGETS_KEY), viewModeRaw = storage.getItem(VIEW_MODE_KEY);
       const weekly = storage.getItem(WEEKLY_BUDGET_KEY);
       const costPerUse = storage.getItem(COST_PER_USE_KEY);
       const serialize = () => {
@@ -552,7 +555,7 @@ export class LedgerPersistenceController {
         let extras: FullBackupExtras;
         try {
           const referenceRates = parseStoredReferenceRates(rates), payPeriod = parseStoredPayPeriod(pay), kakeibo = parseStoredKakeibo(kakeiboRaw);
-          const workHours = parseStoredWorkHours(work), challenge52 = parseStoredChallenge52(challenge);
+          const workHours = parseStoredWorkHours(work), challenge52 = parseStoredChallenge52(challenge), viewMode = parseStoredViewMode(viewModeRaw);
           extras = { totalBudgets: parseStoredTotalBudgets(totals), investmentValues: parseStoredInvestmentValues(investments), ...(referenceRates ? { referenceRates } : {}),
             debts: parseStoredDebts(debts), savingsGoals: parseStoredSavingsGoals(goals), creditCards: parseStoredCreditCards(cards), assets: parseStoredAssets(assets),
             categoryIcons: parseStoredCategoryIcons(icons), events: parseStoredEvents(events), ...(payPeriod ? { payPeriod } : {}),
@@ -560,7 +563,7 @@ export class LedgerPersistenceController {
             merchantWatches: parseStoredMerchantWatches(watches),
             friendSplits: parseStoredFriendSplits(splits), ...(workHours ? { workHours } : {}), emergencyFund: parseStoredEmergencyFund(fund),
             officialInflation: parseStoredOfficialInflation(inflation),
-            portfolio: parseStoredPortfolio(portfolio), ...(kakeibo ? { kakeibo } : {}), saveRules: parseStoredSaveRules(saveRules), ...(challenge52 ? { challenge52 } : {}), savingTargets: parseStoredSavingTargets(targets), weeklyBudgets: parseStoredWeeklyBudgets(weekly), costPerUse: parseStoredUseItems(costPerUse) };
+            portfolio: parseStoredPortfolio(portfolio), ...(kakeibo ? { kakeibo } : {}), saveRules: parseStoredSaveRules(saveRules), ...(challenge52 ? { challenge52 } : {}), savingTargets: parseStoredSavingTargets(targets), weeklyBudgets: parseStoredWeeklyBudgets(weekly), ...(viewMode ? { viewMode } : {}), costPerUse: parseStoredUseItems(costPerUse) };
         } catch (error) {
           throw new Error(`Cadangan lengkap belum dapat dibuat. ${error instanceof Error ? error.message : 'Isian tersimpan tidak dapat dibaca.'} Nilai itu tidak ditimpa. Sementara itu, “Cadangkan transaksi saja” tetap bisa dipakai.`);
         }
@@ -596,6 +599,7 @@ export class LedgerPersistenceController {
         { key: CHALLENGE52_KEY, raw: challenge, message },
         { key: SAVING_TARGETS_KEY, raw: targets, message },
         { key: WEEKLY_BUDGET_KEY, raw: weekly, message },
+        { key: VIEW_MODE_KEY, raw: viewModeRaw, message },
         { key: COST_PER_USE_KEY, raw: costPerUse, message },
       ], serialize);
     };
