@@ -1,4 +1,5 @@
 import type { SourceFact } from './sourceModel';
+import { memoizeString } from './stringMemo';
 
 /** Interpretation of the bank's operation wording, separate from merchant
  * categories and financial postings. No wallet ownership or pairing is inferred.
@@ -17,10 +18,13 @@ export interface BankDescriptionInterpretation {
 
 export interface BankDescriptionContext { signedAmount?: number; fingerprintVersion?: SourceFact['fingerprintVersion'] }
 
+// MW-236a: reports clean the same descriptions on every save, so each wording is cleaned once.
+// Room for a long history of distinct wordings before it starts over.
+const normalizedDescription = memoizeString((value: string): string => value.normalize('NFKD').toLocaleLowerCase('tr-TR').replace(/ı/g, 'i')
+  .replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\s+/g, ' '), 32_768);
 /** Policy normalization only. Never use this to rewrite historical fingerprints. */
 export function normalizeBankDescription(value: string): string {
-  return value.normalize('NFKD').toLocaleLowerCase('tr-TR').replace(/ı/g, 'i')
-    .replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\s+/g, ' ');
+  return normalizedDescription(value);
 }
 
 const contains = (value: string, phrase: string): boolean => (` ${value} `).includes(` ${phrase} `);
