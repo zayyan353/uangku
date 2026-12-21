@@ -7975,6 +7975,31 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
   - [ ] **b.** (S) Pilih transaksi pembelian untuk mengisi harga dan tanggal.
 
+- [x] **MW-235a — Pecah struk ke beberapa kategori** (M)
+  Ide 30 dari daftar ide (dipilih pemilik 16 Desember 2026; cara simpan
+  "Disimpan terpisah", 21 Desember 2026).
+  *Selesai:* di "Rincian transaksi" pengeluaran ada tombol "Pecah struk"
+  (atau "Ubah pecahan"). Dialognya membagi nominal ke 2 sampai 10 baris,
+  masing-masing dengan kategori dan nominal, dan baru bisa disimpan saat
+  sisanya nol. Catatan transaksinya tidak berubah: pecahan disimpan di kunci
+  sendiri `uangku:receipt-splits:v1` dan ikut "Cadangkan semuanya",
+  pemulihan, serta cadangan otomatis. Laporan kategori di Ringkasan, anggaran
+  bulanan (termasuk peringatan, anggaran berlanjut dan saran anggaran), dan
+  perbandingan bulan lalu menghitung tiap baris di kategorinya. Daftar
+  transaksi menulis "Dipecah: …". Pecahan yang nominal atau jenis
+  transaksinya berubah tidak dihitung lagi dan ditandai di rincian.
+  *Keputusan agen (mudah dibatalkan):* pintu masuknya "Rincian transaksi";
+  2 sampai 10 baris; data contoh tidak punya tombolnya; baris pecahan tidak
+  punya sub-kategori; pecahan transaksi yang dihapus tetap di kuncinya tapi
+  diabaikan.
+  *Belum:* kartu lain (periode gajian, target hemat, ringkasan teks, tren,
+  inflasi pribadi, sisa anggaran di form transaksi) dan CSV masih memakai
+  kategori transaksinya.
+  *Tes:* `src/lib/receiptSplits.test.ts`, `src/lib/cashflowReport.test.ts`,
+  `src/lib/fullBackup.test.ts`, `src/lib/persistence.test.ts`; kasus browser
+  `receipt-split-*` di `tests/cashflow_browser.py`.
+  *Belum terbukti:* tes browser hanya dijalankan di CI.
+
 - [ ] **MW-215 — Hari tanpa jajan**
   Permintaan pemilik 16 Desember 2026 (ide 46 dari daftar ide app keuangan
   lain): hitung hari tanpa jajan.
