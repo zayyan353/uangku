@@ -29,6 +29,7 @@ import { CHALLENGE52_KEY } from './challenge52';
 import { SAVING_TARGETS_KEY } from './savingTargets';
 import { WEEKLY_BUDGET_KEY } from './weeklyBudget';
 import { VIEW_MODE_KEY } from './viewMode';
+import { COST_PER_USE_KEY } from './costPerUse';
 import { parseRestoreFile } from './fullBackup';
 import { TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 
@@ -1067,6 +1068,8 @@ describe('coordinated full restore', () => {
     { key: WEEKLY_BUDGET_KEY, section: { weeklyBudgets: { TRY: 50_000 } }, replacement: { weeklyBudgets: {} } },
     // MW-234a: and the view mode; “Lengkap” is the default and removes the key.
     { key: VIEW_MODE_KEY, section: { viewMode: { overview: 'sederhana' as const } }, replacement: { viewMode: { overview: 'lengkap' as const } } },
+    // MW-214a: and the cost-per-use items.
+    { key: COST_PER_USE_KEY, section: { costPerUse: [{ id: 'laptop', name: 'Laptop contoh', currency: 'TRY' as const, price: 3_000_000, bought: '2026-10-01', uses: 12 }] }, replacement: { costPerUse: [] } },
   ])('MW-164c: stale $key after a restore changed that section alone', ({ key, section, replacement }) => {
     async function setup() {
       const origin = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after });

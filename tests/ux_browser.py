@@ -868,7 +868,9 @@ def auto_backup_case(browser, args, output, mobile):
                   'uangku:challenge-52:v1': ('challenge52', {'currency': 'TRY', 'unit': 1_000, 'start': '2026-11-30', 'done': 2}),
                   'uangku:saving-targets:v1': ('savingTargets', [{'currency': 'TRY', 'category': 'Makan', 'percent': 20}]),
                   'uangku:weekly-budget:v1': ('weeklyBudgets', {'TRY': 50_000}),
-                  'uangku:view-mode:v1': ('viewMode', {'overview': 'sederhana'})}
+                  'uangku:view-mode:v1': ('viewMode', {'overview': 'sederhana'}),
+                  'uangku:cost-per-use:v1': ('costPerUse', [{'id': 'laptop', 'name': 'Laptop sintetis', 'currency': 'TRY', 'price': 3_000_000,
+                                                            'bought': '2026-10-01', 'uses': 12}])}
         page.evaluate('items => items.forEach(([key, value]) => localStorage.setItem(key, value))',
                       [[key, json.dumps(value)] for key, (_, value) in extras.items()])
         section.get_by_role('button', name='Pilih file cadangan otomatis', exact=True).click()

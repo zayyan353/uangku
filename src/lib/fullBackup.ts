@@ -25,6 +25,7 @@ import { CHALLENGE52_LIMIT, serializeChallenge52, validateChallenge52, type Chal
 import { SAVING_TARGETS_LIMIT, serializeSavingTargets, validateSavingTargets, type SavingTarget } from './savingTargets';
 import { WEEKLY_BUDGET_LIMIT, serializeWeeklyBudgets, validateWeeklyBudgets, type WeeklyBudgets } from './weeklyBudget';
 import { VIEW_MODE_LIMIT, serializeViewMode, validateViewMode, type ViewMode } from './viewMode';
+import { COST_PER_USE_LIMIT, serializeUseItems, validateUseItems, type UseItem } from './costPerUse';
 import { NewerVersionError, rejectNewerVersion } from './newerVersion';
 import { sourceKeys } from './sourceModel';
 import { MAX_RESTORE_BYTES, serializeBackup, readLedgerEnvelope, type StoredData } from './storage';
@@ -35,7 +36,7 @@ const FULL_BACKUP_FIELDS = ['app', 'version', 'ledger', 'categorySettings'] as c
 // templates stay byte-identical to earlier backups.
 // MW-174: the overall spending limit, the reference rates and the investment values follow the same rule.
 // MW-178c: so does the debt list, and MW-182a the savings goals.
-const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'categoryIcons', 'events', 'payPeriod', 'budgetRollover', 'merchantWatches', 'friendSplits', 'workHours', 'emergencyFund', 'officialInflation', 'portfolio', 'kakeibo', 'saveRules', 'challenge52', 'savingTargets', 'weeklyBudgets', 'viewMode'] as const;
+const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'categoryIcons', 'events', 'payPeriod', 'budgetRollover', 'merchantWatches', 'friendSplits', 'workHours', 'emergencyFund', 'officialInflation', 'portfolio', 'kakeibo', 'saveRules', 'challenge52', 'savingTargets', 'weeklyBudgets', 'viewMode', 'costPerUse'] as const;
 
 /**
  * MW-174: values kept under their own keys beside the ledger. Each is undefined when the file has no such section
@@ -65,6 +66,7 @@ export interface FullBackupExtras {
   savingTargets?: SavingTarget[];
   weeklyBudgets?: WeeklyBudgets;
   viewMode?: ViewMode;
+  costPerUse?: UseItem[];
 }
 
 export type RestoreFile =
@@ -103,6 +105,7 @@ export function fullBackupExtraLabels(file: FullBackupExtras): string[] {
     ...(file.savingTargets ? ['target hemat'] : []),
     ...(file.weeklyBudgets ? ['anggaran mingguan'] : []),
     ...(file.viewMode ? ['mode tampilan'] : []),
+    ...(file.costPerUse ? ['harga per pakai'] : []),
   ];
 }
 
@@ -139,7 +142,8 @@ export function serializeFullBackup(ledger: StoredData, categorySettings: Catego
     + section('challenge52', serializeChallenge52(extras.challenge52 ?? null))
     + section('savingTargets', serializeSavingTargets(extras.savingTargets ?? []))
     + section('weeklyBudgets', serializeWeeklyBudgets(extras.weeklyBudgets ?? {}))
-    + section('viewMode', serializeViewMode(extras.viewMode ?? null));
+    + section('viewMode', serializeViewMode(extras.viewMode ?? null))
+    + section('costPerUse', serializeUseItems(extras.costPerUse ?? []));
   // Embed the existing financial wire JSON directly, including its codec version.
   return `{"app":"${FULL_BACKUP_APP}","version":1,"ledger":${serializeBackup(ledger)},"categorySettings":${JSON.stringify(settings)}${budgetSection}${templateSection}${extraSections}}`;
 }
@@ -240,5 +244,7 @@ export function parseRestoreFile(text: string): RestoreFile {
   if (weeklyBudgets) extras.weeklyBudgets = weeklyBudgets;
   const viewMode = extra('viewMode', VIEW_MODE_LIMIT, 'mode tampilan', validateViewMode);
   if (viewMode) extras.viewMode = viewMode;
+  const costPerUse = extra('costPerUse', COST_PER_USE_LIMIT, 'harga per pakai', validateUseItems);
+  if (costPerUse) extras.costPerUse = costPerUse;
   return { kind: 'full', ledger: readLedgerEnvelope(full.ledger), categorySettings, ...(budgets ? { budgets } : {}), ...(templates ? { templates } : {}), ...extras };
 }
