@@ -39,7 +39,7 @@
     "dependency-cruiser": "18.9.0",
     "fast-check": "4.11.0",
     "knip": "6.48.0",
-    "typescript": "5.9.3",
+    "typescript": "6.0.3",
     "vite": "8.4.0",
     "vite-plugin-singlefile": "2.3.4",
     "vitest": "5.1.2"
