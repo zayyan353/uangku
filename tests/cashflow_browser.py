@@ -1239,8 +1239,24 @@ def forecast_card(case):
     expect(daily.locator('.forecast-daily-caption')).to_contain_text('90 hari terakhir (2 Agu 2026–30 Okt 2026)')
     assert amount('daily-total') == 0 and amount('daily-balance') == amount('total'), 'Daily guess changed the month-end figure'
     assert panel.evaluate("el => el.querySelector('.forecast-caption').compareDocumentPosition(el.querySelector('.forecast-daily')) & Node.DOCUMENT_POSITION_FOLLOWING"), 'Daily guess is not below the estimate'
-    # Read-only: the fold toggle is the card's only control.
-    expect(panel.locator('button, input, select, a')).to_have_count(1)
+    # MW-212a: under it, a straight line to 31 December from the average of the finished months. On 31 October
+    # two whole months are left this year and fourteen up to the end of next year.
+    year = panel.get_by_test_id('year-end')
+    expect(year.locator('.forecast-heading')).to_have_text('Tebakan Proyeksi saldo akhir tahun')
+    pick = year.get_by_label('Proyeksi sampai', exact=True)
+    expect(pick).to_have_value('0')
+    assert panel.evaluate("el => el.querySelector('.forecast-daily').compareDocumentPosition(el.querySelector('[data-testid=year-end]')) & Node.DOCUMENT_POSITION_FOLLOWING"), 'Year-end line is not below the daily guess'
+    expect(year).to_contain_text('× 2 bulan lagi')
+    yearly = lambda name: int(year.get_by_test_id('year-end-' + name).get_attribute('data-amount'))
+    assert yearly('balance') == amount('balance') and yearly('total') == yearly('balance') + 2 * yearly('average'), 'Year-end line is not balance plus the average'
+    pick.select_option('1')
+    expect(year).to_contain_text('Saldo 31 Des 2027')
+    expect(year).to_contain_text('× 14 bulan lagi')
+    assert yearly('total') == yearly('balance') + 14 * yearly('average')
+    expect(year.locator('.forecast-daily-caption')).to_contain_text('Garis lurus, bukan janji')
+    assert year.evaluate('el => el.scrollWidth <= el.clientWidth + 1'), 'Year-end line does not fit'
+    # Read-only: the fold toggle and the year choice are the card's only controls.
+    expect(panel.locator('button, input, select, a')).to_have_count(2)
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
     assert panel.evaluate('el => el.scrollWidth <= el.clientWidth + 1'), 'Forecast card does not fit its panel'
     panel.evaluate("el => el.scrollIntoView({ block: 'center' })")
