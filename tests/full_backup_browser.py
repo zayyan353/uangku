@@ -53,6 +53,8 @@ EXTRAS = {
     'uangku:saving-targets:v1': ('savingTargets', [{'currency': 'TRY', 'category': 'Makan', 'percent': 20}]),
     # MW-213a: the weekly budgets (sample data only).
     'uangku:weekly-budget:v1': ('weeklyBudgets', {'TRY': 50_000}),
+    # MW-234a: the Ringkasan view mode.
+    'uangku:view-mode:v1': ('viewMode', {'overview': 'sederhana'}),
 }
 
 
@@ -203,7 +205,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
         for count, label in [(2, 'dompet'), (2, 'transaksi'), (3, 'kategori'), (2, 'aturan')]:
             expect(dialog).to_contain_text(re.compile(rf'\b{count}\s+{label}\b'))
         expect(dialog).to_contain_text('menggantikan')
-        expect(dialog).to_contain_text('Batas seluruh pengeluaran, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, dan anggaran mingguan dari file juga menggantikan isian di browser ini.')
+        expect(dialog).to_contain_text('Batas seluruh pengeluaran, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, dan mode tampilan dari file juga menggantikan isian di browser ini.')
         # The fixture's nine hand-typed records are not in the file, so the backup is put forward.
         expect_comparison(dialog, (9, 31), (2, 15), 9, 'Pulihkan semuanya')
         assert raw_pair(destination) == dest_before, 'Preview committed data'
@@ -283,7 +285,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
                         ('workHours', {'currency': 'TRY', 'wage': 0, 'months': []}),
                         ('emergencyFund', {'TRY': {'months': 0, 'wallets': []}}), ('officialInflation', {'TRY': 1.5}), ('portfolio', {}),
                         ('kakeibo', {}), ('saveRules', [{'id': 'r1'}]), ('challenge52', {'currency': 'TRY', 'unit': 1_000, 'start': '2026-12-01', 'done': 0}), ('savingTargets', [{'currency': 'TRY', 'category': 'Makan', 'percent': 0}]),
-                        ('weeklyBudgets', {'TRY': 0})]:
+                        ('weeklyBudgets', {'TRY': 0}), ('viewMode', {'overview': 'mini'})]:
         close_toast(destination)
         pick_backup(destination, f'synthetic-bad-{name}.json', json.dumps({**full, name: value}).encode())
         toast = destination.locator('.toast.error')
