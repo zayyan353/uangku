@@ -3429,6 +3429,8 @@ def receipt_split(case):
     form.get_by_label('Nominal baris 2', exact=True).fill('80')
     form.get_by_role('combobox', name='Kategori baris 2', exact=True).select_option('Kesehatan')
     expect(remainder).to_have_attribute('data-remainder', '0')
+    expect(save).to_be_enabled()
+    page.evaluate("() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {})))")
     expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
     area = form.bounding_box()
     assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
