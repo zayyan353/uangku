@@ -27,6 +27,7 @@ import { KAKEIBO_KEY } from './kakeibo';
 import { SAVE_RULES_KEY } from './saveRules';
 import { CHALLENGE52_KEY } from './challenge52';
 import { SAVING_TARGETS_KEY } from './savingTargets';
+import { WEEKLY_BUDGET_KEY } from './weeklyBudget';
 import { parseRestoreFile } from './fullBackup';
 import { TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 
@@ -1061,6 +1062,8 @@ describe('coordinated full restore', () => {
     { key: CHALLENGE52_KEY, section: { challenge52: { currency: 'TRY' as const, unit: 1000, start: '2026-11-30', done: 2 } }, replacement: { challenge52: { currency: 'TRY' as const, unit: 1000, start: '2026-11-30', done: 3 } } },
     // MW-232a: and the saving targets.
     { key: SAVING_TARGETS_KEY, section: { savingTargets: [{ currency: 'TRY' as const, category: 'Makan', percent: 20 }] }, replacement: { savingTargets: [] } },
+    // MW-213a: and the weekly budgets.
+    { key: WEEKLY_BUDGET_KEY, section: { weeklyBudgets: { TRY: 50_000 } }, replacement: { weeklyBudgets: {} } },
   ])('MW-164c: stale $key after a restore changed that section alone', ({ key, section, replacement }) => {
     async function setup() {
       const origin = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after });

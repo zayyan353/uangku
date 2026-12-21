@@ -236,6 +236,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Belum tahu angkanya? Buka “Isi batas anggaran dari riwayat” di bawah daftar kategori, pilih rata-rata 3 bulan atau bulan lalu, lalu “Pakai batas ini”.',
       'Kalau batas seluruh pengeluaran diisi, di bawahnya ada grafik laju belanja: garis putus-putus adalah laju ideal sampai akhir bulan, garis penuh adalah belanja yang sudah terjadi. Kalimat di bawahnya bilang lebih cepat, sesuai, atau di bawah laju.',
       'Centang “Sisa anggaran bulan lalu ikut ke bulan ini” di bawah daftar kategori kalau sisa bulan lalu mau menambah batas bulan ini. Yang lewat bulan lalu ikut mengurangi. Hanya satu bulan yang ikut, dan batas yang kamu atur tidak berubah.',
+      'Kartu “Anggaran mingguan” di Ringkasan memasang satu batas belanja per minggu, Senin sampai Minggu. Kartu itu menunjukkan yang sudah terpakai, sisa minggu ini, dan kira-kira berapa per hari sampai Minggu.',
     ],
   },
   {
@@ -627,7 +628,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
     ],
     notes: [
-      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, dan target hemat.',
+      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, dan anggaran mingguan.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
       '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',

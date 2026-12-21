@@ -7909,6 +7909,21 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   rutin per bulan; sisa bulan berjalan dihitung sebagai pecahan hari.
   Pilihan tahun tidak diingat setelah halaman ditutup.
 
+- [x] **MW-213a — Anggaran mingguan** (M)
+  Ide 43 dari daftar ide (dipilih pemilik 16 Desember 2026).
+  *Selesai:* kartu "Anggaran mingguan" di Ringkasan, di bawah "Periode
+  gajian": satu batas belanja per minggu per mata uang, Senin sampai Minggu.
+  Kartu menunjukkan tanggal minggu ini, yang sudah terpakai (pengeluaran
+  terkonfirmasi rekening dan e-wallet, tanpa tunai), sisa atau lewat, bilah
+  pemakaian, dan kira-kira per hari sampai Minggu. Batas disimpan di kunci
+  sendiri `uangku:weekly-budget:v1` (keputusan pemilik "Pengaturan
+  terpisah") dan ikut "Cadangkan semuanya", pemulihan, serta cadangan
+  otomatis ("Semuanya ke file cadangan").
+  *Keputusan agen (mudah dibatalkan):* minggu mulai Senin (ide 116 soal hari
+  awal minggu tidak dipilih); satu batas total, bukan per kategori; sisa minggu
+  lalu tidak ikut ke minggu ini.
+  *Belum terbukti:* tes browser hanya dijalankan di CI.
+
 - [x] **MW-233c — Total sub-kategori di Ringkasan dan kolom CSV (ide 75, bagian 3).**
     Di “Kategori pengeluaran terkonfirmasi”, kategori yang punya sub-kategori
     menampilkan total tiap sub-kategori di bawah barisnya, terbesar dulu,
