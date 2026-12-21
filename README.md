@@ -30,6 +30,7 @@ dalam aplikasi (sidebar, atau menu akun di HP).
   mempunyai laporan sendiri; nominal berbeda mata uang tidak dijumlahkan langsung.
   Bila ada lebih dari satu mata uang, perkiraan total opsional memakai kurs acuan
   yang diketik sendiri, berlabel perkiraan, dan disimpan di browser ini saja.
+  Mode sederhana di menu akun menyembunyikan kartu tambahan; datanya tetap ada.
 - **Transaksi dan transfer:** catat pemasukan, pengeluaran, perpindahan antar
   dompet, biaya transfer, dan kurs manual. Tanggal debit dan kredit transfer
   dipertahankan. Pencarian seluruh periode, filter, kategori massal, dan rincian
@@ -37,6 +38,13 @@ dalam aplikasi (sidebar, atau menu akun di HP).
 - **Kategori:** tambah atau kurangi pilihan dan kelola aturan kata kunci sendiri.
   Kecocokan yang jelas dapat diisi otomatis, sedangkan yang ambigu menjadi saran.
   Kategori dan aturan pribadi tidak ditimpa oleh pembaruan aturan bawaan.
+- **Sub-kategori:** pemasukan dan pengeluaran boleh diberi rincian di bawah
+  kategorinya, misalnya Makan › Kopi, lalu disaring di Transaksi. Ringkasan
+  menjumlahkan tiap sub-kategori, dan CSV riwayat punya kolomnya sendiri. Ikut ke
+  cadangan; file cadangan lama tetap bisa dipulihkan.
+- **Pecah struk:** satu pengeluaran bisa dibagi ke beberapa kategori dari
+  Rincian transaksi. Catatan transaksinya tidak berubah; laporan kategori dan
+  anggaran menghitung tiap baris.
 - **Impor:** pembaca otomatis XLSX Ziraat TRY/TL, pembaca otomatis PDF riwayat
   transaksi Bank Jago (IDR), dan pemetaan kolom CSV, TSV, atau XLSX umum untuk
   dompet aktif dalam mata uang yang didukung.
@@ -182,7 +190,7 @@ jaringan tidak terjangkau, dan footer lalu menulis "Offline · versi `<commit>`"
   fakta sumber, pengaturan mata uang, daftar kategori, dan aturan kategori,
   serta (bila diisi) anggaran, template, batas seluruh pengeluaran, kurs acuan,
   nilai investasi, daftar utang, target tabungan, pengaturan kartu kredit, aset
-  lain, ikon kategori, acara, tanggal gajian, dan pengaturan anggaran berlanjut. Tanggal cek saldo, tampilan, dan pilihan perangkat tidak ikut.
+  lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan dengan teman, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, mode tampilan Ringkasan, harga per pakai, dan pecahan struk. Tanggal cek saldo, tampilan, dan pilihan perangkat tidak ikut.
 - Untuk memulihkannya, pilih **Pulihkan cadangan**, periksa jumlah tiap jenis
   data, lalu pilih **Pulihkan semuanya**. Catatan dan pengaturan kategori di
   browser tujuan akan diganti bersama; isian lain yang ada di file ikut

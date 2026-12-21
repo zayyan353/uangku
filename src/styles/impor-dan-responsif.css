@@ -156,6 +156,7 @@ th input.selection-checkbox { vertical-align: middle; margin-right: 8px; }
   .topbar .breadcrumb svg { display: none; }
   .topbar .breadcrumb { font-size: var(--text-xs); letter-spacing: .8px; }
   .topbar .icon-button { display: none; }
+  .topbar .guide-search-button { display: inline-grid; }
   .currency-label { display: none; }
   .currency-tab { padding: 9px 13px; gap: 8px; }
   .currency-code { font-size: var(--text-md); }
