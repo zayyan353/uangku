@@ -8146,7 +8146,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     kasus browser `simple-overview-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
 
-- [ ] **MW-214 — Harga per pakai buat barang mahal**
+- [x] **MW-214 — Harga per pakai buat barang mahal**
   Permintaan pemilik 16 Desember 2026 (ide 44 dari daftar ide app keuangan
   lain): lihat berapa harga sekali pakai barang mahal yang dibeli.
   - [x] **a.** (S–M) Kartu “Harga per pakai” di Ringkasan, sesudah
@@ -8168,7 +8168,19 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `tests/cashflow_browser.py`, serta isi cadangan di
     `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Pilih transaksi pembelian untuk mengisi harga dan tanggal.
+  - [x] **b.** (S) Pilih transaksi pembelian untuk mengisi harga dan tanggal.
+    Formulir barang punya pilihan “Isi dari transaksi pembelian”: 30
+    pengeluaran terbesar 400 hari terakhir dalam mata uang barang itu (sampai
+    hari ini). Memilihnya mengisi harga, tanggal beli, dan nama bila masih
+    kosong (dari catatan transaksi); belum ada yang tersimpan sebelum “Simpan
+    barang”. Mode privasi menyembunyikan catatan dan jumlah di pilihan itu.
+    Tidak ada data baru, jadi “Cadangkan semuanya” tidak berubah. Langkah baru
+    di bagian Panduan “Harga per pakai”.
+    *Keputusan agen (mudah dibatalkan):* urut dari yang terbesar, karena
+    barang mahal yang dicari.
+    *Tes:* `src/lib/costPerUse.test.ts`; kasus browser `cost-per-use-*`
+    diperluas.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
 - [x] **MW-235a — Pecah struk ke beberapa kategori** (M)
   Ide 30 dari daftar ide (dipilih pemilik 16 Desember 2026; cara simpan

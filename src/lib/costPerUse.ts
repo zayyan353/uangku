@@ -1,5 +1,5 @@
 import { isCurrencyCode } from './currencyCatalog';
-import { isValidDate, parseMoney, type Currency } from './finance';
+import { isValidDate, parseMoney, type Currency, type Entry, type State } from './finance';
 import { formatMoneyInput } from './moneyFormatting';
 
 /**
@@ -123,4 +123,28 @@ const DAY_MS = 86_400_000;
 export function useCost(item: UseItem, today: string): { perUse: number | null; days: number; perDay: number } {
   const days = Math.max(1, Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${item.bought}T00:00:00Z`)) / DAY_MS) + 1);
   return { perUse: item.uses > 0 ? Math.round(item.price / item.uses) : null, days, perDay: Math.round(item.price / days) };
+}
+
+/** MW-214b: how many purchases the form offers, and how far back it looks. */
+const PURCHASE_CHOICES = 30;
+const PURCHASE_DAYS = 400;
+
+/**
+ * MW-214b: the largest expenses in `currency` from the last 400 days up to `today`, largest first, then newest,
+ * so a purchase can fill the price and the date. Only reads the ledger.
+ */
+export function purchaseChoices(state: State, currency: Currency, today: string): Entry[] {
+  const inCurrency = new Set(state.wallets.filter(wallet => wallet.currency === currency).map(wallet => wallet.id));
+  const start = new Date(Date.parse(`${today}T00:00:00Z`) - PURCHASE_DAYS * 86_400_000).toISOString().slice(0, 10);
+  return state.entries
+    .filter(entry => entry.type === 'expense' && inCurrency.has(entry.walletId) && entry.date >= start && entry.date <= today && entry.amount > 0)
+    .sort((a, b) => b.amount - a.amount || b.date.localeCompare(a.date) || a.id.localeCompare(b.id))
+    .slice(0, PURCHASE_CHOICES);
+}
+
+/** MW-214b: the form with a purchase's price and date, and its note as the name when no name is typed yet. */
+export function fillFromPurchase(input: UseItemInput, entry: Entry): UseItemInput {
+  const note = entry.note.trim().replace(/\s+/g, ' ');
+  const name = input.name.trim() || ([...note].length <= MAX_NAME ? note : [...note].slice(0, MAX_NAME).join('').trim());
+  return { ...input, name, price: formatMoneyInput(entry.amount, input.currency), bought: entry.date };
 }

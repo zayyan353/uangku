@@ -1598,7 +1598,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           <UnusualSpendingCard data={data} currency={currency} today={clockDay} />
           {!data.demo && <NetWorthCard demo={false} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} postings={postingContext} />}
           {!data.demo && <PortfolioCard demo={false} currency={currency} currencies={visibleCurrencies} today={clockDay} />}
-          {!data.demo && <CostPerUseCard demo={false} currency={currency} currencies={visibleCurrencies} today={clockDay} />}
+          {!data.demo && <CostPerUseCard demo={false} currency={currency} currencies={visibleCurrencies} today={clockDay} state={data.state} />}
           {!data.demo && <WalletMinimumCard demo={false} data={data} postings={postingContext} />}
           {!data.demo && <PayPeriodCard demo={false} data={data} currency={currency} today={clockDay} budgets={monthlyBudgets} totalLimit={totalLimit} />}
           {!data.demo && <KakeiboCard demo={false} data={data} currency={currency} month={month} postings={postingContext} />}

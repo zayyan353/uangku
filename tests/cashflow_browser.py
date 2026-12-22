@@ -3123,6 +3123,14 @@ def cost_per_use(case):
     expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
     assert stored() is None
     card.get_by_role('button', name='Tambah barang', exact=True).click()
+    # MW-214b: a purchase fills the price, the date and the empty name; nothing is saved yet.
+    purchase = card.get_by_label('Isi dari transaksi pembelian', exact=True)
+    expect(purchase.locator('option')).to_have_count(2)
+    purchase.select_option(index=1)
+    expect(card.get_by_label('Tanggal beli', exact=True)).to_have_value('2026-11-20')
+    expect(card.get_by_label('Nama barang', exact=True)).to_have_value('Synthetic flow use-laptop')
+    expect(card.get_by_label('Harga beli (TRY)', exact=True)).not_to_have_value('')
+    assert stored() is None
     card.get_by_label('Nama barang', exact=True).fill('Laptop sintetis')
     price = card.get_by_label('Harga beli (TRY)', exact=True)
     price.fill('0')
@@ -4807,7 +4815,8 @@ def cases():
     portfolio_data = document([], [wallet(opening=1_000_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'portfolio-{width}-{theme}', {'width': width, 'theme': theme, 'data': portfolio_data}, portfolio))
-    use_data = document([], [wallet(opening=1_000_000)])
+    # MW-214b: one purchase the form can fill from.
+    use_data = document([entry('use-laptop', 450_000, 'expense', date='2026-11-20', category='Belanja')], [wallet(opening=1_000_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'cost-per-use-{width}-{theme}', {'width': width, 'theme': theme, 'data': use_data}, cost_per_use))
     spend_data = document([

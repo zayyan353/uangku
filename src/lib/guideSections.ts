@@ -556,6 +556,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Di kartu “Harga per pakai” di Ringkasan, pilih “Tambah barang”, isi nama, harga beli, tanggal beli, dan sudah berapa kali dipakai, lalu “Simpan barang”.',
       'Tiap kali memakainya, pilih “+1 pakai” di barang itu. Harga per pakainya turun sendiri.',
       'Salah isi? Pilih “Ubah” untuk membetulkan atau menghapus barangnya.',
+      'Barangnya sudah tercatat sebagai pengeluaran? Di formulir, pilih transaksinya di “Isi dari transaksi pembelian”: harga, tanggal, dan nama yang masih kosong langsung terisi.',
     ],
     notes: [
       'Harga per pakai adalah harga beli dibagi jumlah pakai. Di bawahnya ada harga per hari sejak tanggal beli.',
