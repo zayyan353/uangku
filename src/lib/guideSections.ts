@@ -543,6 +543,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Untung atau rugi yang sudah dijual dihitung dari harga beli rata-rata saat dijual.',
       'Harga diketik sendiri; Uangku tidak mengambil harga dari mana pun. Tanpa harga, kekayaan bersih memakai modalnya.',
       'Ini catatan terpisah: saldo dompet tidak berubah. Nilainya ikut di “Kekayaan bersih”, jadi jangan dihitung lagi di “Aset lain”.',
+      '“Nilai per bulan” menunjukkan nilai portofolio dan modalnya tiap akhir bulan, memakai harga yang kamu ketik saat itu. Bulan sebelum riwayatnya mulai dicatat tidak muncul.',
     ],
   },
   {

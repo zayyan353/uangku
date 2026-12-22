@@ -7726,7 +7726,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     di `tests/cashflow_browser.py` diperluas.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
 
-- [ ] **MW-203 — Portofolio dengan harga beli rata-rata**
+- [x] **MW-203 — Portofolio dengan harga beli rata-rata**
   Pilihan pemilik 16 Desember 2026 (ide 29, putaran kedua daftar ide):
   catat beli dan jual kripto atau reksa dana, lalu lihat harga beli
   rata-rata, modal, dan untung rugi dari harga yang diketik sendiri.
@@ -7753,8 +7753,18 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `portfolio-*` di `tests/cashflow_browser.py`, serta isian baru di
     `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Grafik nilai portofolio dari waktu ke waktu memakai harga
+  - [x] **b.** (S) Grafik nilai portofolio dari waktu ke waktu memakai harga
     yang pernah diketik.
+    “Nilai per bulan” di kartu Portofolio, per mata uang yang punya aset
+    portofolio: nilai tiap akhir bulan dan modal yang masih di dalam, dari
+    riwayat nilai MW-184b (`uangku:value-history:v1`), mulai bulan pertama
+    yang punya portofolio, 12 bulan terakhir. Mode privasi menyembunyikan
+    jumlahnya. Tidak ada kunci baru; riwayatnya sudah ikut “Cadangkan
+    semuanya”. Catatan di bagian Panduan “Portofolio”.
+    *Keputusan pemilik 22 Desember 2026:* “Simpan riwayatnya”.
+    *Tes:* `PortfolioCard.test.tsx`, `src/lib/valueHistory.test.ts`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI; belum dicoba di
+    iPhone, iPad, atau Safari asli.
 
 - [ ] **MW-204 — Rekap mingguan** (M)
   Ide 31 dari daftar ide aplikasi lain, dipilih pemilik 16 Desember 2026.
