@@ -2217,6 +2217,16 @@ def pay_split(case):
     page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
     case.assert_unchanged()
+    # MW-191b: with payday on the 5th, only the bonus of the 5th is in this pay period.
+    page.evaluate('([key, value]) => localStorage.setItem(key, value)', ['uangku:pay-period:v1', json.dumps({'startDay': 5})])
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(card.get_by_test_id('pay-split-income')).to_have_attribute('data-amount', '300000')
+    expect(card.get_by_test_id('pay-split-since')).to_contain_text('Pemasukan dihitung sejak gajian 5 Des 2026')
+    expect(card.get_by_label('Pemasukan yang dibagi', exact=True)).to_have_count(0)
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:pay-period:v1')
+    case.assert_unchanged()
 
 
 def budget_rollover(case):

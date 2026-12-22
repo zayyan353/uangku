@@ -631,6 +631,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Cuma rencana: tidak ada uang yang dipindahkan dan tidak ada yang dicatat.',
       'Kalau tidak ada pemasukan berkategori Gaji bulan ini, Uangku memakai pemasukan terbesar bulan ini.',
       'Tagihan yang sudah dicatat lewat “Rutin bulan ini” dan cicilan yang sudah ditandai dibayar tidak ikut lagi.',
+      'Kalau tanggal gajian diatur di “Periode gajian”, pemasukan yang bisa dibagi adalah yang masuk sejak hari gajian terakhir, walau itu bulan lalu.',
     ],
   },
   {

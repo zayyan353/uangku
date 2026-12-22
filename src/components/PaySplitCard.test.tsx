@@ -7,7 +7,7 @@ import type { SourceDocument } from '../lib/sourceModel';
 import { monthlyRoutines, type TransactionTemplate } from '../lib/transactionTemplates';
 
 const privacy = vi.hoisted(() => ({ hidden: false }));
-const stored = vi.hoisted(() => ({ debts: [] as Debt[], goals: [] as SavingsGoal[] }));
+const stored = vi.hoisted(() => ({ debts: [] as Debt[], goals: [] as SavingsGoal[], startDay: 1 }));
 vi.mock('./PrivacyAmounts', async () => {
   const { formatMoney } = await import('../lib/finance');
   return {
@@ -17,6 +17,7 @@ vi.mock('./PrivacyAmounts', async () => {
 });
 vi.mock('../hooks/useDebts', () => ({ useDebts: () => ({ debts: stored.debts, raw: null, error: '', save: vi.fn() }) }));
 vi.mock('../hooks/useSavingsGoals', () => ({ useSavingsGoals: () => ({ goals: stored.goals, raw: null, error: '', save: vi.fn() }) }));
+vi.mock('../hooks/usePayPeriod', () => ({ usePayPeriod: () => ({ setting: stored.startDay > 1 ? { startDay: stored.startDay } : null, raw: null, error: '', save: vi.fn() }) }));
 const { default: PaySplitCard } = await import('./PaySplitCard');
 
 // Sample data only.
@@ -46,6 +47,17 @@ describe('MW-191a pay split card', () => {
     expect(html).toContain('Pemasukan yang dibagi');
     expect(html).toContain('Cuma rencana');
     expect(html).not.toContain('pay-split-short');
+  });
+
+  it('MW-191b: with a payday set, splits the income since payday and says so', () => {
+    stored.debts = []; stored.goals = []; privacy.hidden = false; stored.startDay = 7;
+    const html = render([pay, tip]);
+    expect(html).toContain('data-testid="pay-split-income" data-amount="5000"');
+    expect(html).toContain('Pemasukan dihitung sejak gajian 7 Des 2026');
+    expect(html).not.toContain('Pemasukan yang dibagi');
+    expect(render([pay])).toContain('Belum ada pemasukan TRY sejak gajian 7 Des 2026.');
+    stored.startDay = 1;
+    expect(render([pay, tip])).not.toContain('pay-split-since');
   });
 
   it('says how much is missing when the income is too small', () => {

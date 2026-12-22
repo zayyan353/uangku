@@ -124,7 +124,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Anggaran mingguan | D1 |
 | Target hemat | ~~Pembulatan ke bawah dijelaskan di kartu~~ beres di MW-258 |
 | Periode gajian | MW-189b pilihan bulan ikut periode gajian |
-| Pembagi gaji | MW-191b ikut periode gajian |
+| Pembagi gaji | ~~MW-191b ikut periode gajian~~ beres |
 | Pembagian 50/30/20 | MW-220b ikut periode gajian, D1 |
 
 ### Kartu Ringkasan

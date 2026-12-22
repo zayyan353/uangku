@@ -7358,7 +7358,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Tes:* `spendingChangeText` di `src/lib/historyView.test.ts`; kasus browser
     `month-opening-cutoff-all-history` dan `previous-purpose-year-boundary` di `tests/cashflow_browser.py`.
 
-- [ ] **MW-191 — Pembagi gaji**
+- [x] **MW-191 — Pembagi gaji**
   Permintaan pemilik 15 Desember 2026 (ide 12 dari daftar ide app keuangan
   lain): pas gaji masuk, Uangku mengusulkan pembagian untuk tagihan dan
   cicilan, target, dan sisanya bebas. Cuma rencana, tidak memindahkan uang.
@@ -7377,7 +7377,18 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Tes:* `src/lib/paySplit.test.ts`, `src/components/PaySplitCard.test.tsx`;
     kasus browser `pay-split-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Ikut periode gajian MW-189 bila tanggal gajian diatur.
+  - [x] **b.** (S) Ikut periode gajian MW-189 bila tanggal gajian diatur.
+    Bila tanggal gajian diatur, pemasukan yang bisa dibagi adalah yang masuk
+    sejak hari gajian periode sekarang sampai hari ini (bisa mulai di bulan
+    lalu), dan kartunya menyebut “Pemasukan dihitung sejak gajian …”. Tanpa
+    tanggal gajian tetap bulan kalender. Tidak ada data baru, jadi
+    “Cadangkan semuanya” tidak berubah.
+    *Keputusan agen (mudah dibatalkan):* tagihan, cicilan, dan setoran target
+    yang disisihkan tetap dihitung sampai akhir bulan kalender, sama seperti
+    “Aman dibelanjakan hari ini”.
+    *Tes:* `src/lib/paySplit.test.ts`, `src/components/PaySplitCard.test.tsx`;
+    kasus browser `pay-split-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
 - [x] **MW-192 — Anggaran berlanjut (rollover)**
   Permintaan pemilik 15 Desember 2026 (ide 13 dari daftar ide app keuangan
