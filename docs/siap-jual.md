@@ -122,7 +122,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Isi anggaran dari riwayat | MW-193b tombol yang sama di tab Anggaran |
 | Anggaran berlanjut | MW-192b sisa anggaran di formulir pengeluaran |
 | Anggaran mingguan | D1 |
-| Target hemat | Pembulatan ke bawah dijelaskan di kartu |
+| Target hemat | ~~Pembulatan ke bawah dijelaskan di kartu~~ beres di MW-258 |
 | Periode gajian | MW-189b pilihan bulan ikut periode gajian |
 | Pembagi gaji | MW-191b ikut periode gajian |
 | Pembagian 50/30/20 | MW-220b ikut periode gajian, D1 |

@@ -424,7 +424,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Pilih “Simpan target”. Kartu menunjukkan batas bulan ini, yang sudah terpakai, dan sisanya.',
     ],
     notes: [
-      '“Biasanya” adalah rata-rata pengeluaran kategori itu di 3 bulan sebelumnya. Batasnya angka itu dikurangi persen yang dipilih.',
+      '“Biasanya” adalah rata-rata pengeluaran kategori itu di 3 bulan sebelumnya, dibulatkan ke atas. Batasnya angka itu dikurangi persen yang dipilih, dibulatkan ke bawah, jadi batasnya tidak pernah lebih longgar dari potongannya.',
       '“Lebih cepat dari jadwal” muncul kalau pemakaian sudah melewati bagian batas untuk hari-hari yang sudah lewat di bulan ini.',
       'Anggaran tidak diubah dan tidak ada transaksi yang dibuat.',
     ],

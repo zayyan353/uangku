@@ -131,6 +131,7 @@ function TargetsBody({ data, currency, today }: Omit<Props, 'demo'>) {
         </li>;
       })}
     </ul>}
+    {model && targets.length > 0 && <p className="field-help" data-testid="saving-target-rounding">Batas = biasanya dikurangi persen potongannya. “Biasanya” dibulatkan ke atas dan batasnya ke bawah, jadi batas tidak pernah lebih longgar dari potongan yang kamu pilih.</p>}
     {form && <form className="fi-investment-form saving-target-form" onSubmit={submit} noValidate data-testid="saving-target-form">
       <label className="field"><span className="field-label">Kategori</span>
         <select className="field-input" aria-label="Kategori target hemat" value={form.category} disabled={pending} onChange={event => { setForm({ ...form, category: event.target.value }); setMessage(null); }}>

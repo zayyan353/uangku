@@ -8498,3 +8498,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   Simpan. Tidak ada kunci baru.
   *Tes:* kasus browser `subcategories` di `tests/cashflow_browser.py`.
   *Belum terbukti:* tes browser hanya jalan di CI.
+- [x] **MW-258 — Pembulatan Target hemat dijelaskan (siap jual tahap 3)** (S)
+  Kartu "Target hemat" sekarang menulis sekali di bawah daftar targetnya bahwa
+  "Biasanya" dibulatkan ke atas dan batasnya ke bawah, jadi batas tidak pernah
+  lebih longgar dari potongan yang dipilih. Catatan Panduan ikut diperjelas.
+  Perhitungannya tidak berubah.
+  *Tes:* `src/components/SavingTargetsCard.test.tsx`.
