@@ -395,7 +395,7 @@ def period_cutoff(case):
     purpose(case, 5_000, 2_100)
     before = case.page.get_by_test_id('purpose-previous')
     expect(before).to_have_attribute('data-income', '1000'); expect(before).to_have_attribute('data-expense', '300')
-    expect(before).to_have_text(re.compile(r'^September 2026, sebulan penuh: pemasukan \D*10 · pengeluaran \D*3 · selisih \+\D*7$'))
+    expect(before).to_have_text(re.compile(r'^September 2026, sebulan penuh: pemasukan \D*10 · pengeluaran \D*3 · selisih \+\D*7 · pengeluaran naik 600% dari bulan lalu$'))
     case.period('all')
     case.totals(8_000, 3_400, 10_000, 14_850, 250)
     expect(previous[0]).to_have_count(0)
@@ -420,7 +420,8 @@ def previous_purpose_year_boundary(case):
         sign = r'\+' if net > 0 else '−' if net < 0 else ''
         expect(before).to_have_text(re.compile(
             rf'^Desember 2025, sebulan penuh: pemasukan {unit}{income} · '
-            rf'pengeluaran {unit}{expense} · selisih {sign}{unit}{abs(net)}$'))
+            rf'pengeluaran {unit}{expense} · selisih {sign}{unit}{abs(net)}'
+            r'(?: · pengeluaran (?:(?:naik|turun) \d+% dari|sama dengan) bulan lalu)?$'))
 
     december(6, 10)
     case.scope('bank')
@@ -2559,6 +2560,13 @@ def upcoming(case):
     expect(items.nth(1)).to_contain_text('Cicilan 2')
     expect(strip.locator('.upcoming-amount[data-amount]')).to_have_count(0)
     case.assert_unchanged()
+    # MW-194b: "Sudah bayar" counts the next installment in the debt list only; the ledger stays as it was.
+    strip.get_by_role('button', name='Sudah bayar Cicilan 2', exact=True).click()
+    expect(strip.get_by_test_id('upcoming-message')).to_contain_text('Cicilan 2 ditandai sudah dibayar. Transaksinya tetap dicatat sendiri.')
+    expect(items).to_have_count(1)
+    saved = json.loads(page.evaluate('(key) => localStorage.getItem(key)', 'uangku:debts:v1'))
+    assert [item['paid'] for item in saved] == [3, 1, 0], saved
+    case.assert_unchanged()
 
 
 def merchant_watch(case):
@@ -2688,6 +2696,20 @@ def no_spend(case):
     expect(card.get_by_test_id('no-spend-message')).to_contain_text('Semua pengeluaran dihitung jajan.')
     assert stored() is None
     expect(count).to_have_attribute('data-clear', '12')
+    # MW-215b: November can be looked at; only the 20th is spent, and nothing is stored for the choice.
+    months = card.get_by_label('Bulan hari tanpa jajan', exact=True)
+    expect(months.locator('option')).to_have_text(['Desember 2026', 'November 2026'])
+    before = page.evaluate('Object.keys(localStorage).sort()')
+    months.select_option('2026-11')
+    expect(count).to_have_attribute('data-clear', '29')
+    expect(count).to_have_attribute('data-elapsed', '30')
+    expect(card.locator('.no-spend-day[data-state="ahead"]')).to_have_count(0)
+    expect(card.get_by_text('Berturut-turut di akhir bulan', exact=True)).to_be_visible()
+    expect(card.get_by_test_id('no-spend-streak')).to_have_text('10 hari')
+    expect(card.get_by_test_id('no-spend-best')).to_have_text('19 hari')
+    months.select_option('2026-12')
+    expect(count).to_have_attribute('data-clear', '12')
+    assert page.evaluate('Object.keys(localStorage).sort()') == before, 'The month choice stored something'
     case.assert_unchanged()
 
 
@@ -4583,6 +4605,7 @@ def cases():
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'cost-per-use-{width}-{theme}', {'width': width, 'theme': theme, 'data': use_data}, cost_per_use))
     spend_data = document([
+        entry('snack-nov', 1_000, 'expense', date='2026-11-20', category='Makan & minum'),
         entry('snack', 2_000, 'expense', date='2026-12-02', category='Makan & minum'),
         entry('rent', 90_000, 'expense', date='2026-12-10', category='Rumah & sewa'),
         entry('shop', 5_000, 'expense', date='2026-12-14', category='Belanja'),

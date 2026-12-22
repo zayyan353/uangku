@@ -16,6 +16,14 @@ describe('MW-230 Panduan page', () => {
     expect(html).not.toMatch(/href="#/);
   });
 
+  it('MW-185b: offers to copy the quick-entry address only in its own section', () => {
+    const html = renderToStaticMarkup(<GuidePage onOpen={() => {}} />);
+    expect(html.match(/data-testid="quick-entry-copy"/g)).toHaveLength(1);
+    const section = html.slice(html.indexOf('data-guide="catat-cepat"'));
+    expect(section.slice(0, section.indexOf('</section>'))).toContain('Salin alamat pengeluaran');
+    expect(html).toContain('Salin alamat pemasukan');
+  });
+
   it('keeps the intro closed with the four first steps and a way to the full guide', () => {
     const html = renderToStaticMarkup(<GuideIntro onOpenGuide={() => {}} />);
     expect(html).toMatch(/^<details class="guide-intro"/);

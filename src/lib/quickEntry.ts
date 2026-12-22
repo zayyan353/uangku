@@ -66,3 +66,11 @@ export function quickEntryFromHash(hash: string, wallets: ReadonlyArray<{ id: st
   };
   return { template, warnings };
 }
+
+/**
+ * MW-185b: the quick-entry address for this copy of Uangku, built from where the page runs now, so the
+ * owner never types it. Only the kind is filled; the rest of the form stays to be picked when it opens.
+ */
+export function quickEntryAddress(place: { origin: string; pathname: string }, type: 'expense' | 'income'): string {
+  return `${place.origin}${place.pathname}${QUICK_ENTRY_HASH}?jenis=${type === 'expense' ? 'keluar' : 'masuk'}`;
+}

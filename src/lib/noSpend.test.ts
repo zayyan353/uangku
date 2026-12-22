@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SourceDocument } from './sourceModel';
-import { noSpendMonth, parseStoredNoSpend, serializeNoSpend, validateNoSpend } from './noSpend';
+import { noSpendMonth, noSpendMonthChoices, NO_SPEND_MONTHS, parseStoredNoSpend, serializeNoSpend, validateNoSpend } from './noSpend';
 
 // Sample data only.
 const data = {
@@ -32,5 +32,21 @@ describe('MW-215a no-spend days', () => {
     expect(parseStoredNoSpend(serializeNoSpend(['Jajan', 'Belanja']))).toEqual(['Jajan', 'Belanja']);
     expect(() => parseStoredNoSpend('[')).toThrow('tidak dapat dibaca');
     for (const bad of [{}, [''], [' Jajan'], ['Jajan', 'Jajan'], [1]]) expect(() => validateNoSpend(bad)).toThrow('Hari tanpa jajan');
+  });
+});
+
+describe('MW-215b no-spend month choices', () => {
+  // Sample data only.
+  const doc = (dates: string[], currency = 'IDR') => ({
+    app: 'uangku', version: 1, demo: false,
+    state: { version: 1, wallets: [{ id: 'bank', name: 'Bank contoh', currency, kind: 'bank', openingBalance: 0 }],
+      entries: dates.map((date, index) => ({ id: `e${index}`, date, type: 'expense', walletId: 'bank', amount: 100, category: 'Jajan', note: '' })) },
+  }) as unknown as SourceDocument;
+  it('goes back to the first record in that currency, at most twelve months, across a year', () => {
+    expect(noSpendMonthChoices(doc(['2026-11-30']), 'IDR', '2027-01-05')).toEqual(['2027-01', '2026-12', '2026-11']);
+    expect(noSpendMonthChoices(doc(['2020-01-01']), 'IDR', '2026-12-03')).toHaveLength(NO_SPEND_MONTHS);
+    expect(noSpendMonthChoices(doc([]), 'IDR', '2026-12-03')).toEqual(['2026-12']);
+    expect(noSpendMonthChoices(doc(['2026-01-01'], 'TRY'), 'IDR', '2026-12-03')).toEqual(['2026-12']);
+    expect(noSpendMonthChoices(doc(['2026-11-01']), 'IDR', 'not a day')).toEqual([]);
   });
 });

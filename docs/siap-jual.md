@@ -98,7 +98,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Fungsi | Sisa |
 |---|---|
 | Catat transaksi dan pindah uang | Periksa standar |
-| Catat cepat dari iPhone | MW-185b tombol "Salin alamat Catat cepat" |
+| Catat cepat dari iPhone | ~~MW-185b tombol "Salin alamat Catat cepat"~~ beres |
 | Template dan "Rutin bulan ini" | Periksa standar |
 | Impor mutasi bank | Periksa standar (ide 19 tetap menunggu contoh file) |
 | Kategori otomatis | Periksa standar |
@@ -141,8 +141,8 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Tempat belanja teratas | Periksa standar |
 | Pantau tempat belanja | MW-195b peringatan saat mencatat |
 | Langganan | MW-187b tandai sendiri mana yang langganan |
-| Akan datang | MW-194b tombol "Sudah bayar" dari strip |
-| Bandingkan bulan lalu | MW-190b selisih dalam persen |
+| Akan datang | ~~MW-194b tombol "Sudah bayar" dari strip~~ beres |
+| Bandingkan bulan lalu | ~~MW-190b selisih dalam persen~~ beres |
 | Bulan sama tahun lalu | Periksa standar |
 | Pengeluaran gak biasa | Periksa standar |
 | Biaya hidup per hari | Periksa standar |
@@ -168,7 +168,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Kekayaan bersih | MW-184b grafik per bulan |
 | Portofolio | MW-203b grafik nilai dari waktu ke waktu |
 | Harga per pakai | MW-214b isi dari transaksi pembelian |
-| Hari tanpa jajan | MW-215b pilih bulan lain, D1 |
+| Hari tanpa jajan | ~~MW-215b pilih bulan lain~~ beres, D1 |
 | Jatuh tempo ke Kalender iPhone | MW-216b langganan kalender butuh server; tulis sebagai batas |
 | Acara dan trip | MW-188b refund mengurangi total acara |
 | Ikon kategori | D1 |

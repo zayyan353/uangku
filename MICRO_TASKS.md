@@ -7158,7 +7158,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   - [ ] **b.** (M) Grafik kekayaan bersih per bulan: saldo akhir bulan dari
     buku besar, ditambah catatan bulanan nilai investasi dan aset lain.
 
-- [ ] **MW-185 — Catat cepat dari iPhone**
+- [x] **MW-185 — Catat cepat dari iPhone**
   Permintaan pemilik 15 Desember 2026 (ide 6 dari daftar ide app keuangan
   lain): alamat khusus yang membuka formulir transaksi terisi, untuk app
   Pintasan, ditambah pintasan di ikon aplikasi.
@@ -7181,8 +7181,19 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Belum terbukti:* tes browser hanya dijalankan di CI. Safari iPhone tidak
     menampilkan `shortcuts` manifest; di sana jalannya lewat app Pintasan, dan
     belum dicoba di iPhone sungguhan.
-  - [ ] **b.** (S) Tombol “Salin alamat Catat cepat” di Panduan atau di
+  - [x] **b.** (S) Tombol “Salin alamat Catat cepat” di Panduan atau di
     formulir, supaya alamatnya tidak perlu diketik.
+    Bagian Panduan “Catat cepat dari iPhone” punya “Salin alamat pengeluaran”
+    dan “Salin alamat pemasukan”. Alamatnya dibuat dari tempat Uangku sedang
+    dibuka, jadi salinan di alamat lain tetap benar. Bila browser menolak
+    menyalin, alamatnya tampil di kotak hanya-baca untuk disalin manual.
+    *Keputusan agen (mudah dibatalkan):* tombolnya di Panduan, tidak di
+    formulir, supaya formulir tetap ringkas; alamat hanya berisi jenis, isian
+    lain ditambah sendiri. Tidak ada data baru, jadi “Cadangkan semuanya” tidak
+    berubah.
+    *Tes:* `src/lib/quickEntry.test.ts`, `src/components/GuidePage.test.tsx`;
+    kasus browser `quick-entry-*` di `tests/ux_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
 - [ ] **MW-186 — Garis laju belanja dalam sebulan**
   Permintaan pemilik 15 Desember 2026 (ide 7 dari daftar ide app keuangan
@@ -7322,7 +7333,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   - [ ] **b.** (M) Pilihan bulan di Ringkasan, anggaran kategori, dan
     peringatan anggaran ikut periode gajian.
 
-- [ ] **MW-190 — Bandingkan dengan bulan lalu sampai tanggal yang sama**
+- [x] **MW-190 — Bandingkan dengan bulan lalu sampai tanggal yang sama**
   Permintaan pemilik 15 Desember 2026 (ide 11 dari daftar ide app keuangan
   lain): tanggal 15 lebih adil dibandingkan dengan tanggal 1–15 bulan lalu,
   bukan dengan bulan lalu yang penuh.
@@ -7337,7 +7348,15 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Tes:* `sameDayLastMonth` di `src/lib/historyView.test.ts`; kasus browser
     `same-day-last-month-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Selisih dalam persen terhadap periode pembanding.
+  - [x] **b.** (S) Selisih dalam persen terhadap periode pembanding. Baris
+    bulan lalu di bawah pemasukan dan pengeluaran sekarang menutup dengan
+    "pengeluaran naik/turun N% dari bulan lalu" (atau "sama dengan"), memakai
+    pembanding yang sama dengan barisnya (sampai tanggal yang sama atau sebulan
+    penuh), seperti baris tahun lalu (MW-223a). Tidak tampil saat nominal
+    disembunyikan atau kalau bulan lalu tanpa pengeluaran. Dikerjakan saat
+    polish siap jual (tahap 3).
+    *Tes:* `spendingChangeText` di `src/lib/historyView.test.ts`; kasus browser
+    `month-opening-cutoff-all-history` dan `previous-purpose-year-boundary` di `tests/cashflow_browser.py`.
 
 - [ ] **MW-191 — Pembagi gaji**
   Permintaan pemilik 15 Desember 2026 (ide 12 dari daftar ide app keuangan
@@ -7416,7 +7435,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Tes:* gerbang `tests/performance_browser.py` di CI; perilaku di Ringkasan
     tetap dijaga kasus `budget-suggest-*` dan `budget-rollover-*`.
 
-- [ ] **MW-194 — Akan datang**
+- [x] **MW-194 — Akan datang**
   Permintaan pemilik 15 Desember 2026 (ide 15 dari daftar ide app keuangan
   lain): strip yang bisa digeser, isinya tagihan dan cicilan 7–14 hari ke
   depan.
@@ -7432,7 +7451,18 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Tes:* `src/lib/upcoming.test.ts`, `src/components/UpcomingStrip.test.tsx`;
     kasus browser `upcoming-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Tombol “Catat” atau “Sudah bayar” langsung dari strip.
+  - [x] **b.** (S) Tombol “Catat” atau “Sudah bayar” langsung dari strip.
+    Rutin bulan ini punya “Catat”, yang membuka formulir terisi seperti di “Rutin
+    bulan ini”; rutin bulan depan belum diberi tombol karena mencatat sekarang
+    terhitung untuk bulan ini. Cicilan berikutnya yang belum dibayar punya
+    “Sudah bayar”, yang hanya menghitung cicilan di “Utang dan cicilan” seperti
+    di kartunya; transaksinya tetap dicatat sendiri. Cicilan sesudahnya tidak
+    diberi tombol karena dibayar berurutan. Tagihan kartu kredit tidak diberi
+    tombol: membayarnya adalah transfer dari dompet yang dipilih sendiri.
+    Dikerjakan saat polish siap jual (tahap 3).
+    *Tes:* `src/lib/upcoming.test.ts`, `src/components/UpcomingStrip.test.tsx`;
+    kasus browser `upcoming-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
 - [ ] **MW-195 — Pantau satu tempat belanja**
   Permintaan pemilik 15 Desember 2026 (ide 16 dari daftar ide app keuangan
@@ -8000,7 +8030,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   `receipt-split-*` di `tests/cashflow_browser.py`.
   *Belum terbukti:* tes browser hanya dijalankan di CI.
 
-- [ ] **MW-215 — Hari tanpa jajan**
+- [x] **MW-215 — Hari tanpa jajan**
   Permintaan pemilik 16 Desember 2026 (ide 46 dari daftar ide app keuangan
   lain): hitung hari tanpa jajan.
   - [x] **a.** (S–M) Kartu “Hari tanpa jajan” di Ringkasan, sesudah periode
@@ -8022,7 +8052,16 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `tests/cashflow_browser.py`, serta isi cadangan di
     `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Pilih bulan lain untuk melihat hari tanpa jajan bulan lalu.
+  - [x] **b.** (S) Pilih bulan lain untuk melihat hari tanpa jajan bulan lalu.
+    Kartu punya pilihan "Bulan" bila catatan di mata uang itu sudah ada sejak
+    bulan sebelumnya: bulan ini dan bulan-bulan sebelumnya sampai bulan catatan
+    pertama, paling banyak 12. Bulan yang sudah lewat menulis "Berturut-turut di
+    akhir bulan" dan "Terpanjang bulan itu". Pilihannya tidak disimpan dan
+    kembali ke bulan ini setiap kali halaman dibuka. Dikerjakan saat polish siap
+    jual (tahap 3).
+    *Tes:* `src/lib/noSpend.test.ts`, `src/components/NoSpendCard.test.tsx`,
+    kasus browser `no-spend-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
 - [ ] **MW-216 — Jatuh tempo tagihan ke Kalender iPhone**
   Permintaan pemilik 16 Desember 2026 (ide 48 dari daftar ide app keuangan

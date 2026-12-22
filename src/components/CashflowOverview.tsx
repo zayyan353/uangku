@@ -126,7 +126,7 @@ export default function CashflowOverview({ report, error, currency, month, perio
       <span>Selisih <strong data-testid="cashflow-purpose-net" data-amount={hidden ? undefined : purposeNet}>{signed(purposeNet)}</strong></span>
       {previous && (previous.income !== 0 || previous.expense !== 0) && (
         <span className="purpose-previous" data-testid="purpose-previous" data-income={hidden ? undefined : previous.income} data-expense={hidden ? undefined : previous.expense}>
-          {previous.partial ? `Bulan lalu sampai tanggal yang sama, ${previous.label}` : `${previous.label}, sebulan penuh`}: pemasukan {displayMoney(previous.income)} · pengeluaran {displayMoney(previous.expense)} · selisih {signed(previous.income - previous.expense)}
+          {previous.partial ? `Bulan lalu sampai tanggal yang sama, ${previous.label}` : `${previous.label}, sebulan penuh`}: pemasukan {displayMoney(previous.income)} · pengeluaran {displayMoney(previous.expense)} · selisih {signed(previous.income - previous.expense)}{hidden ? '' : spendingChangeText(report.categoryExpenseTotal, previous.expense, 'bulan lalu')}
         </span>
       )}
       {lastYear && (

@@ -72,7 +72,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     open: 'overview',
     steps: [
       'Di app Pintasan iPhone, buat pintasan baru dengan aksi Buka URL.',
-      'Isi alamat Uangku ditambah #/catat, mis. https://zayyan353.github.io/uangku/#/catat?jenis=keluar&nominal=25000&kategori=Makan&catatan=Kopi.',
+      'Pilih “Salin alamat pengeluaran” atau “Salin alamat pemasukan” di bawah lalu tempel, atau tulis alamat Uangku ditambah #/catat, mis. https://zayyan353.github.io/uangku/#/catat?jenis=keluar&nominal=25000&kategori=Makan&catatan=Kopi.',
       'Jalankan pintasannya. Formulir terbuka dengan isian itu; periksa lalu pilih “Simpan transaksi”.',
     ],
     notes: [
@@ -283,9 +283,9 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Buka kartu lain yang kamu butuhkan; kartu yang bisa dilipat cukup diklik judulnya.',
     ],
     notes: [
-      'Angka bulan lalu di bawah kartu arus adalah pembanding. Selama bulan ini masih berjalan, bulan lalu dihitung sampai tanggal yang sama (tanggal 15 dibandingkan dengan tanggal 1–15 bulan lalu); setelah bulan selesai, dibandingkan dengan sebulan penuh.',
+      'Angka bulan lalu di bawah kartu arus adalah pembanding. Selama bulan ini masih berjalan, bulan lalu dihitung sampai tanggal yang sama (tanggal 15 dibandingkan dengan tanggal 1–15 bulan lalu); setelah bulan selesai, dibandingkan dengan sebulan penuh. Barisnya juga menulis pengeluaran naik atau turun berapa persen dari pembanding itu.',
       'Di bawah pemasukan dan pengeluaran ada juga bulan yang sama tahun lalu, dengan pengeluaran naik atau turun berapa persen. Selama bulan ini masih berjalan, tahun lalu juga dihitung sampai tanggal yang sama. Baris ini muncul kalau tahun lalu ada pemasukan atau pengeluaran terkonfirmasi.',
-      '“Akan datang”: tagihan rutin, cicilan, dan tagihan kartu kredit yang jatuh tempo dalam 14 hari ke depan, plus yang sudah terlambat. Geser ke samping kalau daftarnya panjang.',
+      '“Akan datang”: tagihan rutin, cicilan, dan tagihan kartu kredit yang jatuh tempo dalam 14 hari ke depan, plus yang sudah terlambat. Geser ke samping kalau daftarnya panjang. Rutin bulan ini punya tombol “Catat” yang membuka formulir terisi, dan cicilan berikutnya punya “Sudah bayar” yang menghitungnya di “Utang dan cicilan” (transaksinya tetap dicatat sendiri). Tagihan kartu kredit dibayar lewat transfer dari dompet yang dipilih sendiri.',
       '“Aman dibelanjakan hari ini”: saldo rekening dan e-wallet dikurangi rutin dan cicilan yang belum dibayar bulan ini, dibagi sisa hari.',
       '“Kelihatannya rutin”: tagihan dan pemasukan yang tampak berulang dari riwayat. Tiap tagihan dan langganan diberi perkiraan biaya setahun beserta totalnya, dan ditandai “Harga naik” bila tagihan terbarunya lebih mahal dari yang sebelumnya.',
       '“Pengeluaran gak biasa”: pengeluaran bulan ini yang setidaknya 3 kali nilai tengah kategori yang sama dalam 6 bulan sebelum bulan ini, setelah ada minimal 5 catatan di kategori itu. Hanya tanda; catatannya tidak diubah.',
@@ -565,9 +565,10 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Lihat kartu “Hari tanpa jajan” di Ringkasan: jumlah hari bulan ini tanpa jajan, berapa hari berturut-turut sampai hari ini, dan rekor terpanjang bulan ini.',
       'Kotak hijau berarti hari itu tanpa jajan, kotak biasa berarti ada jajan, kotak bergaris putus-putus belum lewat.',
       'Pilih “Pilih yang dihitung jajan”, centang kategorinya (misalnya Makan & minum atau Belanja), lalu “Simpan pilihan jajan”.',
+      'Mau lihat bulan lalu? Pilih di “Bulan”. Pilihan ini muncul kalau catatanmu sudah ada sejak bulan sebelumnya, sampai 12 bulan ke belakang.',
     ],
     notes: [
-      'Kalau tidak ada yang dicentang, semua pengeluaran dihitung jajan.',
+      'Kalau tidak ada yang dicentang, semua pengeluaran dihitung jajan. Pilihan bulan tidak disimpan dan kembali ke bulan ini saat halaman dibuka lagi.',
       'Hanya pengeluaran dari bank dan e-wallet yang dihitung. Kalau kategori diganti namanya, centangnya ikut pindah ke nama baru.',
     ],
   },

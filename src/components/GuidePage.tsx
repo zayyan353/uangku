@@ -1,6 +1,7 @@
 import { ArrowRight, BookOpen, Search } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { filterGuideSections, QUICK_START, type GuideTarget } from '../lib/guideSections';
+import QuickEntryCopy from './QuickEntryCopy';
 
 const TARGET_LABELS: Readonly<Record<GuideTarget, string>> = { overview: 'Ringkasan', wallets: 'Dompet', transactions: 'Transaksi', import: 'Impor mutasi' };
 
@@ -53,6 +54,7 @@ export default function GuidePage({ onOpen, jumpTo }: { onOpen: (target: GuideTa
       <h2 id={`guide-${section.id}-title`} tabIndex={-1}><BookOpen size={18} aria-hidden="true" /> {section.title}</h2>
       <p className="guide-summary">{section.summary}</p>
       <ol className="guide-steps">{section.steps.map(step => <li key={step}>{step}</li>)}</ol>
+      {section.id === 'catat-cepat' && <QuickEntryCopy />}
       {section.notes && section.notes.length > 0 && <ul className="guide-notes">{section.notes.map(note => <li key={note}>{note}</li>)}</ul>}
       {section.open && <button type="button" className="button secondary small" onClick={() => onOpen(section.open!)}>Buka {TARGET_LABELS[section.open]} <ArrowRight size={16} /></button>}
     </section>)}

@@ -37,4 +37,15 @@ describe('MW-215a no-spend card', () => {
     expect(render()).toContain('role="alert"');
     expect(render()).not.toContain('Pilih yang dihitung jajan');
   });
+
+  it('MW-215b offers the months since the records began', () => {
+    stored.categories = []; stored.error = '';
+    expect(render()).not.toContain('Bulan hari tanpa jajan');
+    const older = { ...data, state: { ...data.state, entries: [...data.state.entries,
+      { id: 'e0', date: '2026-10-20', type: 'expense', walletId: 'bank', amount: 5_000, category: 'Jajan', note: '' }] } } as unknown as SourceDocument;
+    const html = renderToStaticMarkup(<NoSpendCard demo={false} data={older} currency="IDR" today="2026-12-03" categoryNames={['Jajan']} />);
+    expect(html).toContain('aria-label="Bulan hari tanpa jajan"');
+    expect(html).toContain('<option value="2026-12" selected="">Desember 2026</option><option value="2026-11">November 2026</option><option value="2026-10">Oktober 2026</option></select>');
+    expect(html).toContain('Berturut-turut sampai hari ini');
+  });
 });

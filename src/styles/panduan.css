@@ -18,3 +18,7 @@
 @media (max-width: 600px) {
   .guide-search { max-width: none; }
 }
+/* MW-185b: copy the quick-entry address instead of typing it. */
+.quick-entry-copy { display: grid; gap: 8px; margin: 0 0 12px; }
+.quick-entry-copy-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.quick-entry-copy-address { width: 100%; font-family: ui-monospace, monospace; font-size: var(--text-md); }

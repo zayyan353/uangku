@@ -32,9 +32,15 @@ describe('MW-194a: upcoming bills', () => {
       ['routine', 'Rutin vary', '2026-12-29', false],
     ]);
     expect(items.find(item => item.name === 'Rutin vary')?.amount).toBeNull();
+    // MW-194b: this month's routines carry their template; the next unpaid installment carries its debt.
+    expect(items.filter(item => item.kind === 'routine').every(item => item.templateId === item.key.split(':')[1])).toBe(true);
+    expect(items.find(item => item.kind === 'installment')?.debtId).toBe('d1');
+    const behind = upcomingItems({ ...base, debts: [{ ...debt, paid: 1 }] });
+    expect(behind.map(item => [item.name, item.debtId])).toEqual([['Paylater contoh · cicilan ke-2', 'd1'], ['Paylater contoh · cicilan ke-3', undefined]]);
     // Late in the month the window reaches next month's routines and installments.
     const later = upcomingItems({ ...base, today: '2026-12-25', templates: [template('next', 2, { lastRecordedOn: '2026-12-03' })], debts: [{ ...debt, paid: 3 }] });
     expect(later.map(item => [item.name, item.dueOn])).toEqual([['Rutin next', '2027-01-02']]);
+    expect(later[0].templateId).toBeUndefined();
     const january = upcomingItems({ ...base, today: '2027-01-10', debts: [{ ...debt, paid: 3 }] });
     expect(january.map(item => [item.name, item.dueOn, item.overdue])).toEqual([['Paylater contoh · cicilan ke-4', '2027-01-20', false]]);
   });

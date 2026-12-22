@@ -260,8 +260,8 @@ export function sameDayLastYear(month: string, today: string): string | null {
 }
 
 /** MW-223a: how spending moved against the same period last year, in whole percent; empty without spending then. */
-export function spendingChangeText(now: number, before: number): string {
+export function spendingChangeText(now: number, before: number, against: 'tahun lalu' | 'bulan lalu' = 'tahun lalu'): string {
   if (!(before > 0) || !Number.isFinite(now)) return '';
   const percent = Math.round((now - before) / before * 100);
-  return percent === 0 ? ' · pengeluaran sama dengan tahun lalu' : ` · pengeluaran ${percent > 0 ? 'naik' : 'turun'} ${Math.abs(percent)}% dari tahun lalu`;
+  return percent === 0 ? ` · pengeluaran sama dengan ${against}` : ` · pengeluaran ${percent > 0 ? 'naik' : 'turun'} ${Math.abs(percent)}% dari ${against}`;
 }
