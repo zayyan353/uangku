@@ -124,7 +124,7 @@ th input.selection-checkbox { vertical-align: middle; margin-right: 8px; }
   .import-summary > * { flex: 1 1 40%; }
   .pending-banner .text-link, .pending-banner .button { margin-left: 28px; }
   .mobile-nav { position: fixed; z-index: var(--z-nav); left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--nav-surface, #fcfff8f5); border-top: 1px solid var(--nav-border, #e1e8d6); backdrop-filter: blur(15px); padding: 9px 8px calc(10px + env(safe-area-inset-bottom)); box-shadow: var(--nav-shadow, 0 -4px 30px #34502705); }
-  .mobile-nav button { display: flex; align-items: center; flex-direction: column; justify-content: center; gap: 5px; border: none; background: transparent; padding: 5px; color: var(--text-muted); font-size: var(--text-xs); border-radius: var(--radius-md); transition: transform .16s; }
+  .mobile-nav button { display: flex; align-items: center; flex-direction: column; justify-content: center; gap: 5px; border: none; background: transparent; padding: 5px; color: var(--text-muted); font-size: var(--text-xs); border-radius: var(--radius-md); transition: transform var(--motion-quick) var(--ease); }
   .mobile-nav button svg { width: 20px; height: 20px; stroke-width: 1.7; }
   .mobile-nav button.active { color: var(--control-selected-text, #496c34); background: var(--nav-active-surface, #edf4e1); font-weight: 600; }
   .toast { bottom: 90px; left: 50%; width: max-content; max-width: calc(100vw - 35px); font-size: var(--text-md); padding: 13px 16px; }
@@ -147,8 +147,8 @@ th input.selection-checkbox { vertical-align: middle; margin-right: 8px; }
 }
 /* MW-81: di HP modal jadi lembar bawah; hanya isinya yang menggulir, jadi footer tetap terlihat. */
 @media (max-width: 600px) {
-  .modal-backdrop { align-items: flex-end; padding: 12px 0 0; animation: fade-in .18s ease-out; }
-  .modal { width: 100%; max-height: calc(100vh - 12px); max-height: calc(100dvh - 12px); border-radius: var(--radius) var(--radius) 0 0; padding-bottom: env(safe-area-inset-bottom); animation: sheet-in .18s ease-out; }
+  .modal-backdrop { align-items: flex-end; padding: 12px 0 0; animation: fade-in var(--motion-panel) var(--ease); }
+  .modal { width: 100%; max-height: calc(100vh - 12px); max-height: calc(100dvh - 12px); border-radius: var(--radius) var(--radius) 0 0; padding-bottom: env(safe-area-inset-bottom); animation: sheet-in var(--motion-panel) var(--ease); }
 }
 @keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @media (max-width: 420px) {

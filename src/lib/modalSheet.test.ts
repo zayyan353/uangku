@@ -27,7 +27,9 @@ const value = (scope: string, selector: string, property: string) => {
   return hits.at(-1);
 };
 const phone = blocks('@media (max-width: 600px)').join('\n');
-const seconds = (animation: string) => Number(/(\d*\.?\d+)s\b/.exec(animation)?.[1]);
+// MW-242: durations come from the motion tokens in :root, so a token is read back to its seconds.
+const token = (name: string) => new RegExp(`${name}:\\s*([^;]+);`).exec(css)?.[1].trim() ?? '';
+const seconds = (animation: string) => Number(/(\d*\.?\d+)s\b/.exec(animation.replace(/var\((--[\w-]+)\)/g, (_, name: string) => token(name)))?.[1]);
 
 describe('modal on phones', () => {
   it('anchors the dialog to the bottom edge at full width', () => {

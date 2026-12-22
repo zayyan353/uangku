@@ -33,7 +33,7 @@ Satu fungsi dianggap siap jual kalau delapan hal ini benar:
 Temuan bagian 16 panduan desain. Dikerjakan dulu karena menyentuh semua
 fungsi sekaligus, jadi pemeriksaan per fungsi sesudahnya tidak diulang.
 
-- [ ] **T1.** Token gerak: satu kurva easing dan dua durasi, `transition`
+- [x] **T1.** Token gerak: satu kurva easing dan dua durasi, `transition`
   yang tersebar diganti token, semua mati di `prefers-reduced-motion`.
   Ini ide 83 (animasi): gerak hanya untuk modal, menu, dan umpan balik tekan.
 - [ ] **T2.** Sudut: kartu dan panel 16px, modal 20px, sudut dalam dihitung

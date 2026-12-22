@@ -8269,3 +8269,21 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   MW-109b tetap menunggu keputusan pemilik karena mengubah tempat penyimpanan.
   *Belum terbukti:* isi kolom "Sisa" dari `MICRO_TASKS.md`, catatan saat fitur
   dibuat, dan pencarian kode, belum dari melihat setiap layar di browser.
+
+- [x] **MW-242 — Token gerak (ide 83, siap jual T1)** (S)
+  Permintaan pemilik 16 Desember 2026 (ide 83 animasi, dikerjakan di tahap
+  merapikan dengan panduan desain).
+  *Selesai:* `dasar.css` punya `--ease` (`cubic-bezier(0.22, 1, 0.36, 1)`),
+  `--motion-quick` (0,16 detik: hover, tekan, panah lipat) dan
+  `--motion-panel` (0,2 detik: modal, lembar bawah di HP, notifikasi). Semua
+  `transition` dan `animation` memakai token itu; durasi lama yang tersebar
+  (0,08 sampai 0,2 detik dengan `ease-out` dan `ease`) hilang. Pindah tab di
+  `.tab-group` tidak lagi diberi transisi karena pindah tab aksi yang sering
+  diulang. Semuanya tetap mati di `prefers-reduced-motion`.
+  *Keputusan agen (mudah dibatalkan):* modal dan latar belakangnya kini muncul
+  dalam 0,2 detik (sebelumnya 0,08 sampai 0,1 detik), batas bawah panduan untuk
+  menu dan modal; tidak ada gerak baru.
+  *Tes:* `src/styles.test.ts` menolak `transition`/`animation` tanpa token,
+  dengan detik tertulis langsung, atau `all` (gagal pada CSS sebelum MW ini).
+  Tes browser tema dan kontras yang menunggu animasi jalan di CI.
+  *Belum terbukti:* rasa gerak belum dilihat di HP asli.
