@@ -8817,3 +8817,14 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `src/hooks/useMasonry.test.ts`; kasus browser
   `overview-two-columns-*` memeriksa jarak antar kartu di satu kolom.
   *Belum terbukti:* tes browser hanya dijalankan di CI; perangkat asli belum.
+
+- [x] **MW-265 — Gerak saat kartu lipat dan menu akun dibuka (ide 83)** (S)
+  Sisa ide 83 sesudah MW-242. Panduan desain bagian 12 memberi gerak untuk
+  “menu terbuka”; sebelumnya isi kartu lipat (Perkiraan saldo, Tren, Kalender
+  belanja, dan lainnya) dan menu akun muncul seketika. Sekarang isi kartu lipat
+  muncul dengan `fade-in` dan menu akun turun 4px sambil muncul (`drop-in`),
+  keduanya 0,2 detik dengan token `--motion-panel` dan `--ease`. Hanya
+  `opacity` dan `transform`; tinggi kartu tidak dianimasikan, dan semuanya mati
+  di `prefers-reduced-motion`.
+  *Tes:* `src/styles.test.ts` (token gerak).
+  *Belum terbukti:* rasa gerak dilihat di perangkat asli (masuk daftar T11).

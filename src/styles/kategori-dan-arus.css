@@ -123,6 +123,8 @@
 .fold-toggle[aria-expanded="false"] { padding-bottom: 0; }
 .fold-chevron { flex: none; color: var(--text-muted); transition: transform var(--motion-quick) var(--ease); }
 .fold-toggle[aria-expanded="true"] .fold-chevron { transform: rotate(180deg); }
+/* Ide 83: isi kartu lipat muncul pelan saat dibuka, tanpa mengubah tinggi (panduan desain bagian 12). */
+.fold-header + :not([hidden]) { animation: fade-in var(--motion-panel) var(--ease); }
 .fold-body[hidden] { display: none; }
 .cashflow-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .cashflow-table th, .cashflow-table td { padding: 12px 0; border-bottom: 1px solid var(--line); text-align: right; font-size: var(--text-base); line-height: 1.7; color: var(--text); overflow-wrap: anywhere; }
@@ -242,7 +244,7 @@
 .account-menu { position: relative; }
 .account-trigger { cursor: pointer; padding: 0; font: inherit; font-size: var(--text-base); font-weight: 600; }
 .account-trigger[aria-expanded="true"] { border-color: var(--text-muted); }
-.account-panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: var(--z-popover); width: 260px; max-width: calc(100vw - 32px); padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm); display: flex; flex-direction: column; }
+.account-panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: var(--z-popover); width: 260px; max-width: calc(100vw - 32px); padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm); display: flex; flex-direction: column; animation: drop-in var(--motion-panel) var(--ease); }
 .account-heading { display: flex; flex-direction: column; margin: 0; padding: 8px 8px 8px; border-bottom: 1px solid var(--line); margin-bottom: 4px; font-size: var(--text-md); color: var(--text); }
 .page-header > div:first-child { min-width: 0; }
 .account-nickname { display: flex; flex-direction: column; gap: 4px; padding: 8px 8px 8px; border-bottom: 1px solid var(--line); margin-bottom: 4px; font-size: var(--text-md); color: var(--text); }
