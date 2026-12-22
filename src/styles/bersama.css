@@ -401,7 +401,7 @@ html[data-theme="dark"] .spending-calendar {
 .reference-rate-input .field-input { flex: 1 1 auto; min-width: 0; }
 .reference-rate-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
-/* MW-100b: "Persisten: tidak" di samping label simpan. Di bawah 1320px topbar terlalu sempit; menu akun yang menampilkannya. */
+/* MW-100b, MW-269: "Cadangkan rutin" di samping label simpan. Di bawah 1320px topbar terlalu sempit; menu akun yang menampilkannya. */
 @media (max-width: 1320px) {
   .topbar .persistence-indicator { display: none; }
 }

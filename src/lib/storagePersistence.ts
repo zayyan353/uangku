@@ -51,9 +51,9 @@ export function persistenceLabel(status: PersistenceStatus): { answer: string; d
     case 'denied':
       return { answer: 'tidak', detail: 'Browser memutuskan sendiri, misalnya Safari memakai penilaian otomatis, jadi ini bukan error. Catatan tetap tersimpan, tetapi browser dapat menghapusnya saat ruang menipis. Cadangkan secara rutin.' };
     case 'unsupported':
-      return { answer: 'tidak tersedia', detail: 'Browser ini tidak menyediakan permintaan penyimpanan persisten. Catatan tetap tersimpan seperti biasa. Cadangkan secara rutin.' };
+      return { answer: 'tidak tersedia', detail: 'Browser ini tidak punya pilihan untuk melindungi catatan dari hapus otomatis. Catatan tetap tersimpan seperti biasa. Cadangkan secara rutin.' };
     case 'checking':
-      return { answer: 'sedang diperiksa', detail: 'Uangku sedang meminta penyimpanan persisten ke browser.' };
+      return { answer: 'sedang diperiksa', detail: 'Uangku sedang meminta browser melindungi catatan dari hapus otomatis.' };
     case 'not-requested':
       return { answer: 'belum diminta', detail: 'Uangku memintanya sekali setelah kamu mulai memakai data sendiri, bukan saat memakai data contoh.' };
   }
@@ -66,8 +66,8 @@ export function persistenceLabel(status: PersistenceStatus): { answer: string; d
 export function persistenceNotice(status: PersistenceStatus): { short: string; full: string; hint: string } | null {
   if (status !== 'denied') return null;
   return {
-    short: 'Persisten: tidak',
-    full: `Penyimpanan persisten: ${persistenceLabel(status).answer}`,
+    short: 'Cadangkan rutin',
+    full: 'Browser bisa menghapus catatan saat penuh',
     hint: 'Catatan tetap tersimpan, tetapi browser dapat menghapusnya saat ruang menipis. Buka penjelasannya di Privasi dan cadangan.',
   };
 }

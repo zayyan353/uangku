@@ -8899,3 +8899,13 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `noSpend.test.ts` dan `NoSpendCard.test.tsx` (hari sebelum catatan
   pertama, buku kosong); tes browser `no_spend` untuk November yang dimulai
   tanggal 20.
+
+- [x] **MW-269 — "Persisten: tidak" jadi kata biasa** (S)
+  Ditemukan saat periksa standar di situs: tanda di samping "Tersimpan di
+  browser" berbunyi "Persisten: tidak", istilah teknis yang tidak bilang apa
+  yang perlu dilakukan. Sekarang tanda itu berbunyi "Cadangkan rutin", di
+  menu akun "Browser bisa menghapus catatan saat penuh", dan di jendela
+  Privasi "Dilindungi dari hapus otomatis". Penjelasan di jendela itu juga
+  tanpa kata "persisten". Cara kerjanya tidak berubah.
+  *Tes:* `storagePersistence.test.ts` dan tes browser penyimpanan di
+  `ux_browser.py`.

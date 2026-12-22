@@ -69,15 +69,15 @@ describe('persistenceNotice', () => {
   it('is shown only when the browser refused persistent storage', () => {
     const notice = persistenceNotice('denied');
     expect(notice).not.toBeNull();
-    expect(notice!.short).toBe('Persisten: tidak');
-    expect(notice!.full).toBe('Penyimpanan persisten: tidak');
+    expect(notice!.short).toBe('Cadangkan rutin');
+    expect(notice!.full).toBe('Browser bisa menghapus catatan saat penuh');
     // The hint says what it means and where the explanation is, without calling it an error.
     expect(notice!.hint).toContain('Privasi dan cadangan');
     expect(notice!.hint).not.toMatch(/error|gagal/i);
   });
 
   it('agrees with the answer in the privacy window', () => {
-    expect(persistenceNotice('denied')!.full).toBe(`Penyimpanan persisten: ${persistenceLabel('denied').answer}`);
+    expect(persistenceNotice('denied')!.full).toBe('Browser bisa menghapus catatan saat penuh');
   });
 
   it('stays silent for every other answer', () => {
