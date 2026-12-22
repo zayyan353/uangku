@@ -183,7 +183,58 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Pilih periode di atas: satu bulan atau “Seluruh catatan”.',
       'Cari keterangan, kategori, atau nominal di kolom pencarian.',
       'Saring per dompet, jenis, atau kategori. Pilih beberapa baris untuk memberi kategori sekaligus.',
+      'Buka “Filter lanjutan” untuk menyaring nominal dari dan sampai, atau tanggal dari dan sampai. Rentang tanggal boleh melewati beberapa bulan.',
       'Klik judul transaksi untuk melihat rincian, mengubah, atau mencatatnya lagi.',
+      'Salah hapus, salah ubah, atau salah kategori? Tekan “Urungkan” di pesan yang muncul sesudahnya. Transaksi dari mutasi bank tidak bisa diurungkan dengan cara ini.',
+    ],
+  },
+  {
+    id: 'pecah-struk',
+    title: 'Pecah struk',
+    summary: 'Satu struk belanja dibagi ke beberapa kategori, misalnya makanan dan alat mandi.',
+    open: 'transactions',
+    steps: [
+      'Di Transaksi, ketuk nominal sebuah pengeluaran untuk membuka “Rincian transaksi”, lalu pilih “Pecah struk”.',
+      'Isi kategori dan nominal tiap baris. “Tambah baris” mengisi sisa yang belum dibagi. Jumlah semua baris harus sama dengan nominal transaksi.',
+      'Pilih “Simpan pecahan”. Baris transaksinya lalu menulis “Dipecah” dengan kategori-kategorinya.',
+    ],
+    notes: [
+      'Catatan transaksinya sendiri tidak berubah. Laporan kategori dan anggaran di Ringkasan menghitung tiap baris di kategorinya.',
+      'Kalau nominal transaksinya diubah, pecahannya tidak dihitung lagi sampai diubah lewat “Ubah pecahan”. “Hapus pecahan” mengembalikan transaksi ke kategorinya.',
+      'Pecahan struk ikut tersimpan di “Cadangkan semuanya” dan pulih bersama isi lainnya.',
+    ],
+  },
+  {
+    id: 'sub-kategori',
+    title: 'Sub-kategori',
+    summary: 'Rincian di bawah satu kategori, misalnya Makan › Kopi.',
+    open: 'transactions',
+    steps: [
+      'Saat mencatat atau mengubah pengeluaran atau pemasukan, pilih kategorinya dulu, lalu isi “Sub-kategori”. Yang pernah dipakai di kategori itu muncul sebagai pilihan.',
+      'Di Transaksi, sub-kategori tampil di samping kategorinya.',
+      'Saring satu kategori, lalu pilih di “Filter sub-kategori”: satu sub-kategori, atau “Tanpa sub-kategori”.',
+      'Di Ringkasan, kategori yang punya sub-kategori menampilkan total tiap sub-kategori di bawahnya. File CSV dari Transaksi punya kolom Sub-kategori sendiri.',
+    ],
+    notes: [
+      'Sub-kategori boleh kosong. Kalau kategorinya diganti, sub-kategorinya ikut terhapus.',
+      'Sub-kategori ikut tersimpan di “Cadangkan semuanya” dan pulih bersama transaksinya. File cadangan lama tetap bisa dipulihkan.',
+    ],
+  },
+  {
+    id: 'tempat-belanja-teratas',
+    title: 'Tempat belanja teratas',
+    summary: 'Tempat yang paling banyak menghabiskan uangmu, sepanjang catatan.',
+    open: 'overview',
+    steps: [
+      'Di Ringkasan, buka “Tempat belanja teratas”.',
+      'Baca daftarnya: total, berapa kali, rata-rata sekali belanja, dan tanggal terakhir di tiap tempat.',
+      'Kalau tempatnya lebih dari sepuluh, pilih tombol di bawah daftar untuk melihat sepuluh tempat berikutnya.',
+    ],
+    notes: [
+      'Nama tempat dibaca dari keterangan bank, atau dari catatanmu kalau transaksinya dicatat sendiri. Pengeluaran yang namanya tidak dikenali dijumlah terpisah.',
+      'Semua dompet di mata uang yang sedang dibuka ikut, termasuk uang tunai. Biaya transfer tidak dihitung.',
+      'Saat nominal disembunyikan, nama tempat diganti nomor urutnya saja.',
+      'Buka “Cek kerapian data” di atas daftar untuk melihat catatan yang mungkin dobel, bertanggal nanti, bernilai nol, atau dompet yang saldonya minus. Tekan Ubah di barisnya untuk membetulkan.',
     ],
   },
   {
@@ -201,6 +252,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Belum tahu angkanya? Buka “Isi batas anggaran dari riwayat” di bawah daftar kategori, pilih rata-rata 3 bulan atau bulan lalu, lalu “Pakai batas ini”.',
       'Kalau batas seluruh pengeluaran diisi, di bawahnya ada grafik laju belanja: garis putus-putus adalah laju ideal sampai akhir bulan, garis penuh adalah belanja yang sudah terjadi. Kalimat di bawahnya bilang lebih cepat, sesuai, atau di bawah laju.',
       'Centang “Sisa anggaran bulan lalu ikut ke bulan ini” di bawah daftar kategori kalau sisa bulan lalu mau menambah batas bulan ini. Yang lewat bulan lalu ikut mengurangi. Hanya satu bulan yang ikut, dan batas yang kamu atur tidak berubah.',
+      'Kartu “Anggaran mingguan” di Ringkasan memasang satu batas belanja per minggu, Senin sampai Minggu. Kartu itu menunjukkan yang sudah terpakai, sisa minggu ini, dan kira-kira berapa per hari sampai Minggu.',
     ],
   },
   {
@@ -231,15 +283,66 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
     notes: [
       'Angka bulan lalu di bawah kartu arus adalah pembanding. Selama bulan ini masih berjalan, bulan lalu dihitung sampai tanggal yang sama (tanggal 15 dibandingkan dengan tanggal 1–15 bulan lalu); setelah bulan selesai, dibandingkan dengan sebulan penuh.',
+      'Di bawah pemasukan dan pengeluaran ada juga bulan yang sama tahun lalu, dengan pengeluaran naik atau turun berapa persen. Selama bulan ini masih berjalan, tahun lalu juga dihitung sampai tanggal yang sama. Baris ini muncul kalau tahun lalu ada pemasukan atau pengeluaran terkonfirmasi.',
       '“Akan datang”: tagihan rutin, cicilan, dan tagihan kartu kredit yang jatuh tempo dalam 14 hari ke depan, plus yang sudah terlambat. Geser ke samping kalau daftarnya panjang.',
       '“Aman dibelanjakan hari ini”: saldo rekening dan e-wallet dikurangi rutin dan cicilan yang belum dibayar bulan ini, dibagi sisa hari.',
       '“Kelihatannya rutin”: tagihan dan pemasukan yang tampak berulang dari riwayat. Tiap tagihan dan langganan diberi perkiraan biaya setahun beserta totalnya, dan ditandai “Harga naik” bila tagihan terbarunya lebih mahal dari yang sebelumnya.',
       '“Pengeluaran gak biasa”: pengeluaran bulan ini yang setidaknya 3 kali nilai tengah kategori yang sama dalam 6 bulan sebelum bulan ini, setelah ada minimal 5 catatan di kategori itu. Hanya tanda; catatannya tidak diubah.',
       '“Perkiraan saldo akhir bulan”: saldo hari ini ditambah pola rutin yang belum lewat.',
-      '“Tren 6 bulan” dan “Kalender pengeluaran”: naik turunnya belanja dari bulan ke bulan dan dari hari ke hari.',
+      '“Tren” dan “Kalender pengeluaran”: naik turunnya belanja dari bulan ke bulan dan dari hari ke hari. Di “Tren”, pilih “Rentang” 1 bulan, 3 bulan, 6 bulan, 1 tahun, 2 tahun, atau semua catatan; grafiknya ada di atas tabel, pilihan rentang diingat di perangkat ini, dan dari hari ke hari.',
+      'Di bawah “Kalender pengeluaran” ada pola belanja: rata-rata per hari dalam seminggu (hari paling boros) dan per bagian bulan (tanggal 1–10, 11–20, 21 sampai akhir).',
+      '“Rasio tabungan”: berapa persen pemasukan tiap bulan yang tidak terpakai, untuk 6 atau 12 bulan, dengan rata-rata bulan yang sudah selesai. Persennya tetap tampil saat nominal disembunyikan, rupiahnya tidak.',
       '“Umur uang”: rata-rata waktu dari uang diterima sampai dipakai.',
-      '“Angka kebebasan finansial”: perkiraan kasar, dan nilai investasimu bisa diisi di kartu itu.',
+      '“Angka kebebasan finansial”: perkiraan kasar, dan nilai investasimu bisa diisi di kartu itu. Pilih “Lihat kontribusi per bulan” untuk melihat berapa yang kamu sisihkan tiap bulan ke arah angka itu: pemasukan dikurangi biaya hidup, dan uang yang masuk kategori Investasi ikut dihitung sebagai disisihkan.',
       'Pada Desember dan Januari muncul rekap tahunan.',
+    ],
+  },
+  {
+    id: 'kalender-pengeluaran',
+    title: 'Kalender pengeluaran setahun',
+    summary: 'Tiap kotak satu hari; makin gelap warnanya, makin besar belanja hari itu.',
+    open: 'overview',
+    steps: [
+      'Di Ringkasan, buka “Kalender pengeluaran”.',
+      'Di “Rentang kalender”, pilih 53 minggu terakhir atau satu tahun penuh, dari Januari sampai Desember.',
+      'Baca baris di atas kalender: total, jumlah hari ada dan tanpa pengeluaran, dan hari dengan belanja terbesar. Pilih satu hari untuk melihat transaksinya.',
+    ],
+    notes: [
+      'Yang dihitung hanya pengeluaran dan biaya transfer dari rekening dan e-wallet di mata uang yang sedang dibuka; uang tunai tidak ikut.',
+      'Warna dibagi empat tingkat menurut hari-hari yang ada pengeluarannya di rentang itu. Pilihan rentang tidak disimpan.',
+      'Saat nominal disembunyikan, warna dan angka tidak tampil.',
+    ],
+  },
+  {
+    id: 'rekap-mingguan',
+    title: 'Rekap mingguan',
+    summary: 'Ke mana uangmu pergi minggu ini, dibandingkan dengan minggu lalu.',
+    open: 'overview',
+    steps: [
+      'Buka kartu “Rekap mingguan” di Ringkasan. Bilah paling kanan adalah minggu ini (Senin sampai Minggu).',
+      'Pilih bilah minggu lain untuk melihat rekap minggu itu; ada 12 minggu terakhir.',
+      'Baca pengeluaran per hari, tiga kategori teratas, belanja paling besar, dan tempat yang paling sering kamu datangi.',
+    ],
+    notes: [
+      'Selama minggu ini masih berjalan, pembandingnya minggu lalu sampai hari yang sama.',
+      'Yang dihitung sama dengan kalender pengeluaran: belanja dan biaya transfer dari rekening dan e-wallet, tanpa dompet tunai.',
+      'Kartu ini hanya membaca catatanmu, jadi tidak ada yang disimpan dan cadangan tidak berubah.',
+    ],
+  },
+  {
+    id: 'skenario-kebebasan',
+    title: 'Skenario kebebasan finansial',
+    summary: 'Geser setoran, imbal hasil, pengeluaran, dan persen yang ditarik untuk melihat kapan angka kebebasan finansial tercapai.',
+    open: 'overview',
+    steps: [
+      'Buka kartu “Angka kebebasan finansial” di Ringkasan dan cari bagian “Coba skenario”.',
+      'Geser “Setoran per bulan”, “Imbal hasil per tahun setelah inflasi”, “Pengeluaran bulanan nanti”, dan “Ditarik per tahun”.',
+      'Baca angka di skenario itu dan perkiraan kapan tercapai. Pilih “Kembalikan” untuk mulai lagi.',
+    ],
+    notes: [
+      'Skenario mulai dari nilai investasi yang kamu catat di kartu yang sama, atau dari nol kalau belum ada.',
+      'Setoran dan pengeluaran digeser dalam persen dari median pengeluaran bulananmu. Tidak ada yang disimpan.',
+      'Perkiraan kasar, bukan saran keuangan atau janji hasil investasi.',
     ],
   },
   {
@@ -259,6 +362,23 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'patungan',
+    title: 'Patungan dan utang teman',
+    summary: 'Catat makan bareng atau tiket yang dibagi dengan teman, lalu lihat siapa masih utang ke siapa.',
+    open: 'overview',
+    steps: [
+      'Di kartu “Patungan dan utang teman” di Ringkasan, pilih “Tambah patungan”.',
+      'Isi untuk apa, totalnya, dan nama teman yang ikut, dipisah koma. Pilih siapa yang bayar duluan.',
+      'Biarkan “Bagi rata” tercentang, atau hapus centangnya untuk mengisi bagian tiap orang. Lalu pilih “Simpan patungan”.',
+      'Kalau teman sudah bayar bagiannya, atau kamu sudah bayar ke dia, pilih “Tandai lunas”.',
+    ],
+    notes: [
+      'Uangku hanya menghitung siapa utang ke siapa. Uang yang kamu bayar atau terima tetap dicatat sendiri sebagai transaksi.',
+      'Saldo tiap teman sudah diselisihkan: kalau kamu utang ke dia dan dia juga utang ke kamu, yang tampil sisanya saja.',
+      'Patungan ikut “Cadangkan semuanya”.',
+    ],
+  },
+  {
     id: 'target-tabungan',
     title: 'Target tabungan',
     summary: 'Sisihkan uang untuk tujuan bertanggal, misalnya tiket pulang, dan lihat apakah masih sesuai jadwal.',
@@ -274,6 +394,54 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'aturan-nabung',
+    title: 'Aturan nabung kecil',
+    summary: 'Buat aturan kecil yang menghitung berapa yang bisa kamu sisihkan ke target tabungan.',
+    open: 'overview',
+    steps: [
+      'Buat dulu target di kartu “Target tabungan”.',
+      'Di kartu “Aturan nabung kecil”, pilih “Tambah aturan”.',
+      'Pilih jenisnya: “Tiap belanja, sisihkan nominal tetap” (dari kategori atau nama tempat di catatan) atau “Kalau seminggu lebih hemat dari biasanya, tabung selisihnya”.',
+      'Pilih targetnya, isi kategori atau tempat dan nominalnya, lalu “Simpan aturan”.',
+      'Kalau sudah ada yang terkumpul, pilih “Tandai ke …” untuk menambahkannya ke target.',
+    ],
+    notes: [
+      'Hitungan mulai hari aturan dibuat. “Biasanya” adalah rata-rata 8 minggu sebelumnya, dan minggu baru dihitung setelah selesai.',
+      'Uangnya tidak dipindah dan tidak ada transaksi yang dibuat. Menandai hanya menambah angka yang ditandai di target.',
+    ],
+  },
+  {
+    id: 'target-hemat',
+    title: 'Target hemat',
+    summary: 'Kurangi pengeluaran satu kategori beberapa persen dari biasanya, lalu lihat kemajuannya bulan ini.',
+    open: 'overview',
+    steps: [
+      'Di kartu “Target hemat” di Ringkasan, pilih “Tambah target hemat”.',
+      'Pilih kategorinya, misalnya Makan, dan isi berapa persen mau dikurangi, misalnya 20.',
+      'Pilih “Simpan target”. Kartu menunjukkan batas bulan ini, yang sudah terpakai, dan sisanya.',
+    ],
+    notes: [
+      '“Biasanya” adalah rata-rata pengeluaran kategori itu di 3 bulan sebelumnya. Batasnya angka itu dikurangi persen yang dipilih.',
+      '“Lebih cepat dari jadwal” muncul kalau pemakaian sudah melewati bagian batas untuk hari-hari yang sudah lewat di bulan ini.',
+      'Anggaran tidak diubah dan tidak ada transaksi yang dibuat.',
+    ],
+  },
+  {
+    id: 'tantangan-nabung',
+    title: 'Tantangan 52 minggu',
+    summary: 'Nabung sedikit demi sedikit: minggu pertama satu bagian, minggu kedua dua bagian, sampai 52 bagian.',
+    open: 'overview',
+    steps: [
+      'Di kartu “Tantangan 52 minggu” di Ringkasan, pilih “Mulai tantangan”.',
+      'Isi nominal satu bagian, misalnya 10.000, dan tanggal mulai, lalu “Mulai”.',
+      'Tiap minggu, sisihkan jumlah yang ditunjukkan, lalu pilih “Sudah nabung minggu ini”.',
+    ],
+    notes: [
+      'Minggu yang kelewat jumlahnya ikut ke minggu berikutnya, jadi sekali centang menutup semuanya.',
+      'Salah centang? Pilih “Batalkan centang terakhir”. Uangnya tidak dipindah dan tidak ada transaksi yang dibuat.',
+    ],
+  },
+  {
     id: 'pembulatan',
     title: 'Hitungan pembulatan',
     summary: 'Lihat berapa yang bisa disisihkan kalau tiap belanja bulan ini dibulatkan ke atas.',
@@ -285,6 +453,38 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     notes: [
       'Yang dihitung hanya pengeluaran terkonfirmasi bulan ini dalam mata uang yang sedang ditampilkan.',
       'Ini hanya hitungan. Tidak ada uang yang dipindah; kalau mau, sisihkan jumlahnya sendiri, misalnya ke target tabungan.',
+    ],
+  },
+  {
+    id: 'jam-kerja',
+    title: 'Harga dalam jam kerja',
+    summary: 'Isi upah per jam dan jam kerja bulan ini, lalu lihat perkiraan gaji dan belanja sebagai jam kerja.',
+    open: 'overview',
+    steps: [
+      'Di kartu “Harga dalam jam kerja” di Ringkasan, pilih “Isi upah per jam”, isi mata uang dan upahnya, lalu “Simpan upah”.',
+      'Pilih “Isi jam bulan ini”, ketik jam kerjamu, misalnya 86,5, lalu “Simpan jam”. “Perkiraan gaji” muncul dari upah kali jam.',
+      'Lihat belanja bulan ini dan tiga belanja terbesar dalam jam kerja. Ketik harga di “Harga barang” untuk melihat berapa jam kerja yang dibutuhkan.',
+    ],
+    notes: [
+      'Perkiraan gaji hanya hitungan, bukan transaksi. Gaji yang benar-benar masuk tetap dicatat seperti biasa.',
+      'Yang dihitung hanya pengeluaran terkonfirmasi dalam mata uang upah. Mengganti mata uang upah mengosongkan jam yang sudah dicatat.',
+      'Upah dan jam kerja tersimpan di browser ini dan ikut “Cadangkan semuanya”.',
+    ],
+  },
+  {
+    id: 'dana-darurat',
+    title: 'Dana darurat',
+    summary: 'Tentukan dana darurat berapa bulan pengeluaran, pilih rekening yang menyimpannya, lalu lihat kemajuannya.',
+    open: 'overview',
+    steps: [
+      'Di kartu “Dana darurat” di Ringkasan, pilih “Atur dana darurat”.',
+      'Pilih “Target berapa bulan pengeluaran”, misalnya 6 bulan, centang rekening tempat dana darurat disimpan, lalu “Simpan target”.',
+      'Kartu menunjukkan persentase, berapa bulan yang sudah tertutup, yang terkumpul, targetnya, dan kekurangannya.',
+    ],
+    notes: [
+      'Target dihitung dari median pengeluaran bulanan, sama seperti kartu “Angka kebebasan finansial”, jadi butuh catatan minimal 3 bulan penuh.',
+      'Yang terkumpul adalah saldo rekening yang dicentang saat ini. Tidak ada uang yang dipindah.',
+      'Pengaturannya tersimpan di browser ini dan ikut “Cadangkan semuanya”.',
     ],
   },
   {
@@ -317,6 +517,71 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Nilai investasi diambil dari kartu “Angka kebebasan finansial”, sisa utang dari “Utang dan cicilan”.',
       'Nilai aset lain adalah perkiraanmu sendiri; Uangku tidak mengambil harga dari mana pun.',
       'Mata uang yang berbeda tidak dijumlahkan.',
+    ],
+  },
+  {
+    id: 'portofolio',
+    title: 'Portofolio',
+    summary: 'Catat beli dan jual kripto, reksa dana, atau saham, lalu lihat harga beli rata-rata dan untung ruginya.',
+    open: 'overview',
+    steps: [
+      'Di kartu “Portofolio” di Ringkasan, pilih “Tambah aset portofolio”, isi namanya (misalnya Bitcoin), lalu “Simpan aset portofolio”.',
+      'Pilih “Catat beli atau jual”, pilih Beli atau Jual, isi tanggal, jumlah unit, dan total uangnya, lalu “Simpan transaksi”.',
+      'Pilih “Ubah harga” dan isi harga sekarang per unit untuk melihat nilainya dan untung ruginya kalau dijual sekarang.',
+      'Pilih “Riwayat” untuk melihat atau menghapus transaksi yang salah ketik.',
+    ],
+    notes: [
+      'Unit boleh pecahan sampai 8 angka di belakang koma, misalnya 0,0125.',
+      'Total beli termasuk biayanya, total jual sesudah dipotong biaya. Harga beli rata-rata dan modal dihitung dari situ.',
+      'Untung atau rugi yang sudah dijual dihitung dari harga beli rata-rata saat dijual.',
+      'Harga diketik sendiri; Uangku tidak mengambil harga dari mana pun. Tanpa harga, kekayaan bersih memakai modalnya.',
+      'Ini catatan terpisah: saldo dompet tidak berubah. Nilainya ikut di “Kekayaan bersih”, jadi jangan dihitung lagi di “Aset lain”.',
+    ],
+  },
+  {
+    id: 'harga-per-pakai',
+    title: 'Harga per pakai',
+    summary: 'Lihat berapa harga sekali pakai barang mahal yang kamu beli.',
+    open: 'overview',
+    steps: [
+      'Di kartu “Harga per pakai” di Ringkasan, pilih “Tambah barang”, isi nama, harga beli, tanggal beli, dan sudah berapa kali dipakai, lalu “Simpan barang”.',
+      'Tiap kali memakainya, pilih “+1 pakai” di barang itu. Harga per pakainya turun sendiri.',
+      'Salah isi? Pilih “Ubah” untuk membetulkan atau menghapus barangnya.',
+    ],
+    notes: [
+      'Harga per pakai adalah harga beli dibagi jumlah pakai. Di bawahnya ada harga per hari sejak tanggal beli.',
+      'Tidak mencatat transaksi apa pun; pembeliannya tetap kamu catat seperti biasa.',
+    ],
+  },
+  {
+    id: 'hari-tanpa-jajan',
+    title: 'Hari tanpa jajan',
+    summary: 'Hitung berapa hari bulan ini kamu tidak jajan sama sekali.',
+    open: 'overview',
+    steps: [
+      'Lihat kartu “Hari tanpa jajan” di Ringkasan: jumlah hari bulan ini tanpa jajan, berapa hari berturut-turut sampai hari ini, dan rekor terpanjang bulan ini.',
+      'Kotak hijau berarti hari itu tanpa jajan, kotak biasa berarti ada jajan, kotak bergaris putus-putus belum lewat.',
+      'Pilih “Pilih yang dihitung jajan”, centang kategorinya (misalnya Makan & minum atau Belanja), lalu “Simpan pilihan jajan”.',
+    ],
+    notes: [
+      'Kalau tidak ada yang dicentang, semua pengeluaran dihitung jajan.',
+      'Hanya pengeluaran dari bank dan e-wallet yang dihitung. Kategori yang diganti namanya perlu dicentang lagi.',
+    ],
+  },
+  {
+    id: 'kalender-jatuh-tempo',
+    title: 'Jatuh tempo ke Kalender iPhone',
+    summary: 'Masukkan semua tanggal cicilan dan tagihan kartu kredit ke Kalender iPhone sekaligus.',
+    open: 'overview',
+    steps: [
+      'Isi dulu cicilan di “Utang dan cicilan” dan tanggal jatuh tempo di “Kartu kredit”.',
+      'Di kartu “Jatuh tempo ke kalender” di Ringkasan, pilih “Unduh untuk Kalender iPhone”.',
+      'Buka file .ics yang terunduh di iPhone, lalu pilih “Tambahkan semua”.',
+    ],
+    notes: [
+      'Tiap tanggal jadi acara seharian dengan pengingat jam 09.00 sehari sebelumnya.',
+      'Yang ikut: sisa cicilan mulai hari ini dan tagihan kartu kredit 12 bulan ke depan. Nominal tidak ikut selama nominal disembunyikan.',
+      'Kalau cicilan berubah, unduh lagi. Acara lama di kalender tidak terhapus sendiri.',
     ],
   },
   {
@@ -381,6 +646,53 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'inflasi-pribadi',
+    title: 'Inflasi pribadi',
+    summary: 'Lihat seberapa naik harga yang kamu bayar sendiri, dibanding inflasi resmi.',
+    open: 'overview',
+    steps: [
+      'Buka kartu “Inflasi pribadi” di Ringkasan. Angkanya muncul sendiri setelah ada belanja di paling sedikit 3 tempat yang sama di dua periode.',
+      'Kalau mau membandingkan, pilih “Isi inflasi resmi”, ketik persennya per tahun (misalnya dari TÜİK atau BPS), lalu “Simpan inflasi resmi”.',
+    ],
+    notes: [
+      'Tiga bulan penuh terakhir dibandingkan dengan tiga bulan yang sama tahun lalu. Kalau belum ada data setahun lalu, dibandingkan dengan tiga bulan sebelumnya lalu dihitung untuk setahun.',
+      'Harga tiap tempat memakai nilai tengah belanjanya, dan kategori ditimbang menurut porsi belanjamu. Hanya rekening dan e-wallet yang dihitung. Inflasi resmi ikut “Cadangkan semuanya”.',
+    ],
+  },
+  {
+    id: 'refleksi-bulanan',
+    title: 'Refleksi bulanan',
+    summary: 'Empat pertanyaan tiap bulan: berapa masuk, mau nabung berapa, berapa keluar, dan apa yang mau diperbaiki.',
+    open: 'overview',
+    steps: [
+      'Pilih bulan di bagian atas Ringkasan, lalu buka kartu “Refleksi bulanan”.',
+      'Pilih “Isi refleksi”, tulis target menabung bulan itu, dan pilih kelompok tiap kategori: Kebutuhan, Keinginan, Budaya dan belajar, atau Tak terduga.',
+      'Tulis apa yang mau kamu perbaiki bulan depan, lalu “Simpan refleksi”.',
+    ],
+    notes: [
+      'Uang masuk dan keluar dihitung dari catatanmu bulan itu, dari semua rekening dan dompet mata uang yang dipilih, termasuk biaya transfer.',
+      'Jawabanmu muncul lagi di atas kartu bulan berikutnya sebagai pengingat.',
+      'Kelompok kategori berlaku untuk semua bulan. Kalau kategori diganti namanya, pilih lagi kelompoknya.',
+      'Isiannya tersimpan terpisah dari transaksi dan ikut “Cadangkan semuanya”.',
+    ],
+  },
+  {
+    id: 'pembagian-lima-puluh',
+    title: 'Pembagian 50/30/20',
+    summary: 'Bandingkan pengeluaran bulan ini dengan aturan 50% kebutuhan, 30% keinginan, dan 20% ditabung.',
+    open: 'overview',
+    steps: [
+      'Di kartu “Pembagian 50/30/20” di Ringkasan, buka “Pilih kebutuhan dan keinginan”.',
+      'Untuk tiap kategori pengeluaran, pilih Kebutuhan (misalnya makan, sewa, transport) atau Keinginan (misalnya hiburan, jajan).',
+      'Kartu langsung menghitung berapa persen pemasukan bulan ini yang terpakai untuk kebutuhan dan keinginan, dan berapa yang tersisa untuk ditabung.',
+    ],
+    notes: [
+      'Kartu tampil saat periode bulanan dan semua rekening dipilih. Yang dihitung hanya pemasukan dan pengeluaran terkonfirmasi.',
+      'Pengeluaran di kategori yang belum dipilih ditulis terpisah, jadi belum masuk kebutuhan atau keinginan, tapi tetap mengurangi yang ditabung.',
+      'Pilihan berlaku di semua bulan dan mata uang, dan ikut “Cadangkan semuanya”. Kategori yang diganti namanya perlu dipilih lagi.',
+    ],
+  },
+  {
     id: 'mata-uang',
     title: 'Beberapa mata uang',
     summary: 'Rupiah, Lira, dan mata uang lain dicatat terpisah, tidak dijumlahkan langsung.',
@@ -413,7 +725,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
     ],
     notes: [
-      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, dan pantauan tempat belanja.',
+      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, mode tampilan, harga per pakai, pecahan struk, pilihan hari tanpa jajan, dan pilihan kebutuhan/keinginan pembagian 50/30/20.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
       '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',
@@ -442,14 +754,28 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     notes: ['Teks yang disalin hanya berisi angka ringkasan yang terlihat di pratinjaunya.'],
   },
   {
+    id: 'mode-sederhana',
+    title: 'Mode sederhana',
+    summary: 'Ringkasan yang lebih pendek kalau kartu tambahannya terasa terlalu banyak.',
+    open: 'overview',
+    steps: [
+      'Buka menu akun (huruf bulat di kanan atas), lalu di “Tampilan Ringkasan” pilih “Sederhana”.',
+      'Ringkasan tinggal menampilkan saldo, angka aman dibelanjakan, arus uang, kategori dengan anggarannya, dan transaksi terbaru.',
+      'Mau lihat semuanya lagi? Pilih “Tampilkan semua kartu” di bawah Ringkasan, atau “Lengkap” di menu akun.',
+    ],
+    notes: ['Kartu yang disembunyikan tidak dihapus. Datanya tetap ada dan tetap ikut “Cadangkan semuanya”, begitu juga pilihan modenya.'],
+  },
+  {
     id: 'tampilan',
     title: 'Tampilan dan sapaan',
     summary: 'Atur Uangku supaya nyaman dipakai.',
     steps: [
       'Pilih tema Sistem, Terang, atau Gelap lewat tombol tema di bagian atas.',
       'Isi nama panggilan di menu akun (huruf bulat di kanan atas) untuk sapaan di Ringkasan.',
+      'Butuh bantuan di halaman mana saja? Pilih tombol kaca pembesar di bagian atas, ketik topiknya, lalu pilih hasilnya untuk langsung membuka bagian Panduan itu.',
+      'Di menu akun yang sama, pilih Ukuran huruf Biasa, Besar, atau Lebih besar, dan centang Kontras tinggi kalau teks abu-abu atau garis terasa samar.',
     ],
-    notes: ['Tema dan nama panggilan hanya tersimpan di browser ini dan tidak ikut cadangan.'],
+    notes: ['Tema, nama panggilan, ukuran huruf, dan kontras hanya tersimpan di browser ini dan tidak ikut cadangan.'],
   },
 ];
 
