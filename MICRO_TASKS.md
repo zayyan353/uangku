@@ -8414,3 +8414,19 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   kelipatan 4 selain 1, 2, dan 6px (gagal pada CSS sebelum MW ini). Tes
   browser tata letak HP dan iPad jalan di CI.
   *Belum terbukti:* tampilan belum dilihat di HP asli.
+
+- [x] **MW-250 — Ringkasan punya satu elemen utama (siap jual T8)** (S)
+  Permintaan pemilik 22 Desember 2026 (tahap merapikan dengan panduan desain,
+  bagian 5, "Ritme, bukan keseragaman").
+  *Selesai:* di layar lebar, kartu saldo kini mengisi kolom kiri yang lebar dan
+  kartu uang masuk dan uang keluar ditumpuk di kolom kanan, tanpa tinggi
+  minimum, jadi tidak lagi tampil sebagai tiga kotak sama tinggi. Angka saldo
+  sedikit lebih besar (28 sampai 44px) dan angka di kedua kartu kecil sedikit
+  lebih kecil (20 sampai 24px). Di bawah 1000px kartu saldo selebar layar dan
+  kedua kartu kecil berdampingan di bawahnya, juga tanpa tinggi minimum.
+  *Keputusan agen (mudah dibatalkan):* pembagian kolom 1,7 banding 1 dan ukuran
+  angka di atas. Tampilan baru belum dilihat di browser sebelum digabung
+  (browser di mesin agen tidak tersedia), jadi dicek di situs setelah terbit.
+  *Tes:* `src/styles.test.ts` memeriksa kisi Ringkasan dua kolom di semua lebar
+  dan tidak ada tinggi minimum di kartu angka (gagal pada CSS sebelum MW ini).
+  *Belum terbukti:* tampilan belum dilihat di HP asli.

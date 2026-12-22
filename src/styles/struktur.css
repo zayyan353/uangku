@@ -33,7 +33,7 @@
 .balance-card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; position: relative; z-index: 1; margin-bottom: 20px; }
 .balance-card-top .balance-label { margin: 0; font-size: var(--text-base); }
 .balance-currency { font-size: var(--text-xs); font-weight: 600; letter-spacing: 0; border: 1px solid #d5ee9633; padding: 4px 8px; border-radius: var(--radius-xs); color: #d4e6bd; background: #ffffff05; }
-.balance-number { display: block; font-size: clamp(24px, 2.6vw, 39px); font-weight: 600; letter-spacing: -1.4px; margin: 0 0 24px; line-height: 1.12; position: relative; z-index: 1; overflow-wrap: anywhere; margin-bottom: 20px; }
+.balance-number { display: block; font-size: clamp(28px, 3.2vw, 44px); font-weight: 600; letter-spacing: -1.4px; margin: 0 0 24px; line-height: 1.12; position: relative; z-index: 1; overflow-wrap: anywhere; margin-bottom: 20px; }
 .balance-meta { color: #b9cdb7; display: flex; align-items: center; gap: 6px; position: relative; z-index: 1; font-size: var(--text-sm); }
 .balance-bottom { position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; padding-top: 12px; margin-top: 16px; border-top: 1px solid #b8cdba1c; color: #9fb8a1; font-size: var(--text-xs); }
 .balance-bottom svg { width: var(--icon-sm); height: var(--icon-sm); }

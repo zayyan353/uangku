@@ -178,6 +178,15 @@ describe('styles.css', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('lets the balance card lead the overview instead of three equal cards (MW-250)', () => {
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(match => ({ selectors: splitSelectors(match[1].trim()), body: match[2] }));
+    const grids = rules.filter(rule => rule.selectors.includes('.overview-grid')).map(rule => /grid-template-columns:\s*([^;]+)/.exec(rule.body)?.[1].trim()).filter(Boolean);
+    expect(grids[0]).toBe('minmax(0, 1.7fr) minmax(240px, 1fr)');
+    // Every layout has the balance card plus at most one column of small cards beside it.
+    for (const columns of grids) expect(columns!.split(/\s+(?=minmax)/).length, columns).toBeLessThanOrEqual(2);
+    expect(rules.filter(rule => rule.selectors.some(selector => /\.stat-card$/.test(selector)) && /min-height:\s*[1-9]/.test(rule.body)).map(rule => rule.selectors.join(', '))).toEqual([]);
+  });
+
   it('uses only the 400, 500, 600 and 700 font weights', () => {
     const weights = [...css.matchAll(/font-weight:\s*([^;}]+)/g)].map(match => match[1].trim());
     expect(weights.length).toBeGreaterThan(0);

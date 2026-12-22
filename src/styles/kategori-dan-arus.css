@@ -95,7 +95,7 @@
   .cashflow-overview .stat-card > div { display: contents; }
   .cashflow-overview .stat-icon { margin-bottom: 0; }
   .cashflow-overview .stat-label { margin: 0; }
-  .cashflow-overview .stat-value { grid-column: 1 / -1; margin-top: 16px; }
+  .cashflow-overview .stat-value { grid-column: 1 / -1; margin-top: 8px; }
   .cashflow-overview .stat-foot { grid-column: 1 / -1; }
 }
 .cashflow-reconciliation, .cashflow-breakdown-panel { margin-bottom: 24px; min-width: 0; }

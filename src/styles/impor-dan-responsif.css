@@ -43,8 +43,7 @@ th input.selection-checkbox { vertical-align: middle; margin-right: 8px; }
 
 @media (min-width: 1550px) {
   .main-content { padding-left: 56px; padding-right: 56px; }
-  .overview-grid { grid-template-columns: minmax(0, 1.4fr) minmax(200px, 1fr) minmax(200px, 1fr); }
-  .balance-card, .stat-card { min-height: 210px; }
+  .balance-card { min-height: 210px; }
 }
 @media (max-width: 1190px) {
   :root { --sidebar-width: 205px; }
@@ -52,9 +51,9 @@ th input.selection-checkbox { vertical-align: middle; margin-right: 8px; }
   .main-content { padding-left: 28px; padding-right: 28px; }
   .brand { padding-left: 8px; gap: 8px; }
   .brand-copy { font-size: 23px; }
-  .overview-grid { gap: 12px; grid-template-columns: minmax(0, 1.35fr) minmax(150px, 1fr) minmax(150px, 1fr); }
+  .overview-grid { gap: 12px; grid-template-columns: minmax(0, 1.5fr) minmax(220px, 1fr); }
   .stats-stack { gap: 12px; }
-  .balance-card, .stat-card { padding: 20px; }
+  .balance-card { padding: 20px; }
   .balance-number { font-size: 28px; }
   .stat-value { font-size: 22px; }
   .panel { padding: 20px; }
@@ -63,11 +62,10 @@ th input.selection-checkbox { vertical-align: middle; margin-right: 8px; }
 @media (max-width: 1000px) {
   .page-header { align-items: flex-start; }
   .page-actions { justify-content: flex-end; }
-  .overview-grid { grid-template-columns: 1fr 1fr; }
-  .balance-card { grid-column: 1 / -1; min-height: 170px; }
+  .overview-grid { grid-template-columns: minmax(0, 1fr); }
+  .balance-card { min-height: 170px; }
   .balance-number { font-size: 35px; }
-  .stats-stack { grid-column: 1 / -1; }
-  .stat-card { min-height: 155px; }
+  .stats-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stat-icon { margin-bottom: 12px; }
   .dashboard-columns { grid-template-columns: 1fr; }
   .transaction-title { max-width: 190px; }
@@ -99,7 +97,7 @@ th input.selection-checkbox { vertical-align: middle; margin-right: 8px; }
   .balance-number { font-size: 35px; margin-bottom: 24px; }
   .overview-grid { gap: 12px; margin-bottom: 24px; }
   .stats-stack { gap: 12px; }
-  .stat-card { padding: 20px; min-height: 164px; }
+  .stat-card { padding: 16px; }
   .panel { padding: 20px; }
   .section-title, .panel-header h2, .panel-header h3 { font-size: var(--text-lg); }
   .wallet-grid { gap: 12px; }
