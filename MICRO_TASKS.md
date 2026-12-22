@@ -8802,3 +8802,18 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   tiap bulan, dan judul minggu diberi jarak dari grafik.
   *Tes:* `WeeklyRecapCard.test.tsx`, `FinancialIndependenceCard.test.tsx`.
   *Belum terbukti:* tampilan dilihat lewat tangkapan layar CI, bukan perangkat asli.
+
+- [x] **MW-264 — Kartu Ringkasan tanpa celah, judul tanpa simbol (siap jual T14)** (S)
+  Sisa hasil cek tampilan 22 Desember 2026. Di dua kolom (di atas 1000px)
+  kartu pendek di samping kartu tinggi tidak lagi meninggalkan celah: tiap
+  kartu memakai baris 4px sebanyak tingginya, jadi kartu berikutnya langsung
+  mulai di bawahnya. Urutan baca dan urutan tombol Tab tetap urutan kartu.
+  Grafik selebar halaman tetap menunggu dua kolom selesai. Simbol “✳” di
+  belakang judul Ringkasan dibuang: di iPhone dan iPad Safari ia tampil
+  sebagai emoji hijau dan tidak berarti apa-apa.
+  *Keputusan agen (mudah dibatalkan):* tata letak dihitung dengan
+  ResizeObserver tanpa dependency baru; tanpa ResizeObserver kisi tetap
+  seperti sebelumnya.
+  *Tes:* `src/hooks/useMasonry.test.ts`; kasus browser
+  `overview-two-columns-*` memeriksa jarak antar kartu di satu kolom.
+  *Belum terbukti:* tes browser hanya dijalankan di CI; perangkat asli belum.

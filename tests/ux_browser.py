@@ -49,7 +49,7 @@ CONTRAST_JS = r'''() => {
  const results=[], excluded={gradient:0,disabled:0,invisible:0};
  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
  while(walker.nextNode()) { const node=walker.currentNode,el=node.parentElement;
-   const text=node.textContent.trim(); if(!text||!el||el.closest('script,style,svg,.screen-reader-only,.greeting-leaf,.brand-mark,.currency-flag'))continue;
+   const text=node.textContent.trim(); if(!text||!el||el.closest('script,style,svg,.screen-reader-only,.brand-mark,.currency-flag'))continue;
    const cs=getComputedStyle(el),r=el.getBoundingClientRect();
    if(!r.width||!r.height||r.bottom<0||r.top>innerHeight||cs.visibility==='hidden'||cs.display==='none'){excluded.invisible++;continue;}
    if(el.closest(':disabled,[aria-disabled=true]')){excluded.disabled++;continue;}

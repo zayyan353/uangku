@@ -666,6 +666,9 @@ fieldset.fieldset-contents { display: contents; }
 .overview-cards:empty { display: none; }
 .overview-cards > .panel { margin-top: 0; min-width: 0; font-size: var(--text-base); }
 .overview-cards > :is(.monthly-trend, .forecast-panel, .spending-calendar) { grid-column: 1 / -1; }
+/* T14: in two columns each card spans the 4px rows its height needs (set by masonryGrid), so a short card leaves no gap. */
+.overview-cards.is-masonry { grid-auto-rows: 4px; row-gap: 0; }
+.overview-cards.is-masonry > * { grid-row-end: span var(--masonry-rows, 1); }
 @media (max-width: 1000px) {
   .overview-cards { grid-template-columns: minmax(0, 1fr); }
 }

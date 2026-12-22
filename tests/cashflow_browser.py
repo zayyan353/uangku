@@ -2413,7 +2413,7 @@ def budget_suggest(case):
 
 
 def overview_two_columns(case):
-    """MW-222a: above 1000px the Ringkasan cards sit in two columns; wide charts span both; at 1000px and below one column."""
+    """MW-222a/T14: above 1000px the Ringkasan cards sit in two columns with no gap under short cards; wide charts span both; at 1000px and below one column."""
     page = case.page
     page.clock.set_system_time('2026-12-15T12:00:00Z')
     page.evaluate('window.dispatchEvent(new Event("focus"))')
@@ -2421,12 +2421,16 @@ def overview_two_columns(case):
     grid.scroll_into_view_if_needed()
     expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
     expect(grid.locator(':scope > .monthly-trend')).to_be_visible()
+    if case.width > 1000:
+        expect(grid).to_have_class(re.compile(r'\bis-masonry\b'))
+        page.wait_for_timeout(200)
     layout = page.evaluate("""() => {
       const grid = document.querySelector('[data-testid="overview-cards"]'), box = grid.getBoundingClientRect();
       return { width: box.width, overflow: document.documentElement.scrollWidth - innerWidth,
         cards: [...grid.children].map(card => { const r = card.getBoundingClientRect();
           return { wide: card.matches('.monthly-trend, .forecast-panel, .spending-calendar'),
-            left: Math.round(r.left - box.left), width: r.width, top: Math.round(r.top) }; }) };
+            left: Math.round(r.left - box.left), width: r.width, top: Math.round(r.top), bottom: Math.round(r.bottom) }; }),
+        masonry: grid.classList.contains('is-masonry') };
     }""")
     cards = layout['cards']
     assert len(cards) >= 4, layout
@@ -2440,6 +2444,13 @@ def overview_two_columns(case):
         assert any(card['left'] > 0 for card in cards), layout
         tops = [card['top'] for card in cards if not card['wide']]
         assert len(set(tops)) < len(tops), layout
+        # T14: a short card leaves no gap: the next card in its column starts right under it, unless a wide card follows.
+        assert layout['masonry'], layout
+        for left in {card['left'] for card in cards if not card['wide']}:
+            column = sorted((card for card in cards if card['left'] == left and not card['wide']), key=lambda card: card['top'])
+            for upper, lower in zip(column, column[1:]):
+                between = any(card['wide'] and upper['bottom'] <= card['top'] < lower['top'] for card in cards)
+                assert between or lower['top'] - upper['bottom'] <= 32, (upper, lower, layout)
     else:
         for card in cards:
             assert card['left'] == 0 and abs(card['width'] - layout['width']) < 2, layout

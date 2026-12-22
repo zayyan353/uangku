@@ -188,7 +188,6 @@ th input.selection-checkbox { vertical-align: middle; margin-right: 8px; }
   .currency-toolbar .date-pill > svg { width: var(--icon-sm); height: var(--icon-sm); }
   .currency-code { font-size: var(--text-sm); }
   .page-subtitle { font-size: var(--text-base); }
-  .greeting-leaf { font-size: 26px; }
   .local-indicator { font-size: var(--text-xs); }
   .demo-banner-copy strong { font-size: var(--text-md); }
   .demo-banner-copy > span { font-size: var(--text-sm); }

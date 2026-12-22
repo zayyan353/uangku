@@ -86,12 +86,14 @@ fungsi sekaligus, jadi pemeriksaan per fungsi sesudahnya tidak diulang.
 - [x] **T13.** Di iPad tegak menu samping 205px memotong filter Transaksi dan
   judul halaman. Pilihan pemilik 22 Desember 2026: "Ikon aja di samping".
   *Beres di MW-262:* antara 761px dan 1000px menu jadi deret ikon 76px.
-- [ ] **T14.** Sebaiknya: kartu tinggi dan pendek berpasangan meninggalkan
+- [x] **T14.** Sebaiknya: kartu tinggi dan pendek berpasangan meninggalkan
   celah; judul kartu lebih kecil dari isinya dan "Belum cukup data" terlalu
   besar; judul Rekap mingguan menempel ke grafik; "Tanpa pemasukan" tebal
   berulang di Rasio tabungan. *Sebagian beres di MW-263:* judul kartu,
-  ukuran isi, nilai kosong, Rekap mingguan, dan Rasio tabungan. Sisa: celah
-  di antara kartu tinggi dan pendek.
+  ukuran isi, nilai kosong, Rekap mingguan, dan Rasio tabungan. *Sisanya
+  beres di MW-264:* tidak ada lagi celah di antara kartu tinggi dan pendek, dan
+  simbol “✳” di judul Ringkasan (emoji hijau di Safari iPhone dan iPad)
+  dibuang.
 
 ## Tahap 2: data yang harus benar di semua fungsi
 

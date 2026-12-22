@@ -83,6 +83,7 @@ import { categoryIconMap } from './lib/categoryIcons';
 import DailyCostCard from './components/DailyCostCard';
 import RoundUpCard from './components/RoundUpCard';
 import WorkHoursCard from './components/WorkHoursCard';
+import { masonryGrid } from './hooks/useMasonry';
 import UnusualSpendingCard from './components/UnusualSpendingCard';
 import CreditCardsCard from './components/CreditCardsCard';
 import DueCalendarCard from './components/DueCalendarCard';
@@ -1455,8 +1456,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         <div className="page-header">
           <div>{page === 'overview' &&
             <div className="eyebrow">Sedikit dicatat, banyak terbantu</div>}
-            <h1 className="page-title">{titles[page][0]} {page === 'overview' &&
-              <span className="greeting-leaf">✳</span>}</h1>
+            <h1 className="page-title">{titles[page][0]}</h1>
             <p className="page-subtitle">{titles[page][1]}</p>
           </div>
           <div className="page-actions">{page === 'guide' ? null : page === 'wallets' ? <button
@@ -1499,7 +1499,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       {page === 'overview' && <>
         <CashflowOverview {...cashflowResult} previous={previousFlow} lastYear={lastYearFlow} startGuide={startGuide} monthControl={phoneOverview ? <>{currencyManageButton}{monthControl}</> : undefined} afterCards={<>{phoneOverview && banners}{currencyBalances}</>} balanceCard={!mobileOverview && balanceCard} currency={currency} month={month} period={cashflowPeriod} walletId={cashflowScope} wallets={currencyWallets} archivedWalletIds={new Set(archivedCurrencyWallets.map(wallet => wallet.id))} onPeriodChange={setCashflowPeriod} onWalletChange={setCashflowWallet} exportActions={<AiSummaryExport data={data} currency={currency} month={month} today={clockDay} budgets={rolledBudgets && budgetMonth === month ? rolledBudgets.limits : monthlyBudgets} />} />
         <UpcomingStrip demo={data.demo} data={data} currency={currency} today={clockDay} templates={transactionTemplates.templates} postings={postingContext} onRecord={template => openTx(template.type, undefined, template)} />
-        <div className="overview-cards" data-testid="overview-cards-top">
+        <div className="overview-cards" data-testid="overview-cards-top" ref={masonryGrid}>
           <SafeToSpendCard demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} postings={postingContext} />
           <PaySplitCard demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} />
         </div>
@@ -1590,7 +1590,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           })}{(categoryRows.hidden > 0 || allCategoriesShown) && <button type="button" className="text-link category-more" data-testid="category-more" aria-expanded={allCategoriesShown} onClick={() => setAllCategoriesShown(shown => !shown)}>{allCategoriesShown ? 'Tampilkan lebih sedikit' : `+${categoryRows.hidden} kategori lainnya`}</button>}</div> : <div className="empty-state compact"><Leaf size={28} /><p>Belum ada pengeluaran terkonfirmasi dalam cakupan ini.</p></div>}{budgetsShown && !data.demo && !!monthlyBudgets && Object.keys(monthlyBudgets).length > 0 && <BudgetRolloverToggle currency={currency} on={rolloverOn} error={budgetRollover.error} onChange={on => budgetRollover.save(setBudgetRollover(budgetRollover.rollover, currency, on))} />}{budgetSuggestions && !categoryPreferences.budgetsError && !categoryPreferences.error && !categoryPreferences.recovering && !isUnreadableCategorySettings(categoryPreferences.raw) && <BudgetSuggest currency={currency} current={monthlyBudgets} average={budgetSuggestions.average} lastMonth={budgetSuggestions.lastMonth} onApply={applyBudgetSuggestion} />}{budgetsHidden && <p className="field-help category-budget-hint">Anggaran bulanan tampil saat periode bulanan dan semua rekening dipilih.</p>}{cashflowResult.report && <p className="category-legend">Hanya kategori pengeluaran terkonfirmasi. Semua debit rekening tetap dihitung pada arus di atas.</p>}</div></section></div>
         {!mobileOverview && overviewRecent}
         {shownOverviewMode === 'sederhana' ? <>{!data.demo && <WalletMinimumWarning data={data} postings={postingContext} onShowAll={() => changeOverviewMode('lengkap')} />}<SimpleOverviewNote onShowAll={() => changeOverviewMode('lengkap')} /></> : <>
-        <div className="overview-cards" data-testid="overview-cards">
+        <div className="overview-cards" data-testid="overview-cards" ref={masonryGrid}>
           <CategoryIconsCard names={categoryPreferences.settings.names} />
           <MonthlyTrendPanel data={data} currency={currency} today={clockDay} />
           <SavingsRateCard data={data} currency={currency} today={clockDay} />
