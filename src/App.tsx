@@ -1523,11 +1523,11 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         <UpcomingStrip demo={data.demo} data={data} currency={currency} today={clockDay} templates={transactionTemplates.templates} postings={postingContext} onRecord={template => openTx(template.type, undefined, template)} />
         <div className="overview-cards" data-testid="overview-cards-top" ref={masonryGrid}>
           <SafeToSpendCard demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} postings={postingContext} />
-          <PaySplitCard demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} />
+          {shownOverviewMode !== 'sederhana' && <PaySplitCard demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} />}
         </div>
-        {budgetsShown && (needsWantsPeriod ? <NeedsWantsCard demo={data.demo} currency={currency} income={needsWantsPeriod.income} totals={needsWantsPeriod.totals} period={needsWantsPeriod} />
+        {shownOverviewMode !== 'sederhana' && budgetsShown && (needsWantsPeriod ? <NeedsWantsCard demo={data.demo} currency={currency} income={needsWantsPeriod.income} totals={needsWantsPeriod.totals} period={needsWantsPeriod} />
           : cashflowResult.report && !cashflowResult.report.notStarted && <NeedsWantsCard demo={data.demo} currency={currency} income={cashflowResult.report.incomeTotal} totals={categoryTotals} />)}
-        {isYearRecapVisible(clockDay) && <YearRecap data={data} currency={currency} today={clockDay} />}
+        {shownOverviewMode !== 'sederhana' && isYearRecapVisible(clockDay) && <YearRecap data={data} currency={currency} today={clockDay} />}
         {mobileOverview && overviewRecent}
         <MonthlyRoutines demo={data.demo} routines={routines} today={clockDay} onRecord={template => openTx(template.type, undefined, template)} />
         <div className="dashboard-columns">

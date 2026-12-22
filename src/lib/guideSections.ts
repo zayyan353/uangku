@@ -798,7 +798,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     open: 'overview',
     steps: [
       'Buka menu akun (huruf bulat di kanan atas), lalu di “Tampilan Ringkasan” pilih “Sederhana”.',
-      'Ringkasan tinggal menampilkan saldo, angka aman dibelanjakan, arus uang, kategori dengan anggarannya, dan transaksi terbaru.',
+      'Ringkasan tinggal menampilkan saldo, arus uang, angka aman dibelanjakan, tagihan yang akan datang dan “Rutin bulan ini”, kategori dengan anggarannya, dan transaksi terbaru.',
       'Mau lihat semuanya lagi? Pilih “Tampilkan semua kartu” di bawah Ringkasan, atau “Lengkap” di menu akun.',
     ],
     notes: [

@@ -2073,6 +2073,8 @@ def simple_overview(case):
     assert stored() is None
     expect(page.get_by_test_id('challenge-52')).to_be_visible()
     expect(page.get_by_test_id('simple-overview-note')).to_have_count(0)
+    # MW-272: the pay splitter is an extra card and folds away too.
+    expect(page.get_by_test_id('pay-split')).to_have_count(1)
     page.get_by_role('button', name='Menu akun', exact=True).click()
     page.get_by_test_id('overview-mode-sederhana').click()
     expect(page.get_by_test_id('overview-mode-sederhana')).to_have_attribute('aria-pressed', 'true')
@@ -2081,6 +2083,7 @@ def simple_overview(case):
     expect(note).to_be_visible()
     expect(page.get_by_test_id('challenge-52')).to_have_count(0)
     expect(page.get_by_test_id('safe-to-spend')).to_have_count(1)
+    expect(page.get_by_test_id('pay-split')).to_have_count(0)
     assert json.loads(stored()) == {'overview': 'sederhana'}, stored()
     case.assert_unchanged()
     note.scroll_into_view_if_needed()

@@ -8930,3 +8930,14 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   ada catatan yang mengubah saldo. Mode privasi tidak berubah. Panduan
   menambah catatan itu.
   *Tes:* `WalletBalanceChart.test.tsx` (dompet baru tanpa catatan).
+
+- [x] **MW-272 — mode sederhana sesuai penjelasannya** (S)
+  Ditemukan saat periksa standar 7: di mode sederhana Ringkasan masih
+  menampilkan Pembagi gaji, Pembagian 50/30/20 dan Rekap tahunan, padahal
+  menu akun bilang "Hanya saldo, arus uang, kategori dan transaksi terbaru".
+  Sekarang ketiga kartu analisis itu ikut disembunyikan. Akan datang dan
+  "Rutin bulan ini" tetap tampil karena dipakai untuk mencatat tagihan.
+  Tulisan di menu akun, catatan di bawah Ringkasan, dan Panduan menyebut
+  kartu yang tampil apa adanya.
+  *Tes:* tes browser `simple_overview` (Pembagi gaji hilang di mode
+  sederhana).
