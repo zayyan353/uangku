@@ -92,11 +92,10 @@ html[data-theme="dark"] {
   /* Saat file diseret, garis tetap seperti sebelumnya; penandanya outline dan latar. */
   --drop-active-border: var(--control-border);
   --backdrop: #060d0bbf;
-  --modal-shadow: 0 24px 100px #0008;
-  --popover-shadow: 0 12px 32px #0008;
+  --shadow-sm: 0 4px 12px #0009;
+  --shadow-lg: 0 16px 48px #000a;
   --nav-surface: #18271ff5;
   --nav-border: var(--control-border);
-  --nav-shadow: 0 -4px 30px #0003;
   --import-row-surface: transparent;
   /* MW-63b: teks. Judul dan angka memakai --text, teks pendamping --text-muted. Di tema terang --text-emphasis tidak diisi,
      jadi komponen jatuh ke --text atau --text-accent (MW-74). */

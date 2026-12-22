@@ -8339,3 +8339,22 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   jarak huruf dari MW-244 tidak lagi memberi pengecualian untuk label huruf
   besar (keduanya gagal pada CSS sebelum MW ini).
   *Belum terbukti:* tampilan belum dilihat di HP asli.
+
+- [x] **MW-246 — Dua tingkat bayangan netral (siap jual T5)** (S)
+  Permintaan pemilik 22 Desember 2026 (tahap merapikan dengan panduan desain,
+  bagian 6).
+  *Selesai:* `:root` punya `--shadow-sm` dan `--shadow-lg` berwarna hitam
+  netral (sebelumnya tiap bayangan punya warna hijau dan ukurannya sendiri),
+  dan tema gelap menimpa keduanya. Yang besar hanya untuk modal; yang kecil
+  untuk notifikasi, menu akun, dan tombol catat di HP. Bayangan di tempat yang
+  tidak melayang dibuang: menu aktif di samping, tab mata uang, tab di kelompok
+  tab, tombol panah geser jenis transaksi, dan navigasi bawah HP (yang sudah
+  punya garis atas). Tombol aktif di pilihan bersegmen kini diberi garis tipis
+  di dalam sebagai ganti bayangan. Token `--modal-shadow`, `--popover-shadow`,
+  dan `--nav-shadow` tidak dipakai lagi dan dihapus dari tema gelap.
+  *Tes:* `src/styles.test.ts` memeriksa kedua tingkat di tema terang dan gelap,
+  menolak bayangan lain, dan memastikan hanya modal, notifikasi, menu akun, dan
+  tombol catat yang punya bayangan (gagal pada CSS sebelum MW ini). Daftar
+  token tema di `src/lib/themeSurfaces.test.ts` tidak lagi memuat tiga token
+  bayangan lama.
+  *Belum terbukti:* tampilan belum dilihat di HP asli.

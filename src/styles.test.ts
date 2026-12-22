@@ -157,6 +157,17 @@ describe('styles.css', () => {
     expect(css).not.toMatch(/text-transform:\s*uppercase/);
   });
 
+  it('gives depth with two neutral shadow levels, only to floating things (MW-246)', () => {
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(match => ({ selectors: splitSelectors(match[1].trim()), body: match[2] }));
+    const level = (selector: string, name: string) => new RegExp(`--${name}:\\s*0 \\d+px \\d+px #000(000)?[0-9a-f]{1,2};`).test(rules.find(rule => rule.selectors.includes(selector))?.body ?? '');
+    for (const scope of [':root', 'html[data-theme="dark"]']) for (const name of ['shadow-sm', 'shadow-lg']) expect(level(scope, name), `${scope} ${name}`).toBe(true);
+    const shadows = rules.flatMap(rule => [...rule.body.matchAll(/(?<![-\w])box-shadow:\s*([^;]+)/g)].map(match => ({ selectors: rule.selectors, value: match[1].trim() })));
+    // Lines drawn with box-shadow (inset outlines, error rings) and "none" are not depth.
+    const depth = shadows.filter(shadow => shadow.value !== 'none' && !/^(inset |0 0 0 )/.test(shadow.value));
+    expect(depth.filter(shadow => !/^var\(--shadow-(sm|lg)\)$/.test(shadow.value))).toEqual([]);
+    expect(depth.flatMap(shadow => shadow.selectors).sort()).toEqual(['.account-panel', '.mobile-nav button.mobile-record', '.modal', '.toast']);
+  });
+
   it('uses only the 400, 500, 600 and 700 font weights', () => {
     const weights = [...css.matchAll(/font-weight:\s*([^;}]+)/g)].map(match => match[1].trim());
     expect(weights.length).toBeGreaterThan(0);

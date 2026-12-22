@@ -63,7 +63,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
   .mobile-nav.with-record { grid-template-columns: 1fr 1fr 56px 1fr 1fr; align-items: end; }
   .mobile-nav button { position: relative; }
   .mobile-nav .nav-count { position: absolute; top: 0; left: calc(50% + 6px); margin: 0; min-width: 18px; padding: 1px 5px; border-radius: var(--radius-sm); background: #a8442b; color: #fff; font-size: var(--text-xs); font-weight: 600; line-height: 1.5; }
-  .mobile-nav button.mobile-record { width: 52px; height: 52px; margin: -22px auto 0; border-radius: 50%; background: var(--primary-surface, var(--forest)); color: var(--nav-record-text, #f3f8eb); box-shadow: 0 6px 18px #17352b40; padding: 0; }
+  .mobile-nav button.mobile-record { width: 52px; height: 52px; margin: -22px auto 0; border-radius: 50%; background: var(--primary-surface, var(--forest)); color: var(--nav-record-text, #f3f8eb); box-shadow: var(--shadow-sm); padding: 0; }
   .mobile-nav button.mobile-record svg { width: 24px; height: 24px; }
   /* 5.2.2 pemilih tema jadi ikon saja; select tetap ada di atas ikon untuk sentuhan dan pembaca layar */
   .topbar .theme-picker { width: 40px; height: 40px; padding: 0; justify-content: center; gap: 0; }
