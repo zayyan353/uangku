@@ -55,17 +55,50 @@ export interface HistoryIndex {
 }
 
 /** Derived read-only index. An entry is never changed to support a filter or sort. */
+interface RememberedRow { row: HistoryRow; postingKey: string }
+/** The rows of the last index, by record id. Only reused when the wallets read the same. */
+const rowMemory: { walletKey: string | null; rows: Map<string, RememberedRow> } = { walletKey: null, rows: new Map() };
+/** Same record if every field holds the same plain value. A nested value always counts as changed. */
+function sameRecord(a: Entry, b: Entry): boolean {
+  if (a === b) return true;
+  const keys = Object.keys(a) as Array<keyof Entry>;
+  if (keys.length !== Object.keys(b).length) return false;
+  return keys.every(key => {
+    const value = a[key];
+    return (value === null || typeof value !== 'object') && value === b[key];
+  });
+}
+
 export function createHistoryIndex(state: State, context?: PostingContext): HistoryIndex {
   const wallets = new Map(state.wallets.map(wallet => [wallet.id, wallet]));
   const postingIndex = createPostingDateIndex(context);
+  // MW-236a: a save changes one or a few records, so the rows of the others are reused when
+  // the record, its postings and the wallets read the same as last time.
+  const walletKey = state.wallets.map(wallet => `${wallet.id}\u0000${wallet.currency}\u0000${wallet.name}`).join('\u0001');
+  const reuse = rowMemory.walletKey === walletKey ? rowMemory.rows : new Map<string, RememberedRow>();
+  const remembered = new Map<string, RememberedRow>();
   const rows = state.entries.map((entry, ordinal) => {
+    const postings = entryPostings(entry, postingIndex);
+    const postingKey = postings.map(posting => `${posting.walletId}\u0000${posting.date ?? ''}`).join('\u0001');
+    const known = reuse.get(entry.id);
+    if (known && known.postingKey === postingKey && sameRecord(known.row.entry, entry)) {
+      remembered.set(entry.id, known);
+      return { ...known.row, entry, ordinal };
+    }
+    const row = build(entry, postings);
+    remembered.set(entry.id, { row, postingKey });
+    return { ...row, ordinal };
+  });
+  rowMemory.walletKey = walletKey;
+  rowMemory.rows = remembered;
+  function build(entry: Entry, postings: ReturnType<typeof entryPostings>): HistoryRow {
     const source = wallets.get(entry.walletId), destination = wallets.get(entry.toWalletId ?? '');
     const currencies = [...new Set([source?.currency, destination?.currency].filter((code): code is Currency => code !== undefined))];
     const dates: Partial<Record<Currency, string[]>> = {};
     const undatedCurrencies = new Set<Currency>();
     const walletDates: Record<string, string[]> = {};
     const undatedWalletIds = new Set<string>();
-    for (const posting of entryPostings(entry, postingIndex)) {
+    for (const posting of postings) {
       const currency = wallets.get(posting.walletId)?.currency;
       if (!currency) continue;
       if (posting.date === null) { undatedCurrencies.add(currency); undatedWalletIds.add(posting.walletId); }
@@ -77,9 +110,9 @@ export function createHistoryIndex(state: State, context?: PostingContext): Hist
     const currencyAmounts: Partial<Record<Currency, number>> = {};
     if (destination) currencyAmounts[destination.currency] = Math.abs(entry.toAmount ?? entry.amount);
     if (source) currencyAmounts[source.currency] = Math.abs(entry.amount);
-    return { entry, ordinal, currencies, currencyAmounts, dates, allDates, undatedCurrencies, walletDates, undatedWalletIds, amounts: [entry.amount, entry.toAmount, entry.fee].flatMap(value => value ? [String(Math.abs(value)).replace(/\D/g, '')] : []),
+    return { entry, ordinal: 0, currencies, currencyAmounts, dates, allDates, undatedCurrencies, walletDates, undatedWalletIds, amounts: [entry.amount, entry.toAmount, entry.fee].flatMap(value => value ? [String(Math.abs(value)).replace(/\D/g, '')] : []),
       text: `${entry.note} ${entry.category} ${entry.subcategory ?? ''} ${source?.name ?? ''} ${destination?.name ?? ''}`.toLocaleLowerCase('id-ID') };
-  });
+  }
   rows.sort((a, b) => (b.allDates.at(-1) ?? '').localeCompare(a.allDates.at(-1) ?? '') || b.ordinal - a.ordinal);
   const rowsByCurrency = new Map<Currency, HistoryRow[]>();
   for (const currency of new Set(state.wallets.map(wallet => wallet.currency))) {

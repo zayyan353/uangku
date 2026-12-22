@@ -784,6 +784,17 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     notes: ['Kartu yang disembunyikan tidak dihapus. Datanya tetap ada dan tetap ikut “Cadangkan semuanya”, begitu juga pilihan modenya.'],
   },
   {
+    id: 'data-banyak',
+    title: 'Tetap cepat dengan data banyak',
+    summary: 'Uangku tetap ringan walau catatannya sudah ribuan.',
+    steps: [
+      'Simpan transaksi seperti biasa. Waktu satu transaksi diubah, Uangku hanya menghitung ulang yang berubah, bukan seluruh riwayat dari awal.',
+      'Di Transaksi, pakai “Cari transaksi” atau pilih periode supaya daftar yang tampil lebih pendek. Daftarnya dibagi per halaman.',
+      'Ringkasan terasa berat di HP lama? Pilih “Sederhana” di “Tampilan Ringkasan” pada menu akun supaya kartu tambahannya tidak dihitung dulu.',
+    ],
+    notes: ['Semua catatan tetap disimpan dan dihitung utuh. Yang dipercepat hanya cara menghitungnya.'],
+  },
+  {
     id: 'tampilan',
     title: 'Tampilan dan sapaan',
     summary: 'Atur Uangku supaya nyaman dipakai.',

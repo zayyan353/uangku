@@ -8226,3 +8226,30 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   kartu sebelahnya.
   *Tes:* kasus browser `overview-two-columns` di `tests/cashflow_browser.py`.
   *Belum terbukti:* belum dicoba di iPad asli; tes browser hanya dijalankan di CI.
+
+- [ ] **MW-236 — Tetap cepat dengan data banyak**
+  Permintaan pemilik 16 Desember 2026 (ide 82 dari daftar ide app keuangan
+  lain): Uangku tetap cepat saat catatannya banyak.
+  - [x] **a.** (S–M) Hitungan yang diulang tiap simpan dibuat lebih hemat,
+    tanpa mengubah hasilnya. Daftar Transaksi memakai lagi baris riwayat yang
+    catatan, tanggal posting, dan dompetnya sama seperti sebelumnya, jadi satu
+    simpan tidak membangun ulang 10.000 baris. Laporan arus uang mengingat
+    hasil cek tanggal dan pembersihan teks deskripsi bank per teks
+    (`src/lib/stringMemo.ts`, dibatasi supaya memori tidak terus tumbuh).
+    Panduan mendapat bagian “Tetap cepat dengan data banyak”.
+    *Ukuran di mesin agen (Node, 10.000 catatan sintetis):* indeks riwayat
+    sesudah satu simpan dari sekitar 70 ms jadi 15 ms; satu laporan bulanan
+    dari 20 ms jadi 7 ms bila catatan tersebar 12 bulan, dan dari 100 ms jadi
+    30 ms bila semuanya di bulan yang sama. Ringkasan menghitung beberapa
+    laporan per simpan (bulan ini, bulan lalu, saran anggaran), jadi
+    hematnya berlipat.
+    *Keputusan agen (mudah dibatalkan):* baris dipakai lagi hanya bila setiap
+    isian catatan bernilai sama persis; isian bertingkat selalu dihitung ulang.
+    Batas anggaran tes performa tidak diubah.
+    *Tes:* `src/lib/stringMemo.test.ts`, bagian MW-236a di
+    `src/lib/historyView.test.ts`; tes laporan dan deskripsi bank yang ada
+    tetap lolos tanpa diubah. Tes performa browser jalan di CI.
+    *Belum terbukti:* angka di atas dari Node, bukan dari browser; validasi
+    dokumen saat simpan (sekitar 40 ms di 10.000 catatan) belum disentuh.
+  - [ ] **b.** (M) Validasi dokumen saat simpan memakai lagi catatan yang
+    sudah tervalidasi.

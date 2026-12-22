@@ -352,3 +352,33 @@ describe('MW-223a: spendingChangeText', () => {
     expect(spendingChangeText(500, 0)).toBe('');
   });
 });
+
+describe('MW-236a: rows reused after a save', () => {
+  it('rebuilds a row whose record changed and keeps the others right', () => {
+    const before = makeState([entry('a', '2026-10-01', { note: 'Kopi pagi' }), entry('b', '2026-10-02', { note: 'Roti' })]);
+    createHistoryIndex(before);
+    const after = makeState([{ ...before.entries[0] }, { ...before.entries[1], note: 'Susu', amount: 700 }]);
+    const index = createHistoryIndex(after);
+    expect(queryHistory(index, query({ query: 'roti' }))).toEqual([]);
+    expect(queryHistory(index, query({ query: 'susu' }))).toEqual([after.entries[1]]);
+    expect(queryHistory(index, query({ query: '700' }))).toEqual([after.entries[1]]);
+    // The unchanged record is served as the new object, not the one from the earlier save.
+    expect(queryHistory(index, query({ query: 'kopi' }))[0]).toBe(after.entries[0]);
+    expect(index.byId.get('a')?.ordinal).toBe(0);
+  });
+
+  it('rebuilds every row when a wallet is renamed', () => {
+    const state = makeState([entry('a', '2026-10-01')]);
+    createHistoryIndex(state);
+    const renamed = { ...state, wallets: state.wallets.map(wallet => wallet.id === 'try' ? { ...wallet, name: 'Dompet Harian' } : wallet) };
+    expect(queryHistory(createHistoryIndex(renamed), query({ query: 'harian' }))).toEqual(state.entries);
+  });
+
+  it('rebuilds a transfer row when its posting date moves', () => {
+    const state = makeState([entry('t', '2026-10-31', { type: 'transfer', toWalletId: 'second', toAmount: 500, category: '' })]);
+    state.wallets.push({ id: 'second', name: 'Second TRY', currency: 'TRY', kind: 'bank', openingBalance: 0 });
+    createHistoryIndex(state, { transfers: [{ entryId: 't', sourceDate: '2026-10-31', destinationDate: '2026-11-02' }] });
+    const moved = createHistoryIndex(state, { transfers: [{ entryId: 't', sourceDate: '2026-10-31', destinationDate: '2026-12-05' }] });
+    expect(moved.byId.get('t')?.walletDates.second).toEqual(['2026-12-05']);
+  });
+});

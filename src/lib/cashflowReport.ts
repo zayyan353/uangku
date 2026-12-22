@@ -2,6 +2,7 @@ import type { Currency, Entry } from './finance';
 import { isCurrencyCode } from './currencyCatalog';
 import type { SourceDocument, SourceFact } from './sourceModel';
 import { interpretBankDescription, normalizeBankDescription } from './bankDescription';
+import { memoizeString } from './stringMemo';
 import { entryFingerprintVersion, indexBankWording } from './bankWording';
 import { payPeriodRange } from './payPeriod';
 import { actualBalanceProblem, createPostingDateIndex, entryPostings, isExpensePosting, type EntryPosting } from './transferPostings';
@@ -66,10 +67,14 @@ function money(value: number): bigint {
   if (!Number.isSafeInteger(value)) throw new RangeError('Nominal laporan arus rekening harus berupa safe integer.');
   return BigInt(value);
 }
-function calendar(value: string): boolean {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+// MW-236a: a long history repeats the same few hundred dates, so each is checked once.
+const calendarDay = memoizeString((value: string): boolean => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(`${value}T12:00:00Z`);
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+});
+function calendar(value: string): boolean {
+  return typeof value === 'string' && calendarDay(value);
 }
 function monthEnd(month: string): string {
   const year = Number(month.slice(0, 4)), number = Number(month.slice(5));
