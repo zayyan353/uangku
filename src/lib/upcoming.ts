@@ -16,6 +16,10 @@ export interface UpcomingItem {
   amount: number | null;
   /** The due date has passed and it is still unpaid or unrecorded. */
   overdue: boolean;
+  /** MW-194b: the template behind a routine of this month, which the strip can open as a filled form. */
+  templateId?: string;
+  /** MW-194b: the debt behind the next unpaid installment, which the strip can mark paid. */
+  debtId?: string;
 }
 
 const dayNumber = (date: string) => Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10))) / 86_400_000;
@@ -56,7 +60,9 @@ export function upcomingItems({ today, currency, state, templates, debts, cards,
       const dueOn = dueInMonth(target, template.dueDay);
       const recorded = template.lastRecordedOn !== undefined && template.lastRecordedOn >= `${target}-01`;
       if (recorded || dueOn > end || (target !== month && dueOn < today)) continue;
-      items.push({ kind: 'routine', key: `routine:${template.id}:${target}`, name: template.name, dueOn, amount: template.amount ?? null, overdue: dueOn < today });
+      items.push({ kind: 'routine', key: `routine:${template.id}:${target}`, name: template.name, dueOn, amount: template.amount ?? null, overdue: dueOn < today,
+        // Recording now counts for this month only, so next month's routine gets no button yet.
+        ...(target === month ? { templateId: template.id } : {}) });
     }
   }
   for (const debt of debts) {
@@ -64,7 +70,9 @@ export function upcomingItems({ today, currency, state, templates, debts, cards,
     for (let index = debt.paid; index < debt.total; index += 1) {
       const dueOn = installmentDueOn(debt, index);
       if (dueOn > end) break;
-      items.push({ kind: 'installment', key: `installment:${debt.id}:${index}`, name: `${debt.name} · cicilan ke-${index + 1}`, dueOn, amount: debt.installment, overdue: dueOn < today });
+      items.push({ kind: 'installment', key: `installment:${debt.id}:${index}`, name: `${debt.name} · cicilan ke-${index + 1}`, dueOn, amount: debt.installment, overdue: dueOn < today,
+        // Installments are paid in order, so only the next one can be marked.
+        ...(index === debt.paid ? { debtId: debt.id } : {}) });
     }
   }
   for (const card of cards) {

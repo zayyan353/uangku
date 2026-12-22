@@ -9,7 +9,8 @@ vi.mock('./PrivacyAmounts', () => ({
   usePrivacyAmounts: () => privacy,
   PrivateAmount: ({ value }: { value: number }) => <span>{value}</span>,
 }));
-vi.mock('../hooks/useDebts', () => ({ useDebts: () => ({ debts: [], error: '' }) }));
+const debtStore = vi.hoisted(() => ({ debts: [] as import('../lib/debts').Debt[], error: '' }));
+vi.mock('../hooks/useDebts', () => ({ useDebts: () => ({ debts: debtStore.debts, error: debtStore.error, save: vi.fn() }) }));
 vi.mock('../hooks/useCreditCards', () => ({ useCreditCards: () => ({ cards: [], error: '' }) }));
 
 // Sample data only.
@@ -44,5 +45,17 @@ describe('MW-194a: UpcomingStrip', () => {
     privacy.hidden = false;
     const html = renderToStaticMarkup(<UpcomingStrip demo={false} data={data} currency="IDR" today="2026-12-15" templates={[]} />);
     expect(html).toContain('data-testid="upcoming-empty"');
+  });
+
+  it('MW-194b offers Catat for this month\'s routines and Sudah bayar for the next installment', () => {
+    privacy.hidden = false;
+    debtStore.debts = [{ id: 'd1', name: 'Paylater contoh', currency: 'IDR', installment: 50_000_00, total: 6, paid: 2, dueDay: 20, firstMonth: '2026-10' }];
+    const plain = renderToStaticMarkup(<UpcomingStrip demo={false} data={data} currency="IDR" today="2026-12-15" templates={templates} />);
+    expect(plain).not.toContain('>Catat</button>');
+    expect(plain).toContain('aria-label="Sudah bayar Paylater contoh · cicilan ke-3"');
+    const html = renderToStaticMarkup(<UpcomingStrip demo={false} data={data} currency="IDR" today="2026-12-15" templates={templates} onRecord={() => {}} />);
+    expect(html).toContain('aria-label="Catat Listrik contoh"');
+    expect(html).toContain('aria-label="Catat Air contoh"');
+    debtStore.debts = [];
   });
 });

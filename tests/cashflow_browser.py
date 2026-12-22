@@ -2560,6 +2560,13 @@ def upcoming(case):
     expect(items.nth(1)).to_contain_text('Cicilan 2')
     expect(strip.locator('.upcoming-amount[data-amount]')).to_have_count(0)
     case.assert_unchanged()
+    # MW-194b: "Sudah bayar" counts the next installment in the debt list only; the ledger stays as it was.
+    strip.get_by_role('button', name='Sudah bayar Cicilan 2', exact=True).click()
+    expect(strip.get_by_test_id('upcoming-message')).to_contain_text('Cicilan 2 ditandai sudah dibayar. Transaksinya tetap dicatat sendiri.')
+    expect(items).to_have_count(1)
+    saved = json.loads(page.evaluate('(key) => localStorage.getItem(key)', 'uangku:debts:v1'))
+    assert [item['paid'] for item in saved] == [3, 1, 0], saved
+    case.assert_unchanged()
 
 
 def merchant_watch(case):

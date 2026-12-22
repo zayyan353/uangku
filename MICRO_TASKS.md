@@ -7424,7 +7424,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Tes:* gerbang `tests/performance_browser.py` di CI; perilaku di Ringkasan
     tetap dijaga kasus `budget-suggest-*` dan `budget-rollover-*`.
 
-- [ ] **MW-194 — Akan datang**
+- [x] **MW-194 — Akan datang**
   Permintaan pemilik 15 Desember 2026 (ide 15 dari daftar ide app keuangan
   lain): strip yang bisa digeser, isinya tagihan dan cicilan 7–14 hari ke
   depan.
@@ -7440,7 +7440,18 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Tes:* `src/lib/upcoming.test.ts`, `src/components/UpcomingStrip.test.tsx`;
     kasus browser `upcoming-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Tombol “Catat” atau “Sudah bayar” langsung dari strip.
+  - [x] **b.** (S) Tombol “Catat” atau “Sudah bayar” langsung dari strip.
+    Rutin bulan ini punya “Catat”, yang membuka formulir terisi seperti di “Rutin
+    bulan ini”; rutin bulan depan belum diberi tombol karena mencatat sekarang
+    terhitung untuk bulan ini. Cicilan berikutnya yang belum dibayar punya
+    “Sudah bayar”, yang hanya menghitung cicilan di “Utang dan cicilan” seperti
+    di kartunya; transaksinya tetap dicatat sendiri. Cicilan sesudahnya tidak
+    diberi tombol karena dibayar berurutan. Tagihan kartu kredit tidak diberi
+    tombol: membayarnya adalah transfer dari dompet yang dipilih sendiri.
+    Dikerjakan saat polish siap jual (tahap 3).
+    *Tes:* `src/lib/upcoming.test.ts`, `src/components/UpcomingStrip.test.tsx`;
+    kasus browser `upcoming-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
 - [ ] **MW-195 — Pantau satu tempat belanja**
   Permintaan pemilik 15 Desember 2026 (ide 16 dari daftar ide app keuangan

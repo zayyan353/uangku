@@ -493,6 +493,7 @@ fieldset.fieldset-contents { display: contents; }
 .upcoming-name { overflow-wrap: anywhere; font-size: var(--text-md); }
 .upcoming-amount { font-weight: 600; }
 .upcoming-kind { font-size: var(--text-sm); color: var(--text-muted); }
+.upcoming-action { justify-self: start; margin-top: 6px; }
 
 /* MW-195a: pantau tempat belanja */
 .merchant-list > li { flex-wrap: wrap; }
