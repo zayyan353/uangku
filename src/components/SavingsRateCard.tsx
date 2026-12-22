@@ -3,6 +3,7 @@ import { formatDate, formatMoney, type Currency } from '../lib/finance';
 import { buildMonthlyTrend } from '../lib/monthlyTrend';
 import { SAVINGS_RATE_RANGES, savingsRates, type SavingsRateMonth, type SavingsRateRange } from '../lib/savingsRate';
 import type { SourceDocument } from '../lib/sourceModel';
+import { choiceStorage, readSavingsRateRange, writeSavingsRateRange } from '../lib/viewChoices';
 import { usePrivacyAmounts } from './PrivacyAmounts';
 
 const monthName = new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -16,11 +17,12 @@ export function rateText(month: Pick<SavingsRateMonth, 'rate' | 'income'>): stri
 /**
  * MW-219a "Rasio tabungan": the share of each month's confirmed income that was not spent, with the average of
  * the finished months. Uses the monthly trend's totals, so it agrees with "Tren bulanan". Percentages stay in
- * privacy mode; the amounts behind them do not. Read-only, and stores nothing.
+ * privacy mode; the amounts behind them do not. Read-only; the range is remembered on this device (MW-254).
  */
 export default function SavingsRateCard({ data, currency, today }: { data: SourceDocument; currency: Currency; today: string }) {
   const { hidden } = usePrivacyAmounts();
-  const [range, setRange] = useState<SavingsRateRange>(6);
+  const [range, setRangeState] = useState<SavingsRateRange>(() => readSavingsRateRange(choiceStorage()));
+  const setRange = (next: SavingsRateRange) => { setRangeState(next); writeSavingsRateRange(choiceStorage(), next); };
   const rates = useMemo(() => {
     try { return savingsRates(buildMonthlyTrend(data, { currency, today, months: range })); }
     catch { return null; }

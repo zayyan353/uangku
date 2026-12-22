@@ -8465,3 +8465,11 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `src/lib/receiptSplitsCards.test.ts` (satu struk dua baris di tiap
   perhitungan, dibandingkan tanpa pecahan).
   *Belum terbukti:* kartu belum dilihat di browser dengan struk asli.
+- [x] **MW-254 Pilihan tampilan diingat (siap jual D4).** Rentang "Rasio
+  tabungan", geseran "Coba skenario", serta dompet dan rentang "Grafik saldo per
+  dompet" disimpan di perangkat ini, masing-masing di kuncinya sendiri
+  (`src/lib/viewChoices.ts`). Seperti tema dan rentang Tren, pilihan tampilan
+  tidak ikut ke file cadangan. Nilai yang rusak atau dompet yang sudah tidak ada
+  kembali ke bawaan kartu.
+  *Tes:* `src/lib/viewChoices.test.ts`.
+  *Belum terbukti:* belum dicoba buka ulang halaman di browser.

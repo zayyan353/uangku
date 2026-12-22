@@ -71,9 +71,11 @@ fungsi sekaligus, jadi pemeriksaan per fungsi sesudahnya tidak diulang.
   aturan nabung per kategori, dan acara. Pengeluaran gak biasa dan inflasi
   pribadi tetap membandingkan satu struk utuh, karena yang dibandingkan
   harga per belanja, bukan jumlah per kategori.
-- [ ] **D4.** Pilihan yang sekarang hilang saat halaman dibuka lagi ikut
-  disimpan dan dicadangkan: rentang rasio tabungan, geseran skenario
-  kebebasan finansial, dompet dan rentang grafik saldo.
+- [x] **D4.** Pilihan yang sekarang hilang saat halaman dibuka lagi ikut
+  disimpan: rentang rasio tabungan, geseran skenario kebebasan finansial,
+  dompet dan rentang grafik saldo. *Beres di MW-254:* tiap pilihan punya kunci
+  sendiri dan diingat di perangkat ini. Sama seperti tema dan rentang Tren,
+  pilihan tampilan ini tidak ikut ke file cadangan karena bukan data uang.
 
 ## Tahap 3: per fungsi
 
