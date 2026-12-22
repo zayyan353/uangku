@@ -108,7 +108,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 
 | Fungsi | Sisa |
 |---|---|
-| Cari dan filter | Filter kategori hanya memuat kategori dari pengaturan, belum kategori lama yang masih dipakai catatan |
+| Cari dan filter | ~~Filter kategori hanya memuat kategori dari pengaturan~~ beres di MW-256: kategori lama yang masih dipakai catatan punya bagian sendiri |
 | Batalkan hapus atau ubah | Periksa standar |
 | Sub-kategori | Sub-kategori terhapus saat kategori diganti di formulir; beri tahu sebelum hilang |
 | Pecah struk | D3 |

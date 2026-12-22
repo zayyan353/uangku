@@ -8480,3 +8480,12 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   mengatur angkanya. Kalau semua aman, tidak ada yang tampil.
   *Tes:* `src/components/WalletMinimumWarning.test.tsx`.
   *Belum terbukti:* belum dilihat di browser.
+- [x] **MW-256 — Kategori lama tetap bisa disaring (siap jual tahap 3)** (S)
+  Filter kategori di Transaksi dulu hanya memuat kategori dari pengaturan, jadi
+  catatan lama dengan kategori yang sudah dihapus tidak bisa disaring. Sekarang
+  nama yang masih dipakai catatan tapi tidak ada di pengaturan muncul di bagian
+  "Tidak ada lagi di pengaturan" pada filter yang sama. Transfer dan
+  penyesuaian tidak dihitung karena filter kategori memang tidak memuatnya.
+  Tidak ada kunci baru.
+  *Tes:* `src/components/HistoryFilters.test.ts`.
+  *Belum terbukti:* belum dilihat di browser.

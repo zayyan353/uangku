@@ -218,6 +218,17 @@ export function subcategoriesOf(entries: readonly Entry[], category: string): st
   for (const entry of entries) if (entry.subcategory && entry.category === category) names.add(entry.subcategory);
   return [...names].sort((a, b) => a.localeCompare(b, 'id-ID'));
 }
+/** Polish: category names that records still use but the category settings no longer list, in alphabetical order. */
+export function unlistedCategoriesOf(entries: readonly Entry[], listed: readonly string[]): string[] {
+  const known = new Set(listed);
+  const names = new Set<string>();
+  for (const entry of entries) {
+    if (entry.type === 'transfer' || entry.type === 'adjustment') continue;
+    const name = entry.category.trim() || 'Belum dikategorikan';
+    if (!known.has(name)) names.add(name);
+  }
+  return [...names].sort((a, b) => a.localeCompare(b, 'id-ID'));
+}
 /** Carries a sub-category along only where the entry type may hold one. */
 export function subcategoryPart(type: string, subcategory: string | undefined): { subcategory?: string } {
   return subcategory !== undefined && SUBCATEGORY_TYPES.has(type as EntryType) ? { subcategory } : {};
