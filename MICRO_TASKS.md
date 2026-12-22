@@ -8670,3 +8670,18 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   sekali-sekali seperti bonus atau kerja lepas tidak dihitung, dan rata-rata di
   bawahnya memasukkan semuanya sebagai pembanding. Perhitungannya tidak berubah.
   *Tes:* `src/components/IncomeForecastCard.test.tsx`.
+- [x] **MW-260 — Semua halaman dicek di ukuran iPad (siap jual T10)** (S)
+  Keputusan pemilik 22 Desember 2026: Uangku harus optimal di Chrome dan
+  Safari, di desktop, iPad, dan iPhone. Suite baru `tests/tablet_browser.py`
+  membuka Ringkasan, Dompet, Transaksi, Impor mutasi, Panduan, dan formulir
+  “Catat transaksi” di iPad tegak (820x1180, tema terang) dan mendatar
+  (1180x820, tema gelap) dengan sentuh menyala, di Chromium, Firefox, dan
+  WebKit. Gagal kalau halaman bisa digeser ke samping atau ada bagian yang
+  keluar dari tepi layar di luar area gulir; tombol dan isian di bawah 24px
+  dihitung di laporan untuk dirapikan, belum jadi syarat lulus. Tangkapan
+  layar tiap halaman masuk bukti CI. Data sintetis saja.
+  *Keputusan agen (mudah dibatalkan):* sasaran sentuh kecil dicatat dulu,
+  bukan digagalkan, karena kotak centang memang 15px sekarang; dirapikan di
+  pemeriksaan tampilan per kartu.
+  *Belum terbukti:* ukuran layar diemulasi di mesin browser Playwright di
+  Linux, bukan iPad asli atau Safari asli.

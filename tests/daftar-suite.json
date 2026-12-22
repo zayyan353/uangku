@@ -37,6 +37,7 @@
         { "berkas": "source_browser.py", "argumen": ["--mobile"], "bukti": "source-mobile" },
         { "berkas": "backfill_browser.py", "bukti": "backfill" },
         { "berkas": "kerangka_browser.py", "bukti": "kerangka" },
+        { "berkas": "tablet_browser.py", "bukti": "tablet" },
         {
           "berkas": "performance_browser.py",
           "argumen": ["--median-budget-ms", "7000", "--frame-budget-ms", "350"],

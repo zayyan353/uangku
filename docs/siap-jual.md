@@ -44,13 +44,15 @@ Yang dicek otomatis di CI, dan batasnya:
 | Chrome desktop | Chromium dari Playwright, layar 900 sampai 1440px | Chrome bermerek dengan ekstensi pengguna |
 | Safari desktop | WebKit dari Playwright di Linux (mesin yang sama dengan Safari, bukan Safari asli) | Safari asli di Mac |
 | iPhone | Layar 360 dan 390px di Chromium, Firefox, dan WebKit; sebagian suite juga menyalakan sentuh dan mode HP | Safari asli di iPhone: bilah alamat yang menyusut, area aman, keyboard, pemilih tanggal, pasang ke Layar Utama |
-| iPad | Layar 820x1180 dan 1180x820 hanya di satu kasus browser | Ukuran iPad di suite tata letak utama (T10), dan iPad asli |
+| iPad | Layar 820x1180 dan 1180x820 dengan sentuh di semua halaman (`tablet_browser.py`, T10) | iPad asli |
 
 Firefox ikut dites karena sudah ada di CI, tapi bukan target.
 
-- [ ] **T10.** Ukuran iPad tegak (820x1180) dan mendatar (1180x820), dengan
+- [x] **T10.** Ukuran iPad tegak (820x1180) dan mendatar (1180x820), dengan
   sentuh menyala, masuk ke suite tata letak utama, supaya setiap halaman
-  dicek tidak meluber dan tombolnya tetap bisa disentuh di iPad.
+  dicek tidak meluber dan tombolnya tetap bisa disentuh di iPad. *Beres di
+  MW-260:* suite `tests/tablet_browser.py`; sasaran sentuh di bawah 24px
+  dihitung di laporannya.
 - [ ] **T11.** Daftar periksa di perangkat asli untuk pemilik: iPhone dan
   iPad di Safari, dan Chrome di desktop. Hal yang tidak bisa dibuktikan
   emulasi (bilah alamat, keyboard, pemilih tanggal, pasang ke Layar Utama,
