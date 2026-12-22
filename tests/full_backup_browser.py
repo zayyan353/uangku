@@ -68,6 +68,8 @@ EXTRAS = {
     'uangku:balance-checks:v1': ('balanceChecks', {'bank': '2026-12-01'}),
     # MW-187b: the subscription marks (sample data only).
     'uangku:subscription-marks:v1': ('subscriptionMarks', [{'walletId': 'bank', 'merchant': 'langganan musik sintetis'}]),
+    # MW-184b: the value history (sample data only). An old month, so the card's own entry for this month is added after it.
+    'uangku:value-history:v1': ('valueHistory', [{'currency': 'TRY', 'month': '2026-01', 'date': '2026-01-10', 'investments': 1_000, 'assets': 2_000, 'portfolio': 0, 'portfolioCost': 0, 'debts': 500}]),
 }
 
 
@@ -218,7 +220,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
         for count, label in [(2, 'dompet'), (2, 'transaksi'), (3, 'kategori'), (2, 'aturan')]:
             expect(dialog).to_contain_text(re.compile(rf'\b{count}\s+{label}\b'))
         expect(dialog).to_contain_text('menggantikan')
-        expect(dialog).to_contain_text('Batas seluruh pengeluaran, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, mode tampilan, harga per pakai, pecahan struk, hari tanpa jajan, pembagian 50/30/20, saldo minimum dompet, tanggal cek saldo, dan tanda langganan dari file juga menggantikan isian di browser ini.')
+        expect(dialog).to_contain_text('Batas seluruh pengeluaran, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, mode tampilan, harga per pakai, pecahan struk, hari tanpa jajan, pembagian 50/30/20, saldo minimum dompet, tanggal cek saldo, tanda langganan, dan riwayat nilai dari file juga menggantikan isian di browser ini.')
         # The fixture's nine hand-typed records are not in the file, so the backup is put forward.
         expect_comparison(dialog, (9, 31), (2, 15), 9, 'Pulihkan semuanya')
         assert raw_pair(destination) == dest_before, 'Preview committed data'
@@ -298,7 +300,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
                         ('workHours', {'currency': 'TRY', 'wage': 0, 'months': []}),
                         ('emergencyFund', {'TRY': {'months': 0, 'wallets': []}}), ('officialInflation', {'TRY': 1.5}), ('portfolio', {}),
                         ('kakeibo', {}), ('saveRules', [{'id': 'r1'}]), ('challenge52', {'currency': 'TRY', 'unit': 1_000, 'start': '2026-12-01', 'done': 0}), ('savingTargets', [{'currency': 'TRY', 'category': 'Makan', 'percent': 0}]),
-                        ('weeklyBudgets', {'TRY': 0}), ('viewMode', {'overview': 'mini'}), ('costPerUse', [{'id': 'laptop'}]), ('receiptSplits', {'synthetic-split': [{'category': 'Makan', 'amount': 1}]}), ('noSpend', ['Jajan', 'Jajan']), ('needsWants', [{'name': 'Belanja', 'kind': 'lain'}]), ('walletMinimums', [{'walletId': 'bank'}]), ('balanceChecks', {'bank': 'kemarin'}), ('subscriptionMarks', [{'walletId': 'bank'}])]:
+                        ('weeklyBudgets', {'TRY': 0}), ('viewMode', {'overview': 'mini'}), ('costPerUse', [{'id': 'laptop'}]), ('receiptSplits', {'synthetic-split': [{'category': 'Makan', 'amount': 1}]}), ('noSpend', ['Jajan', 'Jajan']), ('needsWants', [{'name': 'Belanja', 'kind': 'lain'}]), ('walletMinimums', [{'walletId': 'bank'}]), ('balanceChecks', {'bank': 'kemarin'}), ('subscriptionMarks', [{'walletId': 'bank'}]), ('valueHistory', [{'currency': 'TRY'}])]:
         close_toast(destination)
         pick_backup(destination, f'synthetic-bad-{name}.json', json.dumps({**full, name: value}).encode())
         toast = destination.locator('.toast.error')
@@ -376,7 +378,13 @@ def round_trip(destination, url, width, *, route=None, verify=None):
     assert stored_document(destination) == ledger, 'Restored ledger or source metadata changed'
     assert json.loads(raw_pair(destination)[1]) == settings
     destination.wait_for_function('key => localStorage.getItem(key) !== null', arg='uangku:savings-goals:v1')
-    assert [json.loads(raw) for raw in stored_extras(destination)] == [value for _, value in EXTRAS.values()], 'MW-174 values not restored'
+    restored = [json.loads(raw) if raw else None for raw in stored_extras(destination)]
+    for (key, (name, value)), got in zip(EXTRAS.items(), restored):
+        # MW-184b: the net worth card may add this month's values after the restored history; the file's months come first.
+        if name == 'valueHistory':
+            assert got[:len(value)] == value, f'MW-174 {name} not restored'
+        else:
+            assert got == value, f'MW-174 {name} not restored'
     manager = open_categories(destination)
     expect(manager.locator('.category-manager-names').get_by_text('Unused QA label', exact=True)).to_be_visible()
     for i, rule in enumerate(settings['rules'], start=1):

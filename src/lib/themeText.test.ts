@@ -21,7 +21,7 @@ const textSubjects = [
   '.wallet-card-top .wallet-info > span', '.wallet-card-footer', '.category-name', '.category-legend', '.category-budget-note',
   '.empty-state', '.empty-state > svg', '.transaction-note', '.transaction-mobile-meta', '.wallet-table-name', '.date-cell',
   '.transaction-count', '.amount-detail-hint', '.amount-detail dt', '.history-pagination', '.field-label', '.field-help',
-  '.field-currency', '.optional', '.checkbox-row', '.confirm-copy', '.modal-header p', '.amount-input > span', '.greeting-leaf',
+  '.field-currency', '.optional', '.checkbox-row', '.confirm-copy', '.modal-header p', '.amount-input > span',
   '.import-info', '.import-step', '.import-step strong', '.import-actions p', '.import-filter-count', '.import-main > .privacy-note',
   '.import-main > .privacy-note svg', '.bottom-note', '.bulk-review-summary', '.bulk-review-confirm', '.bulk-review-confirm small',
   '.transfer-suggestion', '.transfer-suggestion > svg', '.import-bulk-category', '.review-scope', '.review-scope > svg',

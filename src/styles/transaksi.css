@@ -78,6 +78,8 @@ html[data-theme="dark"] .checkbox-row.invalid { color: #f0a394; }
 .category-manager-section[hidden] { display: none; }
 .category-manager-section:not([hidden]) { margin-top: 0; border-top: 0; padding-top: 0; }
 .category-budget-add { max-width: 320px; margin: 4px 0 8px; }
+.category-budget-history { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 8px; }
+.category-budget-history-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .category-rule-search { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 12px; }
 .category-rule-search .search-input { flex: 1 1 220px; }
 @media (min-width: 641px) {

@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { addUse, applyUseItemInput, removeUseItem, useCost, useItemInput, type UseItem, type UseItemInput } from '../lib/costPerUse';
-import { formatDate, makeId, type Currency } from '../lib/finance';
+import { addUse, applyUseItemInput, fillFromPurchase, purchaseChoices, removeUseItem, useCost, useItemInput, type UseItem, type UseItemInput } from '../lib/costPerUse';
+import { formatDate, formatMoney, makeId, type Currency, type State } from '../lib/finance';
 import { useCostPerUse } from '../hooks/useCostPerUse';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 
-interface Props { demo: boolean; currency: Currency; currencies: readonly Currency[]; today: string }
+interface Props { demo: boolean; currency: Currency; currencies: readonly Currency[]; today: string; state?: State }
 
 /**
  * MW-214a “Harga per pakai”: an expensive thing the owner bought, with how often it has been used, so the card shows
@@ -22,7 +22,7 @@ export default function CostPerUseCard({ demo, ...props }: Props) {
 
 type Form = { id: string; isNew: boolean; input: UseItemInput };
 
-function CostPerUseBody({ currency, currencies, today }: Omit<Props, 'demo'>) {
+function CostPerUseBody({ currency, currencies, today, state }: Omit<Props, 'demo'>) {
   const { hidden } = usePrivacyAmounts();
   const store = useCostPerUse();
   const [form, setForm] = useState<Form | null>(null);
@@ -84,7 +84,7 @@ function CostPerUseBody({ currency, currencies, today }: Omit<Props, 'demo'>) {
         </span>
       </li>;
     })}</ul>}
-    {form ? <UseItemForm form={form} choices={choices} today={today} pending={pending} onChange={set} onSubmit={submit}
+    {form ? <UseItemForm form={form} choices={choices} today={today} state={state} pending={pending} onChange={set} onSubmit={submit}
       onCancel={() => { setForm(null); setMessage(null); }}
       onRemove={form.isNew ? undefined : () => apply(() => removeUseItem(store.items, form.id), 'Barang dihapus dari daftar.')} />
       : !store.error && <button type="button" className="button secondary small" disabled={pending} onClick={() => open()}>Tambah barang</button>}
@@ -92,13 +92,23 @@ function CostPerUseBody({ currency, currencies, today }: Omit<Props, 'demo'>) {
   </div>;
 }
 
-function UseItemForm({ form, choices, today, pending, onChange, onSubmit, onCancel, onRemove }: {
-  form: Form; choices: readonly Currency[]; today: string; pending: boolean; onChange: (patch: Partial<UseItemInput>) => void;
+function UseItemForm({ form, choices, today, state, pending, onChange, onSubmit, onCancel, onRemove }: {
+  form: Form; choices: readonly Currency[]; today: string; state?: State; pending: boolean; onChange: (patch: Partial<UseItemInput>) => void;
   onSubmit: (event: FormEvent) => void; onCancel: () => void; onRemove?: () => void;
 }) {
   const { input } = form;
+  const { hidden } = usePrivacyAmounts();
+  const purchases = state ? purchaseChoices(state, input.currency, today) : [];
   return <form className="fi-investment-form goal-form" onSubmit={onSubmit} noValidate data-testid="cost-per-use-form">
     <h3 className="forecast-heading">{form.isNew ? 'Tambah barang' : 'Ubah barang'}</h3>
+    {purchases.length > 0 && <label className="field"><span className="field-label">Isi dari transaksi pembelian, boleh dilewati</span>
+      <select className="field-input" aria-label="Isi dari transaksi pembelian" value="" disabled={pending} data-testid="cost-per-use-purchase"
+        onChange={event => { const entry = purchases.find(item => item.id === event.target.value); if (entry) onChange(fillFromPurchase(input, entry)); }}>
+        <option value="">Pilih pengeluaran terbesar…</option>
+        {purchases.map(entry => <option key={entry.id} value={entry.id}>
+          {[formatDate(entry.date), entry.category || 'Tanpa kategori', hidden ? '' : entry.note.trim(), hidden ? '' : formatMoney(entry.amount, input.currency)].filter(Boolean).join(' · ')}
+        </option>)}
+      </select></label>}
     <label className="field"><span className="field-label">Nama</span>
       <input className="field-input" aria-label="Nama barang" autoComplete="off" maxLength={60} placeholder="Contoh: Laptop" value={input.name} disabled={pending}
         onChange={event => onChange({ name: event.target.value })} /></label>
@@ -116,7 +126,7 @@ function UseItemForm({ form, choices, today, pending, onChange, onSubmit, onCanc
     <label className="field"><span className="field-label">Sudah dipakai (kali)</span>
       <input className="field-input" aria-label="Sudah dipakai" inputMode="numeric" autoComplete="off" maxLength={7} value={input.uses} disabled={pending}
         onChange={event => onChange({ uses: event.target.value })} /></label>
-    <p className="field-help">Tidak mencatat transaksi apa pun. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p>
+    <p className="field-help">Tidak mencatat transaksi apa pun; memilih transaksi pembelian hanya mengisi harga, tanggal, dan nama yang masih kosong. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p>
     <div className="fi-investment-actions">
       <button type="submit" className="button primary small" disabled={pending}>Simpan barang</button>
       <button type="button" className="button ghost small" disabled={pending} onClick={onCancel}>Batal</button>

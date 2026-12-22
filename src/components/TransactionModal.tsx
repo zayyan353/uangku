@@ -29,6 +29,8 @@ import { merchantsOverAfter } from '../lib/merchantWatch';
 import Modal from './Modal';
 import { useUnloadWarning } from '../hooks/useUnloadWarning';
 import { useReceiptSplits } from '../hooks/useReceiptSplits';
+import { usePayPeriod } from '../hooks/usePayPeriod';
+import { payPeriodOf } from '../lib/payPeriod';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, PrivateValue, maskedMoney, usePrivacyAmounts } from './PrivacyAmounts';
 import SourceDetails from './SourceDetails';
@@ -188,7 +190,11 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   // Cash wallets are outside that report, so an expense from one would never reach the total shown.
   const budgetLimits = type === 'expense' && source && source.kind !== 'cash' && !balanceNeedsRecovery ? budgets?.[source.currency] : undefined;
   const budgetCurrency = source?.currency;
-  const budgetMonth = isValidDate(date) ? date.slice(0, 7) : '';
+  // MW-189c: with a payday set, the limit is counted over the pay period the entry's date falls in, as on Ringkasan.
+  const payStartDay = usePayPeriod().setting?.startDay ?? 1;
+  const payRange = payStartDay > 1 && isValidDate(date) ? payPeriodOf(date, payStartDay) : null;
+  const budgetMonth = payRange?.month ?? (isValidDate(date) ? date.slice(0, 7) : '');
+  const budgetStartDay = payRange ? payStartDay : undefined;
   // MW-253: receipt split lines count under their own categories, as on the main report.
   const splits = useReceiptSplits().setting ?? undefined;
   // MW-192b: with rollover on for the currency, the limit is the one Ringkasan shows: last month's leftover added
@@ -198,17 +204,17 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   const budgetTotals = useMemo(() => {
     if (!budgetLimits || !budgetCurrency || !budgetMonth || !Object.hasOwn(budgetLimits, category)) return null;
     try {
-      const report = buildCashflowReport(data, { currency: budgetCurrency, month: budgetMonth, today: balanceDay, period: 'month', splits });
+      const report = buildCashflowReport(data, { currency: budgetCurrency, month: budgetMonth, today: balanceDay, period: 'month', startDay: budgetStartDay, splits });
       if (report.notStarted) return null;
       const before = rolls ? previousMonth(budgetMonth) : null;
-      const last = before ? buildCashflowReport(data, { currency: budgetCurrency, month: before, today: balanceDay, period: 'month', splits }) : null;
+      const last = before ? buildCashflowReport(data, { currency: budgetCurrency, month: before, today: balanceDay, period: 'month', startDay: budgetStartDay, splits }) : null;
       const rolled = last && !last.notStarted ? rollBudgetLimits(budgetLimits, last.categoryTotals) : null;
       return { totals: report.categoryTotals, limits: rolled?.limits ?? budgetLimits, carry: rolled?.carry[category] ?? 0 };
     } catch {
       // A monthly total outside the safe range cannot support a budget comparison.
       return null;
     }
-  }, [budgetLimits, budgetCurrency, budgetMonth, category, data, balanceDay, splits, rolls]);
+  }, [budgetLimits, budgetCurrency, budgetMonth, budgetStartDay, category, data, balanceDay, splits, rolls]);
   const continueButton = useRef<HTMLButtonElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
 
@@ -230,11 +236,15 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   const crossCurrency = type === 'transfer' && source && destination && source.currency !== destination.currency;
   const minor = parseMoney(amount, source?.currency ?? 'IDR');
   // A saved expense in this category and month is already part of the confirmed total.
-  const budgetCounted = !!budgetCurrency && countedInBudget(existing, existing && state.wallets.find(wallet => wallet.id === existing.walletId), category, budgetMonth, budgetCurrency, balanceDay);
+  const budgetCounted = !!budgetCurrency && countedInBudget(existing, existing && state.wallets.find(wallet => wallet.id === existing.walletId), category, payRange ?? budgetMonth, budgetCurrency, balanceDay);
   const budgetLeft = budgetTotals && budgetCurrency ? budgetRemaining(budgetTotals.limits, budgetTotals.totals, category, budgetCounted ? null : minor) : null;
   const budgetCarry = budgetTotals?.carry ?? 0;
-  const carryText = budgetCarry > 0 ? ' Batasnya termasuk sisa bulan sebelumnya.' : budgetCarry < 0 ? ' Batasnya sudah dipotong lewat bulan sebelumnya.' : '';
-  const budgetPeriod = budgetMonth === balanceDay.slice(0, 7) ? 'bulan ini' : monthLabel(budgetMonth);
+  const carryFrom = payRange ? 'periode sebelumnya' : 'bulan sebelumnya';
+  const carryText = budgetCarry > 0 ? ` Batasnya termasuk sisa ${carryFrom}.` : budgetCarry < 0 ? ` Batasnya sudah dipotong lewat ${carryFrom}.` : '';
+  // Watched places stay on calendar months; only the category limit follows the pay period.
+  const monthPeriod = !isValidDate(date) ? '' : date.slice(0, 7) === balanceDay.slice(0, 7) ? 'bulan ini' : monthLabel(date.slice(0, 7));
+  const budgetPeriod = !payRange ? monthPeriod
+    : balanceDay >= payRange.start && balanceDay <= payRange.end ? 'periode gajian ini' : `periode gajian ${formatDate(payRange.start)}–${formatDate(payRange.end)}`;
   // MW-195b: a watched place that this expense would push past its monthly limit, as the card in Ringkasan counts it.
   const merchantWatches = useMerchantWatches().watches;
   const merchantsOver = useMemo(() => {
@@ -610,8 +620,8 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
         {droppedSubcategory && !subcategory.trim() && (type === 'expense' || type === 'income') && <p className="field full field-help subcategory-dropped" role="status" data-testid="subcategory-dropped">Sub-kategori “{droppedSubcategory.name}” milik {droppedSubcategory.from} dilepas karena kategorinya diganti.{subcategoryShown && <> <button type="button" className="text-link" onClick={() => { setSubcategory(droppedSubcategory.name); setDroppedSubcategory(null); }}>Pakai juga di {category}</button></>}</p>}
         {subcategoryShown && <label className="field full"><span className="field-label">Sub-kategori <span className="optional">opsional</span></span><input className="field-input" aria-label="Sub-kategori" maxLength={80} list="transaction-subcategories" value={subcategory} placeholder={`Contoh: rincian dari ${category}`} onChange={e => { setSubcategory(e.target.value); setDroppedSubcategory(null); }} />{subcategoryOptions.length > 0 && <datalist id="transaction-subcategories">{subcategoryOptions.map(name => <option key={name} value={name} />)}</datalist>}</label>}
         <label className="field full"><span className="field-label">Keterangan <span className="optional">opsional</span></span><input className="field-input" maxLength={2000} value={note} placeholder="Contoh: makan siang, pembayaran tagihan…" onChange={e => setNote(e.target.value)} />{noteSuggestions.length > 0 && <span className="category-suggest" role="group" aria-label="Saran kategori dari keterangan"><Lightbulb size={16} aria-hidden="true" /> Saran kategori:{noteSuggestions.map(name => <button key={name} type="button" className="text-link" onClick={e => { e.preventDefault(); chooseCategory(name); }}>{name}</button>)}</span>}{merchantsOver.length > 0 && <span className="field-help merchant-over" role="status" data-testid="merchant-over">{hidden
-          ? `Kalau disimpan, ${merchantsOver.length === 1 ? 'satu tempat' : `${merchantsOver.length} tempat`} yang dipantau lewat batas ${budgetPeriod}.`
-          : merchantsOver.map(row => `Kalau disimpan, pantauan “${row.watch.name}” ${budgetPeriod} jadi ${formatMoney(row.spent, row.watch.currency)} dari batas ${formatMoney(row.watch.limit, row.watch.currency)}, lewat ${formatMoney(-row.left, row.watch.currency)}.`).join(' ')}</span>}</label>
+          ? `Kalau disimpan, ${merchantsOver.length === 1 ? 'satu tempat' : `${merchantsOver.length} tempat`} yang dipantau lewat batas ${monthPeriod}.`
+          : merchantsOver.map(row => `Kalau disimpan, pantauan “${row.watch.name}” ${monthPeriod} jadi ${formatMoney(row.spent, row.watch.currency)} dari batas ${formatMoney(row.watch.limit, row.watch.currency)}, lewat ${formatMoney(-row.left, row.watch.currency)}.`).join(' ')}</span>}</label>
         {canTemplate && <div className="field full template-save">
           {templateName === null ? <button type="button" className="button secondary small" onClick={openTemplate}><BookmarkPlus size={16} /> Simpan sebagai template</button> : <div className="template-save-panel" aria-busy={templateSaving}>
             <label className="field"><span className="field-label">Nama template</span><input className="field-input" aria-label="Nama template" maxLength={60} value={templateName} disabled={templateSaving} onChange={e => { setTemplateName(e.target.value); setTemplateError(''); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void saveTemplate(); } }} /><span className="field-help">{type === 'transfer' ? 'Menyimpan dompet asal dan tujuan, nominal yang keluar, biaya tambahan, dan keterangan di atas. Kurs dan tanggal tidak disimpan.' : 'Menyimpan jenis, dompet, kategori, nominal, dan keterangan di atas.'} Kosongkan nominal bila jumlahnya berubah-ubah. Tidak mencatat transaksi.</span></label>

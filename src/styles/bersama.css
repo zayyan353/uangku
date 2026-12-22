@@ -380,6 +380,8 @@ html[data-theme="dark"] .spending-calendar {
 .forecast-year .forecast-steps { margin-bottom: 8px; }
 .forecast-year-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; }
 .forecast-year-pick select { width: auto; max-width: 100%; }
+.forecast-pay-option { margin: 0 0 12px; }
+.forecast-pay-option .checkbox-row { margin: 0 0 4px; }
 
 .currency-balances { margin: 0 0 16px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
 .currency-balances h2 { margin: 0; font-size: var(--text-lg); color: var(--text); }
@@ -443,7 +445,7 @@ fieldset.fieldset-contents { display: contents; }
   .mobile-nav button.active, .date-shortcuts .text-link[aria-pressed="true"], .spending-day[aria-pressed="true"] {
     outline: 2px solid Highlight; outline-offset: -2px;
   }
-  .category-dot, .category-fill, .trend-bar, .spending-day { forced-color-adjust: none; }
+  .category-dot, .category-fill, .trend-bar, .value-history-bar, .spending-day { forced-color-adjust: none; }
   .balance-orbit { display: none; }
 }
 
@@ -664,6 +666,9 @@ fieldset.fieldset-contents { display: contents; }
 .overview-cards:empty { display: none; }
 .overview-cards > .panel { margin-top: 0; min-width: 0; font-size: var(--text-base); }
 .overview-cards > :is(.monthly-trend, .forecast-panel, .spending-calendar) { grid-column: 1 / -1; }
+/* T14: in two columns each card spans the 4px rows its height needs (set by masonryGrid), so a short card leaves no gap. */
+.overview-cards.is-masonry { grid-auto-rows: 4px; row-gap: 0; }
+.overview-cards.is-masonry > * { grid-row-end: span var(--masonry-rows, 1); }
 @media (max-width: 1000px) {
   .overview-cards { grid-template-columns: minmax(0, 1fr); }
 }
@@ -679,3 +684,13 @@ fieldset.fieldset-contents { display: contents; }
 .savings-rate-value.is-empty { color: var(--text-muted); font-weight: 500; }
 .recap-week-label small { font-size: var(--text-xs); }
 .emergency-record { margin: 0 8px 12px 0; }
+.round-up-record { margin: 0 0 12px; }
+/* MW-184b and MW-203b: one row per month, the bar against the largest month. */
+.value-history { display: grid; gap: 4px; margin: 0 0 8px; padding: 0; list-style: none; }
+.value-history-row { display: grid; grid-template-columns: minmax(64px, auto) minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; padding: 4px 0; border-top: 1px solid var(--line); font-size: var(--text-sm); }
+.value-history-month { color: var(--text-muted); white-space: nowrap; }
+.value-history-track { display: block; height: 8px; border-radius: var(--radius-2xs); background: var(--surface-raised); overflow: hidden; }
+.value-history-bar { display: block; height: 100%; border-radius: var(--radius-2xs); background: var(--entry-income-text); }
+.value-history-bar.negative { background: var(--entry-expense-text); }
+.value-history-amount { display: grid; justify-items: end; color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
+.value-history-amount small { color: var(--text-muted); font-size: var(--text-xs); font-weight: 400; }

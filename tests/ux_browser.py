@@ -49,7 +49,7 @@ CONTRAST_JS = r'''() => {
  const results=[], excluded={gradient:0,disabled:0,invisible:0};
  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
  while(walker.nextNode()) { const node=walker.currentNode,el=node.parentElement;
-   const text=node.textContent.trim(); if(!text||!el||el.closest('script,style,svg,.screen-reader-only,.greeting-leaf,.brand-mark,.currency-flag'))continue;
+   const text=node.textContent.trim(); if(!text||!el||el.closest('script,style,svg,.screen-reader-only,.brand-mark,.currency-flag'))continue;
    const cs=getComputedStyle(el),r=el.getBoundingClientRect();
    if(!r.width||!r.height||r.bottom<0||r.top>innerHeight||cs.visibility==='hidden'||cs.display==='none'){excluded.invisible++;continue;}
    if(el.closest(':disabled,[aria-disabled=true]')){excluded.disabled++;continue;}
@@ -875,7 +875,8 @@ def auto_backup_case(browser, args, output, mobile):
                   'uangku:no-spend:v1': ('noSpend', ['Jajan sintetis']),
                   'uangku:needs-wants:v1': ('needsWants', [{'name': 'Belanja', 'kind': 'need'}]),
                   'uangku:wallet-minimum:v1': ('walletMinimums', [{'walletId': 'bank', 'minimum': 50_000}]),
-                  'uangku:subscription-marks:v1': ('subscriptionMarks', [{'walletId': 'bank', 'merchant': 'langganan musik sintetis'}])}
+                  'uangku:subscription-marks:v1': ('subscriptionMarks', [{'walletId': 'bank', 'merchant': 'langganan musik sintetis'}]),
+                  'uangku:value-history:v1': ('valueHistory', [{'currency': 'TRY', 'month': '2026-01', 'date': '2026-01-10', 'investments': 1_000, 'assets': 2_000, 'portfolio': 0, 'portfolioCost': 0, 'debts': 500}])}
         page.evaluate('items => items.forEach(([key, value]) => localStorage.setItem(key, value))',
                       [[key, json.dumps(value)] for key, (_, value) in extras.items()])
         section.get_by_role('button', name='Pilih file cadangan otomatis', exact=True).click()
@@ -886,7 +887,9 @@ def auto_backup_case(browser, args, output, mobile):
         written = wait_for_auto_backup(page, 'Synthetic current row 064', label)
         assert written, 'Empty automatic backup'
         for name, value in extras.values():
-            assert written.get(name) == value, f'{name} missing from the automatic backup file'
+            # MW-184b: the net worth card may add this month after the stored history.
+            got = written.get(name)
+            assert (got[:len(value)] if name == 'valueHistory' and got else got) == value, f'{name} missing from the automatic backup file'
         expect(section.get_by_test_id('auto-backup-detail')).to_contain_text('Terakhir ditulis')
         assert page.evaluate('(key)=>localStorage.getItem(key)', KEY) == raw, 'Picking the file changed the ledger'
         page.screenshot(path=str(output / f'{label}-privacy.png'))

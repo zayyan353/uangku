@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { SourceDocument } from '../lib/sourceModel';
-import RoundUpCard from './RoundUpCard';
+import RoundUpCard, { roundUpTransfer } from './RoundUpCard';
 
 const privacy = vi.hoisted(() => ({ hidden: false }));
 vi.mock('./PrivacyAmounts', () => ({
@@ -35,5 +35,24 @@ describe('MW-197a: RoundUpCard', () => {
     expect(hiddenHtml).not.toMatch(/Rp\s*\d/);
     expect(hiddenHtml).toContain('>5.000 IDR</option>');
     privacy.hidden = false;
+  });
+});
+
+describe('MW-197b: Catat ke tabungan', () => {
+  it('shows the button only with a record handler and a sum to set aside', () => {
+    privacy.hidden = false;
+    const onRecord = vi.fn();
+    const html = renderToStaticMarkup(<RoundUpCard data={doc([2_350_000])} currency="IDR" today="2026-12-15" onRecord={onRecord} />);
+    expect(html).toContain('data-testid="round-up-record"');
+    expect(html).toContain('Catat ke tabungan');
+    expect(render([2_350_000])).not.toContain('round-up-record');
+    expect(renderToStaticMarkup(<RoundUpCard data={doc([])} currency="IDR" today="2026-12-15" onRecord={onRecord} />)).not.toContain('round-up-record');
+  });
+
+  it('fills a transfer with the sum and leaves the savings account to the user', () => {
+    expect(roundUpTransfer('IDR', 440_000, 'Rp5.000')).toEqual({
+      currency: 'IDR', amount: 440_000, name: 'Sisihkan hasil pembulatan', note: 'Sisihkan hasil pembulatan ke Rp5.000',
+      notice: 'Formulir transfer diisi dari Hitungan pembulatan dengan jumlah bulan ini dan tanggal hari ini. Pilih rekening tabungannya, cek dompet asalnya, lalu simpan.',
+    });
   });
 });

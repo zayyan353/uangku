@@ -5,9 +5,10 @@ import type { Debt } from '../lib/debts';
 import type { InvestmentValues } from '../lib/investmentValues';
 import type { PortfolioHolding } from '../lib/portfolio';
 import type { SourceDocument } from '../lib/sourceModel';
+import type { ValueHistoryEntry } from '../lib/valueHistory';
 
 const privacy = vi.hoisted(() => ({ hidden: false }));
-const stored = vi.hoisted(() => ({ assets: [] as ManualAsset[], assetsError: '', investments: {} as InvestmentValues, debts: [] as Debt[], debtsError: '', portfolio: [] as PortfolioHolding[] }));
+const stored = vi.hoisted(() => ({ assets: [] as ManualAsset[], assetsError: '', investments: {} as InvestmentValues, debts: [] as Debt[], debtsError: '', portfolio: [] as PortfolioHolding[], history: [] as ValueHistoryEntry[] }));
 vi.mock('./PrivacyAmounts', async () => {
   const { formatMoney } = await import('../lib/finance');
   return {
@@ -18,6 +19,7 @@ vi.mock('./PrivacyAmounts', async () => {
 vi.mock('../hooks/useAssets', () => ({ useAssets: () => ({ assets: stored.assets, raw: null, error: stored.assetsError, save: vi.fn() }) }));
 vi.mock('../hooks/useInvestmentValues', () => ({ useInvestmentValues: () => ({ values: stored.investments, raw: null, error: '', save: vi.fn() }) }));
 vi.mock('../hooks/usePortfolio', () => ({ usePortfolio: () => ({ holdings: stored.portfolio, raw: null, error: '', save: vi.fn() }) }));
+vi.mock('../hooks/useValueHistory', () => ({ useValueHistory: () => ({ entries: stored.history, raw: null, error: '', save: vi.fn(() => Promise.resolve()) }) }));
 vi.mock('../hooks/useDebts', () => ({ useDebts: () => ({ debts: stored.debts, raw: null, error: stored.debtsError, save: vi.fn() }) }));
 const { default: NetWorthCard } = await import('./NetWorthCard');
 
@@ -31,7 +33,7 @@ const data: SourceDocument = {
 } as SourceDocument;
 const gold: ManualAsset = { id: 'a1', name: 'Emas contoh', currency: 'IDR', value: 500_000_000, asOf: '2026-12-01' };
 const debt: Debt = { id: 'd1', name: 'Paylater contoh', currency: 'IDR', installment: 50_000_000, total: 6, paid: 2, dueDay: 20, firstMonth: '2026-10' };
-const reset = () => { stored.assets = []; stored.assetsError = ''; stored.investments = {}; stored.debts = []; stored.debtsError = ''; stored.portfolio = []; privacy.hidden = false; };
+const reset = () => { stored.assets = []; stored.assetsError = ''; stored.investments = {}; stored.debts = []; stored.debtsError = ''; stored.portfolio = []; stored.history = []; privacy.hidden = false; };
 const render = (demo = false) => renderToStaticMarkup(<NetWorthCard demo={demo} data={data} currency="IDR" currencies={['IDR']} today="2026-12-15" />);
 
 describe('MW-184a net worth card', () => {
@@ -85,5 +87,28 @@ describe('MW-184a net worth card', () => {
     expect(html).toContain('data-testid="net-worth-portfolio" data-amount="300000000"');
     expect(html).toContain('sebagian memakai modal karena harganya belum diisi');
     expect(html).toContain('data-testid="net-worth-total" data-amount="1350000000"');
+  });
+});
+
+describe('MW-184b net worth per month', () => {
+  it('lists each month since the history began, wallets from the ledger and the rest as recorded', () => {
+    reset();
+    stored.history = [
+      { currency: 'IDR', month: '2026-10', date: '2026-10-05', investments: 0, assets: 500_000_000, portfolio: 0, portfolioCost: 0, debts: 0 },
+      { currency: 'IDR', month: '2026-12', date: '2026-12-10', investments: 0, assets: 600_000_000, portfolio: 0, portfolioCost: 0, debts: 100_000_000 },
+    ];
+    const html = render();
+    expect(html).toContain('data-testid="net-worth-history"');
+    expect(html).toContain('data-month="2026-10" data-amount="1550000000"');
+    expect(html).toContain('data-month="2026-11" data-amount="1550000000"');
+    expect(html).toContain('data-month="2026-12" data-amount="1550000000"');
+    expect(html).toContain('Dicatat sejak Oktober 2026');
+    privacy.hidden = true;
+    expect(render()).not.toContain('data-amount="1550000000"');
+  });
+
+  it('shows no monthly list before anything outside the wallets is recorded', () => {
+    reset();
+    expect(render()).not.toContain('net-worth-history');
   });
 });

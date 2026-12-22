@@ -7155,7 +7155,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `credit-cards-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
 
-- [ ] **MW-184 — Kekayaan bersih**
+- [x] **MW-184 — Kekayaan bersih**
   Permintaan pemilik 15 Desember 2026 (ide 5 dari daftar ide app keuangan
   lain): satu angka kekayaan bersih dari semua saldo, nilai investasi, dan
   aset lain dikurangi utang, dengan grafik bulanan.
@@ -7178,8 +7178,28 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     browser `net-worth-*` di `tests/cashflow_browser.py`, serta isian baru di
     `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (M) Grafik kekayaan bersih per bulan: saldo akhir bulan dari
+  - [x] **b.** (M) Grafik kekayaan bersih per bulan: saldo akhir bulan dari
     buku besar, ditambah catatan bulanan nilai investasi dan aset lain.
+    Riwayat nilai baru di kunci sendiri `uangku:value-history:v1` (paling
+    banyak 1.200 baris, 128 KiB): satu baris per mata uang per bulan berisi
+    nilai investasi, aset lain, portofolio (nilai dan modal), dan sisa utang
+    yang tampil hari itu, dengan tanggalnya. Kartu menulis baris bulan ini
+    hanya kalau angkanya berubah; bulan baru yang sama dengan bulan sebelumnya
+    tidak ditulis (dibawa). Mata uang yang hanya punya saldo dompet tidak
+    memulai riwayat, karena saldo dompet dihitung dari buku besar. Kartu
+    menampilkan “Per bulan” 12 bulan terakhir sejak riwayat dimulai, dengan
+    batang dan jumlah; mode privasi menyembunyikan jumlahnya. Riwayat ikut
+    “Cadangkan semuanya” dan pemulihannya; catatan di bagian Panduan
+    “Kekayaan bersih”.
+    *Keputusan pemilik 22 Desember 2026:* “Simpan riwayatnya” (format simpan
+    baru ini atas pilihan pemilik); “Semuanya ke file cadangan”.
+    *Keputusan agen (mudah dibatalkan):* grafik dimulai dari bulan pertama
+    yang tercatat, tidak menebak bulan sebelumnya; satu baris per bulan.
+    *Tes:* `src/lib/valueHistory.test.ts`, `NetWorthCard.test.tsx`,
+    `fullBackup.test.ts`, `persistence.test.ts`; isian baru di
+    `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI; belum dicoba di
+    iPhone, iPad, atau Safari asli.
 
 - [x] **MW-185 — Catat cepat dari iPhone**
   Permintaan pemilik 15 Desember 2026 (ide 6 dari daftar ide app keuangan
@@ -7267,7 +7287,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   - [ ] **b.** (S) Ikon ikut pindah saat kategori diganti namanya di “Kelola
     kategori”.
 
-- [ ] **MW-188 — Acara dan trip**
+- [x] **MW-188 — Acara dan trip**
   Permintaan pemilik 15 Desember 2026 (ide 9 dari daftar ide app keuangan
   lain): kelompokkan transaksi dari kategori berbeda jadi satu acara,
   misalnya trip Bali, lalu lihat totalnya per kategori dan per mata uang.
@@ -7293,10 +7313,24 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `events-trip` di `tests/cashflow_browser.py`, serta isian baru di
     `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Pengembalian dana (refund) di rentang acara mengurangi
+  - [x] **b.** (S) Pengembalian dana (refund) di rentang acara mengurangi
     total acara, dan transaksi di luar rentang bisa dimasukkan.
+    Pemasukan berkategori “Pengembalian dana” di rentang acara mengurangi
+    total, sebagai baris kategori sendiri yang negatif, dan bisa dikeluarkan
+    seperti pengeluaran. “Lihat transaksi” punya bagian “Di luar tanggal
+    acara”: pengeluaran dan pengembalian dana 60 hari sebelum dan sesudah
+    acara (sampai hari ini) yang bisa dicentang. Yang dicentang disimpan di
+    isian baru `added` pada acara itu (paling banyak 200), yang tidak ditulis
+    selama kosong, jadi acara lama dan cadangan lama tetap terbaca dengan isi
+    sama. Ikut “Cadangkan semuanya” lewat bagian acara yang sudah ada.
+    Panduan “Acara dan trip” mendapat langkah dan catatan baru.
+    *Keputusan agen (mudah dibatalkan):* pengembalian dana dikenali dari
+    kategorinya; jendela 60 hari.
+    *Tes:* `events.test.ts`, `EventsCard.test.tsx`; kasus browser
+    `events-trip` diperluas.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
-- [ ] **MW-197 — Hitungan pembulatan**
+- [x] **MW-197 — Hitungan pembulatan**
   Permintaan pemilik 15 Desember 2026 (ide 21 dari daftar ide app keuangan
   lain): “kalau tiap belanja dibulatkan ke Rp5.000, bulan ini kamu bisa
   menyisihkan Rp X”.
@@ -7311,8 +7345,18 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Tes:* `src/lib/roundUp.test.ts`, `src/components/RoundUpCard.test.tsx`;
     kasus browser `round-up-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Tombol untuk mencatat jumlah itu sebagai transfer ke
+  - [x] **b.** (S) Tombol untuk mencatat jumlah itu sebagai transfer ke
     rekening tabungan.
+    Tombol “Catat ke tabungan” (hanya data sendiri, saat ada jumlah)
+    membuka formulir transfer terisi dengan jumlah bulan ini, tanggal hari
+    ini, dan keterangan “Sisihkan hasil pembulatan ke …”, lewat formulir
+    terisi MW-200b. Rekening tujuannya dipilih sendiri; tidak ada yang
+    tercatat sebelum Simpan. Tidak ada data baru, jadi “Cadangkan semuanya”
+    tidak berubah. Langkah baru di bagian Panduan “Hitungan pembulatan”.
+    *Keputusan agen (mudah dibatalkan):* Uangku tidak menebak rekening
+    tabungan, karena dompet tidak punya jenis “tabungan”.
+    *Tes:* `RoundUpCard.test.tsx`; kasus browser `round-up-*` diperluas.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
 - [x] **MW-187 — Langganan: biaya setahun dan harga naik**
   Permintaan pemilik 15 Desember 2026 (ide 8 dari daftar ide app keuangan
@@ -7347,7 +7391,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
 
-- [ ] **MW-189 — Periode anggaran ikut tanggal gajian**
+- [x] **MW-189 — Periode anggaran ikut tanggal gajian**
   Permintaan pemilik 15 Desember 2026 (ide 10 dari daftar ide app keuangan
   lain): bulan anggaran mulai dari tanggal gajian, bukan tanggal 1.
   - [x] **a.** (M) Kartu “Periode gajian” sesudah “Kelihatannya rutin”.
@@ -7372,8 +7416,34 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `tests/cashflow_browser.py`, serta isian baru di
     `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (M) Pilihan bulan di Ringkasan, anggaran kategori, dan
+  - [x] **b.** (M) Pilihan bulan di Ringkasan, anggaran kategori, dan
     peringatan anggaran ikut periode gajian.
+    *Hasil:* dengan tanggal gajian, daftar kategori Ringkasan (tampilan bulanan,
+    semua rekening), batas seluruh pengeluaran, grafik laju belanja, peringatan
+    anggaran, sisa anggaran bulan lalu, kartu 50/30/20, dan usulan “Isi batas
+    anggaran dari riwayat” (juga di Kelola kategori) menghitung periode gajian
+    yang dinamai bulan yang dilihat; untuk bulan berjalan, periode yang memuat
+    hari ini, sama dengan kartu “Periode gajian”. Judul daftar kategori dan
+    peringatan menyebut rentangnya, dan grafik laju memakai tanggal, bukan
+    nomor hari. `spendingPaceBetween` ditambahkan; `spendingPace` memakainya
+    untuk bulan kalender dengan hasil yang sama. Tidak ada data baru yang
+    disimpan.
+    *Keputusan agen (mudah dibatalkan):* pilihan bulan sendiri, kartu arus uang,
+    dan halaman Transaksi tetap memakai bulan kalender, supaya angka arus
+    rekening cocok dengan mutasi bank.
+    *Tes:* `src/lib/spendingPace.test.ts` dan
+    `src/components/SpendingPaceChart.test.tsx` (MW-189b); kasus browser
+    `pay-period-*` di `tests/cashflow_browser.py` memeriksa daftar kategori.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [x] **c.** (S) Sisa anggaran di formulir pengeluaran ikut periode gajian.
+    *Hasil:* dengan tanggal gajian, “Sisa anggaran …” di formulir pengeluaran
+    menghitung periode gajian tempat tanggal transaksinya jatuh (juga sisa
+    periode sebelumnya bila anggaran berlanjut aktif), dan menulis “periode
+    gajian ini” atau rentangnya. `countedInBudget` menerima bulan atau rentang
+    tanggal. Pantauan tempat belanja tetap per bulan kalender.
+    *Tes:* `src/lib/budgets.test.ts` (MW-189c); kasus browser `pay-period-*`
+    membuka formulir pengeluaran.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
 - [x] **MW-190 — Bandingkan dengan bulan lalu sampai tanggal yang sama**
   Permintaan pemilik 15 Desember 2026 (ide 11 dari daftar ide app keuangan
@@ -7467,7 +7537,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     browser `budget-rollover-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
 
-- [ ] **MW-193 — Isi anggaran dari riwayat**
+- [x] **MW-193 — Isi anggaran dari riwayat**
   Permintaan pemilik 15 Desember 2026 (ide 14 dari daftar ide app keuangan
   lain): satu tombol untuk mengisi batas anggaran dari rata-rata 3 bulan
   terakhir, atau menyalin bulan lalu.
@@ -7488,8 +7558,19 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Tes:* `src/lib/budgetSuggest.test.ts`, `src/components/BudgetSuggest.test.tsx`;
     kasus browser `budget-suggest-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Tombol yang sama di tab Anggaran pada Kelola kategori,
+  - [x] **b.** (S) Tombol yang sama di tab Anggaran pada Kelola kategori,
     mengisi kolom tanpa langsung menyimpan.
+    *Hasil:* tab Anggaran mendapat “Isi dari riwayat” dengan tombol
+    “Rata-rata 3 bulan” dan “Bulan lalu” (mati bila tidak ada usulan) di atas
+    “Tambah anggaran”. Angkanya sama dengan usulan di Ringkasan, dihitung
+    hanya saat Kelola kategori terbuka, dan hanya mengisi kolom kategori yang
+    ada. Tidak ada yang tersimpan sampai “Simpan pengaturan”; menutup tanpa
+    menyimpan tetap memakai penjaga “Buang perubahan”. Pekerjaan kategori
+    otomatis sedang tidak punya PR terbuka, jadi pengelola kategori aman
+    disentuh. Panduan Anggaran mendapat catatan.
+    *Tes:* `src/components/CategoryManager.test.tsx` (MW-193b); kasus browser
+    `budget-suggest-*` di `tests/cashflow_browser.py` membuka tab Anggaran.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
   - [x] **c.** (S) Usulan anggaran (a) dan sisa anggaran bulan lalu
     (MW-192a) dihitung hanya saat Ringkasan terbuka. Sebelumnya keduanya
     membaca beberapa bulan penuh setiap kali catatan berubah di halaman mana
@@ -7596,7 +7677,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `friend-splits-*` di `tests/cashflow_browser.py` diperluas.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
 
-- [ ] **MW-199 — Harga dalam jam kerja**
+- [x] **MW-199 — Harga dalam jam kerja**
   Permintaan pemilik 16 Desember 2026 (ide 22): dari jam shift restoran,
   hitung perkiraan gaji, dan lihat tiap belanja sebagai jam kerja, misalnya
   “earphone = 14 jam shift”.
@@ -7612,8 +7693,18 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `workHours` di `fullBackup.test.ts` dan `persistence.test.ts`; kasus
     browser `work-hours-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Pilihan untuk mencatat perkiraan gaji sebagai pemasukan
+  - [x] **b.** (S) Pilihan untuk mencatat perkiraan gaji sebagai pemasukan
     rencana di proyeksi saldo.
+    *Hasil:* kartu “Perkiraan saldo akhir bulan” menawarkan centang “Hitung
+    perkiraan gaji dari ‘Harga dalam jam kerja’ sebagai pemasukan rencana”
+    bila upahnya dalam mata uang kartu dan jam bulan ini sudah dicatat.
+    Dicentang, baris “Rencana + Perkiraan gaji” (upah × jam bulan ini) masuk
+    ke perkiraan saldo. *Keputusan agen (mudah dibatalkan):* centangnya tidak
+    disimpan dan awalnya kosong, supaya gaji yang sudah tampil sebagai pola
+    rutin tidak terhitung dua kali tanpa sengaja; tidak ada transaksi atau
+    kunci penyimpanan baru. *Tes:* bagian “MW-199b” di
+    `BalanceForecastCard.test.tsx`; kasus browser `work-hours-*`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
 - [x] **MW-200 — Dana darurat**
   Permintaan pemilik 16 Desember 2026 (ide 23): target dana darurat N bulan
@@ -7706,7 +7797,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     di `tests/cashflow_browser.py` diperluas.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
 
-- [ ] **MW-203 — Portofolio dengan harga beli rata-rata**
+- [x] **MW-203 — Portofolio dengan harga beli rata-rata**
   Pilihan pemilik 16 Desember 2026 (ide 29, putaran kedua daftar ide):
   catat beli dan jual kripto atau reksa dana, lalu lihat harga beli
   rata-rata, modal, dan untung rugi dari harga yang diketik sendiri.
@@ -7733,8 +7824,18 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `portfolio-*` di `tests/cashflow_browser.py`, serta isian baru di
     `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Grafik nilai portofolio dari waktu ke waktu memakai harga
+  - [x] **b.** (S) Grafik nilai portofolio dari waktu ke waktu memakai harga
     yang pernah diketik.
+    “Nilai per bulan” di kartu Portofolio, per mata uang yang punya aset
+    portofolio: nilai tiap akhir bulan dan modal yang masih di dalam, dari
+    riwayat nilai MW-184b (`uangku:value-history:v1`), mulai bulan pertama
+    yang punya portofolio, 12 bulan terakhir. Mode privasi menyembunyikan
+    jumlahnya. Tidak ada kunci baru; riwayatnya sudah ikut “Cadangkan
+    semuanya”. Catatan di bagian Panduan “Portofolio”.
+    *Keputusan pemilik 22 Desember 2026:* “Simpan riwayatnya”.
+    *Tes:* `PortfolioCard.test.tsx`, `src/lib/valueHistory.test.ts`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI; belum dicoba di
+    iPhone, iPad, atau Safari asli.
 
 - [ ] **MW-204 — Rekap mingguan** (M)
   Ide 31 dari daftar ide aplikasi lain, dipilih pemilik 16 Desember 2026.
@@ -7749,8 +7850,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     kasus browser `weekly-recap-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
   - [ ] **b.** (S) Kirim rekap ke notifikasi tiap Senin pagi.
+    *Ditunda sampai ada server:* batasnya ditulis di Panduan bagian Rekap
+    mingguan (MW-267).
 
-- [ ] **MW-205 — Refleksi bulanan (Kakeibo)** (M)
+- [x] **MW-205 — Refleksi bulanan (Kakeibo)** (M)
   Ide 32 dari daftar ide aplikasi lain, dipilih pemilik 16 Desember 2026.
   - [x] **a.** (M) Kartu “Refleksi bulanan” di Ringkasan untuk bulan dan mata
     uang yang dipilih: berapa uang masuk, target menabung dan sisa bulan itu,
@@ -7764,7 +7867,8 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `fullBackup.test.ts`, `persistence.test.ts`; kasus browser `kakeibo-*` di
     `tests/cashflow_browser.py`, cadangan di `tests/full_backup_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Kelompok ikut berganti saat kategori diganti namanya.
+  - [x] **b.** (S) Kelompok ikut berganti saat kategori diganti namanya.
+    *Beres di MW-251* (siap jual D1).
 
 - [ ] **MW-206 — Aturan nabung kecil**
   Permintaan pemilik 16 Desember 2026 (ide 33 dari daftar ide app keuangan
@@ -8092,7 +8196,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     kasus browser `simple-overview-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
 
-- [ ] **MW-214 — Harga per pakai buat barang mahal**
+- [x] **MW-214 — Harga per pakai buat barang mahal**
   Permintaan pemilik 16 Desember 2026 (ide 44 dari daftar ide app keuangan
   lain): lihat berapa harga sekali pakai barang mahal yang dibeli.
   - [x] **a.** (S–M) Kartu “Harga per pakai” di Ringkasan, sesudah
@@ -8114,7 +8218,19 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `tests/cashflow_browser.py`, serta isi cadangan di
     `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Pilih transaksi pembelian untuk mengisi harga dan tanggal.
+  - [x] **b.** (S) Pilih transaksi pembelian untuk mengisi harga dan tanggal.
+    Formulir barang punya pilihan “Isi dari transaksi pembelian”: 30
+    pengeluaran terbesar 400 hari terakhir dalam mata uang barang itu (sampai
+    hari ini). Memilihnya mengisi harga, tanggal beli, dan nama bila masih
+    kosong (dari catatan transaksi); belum ada yang tersimpan sebelum “Simpan
+    barang”. Mode privasi menyembunyikan catatan dan jumlah di pilihan itu.
+    Tidak ada data baru, jadi “Cadangkan semuanya” tidak berubah. Langkah baru
+    di bagian Panduan “Harga per pakai”.
+    *Keputusan agen (mudah dibatalkan):* urut dari yang terbesar, karena
+    barang mahal yang dicari.
+    *Tes:* `src/lib/costPerUse.test.ts`; kasus browser `cost-per-use-*`
+    diperluas.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
 - [x] **MW-235a — Pecah struk ke beberapa kategori** (M)
   Ide 30 dari daftar ide (dipilih pemilik 16 Desember 2026; cara simpan
@@ -8194,6 +8310,8 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     iPhone sungguhan.
   - [ ] **b.** (S) Langganan kalender (URL) supaya perubahan ikut sendiri,
     bila nanti ada server.
+    *Ditunda sampai ada server:* batasnya ditulis di Panduan bagian Jatuh
+    tempo ke Kalender iPhone (MW-267).
 
 - [ ] **MW-217 — Ukuran huruf dan kontras**
   Permintaan pemilik 16 Desember 2026 (ide 51 dari daftar ide app keuangan
@@ -8726,3 +8844,47 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   tiap bulan, dan judul minggu diberi jarak dari grafik.
   *Tes:* `WeeklyRecapCard.test.tsx`, `FinancialIndependenceCard.test.tsx`.
   *Belum terbukti:* tampilan dilihat lewat tangkapan layar CI, bukan perangkat asli.
+
+- [x] **MW-264 — Kartu Ringkasan tanpa celah, judul tanpa simbol (siap jual T14)** (S)
+  Sisa hasil cek tampilan 22 Desember 2026. Di dua kolom (di atas 1000px)
+  kartu pendek di samping kartu tinggi tidak lagi meninggalkan celah: tiap
+  kartu memakai baris 4px sebanyak tingginya, jadi kartu berikutnya langsung
+  mulai di bawahnya. Urutan baca dan urutan tombol Tab tetap urutan kartu.
+  Grafik selebar halaman tetap menunggu dua kolom selesai. Simbol “✳” di
+  belakang judul Ringkasan dibuang: di iPhone dan iPad Safari ia tampil
+  sebagai emoji hijau dan tidak berarti apa-apa.
+  *Keputusan agen (mudah dibatalkan):* tata letak dihitung dengan
+  ResizeObserver tanpa dependency baru; tanpa ResizeObserver kisi tetap
+  seperti sebelumnya.
+  *Tes:* `src/hooks/useMasonry.test.ts`; kasus browser
+  `overview-two-columns-*` memeriksa jarak antar kartu di satu kolom.
+  *Belum terbukti:* tes browser hanya dijalankan di CI; perangkat asli belum.
+
+- [x] **MW-265 — Gerak saat kartu lipat dan menu akun dibuka (ide 83)** (S)
+  Sisa ide 83 sesudah MW-242. Panduan desain bagian 12 memberi gerak untuk
+  “menu terbuka”; sebelumnya isi kartu lipat (Perkiraan saldo, Tren, Kalender
+  belanja, dan lainnya) dan menu akun muncul seketika. Sekarang isi kartu lipat
+  muncul dengan `fade-in` dan menu akun turun 4px sambil muncul (`drop-in`),
+  keduanya 0,2 detik dengan token `--motion-panel` dan `--ease`. Hanya
+  `opacity` dan `transform`; tinggi kartu tidak dianimasikan, dan semuanya mati
+  di `prefers-reduced-motion`.
+  *Tes:* `src/styles.test.ts` (token gerak).
+  *Belum terbukti:* rasa gerak dilihat di perangkat asli (masuk daftar T11).
+
+- [x] **MW-266 — Daftar cek di perangkat asli (siap jual T11)** (S)
+  `docs/cek-perangkat-asli.md`: yang hanya bisa dibuktikan di iPhone dan iPad
+  Safari, Chrome di komputer, dan Safari di Mac (bilah alamat, papan angka,
+  pemilih tanggal, lembar formulir dan papan ketik, Layar Utama, unduh dan
+  pulihkan cadangan lewat aplikasi File, menu ikon iPad tegak, dua kolom tanpa
+  celah, papan ketik, perbesaran 200%, Kurangi Gerakan). T11 di siap-jual
+  tetap terbuka sampai pemilik mencobanya.
+
+- [x] **MW-267 — Rapikan sisa tahap 3 siap jual** (S)
+  Baris tahap 3 yang hanya menunggu D1–D4 dicoret karena keempatnya sudah
+  beres (MW-251 sampai MW-254); yang tersisa di baris itu tinggal periksa
+  standar. MW-205b ditandai beres karena sudah dikerjakan di MW-251. Dua batas
+  yang butuh server ditulis di Panduan: rekap mingguan tidak dikirim ke
+  notifikasi Senin (MW-204b), dan belum ada langganan kalender yang
+  memperbarui sendiri (MW-216b). Keduanya tetap terbuka di sini sampai ada
+  server.
+  *Tes:* tes Panduan yang ada (`guideSections.test.ts`).

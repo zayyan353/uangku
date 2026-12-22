@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addUse, applyUseItemInput, parseStoredUseItems, removeUseItem, serializeUseItems, useCost, useItemInput, validateUseItems, type UseItem } from './costPerUse';
+import { addUse, applyUseItemInput, fillFromPurchase, parseStoredUseItems, purchaseChoices, removeUseItem, serializeUseItems, useCost, useItemInput, validateUseItems, type UseItem } from './costPerUse';
+import type { Entry, State } from './finance';
 
 // Sample data only.
 const laptop: UseItem = { id: 'laptop', name: 'Laptop contoh', currency: 'IDR', price: 1_200_000_000, bought: '2026-12-01', uses: 30 };
@@ -32,5 +33,32 @@ describe('MW-214a cost per use', () => {
     for (const bad of [{}, [{ ...laptop, extra: 1 }], [{ ...laptop, price: 0 }], [{ ...laptop, bought: '2026-02-30' }], [laptop, laptop], [{ ...laptop, uses: 1.5 }]]) {
       expect(() => validateUseItems(bad)).toThrow('Harga per pakai');
     }
+  });
+});
+
+describe('MW-214b fill from a purchase', () => {
+  // Sample data only.
+  const entry = (id: string, amount: number, date: string, patch: Partial<Entry> = {}) =>
+    ({ id, type: 'expense', date, walletId: 'bank', amount, category: 'Belanja', note: `Contoh ${id}`, ...patch }) as Entry;
+  const state = { version: 1, wallets: [
+    { id: 'bank', name: 'Bank contoh', currency: 'IDR', kind: 'bank', openingBalance: 0 },
+    { id: 'usd', name: 'Dolar contoh', currency: 'USD', kind: 'bank', openingBalance: 0 },
+  ], entries: [
+    entry('phone', 500_000_000, '2026-11-01'), entry('laptop', 1_200_000_000, '2026-06-01'), entry('snack', 2_000_000, '2026-12-05'),
+    entry('old', 9_000_000_000, '2025-10-01'), entry('later', 9_000_000_000, '2026-12-20'), entry('pay', 9_000_000_000, '2026-12-01', { type: 'income' }),
+    entry('dollar', 50_000, '2026-12-01', { walletId: 'usd' }),
+  ] } as unknown as State;
+
+  it('offers the largest expenses of the last 400 days in the currency, up to today', () => {
+    expect(purchaseChoices(state, 'IDR', '2026-12-10').map(item => item.id)).toEqual(['laptop', 'phone', 'snack']);
+    expect(purchaseChoices(state, 'USD', '2026-12-10').map(item => item.id)).toEqual(['dollar']);
+  });
+
+  it('fills the price and the date, and the name only when it is empty', () => {
+    const empty = useItemInput(undefined, 'IDR', '2026-12-10');
+    const filled = fillFromPurchase(empty, state.entries[1]);
+    expect(filled).toMatchObject({ name: 'Contoh laptop', bought: '2026-06-01' });
+    expect(applyUseItemInput([], 'x', filled, '2026-12-10')[0]).toMatchObject({ price: 1_200_000_000, bought: '2026-06-01', name: 'Contoh laptop' });
+    expect(fillFromPurchase({ ...empty, name: 'Laptop kerja' }, state.entries[1]).name).toBe('Laptop kerja');
   });
 });

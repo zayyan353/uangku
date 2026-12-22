@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import SpendingPaceChart, { paceText } from './SpendingPaceChart';
-import { spendingPace } from '../lib/spendingPace';
+import { spendingPace, spendingPaceBetween } from '../lib/spendingPace';
 
 const privacy = vi.hoisted(() => ({ hidden: false }));
 vi.mock('./PrivacyAmounts', () => ({ usePrivacyAmounts: () => ({ hidden: privacy.hidden }) }));
@@ -41,5 +41,19 @@ describe('MW-186a spending pace chart', () => {
     const behind = spendingPace([], '2026-11', '2026-12-02', 100)!;
     expect(paceText(behind, 'IDR', true)).toBe('Di bawah laju anggaran: lebih hemat dari garis ideal sampai akhir bulan.');
     expect(paceText(spendingPace([], '2026-12', '2026-12-01', 100_000)!, 'IDR', false)).toBe('Sesuai laju anggaran sampai tanggal 1.');
+  });
+});
+
+describe('MW-189b pace over a pay period', () => {
+  it('names dates instead of day numbers', () => {
+    privacy.hidden = false;
+    const pace = spendingPaceBetween([['2026-11-26', 7_000]], '2026-11-25', '2026-12-24', '2026-12-15', 10_000)!;
+    expect(paceText(pace, 'IDR', true)).toBe('Sesuai laju anggaran sampai 15 Des 2026.');
+    const html = renderToStaticMarkup(<SpendingPaceChart pace={pace} currency="IDR" />);
+    expect(html).toContain('25 Nov 2026');
+    expect(html).toContain('24 Des 2026');
+    expect(html).not.toContain('Tanggal 30');
+    const past = spendingPaceBetween([], '2026-10-25', '2026-11-24', '2026-12-15', 100)!;
+    expect(paceText(past, 'IDR', true)).toBe('Di bawah laju anggaran: lebih hemat dari garis ideal sampai akhir periode.');
   });
 });

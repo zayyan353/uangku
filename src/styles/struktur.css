@@ -22,7 +22,6 @@
 .local-indicator { color: var(--text-muted); display: flex; align-items: center; gap: 6px; font-size: var(--text-sm); }
 .breadcrumb strong { color: var(--text-emphasis, var(--text-accent)); font-weight: 500; white-space: nowrap; }
 .page-subtitle { margin: 0; color: var(--text-muted); line-height: 1.7; font-size: var(--text-base); }
-.greeting-leaf { color: var(--text-muted); display: inline-block; font-size: 30px; line-height: 1; margin-left: 4px; font-weight: 400; vertical-align: -2px; }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; border-radius: var(--radius-lg); min-height: 41px; padding: 12px 16px; font-weight: 600; text-decoration: none; white-space: nowrap; font-size: var(--text-base); }
 .demo-banner-copy > span { display: inline; }
 .demo-banner-copy { flex: 1; line-height: 1.65; color: var(--banner-text, var(--text-muted)); font-size: var(--text-md); }

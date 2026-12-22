@@ -2368,7 +2368,7 @@ def budget_rollover(case):
 
 
 def budget_suggest(case):
-    """MW-193a: category limits filled from the three months' average or from last month; ledger bytes never change."""
+    """MW-193a/b: category limits filled from the three months' average or from last month, on Ringkasan and in Kelola kategori; ledger bytes never change."""
     page = case.page
     page.clock.set_system_time('2026-12-15T12:00:00Z')
     page.evaluate('window.dispatchEvent(new Event("focus"))')
@@ -2410,10 +2410,33 @@ def budget_suggest(case):
     expect(message).to_contain_text('(Pengeluaran November 2026)')
     assert json.loads(stored()) == {'TRY': {'Makan': 90_000, 'Transport': 9_000}}, stored()
     case.assert_unchanged()
+    # MW-193b: the Anggaran tab of Kelola kategori fills its fields from the same average without saving.
+    # Kelola kategori lists only the categories in the settings, and this fixture's are not among the defaults.
+    page.evaluate('(value) => localStorage.setItem("uangku:categories:v1", value)',
+                  compact({'version': 1, 'names': ['Belum dikategorikan', 'Makan', 'Transport'], 'rules': [], 'keywordPackVersion': 7}))
+    page.reload(wait_until='networkidle')
+    nav(page, 'Transaksi')
+    page.get_by_role('button', name='Kelola kategori', exact=True).click()
+    dialog = page.get_by_role('dialog', name='Kelola kategori', exact=True)
+    dialog.get_by_role('tab', name=re.compile('^Anggaran')).click()
+    fill = dialog.get_by_test_id('manager-budget-suggest')
+    makan = dialog.get_by_label('Anggaran Makan (TRY)', exact=True)
+    expect(makan).to_have_value('900')
+    fill.get_by_role('button', name='Rata-rata 3 bulan', exact=True).click()
+    expect(makan).to_have_value('600')
+    expect(dialog.get_by_label('Anggaran Transport (TRY)', exact=True)).to_have_value('30')
+    assert json.loads(stored()) == {'TRY': {'Makan': 90_000, 'Transport': 9_000}}, stored()
+    area = fill.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    dialog.get_by_role('button', name='Tutup', exact=True).click()
+    page.get_by_test_id('discard-guard').get_by_role('button', name='Buang perubahan', exact=True).click()
+    expect(dialog).to_have_count(0)
+    assert json.loads(stored()) == {'TRY': {'Makan': 90_000, 'Transport': 9_000}}, stored()
+    case.assert_unchanged()
 
 
 def overview_two_columns(case):
-    """MW-222a: above 1000px the Ringkasan cards sit in two columns; wide charts span both; at 1000px and below one column."""
+    """MW-222a/T14: above 1000px the Ringkasan cards sit in two columns with no gap under short cards; wide charts span both; at 1000px and below one column."""
     page = case.page
     page.clock.set_system_time('2026-12-15T12:00:00Z')
     page.evaluate('window.dispatchEvent(new Event("focus"))')
@@ -2421,12 +2444,16 @@ def overview_two_columns(case):
     grid.scroll_into_view_if_needed()
     expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
     expect(grid.locator(':scope > .monthly-trend')).to_be_visible()
+    if case.width > 1000:
+        expect(grid).to_have_class(re.compile(r'\bis-masonry\b'))
+        page.wait_for_timeout(200)
     layout = page.evaluate("""() => {
       const grid = document.querySelector('[data-testid="overview-cards"]'), box = grid.getBoundingClientRect();
       return { width: box.width, overflow: document.documentElement.scrollWidth - innerWidth,
         cards: [...grid.children].map(card => { const r = card.getBoundingClientRect();
           return { wide: card.matches('.monthly-trend, .forecast-panel, .spending-calendar'),
-            left: Math.round(r.left - box.left), width: r.width, top: Math.round(r.top) }; }) };
+            left: Math.round(r.left - box.left), width: r.width, top: Math.round(r.top), bottom: Math.round(r.bottom) }; }),
+        masonry: grid.classList.contains('is-masonry') };
     }""")
     cards = layout['cards']
     assert len(cards) >= 4, layout
@@ -2440,6 +2467,13 @@ def overview_two_columns(case):
         assert any(card['left'] > 0 for card in cards), layout
         tops = [card['top'] for card in cards if not card['wide']]
         assert len(set(tops)) < len(tops), layout
+        # T14: a short card leaves no gap: the next card in its column starts right under it, unless a wide card follows.
+        assert layout['masonry'], layout
+        for left in {card['left'] for card in cards if not card['wide']}:
+            column = sorted((card for card in cards if card['left'] == left and not card['wide']), key=lambda card: card['top'])
+            for upper, lower in zip(column, column[1:]):
+                between = any(card['wide'] and upper['bottom'] <= card['top'] < lower['top'] for card in cards)
+                assert between or lower['top'] - upper['bottom'] <= 32, (upper, lower, layout)
     else:
         for card in cards:
             assert card['left'] == 0 and abs(card['width'] - layout['width']) < 2, layout
@@ -3123,6 +3157,14 @@ def cost_per_use(case):
     expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
     assert stored() is None
     card.get_by_role('button', name='Tambah barang', exact=True).click()
+    # MW-214b: a purchase fills the price, the date and the empty name; nothing is saved yet.
+    purchase = card.get_by_label('Isi dari transaksi pembelian', exact=True)
+    expect(purchase.locator('option')).to_have_count(2)
+    purchase.select_option(index=1)
+    expect(card.get_by_label('Tanggal beli', exact=True)).to_have_value('2026-11-20')
+    expect(card.get_by_label('Nama barang', exact=True)).to_have_value('Synthetic flow use-laptop')
+    expect(card.get_by_label('Harga beli (TRY)', exact=True)).not_to_have_value('')
+    assert stored() is None
     card.get_by_label('Nama barang', exact=True).fill('Laptop sintetis')
     price = card.get_by_label('Harga beli (TRY)', exact=True)
     price.fill('0')
@@ -3591,9 +3633,10 @@ def events_trip(case):
     row = card.get_by_test_id('event-row')
     expect(row).to_contain_text('10 Okt 2026 sampai 14 Okt 2026 · 5 hari')
     lira = card.locator('[data-testid="event-currency"][data-currency="TRY"]')
-    expect(lira.get_by_test_id('event-total')).to_have_attribute('data-amount', '20000')
+    # MW-188b: the refund in the dates comes off the total as its own line.
+    expect(lira.get_by_test_id('event-total')).to_have_attribute('data-amount', '19500')
     expect(card.locator('[data-testid="event-currency"][data-currency="USD"]').get_by_test_id('event-total')).to_have_attribute('data-amount', '2500')
-    expect(lira.get_by_test_id('event-category')).to_have_count(3)
+    expect(lira.get_by_test_id('event-category')).to_have_count(4)
     # Taking the groceries out of the trip changes only the event.
     card.get_by_test_id('event-entries-toggle').click()
     groceries = card.get_by_test_id('event-entry').filter(has_text='trip-groceries')
@@ -3601,8 +3644,20 @@ def events_trip(case):
     expect(message).to_contain_text('Transaksi dikeluarkan dari acara.')
     expect(groceries).to_have_attribute('data-included', 'false')
     assert json.loads(stored())[0]['excluded'] == ['trip-groceries'], stored()
-    expect(lira.get_by_test_id('event-total')).to_have_attribute('data-amount', '17000')
-    expect(lira.get_by_test_id('event-category')).to_have_count(2)
+    expect(lira.get_by_test_id('event-total')).to_have_attribute('data-amount', '16500')
+    expect(lira.get_by_test_id('event-category')).to_have_count(3)
+    expect(card.get_by_test_id('event-entry').filter(has_text='Pengembalian dana')).to_have_attribute('data-refund', 'true')
+    # MW-188b: the ticket bought before the trip is offered and counts once added.
+    nearby = card.get_by_test_id('event-nearby')
+    ticket = nearby.get_by_test_id('event-entry').filter(has_text='Transportasi')
+    expect(nearby.get_by_test_id('event-entry')).to_have_count(2)
+    # Click, not check: once added the row leaves this list, so there is no box left to read back.
+    ticket.get_by_role('checkbox').click()
+    expect(message).to_contain_text('Transaksi dari luar tanggal masuk ke acara.')
+    assert json.loads(stored())[0]['added'] == ['trip-ticket'], stored()
+    expect(lira.get_by_test_id('event-total')).to_have_attribute('data-amount', '20500')
+    expect(card.get_by_test_id('event-entries').get_by_test_id('event-entry').filter(has_text='Transportasi')).to_have_attribute('data-outside', 'true')
+    expect(nearby.get_by_test_id('event-entry')).to_have_count(1)
     case.assert_unchanged()
     for target_box in [card, row]:
         area = target_box.bounding_box()
@@ -3654,6 +3709,17 @@ def round_up(case):
     assert contrast['samples'] > 0, 'No visible contrast samples'
     assert not contrast['failures'], contrast['failures']
     card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # MW-197b: "Catat ke tabungan" opens a filled transfer form; nothing is recorded until it is saved.
+    card.get_by_test_id('round-up-record').click()
+    dialog = page.get_by_role('dialog')
+    expect(dialog.get_by_test_id('quick-entry-notice')).to_contain_text('Formulir transfer diisi dari Hitungan pembulatan')
+    expect(dialog.get_by_label(re.compile('^Keterangan'))).to_have_value(re.compile('^Sisihkan hasil pembulatan ke '))
+    dialog.get_by_role('button', name='Tutup', exact=True).click()
+    discard = page.get_by_role('button', name='Buang isian', exact=True)
+    expect(discard.or_(page.locator('body:not(:has([role="dialog"]))'))).to_be_visible()
+    if discard.is_visible():
+        discard.click()
+    expect(page.get_by_role('dialog')).to_have_count(0)
     assert page.evaluate('Object.keys(localStorage).sort()') == before, 'Round-up stored something'
     case.assert_unchanged()
     page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
@@ -3749,7 +3815,8 @@ def kakeibo(case):
 
 
 def pay_period(case):
-    """MW-189a: the payday under its own key; the pay period's spending and limits never change ledger bytes."""
+    """MW-189a-c: the payday under its own key; the pay period's spending and limits, on its card, in the
+    category list and in the expense form, never change ledger bytes."""
     page = case.page
     page.evaluate('(value) => localStorage.setItem("uangku:budgets:v1", value)', compact({'TRY': {'Makan': 5_000}}))
     page.evaluate('(value) => localStorage.setItem("uangku:budget-total:v1", value)', compact({'TRY': 10_000}))
@@ -3788,10 +3855,31 @@ def pay_period(case):
     budget = card.get_by_test_id('pay-period-budget')
     expect(budget).to_have_attribute('data-over', 'true')
     expect(budget).to_contain_text('Makan: lewat')
+    # MW-189b: the category list and its limits on Ringkasan count the same pay period, and say so.
+    panel = page.locator('.category-panel')
+    expect(panel).to_contain_text('Periode gajian 25 Nov 2026–24 Des 2026')
+    expect(panel.get_by_test_id('category-total')).to_have_attribute('data-amount', '7000')
+    expect(panel.get_by_test_id('total-budget')).to_contain_text('Sisa')
+    expect(panel.get_by_test_id('spending-pace-text')).to_contain_text('sampai 15 Des 2026')
     area = card.bounding_box()
     assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
     card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # MW-189c: the expense form counts the same pay period: 6.000 for food against 5.000.
+    page.evaluate('(value) => localStorage.setItem("uangku:categories:v1", value)',
+                  compact({'version': 1, 'names': ['Belum dikategorikan', 'Makan', 'Hiburan'], 'rules': [], 'keywordPackVersion': 7}))
+    page.reload(wait_until='networkidle')
+    page.get_by_role('button', name='Catat transaksi', exact=True).first.click()
+    dialog = page.get_by_role('dialog')
+    dialog.get_by_label(re.compile('^Kategori')).select_option('Makan')
+    expect(dialog.get_by_test_id('budget-remaining')).to_contain_text('Anggaran Makan periode gajian ini sudah lewat ₺10.')
+    dialog.get_by_role('button', name='Tutup', exact=True).click()
+    discard = page.get_by_role('button', name='Buang isian', exact=True)
+    page.wait_for_timeout(300)
+    if discard.count():
+        discard.click()
+    expect(page.get_by_role('dialog')).to_have_count(0)
+    case.assert_unchanged()
     # Kept after a reload; hidden amounts hide the numbers.
     page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
     page.reload(wait_until='networkidle')
@@ -3926,7 +4014,7 @@ def friend_splits(case):
 
 
 def work_hours(case):
-    """MW-199a: an hourly wage and this month's hours under their own key; spending shown as hours of work, ledger bytes never change."""
+    """MW-199a/b: an hourly wage and this month's hours under their own key; spending shown as hours of work, the pay offered to the month-end estimate, ledger bytes never change."""
     page = case.page
     page.clock.set_system_time('2026-12-15T12:00:00Z')
     page.evaluate('window.dispatchEvent(new Event("focus"))')
@@ -3966,6 +4054,21 @@ def work_hours(case):
     expect(card.get_by_test_id('work-pay')).to_have_attribute('data-amount', '432500')
     expect(card.get_by_test_id('work-spending')).to_contain_text('43 menit')
     expect(card.get_by_test_id('work-spending')).to_contain_text('dari 2 transaksi')
+    # MW-199b: the month-end estimate offers this pay as planned income, unticked, and nothing is stored for it.
+    panel = page.locator('.forecast-panel')
+    panel.get_by_role('button', name=re.compile('^Perkiraan saldo akhir bulan')).click()
+    total = panel.get_by_test_id('forecast-total')
+    before = int(total.get_attribute('data-amount'))
+    toggle = panel.get_by_test_id('forecast-pay-toggle')
+    expect(toggle).not_to_be_checked()
+    expect(panel.get_by_test_id('forecast-pay')).to_have_count(0)
+    toggle.check()
+    expect(panel.get_by_test_id('forecast-pay')).to_have_attribute('data-amount', '432500')
+    expect(total).to_have_attribute('data-amount', str(before + 432500))
+    toggle.uncheck()
+    expect(total).to_have_attribute('data-amount', str(before))
+    assert json.loads(stored()) == {'currency': 'TRY', 'wage': 5000, 'months': [{'month': '2026-12', 'minutes': 5190}]}, stored()
+    card.scroll_into_view_if_needed()
     card.get_by_label('Harga barang (TRY)', exact=True).fill('700')
     expect(card.get_by_test_id('work-price-result')).to_contain_text('14 jam')
     area = card.bounding_box()
@@ -4784,7 +4887,8 @@ def cases():
     portfolio_data = document([], [wallet(opening=1_000_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'portfolio-{width}-{theme}', {'width': width, 'theme': theme, 'data': portfolio_data}, portfolio))
-    use_data = document([], [wallet(opening=1_000_000)])
+    # MW-214b: one purchase the form can fill from.
+    use_data = document([entry('use-laptop', 450_000, 'expense', date='2026-11-20', category='Belanja')], [wallet(opening=1_000_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'cost-per-use-{width}-{theme}', {'width': width, 'theme': theme, 'data': use_data}, cost_per_use))
     spend_data = document([
@@ -4818,6 +4922,9 @@ def cases():
         entry('trip-meal', 2_000, 'expense', wallet_id='cash', date='2026-10-12', category='Makan'),
         entry('trip-souvenir', 2_500, 'expense', wallet_id='usd', date='2026-10-13', category='Oleh-oleh'),
         entry('trip-before', 1_000, 'expense', date='2026-10-09', category='Makan'),
+        # MW-188b: a refund in the dates, and a ticket bought a few weeks before.
+        entry('trip-refund', 500, 'income', date='2026-10-13', category='Pengembalian dana'),
+        entry('trip-ticket', 4_000, 'expense', date='2026-09-20', category='Transportasi'),
         entry('trip-pay', 90_000, 'income', date='2026-10-11', category='Gaji'),
     ], [wallet(opening=1_000_000), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash'),
         wallet('usd', 'Synthetic dollar bank', currency='USD', opening=100_000)])
@@ -4828,7 +4935,7 @@ def cases():
         entry('buy-2', 1_210, 'expense', date='2026-12-08', category='Belanja'),
         entry('old', 1_010, 'expense', date='2026-11-20', category='Belanja'),
         entry('pay', 1_234, 'income', date='2026-12-01'),
-    ], [wallet(opening=1_000_000)])
+    ], [wallet(opening=1_000_000), wallet('saving', 'Synthetic savings', opening=0)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'round-up-{width}-{theme}', {'width': width, 'theme': theme, 'data': round_data}, round_up))
     pay_data = document([

@@ -3,6 +3,11 @@ import { UNCATEGORIZED } from './categorySettings';
 import type { Currency } from './finance';
 import type { BudgetMap } from './budgets';
 
+/** One basis for suggested limits: what it is called and the limit per category, in minor units. */
+export interface BudgetSuggestion { label: string; limits: Record<string, number> }
+/** MW-193: the two bases offered; `null` when no earlier month has confirmed spending. */
+export interface BudgetSuggestions { average: BudgetSuggestion; lastMonth: BudgetSuggestion }
+
 /**
  * MW-193a: rounds a suggested limit up to three significant whole units, so an average of Rp1.234.567 becomes
  * Rp1.240.000 and one of TL783,45 becomes TL784. Never rounds down, so the suggestion covers the average.

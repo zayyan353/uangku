@@ -60,6 +60,22 @@ function EventList({ data, today }: Omit<Props, 'demo'>) {
     apply(() => applyEventInput(store.events, form.editing, form.input, makeId),
       form.editing === undefined ? 'Acara tersimpan di browser ini.' : 'Perubahan acara tersimpan.');
   }
+  function entryRow(event: MoneyEvent, name: string, { entry, currency, included: stored, refund, outside }: EventSummary['entries'][number]) {
+    const included = toggling && toggling.event === event.id && toggling.entry === entry.id ? toggling.checked : stored;
+    const what = hidden ? entry.category || 'Tanpa kategori' : [entry.category || 'Tanpa kategori', entry.note].filter(Boolean).join(' · ');
+    const done = outside
+      ? (checked: boolean) => checked ? 'Transaksi dari luar tanggal masuk ke acara. Transaksinya sendiri tidak berubah.' : 'Transaksi dari luar tanggal dikeluarkan lagi dari acara.'
+      : (checked: boolean) => checked ? 'Transaksi masuk lagi ke acara.' : 'Transaksi dikeluarkan dari acara. Transaksinya sendiri tidak berubah.';
+    return <li key={entry.id} data-testid="event-entry" data-included={included} data-refund={refund || undefined} data-outside={outside || undefined}>
+      <label className="checkbox-row">
+        <input type="checkbox" checked={included} disabled={pending || !!store.error}
+          aria-label={`Ikut ${name}: ${formatDate(entry.date)}, ${what}`}
+          onChange={change => { if (pending) return; const checked = change.target.checked; setToggling({ event: event.id, entry: entry.id, checked }); apply(() => toggleEventEntry(store.events, event.id, entry.id, checked, outside), done(checked), false); }} />
+        <span>{formatDate(entry.date)} · {what}{refund ? ' · dikembalikan' : ''}</span>
+        <span className="event-entry-amount">{refund ? '−' : ''}<PrivateAmount value={entry.amount} currency={currency} /></span>
+      </label>
+    </li>;
+  }
   const set = (patch: Partial<EventInput>) => { if (form) { setForm({ ...form, input: { ...form.input, ...patch } }); setMessage(null); } };
 
   return <div className="events-body">
@@ -90,25 +106,17 @@ function EventList({ data, today }: Omit<Props, 'demo'>) {
               <dt>{category.name}</dt><dd data-amount={hidden ? undefined : category.total}><PrivateAmount value={category.total} currency={total.currency} /></dd>
             </div>)}
           </dl>)}
-          {summary.entries.length > 0 && <button type="button" className="text-link" aria-expanded={expanded} aria-controls={listId} data-testid="event-entries-toggle"
+          {(summary.entries.length > 0 || summary.nearby.length > 0) && <button type="button" className="text-link" aria-expanded={expanded} aria-controls={listId} data-testid="event-entries-toggle"
             onClick={() => setOpen(expanded ? null : event.id)}>
             {expanded ? 'Sembunyikan transaksi' : `Lihat ${summary.entries.length} transaksi (${summary.counted} ikut acara)`}</button>}
-          <div id={listId} hidden={!expanded}>{expanded && <ul className="event-entries" data-testid="event-entries">
-            {summary.entries.map(({ entry, currency, included: stored }) => {
-              const included = toggling && toggling.event === event.id && toggling.entry === entry.id ? toggling.checked : stored;
-              const what = hidden ? entry.category || 'Tanpa kategori' : [entry.category || 'Tanpa kategori', entry.note].filter(Boolean).join(' · ');
-              return <li key={entry.id} data-testid="event-entry" data-included={included}>
-                <label className="checkbox-row">
-                  <input type="checkbox" checked={included} disabled={pending || !!store.error}
-                    aria-label={`Ikut ${name}: ${formatDate(entry.date)}, ${what}`}
-                    onChange={change => { if (pending) return; const checked = change.target.checked; setToggling({ event: event.id, entry: entry.id, checked }); apply(() => toggleEventEntry(store.events, event.id, entry.id, checked),
-                      checked ? 'Transaksi masuk lagi ke acara.' : 'Transaksi dikeluarkan dari acara. Transaksinya sendiri tidak berubah.', false); }} />
-                  <span>{formatDate(entry.date)} · {what}</span>
-                  <span className="event-entry-amount"><PrivateAmount value={entry.amount} currency={currency} /></span>
-                </label>
-              </li>;
-            })}
-          </ul>}</div>
+          <div id={listId} hidden={!expanded}>{expanded && <>
+            {summary.entries.length > 0 && <ul className="event-entries" data-testid="event-entries">{summary.entries.map(item => entryRow(event, name, item))}</ul>}
+            {summary.nearby.length > 0 && <>
+              <h3 className="forecast-heading">Di luar tanggal acara</h3>
+              <p className="field-help">Tiket yang dibeli lebih awal atau uang yang dikembalikan sesudahnya bisa dimasukkan. Yang tampil: 60 hari sebelum dan sesudah acara.</p>
+              <ul className="event-entries" data-testid="event-nearby">{summary.nearby.map(item => entryRow(event, name, item))}</ul>
+            </>}
+          </>}</div>
         </div>}
       </li>;
     })}</ul>}
@@ -137,7 +145,7 @@ function EventForm({ form, pending, onChange, onSubmit, onCancel, onRemove }: {
     <label className="field"><span className="field-label">Tanggal selesai</span>
       <input className="field-input" type="date" aria-label="Tanggal selesai acara" value={input.to} disabled={pending}
         onChange={event => onChange({ to: event.target.value })} /></label>
-    <p className="field-help">Semua pengeluaran di rentang tanggal ini ikut dihitung. Yang bukan untuk acara bisa dikeluarkan lewat “Lihat transaksi”. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p>
+    <p className="field-help">Semua pengeluaran di rentang tanggal ini ikut dihitung, dikurangi pengembalian dana. Yang bukan untuk acara bisa dikeluarkan, dan yang di luar tanggal bisa dimasukkan, lewat “Lihat transaksi”. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p>
     <div className="fi-investment-actions">
       <button type="submit" className="button primary small" disabled={pending}>Simpan acara</button>
       <button type="button" className="button ghost small" disabled={pending} onClick={onCancel}>Batal</button>

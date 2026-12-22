@@ -17,7 +17,7 @@ vi.mock('../lib/balanceForecast', async importOriginal => {
   const actual = await importOriginal<typeof import('../lib/balanceForecast')>();
   return { ...actual, balanceForecast: vi.fn(actual.balanceForecast) };
 });
-const { default: BalanceForecastCard, BalanceForecastView, YearEndView } = await import('./BalanceForecastCard');
+const { default: BalanceForecastCard, BalanceForecastView, YearEndView, plannedPayAmount } = await import('./BalanceForecastCard');
 const { yearEndProjection } = await import('../lib/yearEndProjection');
 
 let serial = 0;
@@ -184,5 +184,47 @@ describe('MW-212a year-end projection view', () => {
     expect(hidden).not.toContain('data-amount');
     expect(hidden).toContain('IDR •••••');
     privacy.hidden = false;
+  });
+});
+
+describe('MW-199b estimated pay as planned income', () => {
+  const work = { currency: 'IDR' as const, wage: 30_000, months: [{ month: '2026-05', minutes: 600 }, { month: '2026-06', minutes: 90 }] };
+  it('offers this month’s pay only for the wage currency and a month with hours', () => {
+    expect(plannedPayAmount(work, 'IDR', '2026-06-20')).toEqual({ amount: 45_000, minutes: 90 });
+    expect(plannedPayAmount(work, 'TRY', '2026-06-20')).toBeNull();
+    expect(plannedPayAmount(work, 'IDR', '2026-07-01')).toBeNull();
+    expect(plannedPayAmount(null, 'IDR', '2026-06-20')).toBeNull();
+  });
+
+  const payView = (included: boolean) => renderToStaticMarkup(<BalanceForecastView forecast={forecastModule.balanceForecast(source(), 'IDR', '2026-06-20')}
+    currency="IDR" today="2026-06-20" pay={{ amount: 45_000, minutes: 90, included, onInclude: () => {} }} />);
+
+  it('leaves the estimate as it was until the option is ticked', () => {
+    const html = payView(false);
+    expect(html).toContain('data-testid="forecast-total" data-amount="805000"');
+    expect(html).toMatch(/data-testid="forecast-pay-toggle"/);
+    expect(html).not.toContain('checked=""');
+    expect(html).not.toContain('forecast-pay"');
+    expect(html).toContain('Centangnya tidak disimpan dan tidak membuat catatan apa pun.');
+  });
+
+  it('adds the pay to the estimate as a planned line once ticked', () => {
+    const html = payView(true);
+    expect(html).toContain('data-testid="forecast-total" data-amount="850000"');
+    expect(html).toContain('checked=""');
+    expect(html).toMatch(/<span class="forecast-badge">Rencana<\/span> \+ Perkiraan gaji · 1,5 jam bulan ini<\/dt><dd data-testid="forecast-pay" data-amount="45000">Rp/);
+  });
+
+  it('hides the pay amount in privacy mode', () => {
+    privacy.hidden = true;
+    try {
+      const html = payView(true);
+      expect(html).not.toMatch(/data-testid="forecast-pay" data-amount/);
+      expect(html).toContain('IDR •••••');
+    } finally { privacy.hidden = false; }
+  });
+
+  it('offers nothing without the pay', () => {
+    expect(view('2026-06-20')).not.toContain('forecast-pay');
   });
 });

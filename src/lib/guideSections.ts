@@ -250,7 +250,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
     notes: [
       'Saat pemakaian mencapai 80% atau lebih, Ringkasan menampilkan peringatan.',
-      'Belum tahu angkanya? Buka “Isi batas anggaran dari riwayat” di bawah daftar kategori, pilih rata-rata 3 bulan atau bulan lalu, lalu “Pakai batas ini”.',
+      'Belum tahu angkanya? Buka “Isi batas anggaran dari riwayat” di bawah daftar kategori, pilih rata-rata 3 bulan atau bulan lalu, lalu “Pakai batas ini”. Di tab Anggaran pada Kelola kategori ada tombol yang sama di “Isi dari riwayat”; kolomnya terisi, tapi baru tersimpan setelah “Simpan pengaturan”.',
       'Kalau batas seluruh pengeluaran diisi, di bawahnya ada grafik laju belanja: garis putus-putus adalah laju ideal sampai akhir bulan, garis penuh adalah belanja yang sudah terjadi. Kalimat di bawahnya bilang lebih cepat, sesuai, atau di bawah laju. Kategori yang punya anggaran sendiri juga dapat grafik laju yang lebih kecil di bawah barisnya.',
       'Centang “Sisa anggaran bulan lalu ikut ke bulan ini” di bawah daftar kategori kalau sisa bulan lalu mau menambah batas bulan ini. Yang lewat bulan lalu ikut mengurangi. Hanya satu bulan yang ikut, dan batas yang kamu atur tidak berubah. Sisa anggaran di formulir pengeluaran dan Salin ringkasan untuk AI memakai batas yang sama.',
       'Kartu “Anggaran mingguan” di Ringkasan memasang satu batas belanja per minggu, Senin sampai Minggu. Kartu itu menunjukkan yang sudah terpakai, sisa minggu ini, dan kira-kira berapa per hari sampai Minggu.',
@@ -330,6 +330,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Selama minggu ini masih berjalan, pembandingnya minggu lalu sampai hari yang sama.',
       'Yang dihitung sama dengan kalender pengeluaran: belanja dan biaya transfer dari rekening dan e-wallet, tanpa dompet tunai.',
       'Kartu ini hanya membaca catatanmu, jadi tidak ada yang disimpan dan cadangan tidak berubah.',
+      'Uangku tidak mengirim rekap ke notifikasi tiap Senin. Notifikasi terjadwal butuh server pengirim, sedangkan Uangku tidak punya server dan semua catatanmu tetap di browser ini. Buka kartunya saja saat mau melihat rekap.',
     ],
   },
   {
@@ -454,10 +455,11 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     steps: [
       'Lihat kartu “Hitungan pembulatan” di Ringkasan.',
       'Pilih kelipatannya di “Bulatkan tiap belanja ke”, misalnya Rp5.000. Belanja Rp23.500 dibulatkan jadi Rp25.000, jadi Rp1.500 bisa disisihkan.',
+      'Mau benar-benar menyisihkannya? Pilih “Catat ke tabungan”: formulir transfer terbuka dengan jumlah itu. Pilih rekening tabungannya, cek dompet asalnya, lalu simpan.',
     ],
     notes: [
       'Yang dihitung hanya pengeluaran terkonfirmasi bulan ini dalam mata uang yang sedang ditampilkan.',
-      'Ini hanya hitungan. Tidak ada uang yang dipindah; kalau mau, sisihkan jumlahnya sendiri, misalnya ke target tabungan.',
+      'Kartunya sendiri tidak memindah uang. Transfer baru tercatat setelah kamu menyimpan formulirnya, dan uang sungguhannya tetap kamu pindahkan sendiri di bank.',
     ],
   },
   {
@@ -469,6 +471,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Di kartu “Harga dalam jam kerja” di Ringkasan, pilih “Isi upah per jam”, isi mata uang dan upahnya, lalu “Simpan upah”.',
       'Pilih “Isi jam bulan ini”, ketik jam kerjamu, misalnya 86,5, lalu “Simpan jam”. “Perkiraan gaji” muncul dari upah kali jam.',
       'Lihat belanja bulan ini dan tiga belanja terbesar dalam jam kerja. Ketik harga di “Harga barang” untuk melihat berapa jam kerja yang dibutuhkan.',
+      'Buka “Perkiraan saldo akhir bulan” dan centang “Hitung perkiraan gaji …” bila gajinya mau ikut dihitung sebagai pemasukan rencana. Jangan dicentang bila gajinya sudah tampil di daftar pola rutin.',
     ],
     notes: [
       'Perkiraan gaji hanya hitungan, bukan transaksi. Gaji yang benar-benar masuk tetap dicatat seperti biasa.',
@@ -523,6 +526,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Nilai investasi diambil dari kartu “Angka kebebasan finansial”, sisa utang dari “Utang dan cicilan”.',
       'Nilai aset lain adalah perkiraanmu sendiri; Uangku tidak mengambil harga dari mana pun.',
       'Mata uang yang berbeda tidak dijumlahkan.',
+      'Di bawah kartu ada “Per bulan”: kekayaan bersih tiap akhir bulan. Riwayatnya mulai dicatat sejak kamu punya investasi, aset, portofolio, atau utang tercatat, dan ikut “Cadangkan semuanya”.',
     ],
   },
   {
@@ -542,6 +546,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Untung atau rugi yang sudah dijual dihitung dari harga beli rata-rata saat dijual.',
       'Harga diketik sendiri; Uangku tidak mengambil harga dari mana pun. Tanpa harga, kekayaan bersih memakai modalnya.',
       'Ini catatan terpisah: saldo dompet tidak berubah. Nilainya ikut di “Kekayaan bersih”, jadi jangan dihitung lagi di “Aset lain”.',
+      '“Nilai per bulan” menunjukkan nilai portofolio dan modalnya tiap akhir bulan, memakai harga yang kamu ketik saat itu. Bulan sebelum riwayatnya mulai dicatat tidak muncul.',
     ],
   },
   {
@@ -553,6 +558,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Di kartu “Harga per pakai” di Ringkasan, pilih “Tambah barang”, isi nama, harga beli, tanggal beli, dan sudah berapa kali dipakai, lalu “Simpan barang”.',
       'Tiap kali memakainya, pilih “+1 pakai” di barang itu. Harga per pakainya turun sendiri.',
       'Salah isi? Pilih “Ubah” untuk membetulkan atau menghapus barangnya.',
+      'Barangnya sudah tercatat sebagai pengeluaran? Di formulir, pilih transaksinya di “Isi dari transaksi pembelian”: harga, tanggal, dan nama yang masih kosong langsung terisi.',
     ],
     notes: [
       'Harga per pakai adalah harga beli dibagi jumlah pakai. Di bawahnya ada harga per hari sejak tanggal beli.',
@@ -589,6 +595,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Tiap tanggal jadi acara seharian dengan pengingat jam 09.00 sehari sebelumnya.',
       'Yang ikut: sisa cicilan mulai hari ini dan tagihan kartu kredit 12 bulan ke depan. Nominal tidak ikut selama nominal disembunyikan.',
       'Kalau cicilan berubah, unduh lagi. Acara lama di kalender tidak terhapus sendiri.',
+      'Belum ada langganan kalender yang memperbarui sendiri. Langganan seperti itu butuh alamat di server yang selalu menyala, sedangkan Uangku tidak punya server dan datamu tidak dikirim ke mana pun.',
     ],
   },
   {
@@ -600,9 +607,11 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Di kartu “Acara dan trip” di Ringkasan, pilih “Tambah acara”.',
       'Isi nama acara, tanggal mulai, dan tanggal selesai, lalu “Simpan acara”.',
       'Kalau ada pengeluaran di tanggal itu yang bukan untuk acara, buka “Lihat transaksi” lalu hapus centangnya.',
+      'Tiket yang dibeli lebih awal atau uang yang dikembalikan sesudah acara? Di “Lihat transaksi”, bagian “Di luar tanggal acara”, centang transaksinya.',
     ],
     notes: [
       'Semua pengeluaran di rentang tanggal acara ikut dihitung, dari dompet dan kategori mana pun, termasuk cash.',
+      'Pemasukan berkategori “Pengembalian dana” di tanggal acara mengurangi totalnya, sebagai baris sendiri.',
       'Total dipisah per mata uang dan tidak dikonversi. Transaksinya sendiri tidak berubah, dan acara ikut “Cadangkan semuanya”.',
     ],
   },
@@ -617,6 +626,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
     notes: [
       'Kartu menampilkan rentang periode sekarang, berapa hari lagi gajian berikutnya, pengeluaran terkonfirmasi di periode itu, dan sisa anggaran bulanan yang dihitung untuk periode itu.',
+      'Daftar kategori dan anggarannya di Ringkasan, grafik laju belanja, peringatan anggaran, sisa anggaran bulan lalu, usulan “Isi batas anggaran dari riwayat”, dan sisa anggaran di formulir pengeluaran ikut periode gajian juga. Judul daftar kategori menyebut rentangnya. Kartu arus uang dan halaman Transaksi tetap memakai bulan kalender.',
       'Isi 1 untuk kembali ke bulan biasa. Tanggal gajian ikut “Cadangkan semuanya”.',
     ],
   },

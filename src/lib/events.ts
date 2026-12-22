@@ -23,16 +23,27 @@ export interface MoneyEvent {
   to: string;
   /** Ids of expenses in the range that do not belong to the event, sorted. */
   excluded: string[];
+  /**
+   * MW-188b: ids of expenses or refunds outside the range that belong to the event (a ticket bought early, a deposit
+   * returned later), sorted. Left out of the stored value when empty, so events saved before MW-188b keep their bytes.
+   */
+  added?: string[];
 }
 
 export const EVENTS_KEY = 'uangku:events:v1';
 export const EVENTS_LIMIT = 64 * 1024;
 const MAX_EVENTS = 50;
 const MAX_EXCLUDED = 500;
+const MAX_ADDED = 200;
+/** MW-188b: the category Uangku gives a refund; such income in the event counts against its total. */
+const REFUND_CATEGORY = 'Pengembalian dana';
+/** MW-188b: how many days before the start and after the end an entry can still be added to the event. */
+const NEARBY_DAYS = 60;
 const MAX_NAME = 60;
 /** The longest event, in days, both ends counted: a little over a year. */
 const MAX_DAYS = 400;
 const FIELDS = 'excluded,from,id,name,to';
+const FIELDS_ADDED = 'added,excluded,from,id,name,to';
 
 function invalid(detail = 'format tidak valid.'): Error {
   return new Error(`Acara: ${detail}`);
@@ -71,8 +82,9 @@ export function validateEvents(value: unknown): MoneyEvent[] {
   const ids = new Set<string>();
   const result = value.map((entry: unknown) => {
     const item = plainRecord(entry);
-    if (Object.keys(item).sort().join() !== FIELDS) throw invalid('isi tidak dikenal.');
-    const { id, name, from, to, excluded } = item;
+    const keys = Object.keys(item).sort().join();
+    if (keys !== FIELDS && keys !== FIELDS_ADDED) throw invalid('isi tidak dikenal.');
+    const { id, name, from, to, excluded, added } = item;
     if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(id) || ids.has(id)) throw invalid('ID acara tidak valid.');
     ids.add(id);
     if (typeof name !== 'string' || cleanName(name) !== name) throw invalid('nama acara tidak valid.');
@@ -83,7 +95,13 @@ export function validateEvents(value: unknown): MoneyEvent[] {
     if (!Array.isArray(excluded) || Object.getPrototypeOf(excluded) !== Array.prototype) throw invalid();
     if (excluded.length > MAX_EXCLUDED) throw invalid(`paling banyak ${MAX_EXCLUDED} transaksi dikeluarkan dari ${name}.`);
     if (!excluded.every(entryId) || new Set(excluded).size !== excluded.length) throw invalid(`transaksi yang dikeluarkan dari ${name} tidak valid.`);
-    return { id, name, from, to, excluded: [...excluded].sort() } satisfies MoneyEvent;
+    if (added !== undefined) {
+      if (!Array.isArray(added) || Object.getPrototypeOf(added) !== Array.prototype || added.length === 0) throw invalid();
+      if (added.length > MAX_ADDED) throw invalid(`paling banyak ${MAX_ADDED} transaksi dimasukkan ke ${name} dari luar tanggalnya.`);
+      if (!added.every(entryId) || new Set(added).size !== added.length) throw invalid(`transaksi yang dimasukkan ke ${name} tidak valid.`);
+    }
+    const base = { id, name, from, to, excluded: [...excluded].sort() };
+    return (added === undefined ? base : { ...base, added: [...(added as string[])].sort() }) satisfies MoneyEvent;
   });
   if (new TextEncoder().encode(JSON.stringify(result)).byteLength > EVENTS_LIMIT) throw invalid('melewati batas 64 KiB.');
   return result;
@@ -107,49 +125,76 @@ export function parseStoredEvents(raw: string | null): MoneyEvent[] {
 interface EventEntry {
   entry: Entry;
   currency: Currency;
-  /** False when the expense was taken out of the event. */
+  /** False when the entry was taken out of the event, or (outside the dates) not added to it. */
   included: boolean;
+  /** MW-188b: a refund counts against the total. */
+  refund: boolean;
+  /** MW-188b: dated outside the event. */
+  outside: boolean;
 }
 
 interface EventCurrencyTotal {
   currency: Currency;
+  /** Expenses less refunds; below zero when more came back than went out. */
   total: number;
-  /** Category totals, largest first, then by name. */
+  /** Category totals, largest first, then by name; refunds are one negative line under their category. */
   categories: Array<{ name: string; total: number }>;
 }
 
 export interface EventSummary {
-  /** Every expense in the range up to today, newest first, with whether it counts. */
+  /** Every expense and refund in the range up to today, and those added from outside it, newest first. */
   entries: EventEntry[];
-  /** One total per currency of the counted expenses, the largest count of expenses first. */
+  /** MW-188b: expenses and refunds within 60 days of the event, up to today, that could be added, newest first. */
+  nearby: EventEntry[];
+  /** One total per currency of the counted entries, the largest count first. */
   totals: EventCurrencyTotal[];
-  /** How many expenses count. */
+  /** How many entries count. */
   counted: number;
 }
 
+const isRefund = (entry: Entry) => entry.type === 'income' && entry.category.trim().toLocaleLowerCase('id-ID') === REFUND_CATEGORY.toLocaleLowerCase('id-ID');
+const shiftDay = (date: string, days: number) => new Date((dayNumber(date) + days) * 86_400_000).toISOString().slice(0, 10);
+
 /**
- * The expenses of one event: every expense dated from `from` to `to` and not after `today`, in every wallet.
- * Amounts are added per currency, never converted. A total beyond the safe integer range throws.
+ * The expenses of one event: every expense dated from `from` to `to` and not after `today`, in every wallet, less the
+ * refunds in that range, plus whatever was added from outside it (MW-188b). Amounts are added per currency, never
+ * converted. A total beyond the safe integer range throws.
  */
 export function eventSummary(state: State, event: MoneyEvent, today: string, splits?: ReceiptSplits): EventSummary {
   const out = new Set(event.excluded);
+  const added = new Set(event.added ?? []);
   const last = event.to < today ? event.to : today;
+  const nearFrom = shiftDay(event.from, -NEARBY_DAYS);
+  const nearTo = shiftDay(event.to, NEARBY_DAYS) < today ? shiftDay(event.to, NEARBY_DAYS) : today;
   const currencies = new Map(state.wallets.map(wallet => [wallet.id, wallet.currency]));
-  const entries: EventEntry[] = [];
+  const entries: EventEntry[] = [], nearby: EventEntry[] = [];
   const sums = new Map<Currency, { total: bigint; count: number; categories: Map<string, bigint> }>();
   for (const entry of state.entries) {
-    if (entry.type !== 'expense' || entry.date < event.from || entry.date > last) continue;
+    const refund = isRefund(entry);
+    if (entry.type !== 'expense' && !refund) continue;
+    if (entry.date > today) continue;
     const currency = currencies.get(entry.walletId);
     if (!currency) continue;
-    const included = !out.has(entry.id);
-    entries.push({ entry, currency, included });
+    const outside = entry.date < event.from || entry.date > last;
+    if (outside && !added.has(entry.id)) {
+      if (entry.date >= nearFrom && entry.date <= nearTo) nearby.push({ entry, currency, included: false, refund, outside });
+      continue;
+    }
+    const included = outside || !out.has(entry.id);
+    entries.push({ entry, currency, included, refund, outside });
     if (!included) continue;
     const sum = sums.get(currency) ?? { total: 0n, count: 0, categories: new Map() };
-    sum.total += BigInt(entry.amount);
     sum.count += 1;
-    // MW-253: a receipt split adds each line under its own category; the lines add up to the expense.
-    for (const part of activeReceiptSplit(splits, entry) ?? [{ category: entry.category.trim() || 'Tanpa kategori', amount: entry.amount }]) {
-      sum.categories.set(part.category, (sum.categories.get(part.category) ?? 0n) + BigInt(part.amount));
+    if (refund) {
+      const name = entry.category.trim();
+      sum.total -= BigInt(entry.amount);
+      sum.categories.set(name, (sum.categories.get(name) ?? 0n) - BigInt(entry.amount));
+    } else {
+      sum.total += BigInt(entry.amount);
+      // MW-253: a receipt split adds each line under its own category; the lines add up to the expense.
+      for (const part of activeReceiptSplit(splits, entry) ?? [{ category: entry.category.trim() || 'Tanpa kategori', amount: entry.amount }]) {
+        sum.categories.set(part.category, (sum.categories.get(part.category) ?? 0n) + BigInt(part.amount));
+      }
     }
     sums.set(currency, sum);
   }
@@ -162,8 +207,10 @@ export function eventSummary(state: State, event: MoneyEvent, today: string, spl
     categories: [...sum.categories].map(([name, total]) => ({ name, total: safe(total) }))
       .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name)),
   }));
-  entries.sort((a, b) => b.entry.date.localeCompare(a.entry.date) || a.entry.id.localeCompare(b.entry.id));
-  return { entries, totals, counted: entries.filter(item => item.included).length };
+  const newest = (a: EventEntry, b: EventEntry) => b.entry.date.localeCompare(a.entry.date) || a.entry.id.localeCompare(b.entry.id);
+  entries.sort(newest);
+  nearby.sort(newest);
+  return { entries, nearby, totals, counted: entries.filter(item => item.included).length };
 }
 
 export interface EventInput {
@@ -192,10 +239,19 @@ export function applyEventInput(events: readonly MoneyEvent[], editing: string |
   return validateEvents(events.map(event => event.id === editing ? { ...event, name, from: input.from, to: input.to } : event));
 }
 
-/** Takes one expense out of the event, or puts it back. */
-export function toggleEventEntry(events: readonly MoneyEvent[], eventId: string, entryId: string, include: boolean): MoneyEvent[] {
+/**
+ * Takes one entry out of the event, or puts it back. With `outside` (MW-188b) the entry is dated outside the event
+ * and is added to it, or taken off the added list.
+ */
+export function toggleEventEntry(events: readonly MoneyEvent[], eventId: string, entryId: string, include: boolean, outside = false): MoneyEvent[] {
   const event = events.find(item => item.id === eventId);
   if (!event) throw new Error('Acara ini sudah tidak ada. Muat ulang halaman.');
+  if (outside) {
+    const current = event.added ?? [];
+    const added = include ? (current.includes(entryId) ? current : [...current, entryId]) : current.filter(id => id !== entryId);
+    const { added: _old, ...rest } = event;
+    return validateEvents(events.map(item => item.id === eventId ? (added.length ? { ...rest, added } : rest) : item));
+  }
   const excluded = include ? event.excluded.filter(id => id !== entryId)
     : event.excluded.includes(entryId) ? event.excluded : [...event.excluded, entryId];
   return validateEvents(events.map(item => item.id === eventId ? { ...item, excluded } : item));

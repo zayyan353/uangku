@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import type { Currency } from '../lib/finance';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
-
-interface BudgetSuggestion { label: string; limits: Record<string, number> }
+import type { BudgetSuggestion } from '../lib/budgetSuggest';
 
 interface Props {
   currency: Currency;

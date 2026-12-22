@@ -5,6 +5,9 @@ import {
   type HoldingInput, type HoldingSummary, type PortfolioHolding, type TradeInput,
 } from '../lib/portfolio';
 import { usePortfolio } from '../hooks/usePortfolio';
+import { useValueHistory } from '../hooks/useValueHistory';
+import { portfolioHistory } from '../lib/valueHistory';
+import ValueHistoryList from './ValueHistoryList';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 
@@ -55,6 +58,11 @@ function PortfolioBody({ currency, currencies, today }: Omit<Props, 'demo'>) {
     return result;
   }, [store.holdings]);
   const choices = currencies.length ? currencies : [currency];
+  // MW-203b: the portfolio's value at each month end, from the history the net worth card records.
+  const values = useValueHistory();
+  const charts = useMemo(() => [...new Set(store.holdings.map(holding => holding.currency))].sort()
+    .map(code => ({ currency: code, points: portfolioHistory(values.entries, code, today) })).filter(chart => chart.points.length > 0),
+  [store.holdings, values.entries, today]);
   const locked = pending || !!store.error;
 
   async function persist(next: PortfolioHolding[], done: string) {
@@ -147,6 +155,12 @@ function PortfolioBody({ currency, currencies, today }: Omit<Props, 'demo'>) {
         onRemove={panel.isNew ? undefined : () => apply(() => removeHolding(store.holdings, panel.id), 'Aset dihapus dari portofolio.')} />
       : !store.error && <button type="button" className="button secondary small" disabled={pending} onClick={() => openHolding()}>Tambah aset portofolio</button>}
     {message && <p className={`notice ${message.ok ? 'success' : 'warning'}`} role={message.ok ? 'status' : 'alert'} data-testid="portfolio-message">{message.text}</p>}
+    {charts.map(chart => <div key={chart.currency} data-testid="portfolio-history-block">
+      <h3 className="forecast-heading">Nilai per bulan{charts.length > 1 ? ` · ${chart.currency}` : ''}</h3>
+      <ValueHistoryList rows={chart.points.map(point => ({ month: point.month, amount: point.value, detail: { label: 'modal', amount: point.cost } }))}
+        currency={chart.currency} testId="portfolio-history" title={`Nilai portofolio per bulan · ${chart.currency}`} />
+    </div>)}
+    {charts.length > 0 && <p className="stat-foot" data-testid="portfolio-history-note">Nilai tiap bulan memakai harga yang kamu ketik saat itu; modal adalah uang yang masih di dalam.</p>}
     {store.holdings.length > 0 && <p className="field-help">Nilainya ikut di “Kekayaan bersih”. Kalau sudah dicatat di sini, jangan dihitung lagi di “Aset lain” atau nilai investasi.</p>}
   </div>;
 }
