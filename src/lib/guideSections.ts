@@ -695,6 +695,22 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'saldo-minimum-dompet',
+    title: 'Saldo minimum dompet',
+    summary: 'Tanda kalau saldo satu dompet turun di bawah angka yang gak boleh dilewati, misalnya saldo minimum rekening bank.',
+    open: 'overview',
+    steps: [
+      'Di kartu “Saldo minimum dompet” di Ringkasan, pilih “Tambah saldo minimum”.',
+      'Pilih dompetnya, isi saldo minimumnya, lalu “Simpan saldo minimum”.',
+      'Kartunya menunjukkan saldo hari ini, minimumnya, dan selisihnya.',
+    ],
+    notes: [
+      'Merah artinya saldonya sudah di bawah minimum. Kuning artinya tinggal 10% atau kurang di atas minimum.',
+      'Hanya pengingat. Tidak ada transaksi yang dibuat atau uang yang dipindah.',
+      'Saldo minimum ikut “Cadangkan semuanya”.',
+    ],
+  },
+  {
     id: 'mata-uang',
     title: 'Beberapa mata uang',
     summary: 'Rupiah, Lira, dan mata uang lain dicatat terpisah, tidak dijumlahkan langsung.',
@@ -727,7 +743,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
     ],
     notes: [
-      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, mode tampilan, harga per pakai, pecahan struk, pilihan hari tanpa jajan, dan pilihan kebutuhan/keinginan pembagian 50/30/20.',
+      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, mode tampilan, harga per pakai, pecahan struk, pilihan hari tanpa jajan, pilihan kebutuhan/keinginan pembagian 50/30/20, dan saldo minimum dompet.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
       '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',
