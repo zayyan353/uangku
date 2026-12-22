@@ -53,7 +53,7 @@ describe('escapeCsvText', () => {
 
 describe('historyCsv', () => {
   const row = (overrides: Partial<HistoryCsvRow> = {}): HistoryCsvRow => ({
-    date: '2026-11-09', wallet: 'BCA', type: 'Pengeluaran', category: 'Makan & minum',
+    date: '2026-11-09', wallet: 'BCA', type: 'Pengeluaran', category: 'Makan & minum', subcategory: '',
     amountMinor: -2500000, currency: 'IDR', note: 'Makan siang', ...overrides,
   });
 
@@ -61,8 +61,8 @@ describe('historyCsv', () => {
     const csv = historyCsv([row(), row({ type: 'Pemasukan', category: 'Gaji', amountMinor: 1000000000, note: 'Gaji, November' })]);
     expect(csv).toBe([
       HISTORY_CSV_HEADER.join(','),
-      '2026-11-09,BCA,Pengeluaran,Makan & minum,-25000.00,IDR,Makan siang',
-      '2026-11-09,BCA,Pemasukan,Gaji,10000000.00,IDR,"Gaji, November"',
+      '2026-11-09,BCA,Pengeluaran,Makan & minum,,-25000.00,IDR,Makan siang',
+      '2026-11-09,BCA,Pemasukan,Gaji,,10000000.00,IDR,"Gaji, November"',
       '',
     ].join('\r\n'));
   });
@@ -77,7 +77,7 @@ describe('historyCsv', () => {
       row({ wallet: 'Ziraat', currency: 'TRY', amountMinor: -1999, note: 'Café ₺' }),
     ]);
     expect(csv).toContain('"baris 1\nbaris 2"\r\n');
-    expect(csv).toContain('Ziraat,Pengeluaran,Makan & minum,-19.99,TRY,Café ₺\r\n');
+    expect(csv).toContain('Ziraat,Pengeluaran,Makan & minum,,-19.99,TRY,Café ₺\r\n');
     expect(csv.split('\r\n')).toHaveLength(4);
   });
 });
@@ -92,9 +92,9 @@ describe('MW-89: transfer rows in a filtered history export', () => {
 
   it('uses each wallet’s currency and posting date, including the fee once in the debit', () => {
     const rows = (currency: Currency) => historyCsvRows([transfer], wallets, { currency, title, postingContext: dates });
-    expect(rows('IDR')).toEqual([{ date: '2026-10-31', wallet: 'Bank Jago', type: 'Transfer', category: '',
+    expect(rows('IDR')).toEqual([{ date: '2026-10-31', wallet: 'Bank Jago', type: 'Transfer', category: '', subcategory: '',
       amountMinor: -100_650_000, currency: 'IDR', note: '=Uji' }]);
-    expect(rows('TRY')).toEqual([{ date: '2026-11-01', wallet: 'Ziraat', type: 'Transfer', category: '',
+    expect(rows('TRY')).toEqual([{ date: '2026-11-01', wallet: 'Ziraat', type: 'Transfer', category: '', subcategory: '',
       amountMinor: 250_000, currency: 'TRY', note: '=Uji' }]);
   });
 
@@ -103,7 +103,7 @@ describe('MW-89: transfer rows in a filtered history export', () => {
     const options = { currency: 'IDR' as const, title, postingContext: dates };
     const rows = historyCsvRows([local], wallets, options);
     expect(rows.map(row => row.amountMinor)).toEqual([-100_650_000, 100_000_000]);
-    expect(historyCsv(rows)).toContain(`2026-11-01,"'@Rekening, B",Transfer,,1000000.00,IDR,'=Uji\r\n`);
+    expect(historyCsv(rows)).toContain(`2026-11-01,"'@Rekening, B",Transfer,,,1000000.00,IDR,'=Uji\r\n`);
     expect(historyCsvRows([local], wallets, { ...options, month: '2026-10' })).toEqual([rows[0]]);
     expect(historyCsvRows([local], wallets, { ...options, walletId: 'other' })).toEqual([rows[1]]);
   });
@@ -123,5 +123,18 @@ describe('MW-89: transfer rows in a filtered history export', () => {
     expect(rows.map(row => [row.wallet, row.type, row.amountMinor, row.currency, row.note])).toEqual([
       ['Bank Jago', 'Pengeluaran', -25, 'IDR', 'makan'], ['Ziraat', 'Perlu dicek', -75, 'TRY', 'periksa'],
     ]);
+  });
+});
+
+describe('MW-233c: sub-category column', () => {
+  it('writes the sub-category after the category, empty where there is none', () => {
+    const wallets = [{ id: 'w', name: 'Bank', currency: 'IDR' as const, kind: 'bank' as const, openingBalance: 0 }];
+    const entries: Entry[] = [
+      { id: 'a', date: '2026-10-31', type: 'expense', walletId: 'w', note: 'pagi', amount: 2_500_000, category: 'Makan', subcategory: 'Kopi' },
+      { id: 'b', date: '2026-10-30', type: 'expense', walletId: 'w', note: 'siang', amount: 4_000_000, category: 'Makan' },
+    ];
+    const csv = historyCsv(historyCsvRows(entries, wallets, { title: entry => entry.note }));
+    expect(csv.split('\r\n').slice(0, 3)).toEqual([HISTORY_CSV_HEADER.join(','),
+      '2026-10-31,Bank,Pengeluaran,Makan,Kopi,-25000.00,IDR,pagi', '2026-10-30,Bank,Pengeluaran,Makan,,-40000.00,IDR,siang']);
   });
 });
