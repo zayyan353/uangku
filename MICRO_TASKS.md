@@ -7322,7 +7322,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   - [ ] **b.** (M) Pilihan bulan di Ringkasan, anggaran kategori, dan
     peringatan anggaran ikut periode gajian.
 
-- [ ] **MW-190 — Bandingkan dengan bulan lalu sampai tanggal yang sama**
+- [x] **MW-190 — Bandingkan dengan bulan lalu sampai tanggal yang sama**
   Permintaan pemilik 15 Desember 2026 (ide 11 dari daftar ide app keuangan
   lain): tanggal 15 lebih adil dibandingkan dengan tanggal 1–15 bulan lalu,
   bukan dengan bulan lalu yang penuh.
@@ -7337,7 +7337,15 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Tes:* `sameDayLastMonth` di `src/lib/historyView.test.ts`; kasus browser
     `same-day-last-month-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Selisih dalam persen terhadap periode pembanding.
+  - [x] **b.** (S) Selisih dalam persen terhadap periode pembanding. Baris
+    bulan lalu di bawah pemasukan dan pengeluaran sekarang menutup dengan
+    "pengeluaran naik/turun N% dari bulan lalu" (atau "sama dengan"), memakai
+    pembanding yang sama dengan barisnya (sampai tanggal yang sama atau sebulan
+    penuh), seperti baris tahun lalu (MW-223a). Tidak tampil saat nominal
+    disembunyikan atau kalau bulan lalu tanpa pengeluaran. Dikerjakan saat
+    polish siap jual (tahap 3).
+    *Tes:* `spendingChangeText` di `src/lib/historyView.test.ts`; kasus browser
+    `month-opening-cutoff-all-history` dan `previous-purpose-year-boundary` di `tests/cashflow_browser.py`.
 
 - [ ] **MW-191 — Pembagi gaji**
   Permintaan pemilik 15 Desember 2026 (ide 12 dari daftar ide app keuangan

@@ -142,7 +142,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Pantau tempat belanja | MW-195b peringatan saat mencatat |
 | Langganan | MW-187b tandai sendiri mana yang langganan |
 | Akan datang | MW-194b tombol "Sudah bayar" dari strip |
-| Bandingkan bulan lalu | MW-190b selisih dalam persen |
+| Bandingkan bulan lalu | ~~MW-190b selisih dalam persen~~ beres |
 | Bulan sama tahun lalu | Periksa standar |
 | Pengeluaran gak biasa | Periksa standar |
 | Biaya hidup per hari | Periksa standar |

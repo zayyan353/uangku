@@ -395,7 +395,7 @@ def period_cutoff(case):
     purpose(case, 5_000, 2_100)
     before = case.page.get_by_test_id('purpose-previous')
     expect(before).to_have_attribute('data-income', '1000'); expect(before).to_have_attribute('data-expense', '300')
-    expect(before).to_have_text(re.compile(r'^September 2026, sebulan penuh: pemasukan \D*10 · pengeluaran \D*3 · selisih \+\D*7$'))
+    expect(before).to_have_text(re.compile(r'^September 2026, sebulan penuh: pemasukan \D*10 · pengeluaran \D*3 · selisih \+\D*7 · pengeluaran naik 600% dari bulan lalu$'))
     case.period('all')
     case.totals(8_000, 3_400, 10_000, 14_850, 250)
     expect(previous[0]).to_have_count(0)
@@ -420,7 +420,8 @@ def previous_purpose_year_boundary(case):
         sign = r'\+' if net > 0 else '−' if net < 0 else ''
         expect(before).to_have_text(re.compile(
             rf'^Desember 2025, sebulan penuh: pemasukan {unit}{income} · '
-            rf'pengeluaran {unit}{expense} · selisih {sign}{unit}{abs(net)}$'))
+            rf'pengeluaran {unit}{expense} · selisih {sign}{unit}{abs(net)}'
+            r'(?: · pengeluaran (?:(?:naik|turun) \d+% dari|sama dengan) bulan lalu)?$'))
 
     december(6, 10)
     case.scope('bank')
