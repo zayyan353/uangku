@@ -287,6 +287,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Akan datang”: tagihan rutin, cicilan, dan tagihan kartu kredit yang jatuh tempo dalam 14 hari ke depan, plus yang sudah terlambat. Geser ke samping kalau daftarnya panjang.',
       '“Aman dibelanjakan hari ini”: saldo rekening dan e-wallet dikurangi rutin dan cicilan yang belum dibayar bulan ini, dibagi sisa hari.',
       '“Kelihatannya rutin”: tagihan dan pemasukan yang tampak berulang dari riwayat. Tiap tagihan dan langganan diberi perkiraan biaya setahun beserta totalnya, dan ditandai “Harga naik” bila tagihan terbarunya lebih mahal dari yang sebelumnya.',
+      '“Pengeluaran gak biasa”: pengeluaran bulan ini yang setidaknya 3 kali nilai tengah kategori yang sama dalam 6 bulan sebelum bulan ini, setelah ada minimal 5 catatan di kategori itu. Hanya tanda; catatannya tidak diubah.',
       '“Perkiraan saldo akhir bulan”: saldo hari ini ditambah pola rutin yang belum lewat.',
       '“Tren” dan “Kalender pengeluaran”: naik turunnya belanja dari bulan ke bulan dan dari hari ke hari. Di “Tren”, pilih “Rentang” 1 bulan, 3 bulan, 6 bulan, 1 tahun, 2 tahun, atau semua catatan; grafiknya ada di atas tabel, pilihan rentang diingat di perangkat ini, dan dari hari ke hari.',
       'Di bawah “Kalender pengeluaran” ada pola belanja: rata-rata per hari dalam seminggu (hari paling boros) dan per bagian bulan (tanggal 1–10, 11–20, 21 sampai akhir).',

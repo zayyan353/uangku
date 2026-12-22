@@ -8144,3 +8144,21 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `src/lib/historyView.test.ts`; kasus browser `last-year-purpose-*` di
   `tests/cashflow_browser.py`.
   *Belum terbukti:* tes browser hanya dijalankan di CI.
+
+- [x] **MW-224a — Tanda pengeluaran yang gak biasa** (S)
+  Ide 69 dari daftar ide (dipilih pemilik 16 Desember 2026). Kartu
+  "Pengeluaran gak biasa" di Ringkasan mendaftar pengeluaran terkonfirmasi
+  bulan ini (sampai hari ini) yang setidaknya 3 kali nilai tengah kategori yang
+  sama dalam 180 hari sebelum bulan ini, setelah ada minimal 5 catatan di
+  kategori itu. Paling banyak 5, yang bedanya paling besar dulu; sisanya
+  dihitung. Tiap baris: kategori, tanggal dan keterangan, nominal, dan "sekitar
+  N× biasanya (nilai tengah)". Saat nominal disembunyikan, nominal, keterangan,
+  dan kelipatannya tidak tampil. Catatan tidak diubah; tidak ada kunci baru.
+  Panduan "Kartu di Ringkasan" mendapat satu catatan.
+  *Keputusan agen (mudah dibatalkan):* patokan dibaca dari sebelum bulan ini,
+  supaya beberapa belanja besar di bulan yang sama tidak menaikkan patokan
+  satu sama lain; ambang 3× dan minimal 5 catatan.
+  *Tes:* `src/lib/unusualSpending.test.ts`,
+  `src/components/UnusualSpendingCard.test.tsx`; kasus browser `unusual-*` di
+  `tests/cashflow_browser.py`.
+  *Belum terbukti:* tes browser hanya dijalankan di CI.

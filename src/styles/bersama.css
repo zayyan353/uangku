@@ -141,7 +141,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .recap-ranks strong { white-space: nowrap; }
 .recap-controls { align-items: center; justify-content: space-between; }
 
-.age-of-money, .top-merchants-card, .fi-target, .kakeibo, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card, .portfolio-card, .save-rules, .challenge-card, .saving-targets, .weekly-budget-card, .cost-per-use-card, .no-spend-card, .due-calendar-card { margin-top: var(--block-gap); }
+.age-of-money, .top-merchants-card, .fi-target, .kakeibo, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card, .portfolio-card, .save-rules, .challenge-card, .saving-targets, .weekly-budget-card, .cost-per-use-card, .no-spend-card, .due-calendar-card, .unusual-card { margin-top: var(--block-gap); }
 .fi-investment { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .fi-investment > .button, .fi-investment > .notice { margin-top: 10px; }
 .fi-investment-form { display: grid; gap: 10px; min-width: 0; }
@@ -613,3 +613,11 @@ fieldset.fieldset-contents { display: contents; }
 .fi-scenario-head > span { color: var(--text-muted); font-size: var(--text-sm); }
 .fi-scenario-slider > input { width: 100%; min-height: 44px; margin: 0; accent-color: var(--text-accent); color: var(--text); }
 .fi-scenario-result > p { margin: 0; }
+/* MW-224a: pengeluaran yang jauh di atas biasanya. */
+.unusual-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 4px; }
+.unusual-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--divider, var(--line)); min-width: 0; }
+.unusual-item:last-child { border-bottom: 0; }
+.unusual-what, .unusual-amount { display: grid; gap: 3px; min-width: 0; }
+.unusual-what strong { overflow-wrap: anywhere; }
+.unusual-when, .unusual-times { font-size: var(--text-sm); color: var(--text-muted); overflow-wrap: anywhere; }
+.unusual-amount { text-align: right; font-variant-numeric: tabular-nums; }

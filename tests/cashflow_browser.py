@@ -2349,6 +2349,47 @@ def last_year_purpose(case):
     case.assert_unchanged()
 
 
+def unusual_spending(case):
+    """MW-224a: this month's expenses far above the category's usual cost are listed; nothing is stored or changed."""
+    page = case.page
+    page.clock.set_system_time('2026-12-16T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    before = page.evaluate('Object.keys(localStorage).sort()')
+    card = page.get_by_test_id('unusual')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    items = card.get_by_test_id('unusual-item')
+    # Five October and November meals give a middle value of 50; 210 on 5 December is 4.2 times that, 140 is not.
+    expect(items).to_have_count(1)
+    expect(items.first).to_have_attribute('data-amount', '21000')
+    expect(items.first).to_have_attribute('data-typical', '5000')
+    expect(items.first).to_contain_text('Makan')
+    expect(items.first).to_contain_text('5 Des 2026 · Restoran sintetis')
+    expect(items.first).to_contain_text('sekitar 4,2× biasanya')
+    area = card.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    contrast = page.evaluate(TEXT_CONTRAST_JS)
+    contrast['kind'] = 'unusual'
+    case.contrasts.append(contrast)
+    assert contrast['samples'] > 0, 'No visible contrast samples'
+    assert not contrast['failures'], contrast['failures']
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    assert page.evaluate('Object.keys(localStorage).sort()') == before, 'Unusual spending stored something'
+    case.assert_unchanged()
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    page.clock.set_system_time('2026-12-16T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    card.scroll_into_view_if_needed()
+    expect(items).to_have_count(1)
+    expect(items.first).not_to_have_attribute('data-amount', re.compile('.'))
+    expect(items.first).to_contain_text('jauh di atas biasanya')
+    assert 'Restoran sintetis' not in card.inner_text() and '×' not in card.inner_text()
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    case.assert_unchanged()
+
+
 def upcoming(case):
     """MW-194a: "Akan datang" lists installments due in the next 14 days, scrolls sideways inside itself; reading never changes ledger bytes."""
     page = case.page
@@ -4412,6 +4453,14 @@ def cases():
         entry('now-food', 3_000, 'expense', date='2026-12-08', category='Makan')], [wallet(opening=100_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'last-year-purpose-{width}-{theme}', {'width': width, 'theme': theme, 'data': last_year_data}, last_year_purpose))
+    unusual_data = document([
+        *[entry(f'meal-{i}', amount, 'expense', date=date, category='Makan') for i, (date, amount) in enumerate(
+            [('2026-10-01', 5_000), ('2026-10-15', 4_000), ('2026-11-01', 6_000), ('2026-11-10', 5_000), ('2026-11-20', 4_500)])],
+        entry('big', 21_000, 'expense', date='2026-12-05', category='Makan', note='Restoran sintetis'),
+        entry('fine', 14_000, 'expense', date='2026-12-06', category='Makan'),
+        entry('later', 90_000, 'expense', date='2026-12-20', category='Makan')], [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'unusual-{width}-{theme}', {'width': width, 'theme': theme, 'data': unusual_data}, unusual_spending))
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'upcoming-{width}-{theme}', {'width': width, 'theme': theme, 'data': safe_data}, upcoming))
     watch_data = document([
