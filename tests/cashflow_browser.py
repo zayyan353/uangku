@@ -3654,6 +3654,17 @@ def round_up(case):
     assert contrast['samples'] > 0, 'No visible contrast samples'
     assert not contrast['failures'], contrast['failures']
     card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # MW-197b: "Catat ke tabungan" opens a filled transfer form; nothing is recorded until it is saved.
+    card.get_by_test_id('round-up-record').click()
+    dialog = page.get_by_role('dialog')
+    expect(dialog.get_by_test_id('quick-entry-notice')).to_contain_text('Formulir transfer diisi dari Hitungan pembulatan')
+    expect(dialog.get_by_label(re.compile('^Keterangan'))).to_have_value(re.compile('^Sisihkan hasil pembulatan ke '))
+    dialog.get_by_role('button', name='Tutup', exact=True).click()
+    discard = page.get_by_role('button', name='Buang isian', exact=True)
+    expect(discard.or_(page.locator('body:not(:has([role="dialog"]))'))).to_be_visible()
+    if discard.is_visible():
+        discard.click()
+    expect(page.get_by_role('dialog')).to_have_count(0)
     assert page.evaluate('Object.keys(localStorage).sort()') == before, 'Round-up stored something'
     case.assert_unchanged()
     page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')

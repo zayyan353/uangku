@@ -7316,7 +7316,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   - [ ] **b.** (S) Pengembalian dana (refund) di rentang acara mengurangi
     total acara, dan transaksi di luar rentang bisa dimasukkan.
 
-- [ ] **MW-197 — Hitungan pembulatan**
+- [x] **MW-197 — Hitungan pembulatan**
   Permintaan pemilik 15 Desember 2026 (ide 21 dari daftar ide app keuangan
   lain): “kalau tiap belanja dibulatkan ke Rp5.000, bulan ini kamu bisa
   menyisihkan Rp X”.
@@ -7331,8 +7331,18 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Tes:* `src/lib/roundUp.test.ts`, `src/components/RoundUpCard.test.tsx`;
     kasus browser `round-up-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Tombol untuk mencatat jumlah itu sebagai transfer ke
+  - [x] **b.** (S) Tombol untuk mencatat jumlah itu sebagai transfer ke
     rekening tabungan.
+    Tombol “Catat ke tabungan” (hanya data sendiri, saat ada jumlah)
+    membuka formulir transfer terisi dengan jumlah bulan ini, tanggal hari
+    ini, dan keterangan “Sisihkan hasil pembulatan ke …”, lewat formulir
+    terisi MW-200b. Rekening tujuannya dipilih sendiri; tidak ada yang
+    tercatat sebelum Simpan. Tidak ada data baru, jadi “Cadangkan semuanya”
+    tidak berubah. Langkah baru di bagian Panduan “Hitungan pembulatan”.
+    *Keputusan agen (mudah dibatalkan):* Uangku tidak menebak rekening
+    tabungan, karena dompet tidak punya jenis “tabungan”.
+    *Tes:* `RoundUpCard.test.tsx`; kasus browser `round-up-*` diperluas.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
 - [x] **MW-187 — Langganan: biaya setahun dan harga naik**
   Permintaan pemilik 15 Desember 2026 (ide 8 dari daftar ide app keuangan

@@ -454,10 +454,11 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     steps: [
       'Lihat kartu “Hitungan pembulatan” di Ringkasan.',
       'Pilih kelipatannya di “Bulatkan tiap belanja ke”, misalnya Rp5.000. Belanja Rp23.500 dibulatkan jadi Rp25.000, jadi Rp1.500 bisa disisihkan.',
+      'Mau benar-benar menyisihkannya? Pilih “Catat ke tabungan”: formulir transfer terbuka dengan jumlah itu. Pilih rekening tabungannya, cek dompet asalnya, lalu simpan.',
     ],
     notes: [
       'Yang dihitung hanya pengeluaran terkonfirmasi bulan ini dalam mata uang yang sedang ditampilkan.',
-      'Ini hanya hitungan. Tidak ada uang yang dipindah; kalau mau, sisihkan jumlahnya sendiri, misalnya ke target tabungan.',
+      'Kartunya sendiri tidak memindah uang. Transfer baru tercatat setelah kamu menyimpan formulirnya, dan uang sungguhannya tetap kamu pindahkan sendiri di bank.',
     ],
   },
   {

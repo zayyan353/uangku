@@ -205,7 +205,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Target tabungan | ~~MW-182b tagihan tahunan sebagai target~~ beres: tombol “Ulangi tahun depan” |
 | Aturan nabung kecil | Periksa standar |
 | Tantangan 52 minggu | Periksa standar |
-| Hitungan pembulatan | MW-197b catat sebagai transfer |
+| Hitungan pembulatan | ~~MW-197b catat sebagai transfer~~ beres: tombol “Catat ke tabungan” |
 | Harga dalam jam kerja | MW-199b perkiraan gaji sebagai pemasukan |
 | Dana darurat | ~~MW-200b catat setoran langsung~~ beres: tombol “Catat setoran” |
 | Kekayaan bersih | ~~MW-184b grafik per bulan~~ beres: “Per bulan” dari riwayat nilai |

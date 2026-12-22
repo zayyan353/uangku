@@ -1610,7 +1610,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           {!data.demo && <SavingsGoalsCard demo={false} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} postings={postingContext} />}
           {!data.demo && <SaveRulesCard demo={false} data={data} today={clockDay} postings={postingContext} />}
           {!data.demo && <Challenge52Card demo={false} currency={currency} currencies={visibleCurrencies} today={clockDay} />}
-          <RoundUpCard data={data} currency={currency} today={clockDay} />
+          <RoundUpCard data={data} currency={currency} today={clockDay} onRecord={data.demo ? undefined : recordTransfer} />
           {!data.demo && <WorkHoursCard demo={false} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} />}
           <DailyCostCard data={data} currency={currency} today={clockDay} />
           {!data.demo && <CreditCardsCard demo={false} data={data} today={clockDay} postings={postingContext} />}
