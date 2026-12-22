@@ -21,6 +21,13 @@ function weekRange(week: RecapWeek): string {
   return `${Number(week.start.slice(8))}–${end}`;
 }
 
+const monthShort = new Intl.DateTimeFormat('id-ID', { month: 'short', timeZone: 'UTC' });
+
+/** MW-263: the week's first day, with the month under it only where a month starts, so narrow columns stay apart. */
+function WeekLabel({ start, newMonth }: { start: string; newMonth: boolean }) {
+  return <span className="recap-week-label">{Number(start.slice(8))}{newMonth && <small>{monthShort.format(new Date(start))}</small>}</span>;
+}
+
 /** The only inline style: a bar's height, which comes from the amounts. */
 function Bar({ ratio }: { ratio: number }) {
   return <span className="recap-bar" aria-hidden="true"><span className="recap-bar-fill" style={{ height: `${Math.round(Math.max(0, Math.min(1, ratio)) * 100)}%` }} /></span>;
@@ -65,11 +72,11 @@ function RecapBody({ weeks, currency, hidden, picked, onPick }: {
   const amount = (value: number) => hidden ? undefined : value;
   return <div className="recap-body">
     <div className="recap-weeks" role="group" aria-label="Pilih minggu">
-      {weeks.map(item => <button key={item.start} type="button" className="recap-week" aria-pressed={item.start === week.start}
+      {weeks.map((item, index) => <button key={item.start} type="button" className="recap-week" aria-pressed={item.start === week.start}
         aria-label={`${item.current ? 'Minggu ini' : `Minggu ${weekRange(item)}`}: ${money(item.total)}`} data-testid="recap-week" data-start={item.start}
         data-total={amount(item.total)} onClick={() => onPick(item.start)}>
         <Bar ratio={item.total / most} />
-        <span className="recap-week-label">{short.format(new Date(item.start))}</span>
+        <WeekLabel start={item.start} newMonth={index === 0 || weeks[index - 1].start.slice(0, 7) !== item.start.slice(0, 7)} />
       </button>)}
     </div>
     <h3 className="forecast-heading" data-testid="recap-range">{week.current ? `Minggu ini, ${weekRange(week)}` : weekRange(week)}</h3>

@@ -44,7 +44,7 @@ export default function SavingsRateCard({ data, currency, today }: { data: Sourc
           return <li key={month.month} className={`savings-rate-row${month.rate !== null && month.rate < 0 ? ' is-negative' : ''}`} data-testid="savings-rate-row" data-month={month.month} data-rate={month.rate ?? undefined}>
             <span className="savings-rate-month">{monthName.format(new Date(`${month.month}-01T12:00:00Z`))}{month.partial && <small> sampai {formatDate(today)}</small>}</span>
             <svg className="savings-rate-bar" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect className="savings-rate-track" width={100} height={6} /><rect className="savings-rate-fill" width={width} height={6} /></svg>
-            <strong className="savings-rate-value">{rateText(month)}</strong>
+            <strong className={`savings-rate-value${month.rate === null ? ' is-empty' : ''}`}>{rateText(month)}</strong>
             {!hidden && month.saved !== null && month.income !== null && month.income > 0 && <small className="savings-rate-detail">{month.saved < 0 ? `Kurang ${formatMoney(-month.saved, currency)}` : `Sisa ${formatMoney(month.saved, currency)}`} dari pemasukan {formatMoney(month.income, currency)}</small>}
           </li>;
         })}

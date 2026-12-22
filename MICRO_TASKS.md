@@ -8705,3 +8705,14 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `tests/tablet_browser.py` memeriksa menu ikon 80px atau kurang dan
   halaman minimal 700px di iPad tegak, menu lengkap di iPad mendatar.
   *Belum terbukti:* ukuran layar diemulasi di Playwright, bukan iPad asli.
+- [x] **MW-263 — Hierarki tulisan kartu Ringkasan (siap jual T14)** (S)
+  Hasil cek tampilan 22 Desember 2026. Di kartu Ringkasan judul kartu sekarang
+  15px tebal 600 dengan warna teks utama, dan isi tanpa ukuran sendiri ikut
+  14px dari skala (jadi ikut membesar di pengaturan huruf besar), sehingga
+  judul tidak lagi lebih kecil dari isinya. "Belum cukup data" di Umur uang
+  dan Angka kebebasan finansial tampil kecil dan pudar, bukan seukuran angka.
+  Di Rasio tabungan, bulan tanpa pemasukan tidak lagi tebal. Rekap mingguan:
+  label minggu hanya tanggal, nama bulan di bawahnya hanya di minggu pertama
+  tiap bulan, dan judul minggu diberi jarak dari grafik.
+  *Tes:* `WeeklyRecapCard.test.tsx`, `FinancialIndependenceCard.test.tsx`.
+  *Belum terbukti:* tampilan dilihat lewat tangkapan layar CI, bukan perangkat asli.

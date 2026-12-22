@@ -22,7 +22,7 @@ export default function FinancialIndependenceCard({ data, currency, today, posti
 
   return <section className="panel fi-target" aria-labelledby="fi-target-title" data-testid="fi-target">
     <h2 className="stat-label" id="fi-target-title">Angka kebebasan finansial</h2>
-    <strong className="stat-value" data-testid="fi-target-value" data-amount={hidden || result?.target == null ? undefined : result.target}>
+    <strong className={`stat-value${result?.target == null ? ' is-empty' : ''}`} data-testid="fi-target-value" data-amount={hidden || result?.target == null ? undefined : result.target}>
       {!result ? 'Belum dapat dihitung' : result.target === null ? 'Belum cukup data' : <PrivateAmount value={result.target} currency={currency} />}
     </strong>
     {result?.monthlyMedian != null

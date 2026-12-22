@@ -261,14 +261,14 @@ html[data-theme="dark"] .spending-calendar {
 
 /* MW-204a: rekap mingguan; tinggi bilah satu-satunya gaya inline. */
 .weekly-recap { margin-top: var(--block-gap); overflow-wrap: anywhere; }
-.recap-weeks { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; }
+.recap-weeks { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; margin-bottom: 16px; }
 .recap-week { display: grid; gap: 4px; justify-items: center; min-height: 44px; padding: 4px 0; border: 1px solid transparent; border-radius: var(--radius-2xs); background: none; color: var(--text-muted); font-size: var(--text-xs); }
 .recap-week[aria-pressed="true"] { border-color: var(--text); color: var(--text); }
 .recap-week:focus-visible { outline-color: var(--text); }
 .recap-bar { display: flex; align-items: flex-end; width: 100%; max-width: 28px; height: 56px; background: var(--surface-raised); border-radius: var(--radius-2xs); overflow: hidden; }
 .recap-bar-fill { display: block; width: 100%; background: var(--text-muted); }
 .recap-week[aria-pressed="true"] .recap-bar-fill { background: var(--text); }
-.recap-week-label { white-space: nowrap; }
+.recap-week-label { display: grid; line-height: 1.3; white-space: nowrap; }
 .recap-total { display: grid; gap: 2px; margin: 4px 0 12px; }
 .recap-total strong { font-size: var(--text-lg); font-variant-numeric: tabular-nums; }
 .recap-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; padding: 0; margin: 0 0 12px; list-style: none; }
@@ -662,7 +662,7 @@ fieldset.fieldset-contents { display: contents; }
    Grafik, tabel tren, dan kalender tetap selebar halaman; di bawah 1000px semuanya satu kolom lagi. */
 .overview-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--block-gap); margin-top: var(--block-gap); align-items: start; }
 .overview-cards:empty { display: none; }
-.overview-cards > .panel { margin-top: 0; min-width: 0; }
+.overview-cards > .panel { margin-top: 0; min-width: 0; font-size: var(--text-base); }
 .overview-cards > :is(.monthly-trend, .forecast-panel, .spending-calendar) { grid-column: 1 / -1; }
 @media (max-width: 1000px) {
   .overview-cards { grid-template-columns: minmax(0, 1fr); }
@@ -671,3 +671,10 @@ fieldset.fieldset-contents { display: contents; }
 /* MW-261: in sample mode, one card names the features that open with the owner's own data. */
 .own-data-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
 .own-data-list li { padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--canvas); font-size: var(--text-sm); line-height: 1.4; }
+
+/* MW-263: on Ringkasan a card's title reads above its body, text without its own size follows the type scale (and the
+   larger-text setting), and an empty value such as "Belum cukup data" is quieter than a real number. */
+.overview-cards > .panel > h2.stat-label { color: var(--text-emphasis, var(--text)); font-size: var(--text-lg); font-weight: 600; }
+.stat-value.is-empty { color: var(--text-muted); font-size: var(--text-lg); letter-spacing: 0; }
+.savings-rate-value.is-empty { color: var(--text-muted); font-weight: 500; }
+.recap-week-label small { font-size: var(--text-xs); }

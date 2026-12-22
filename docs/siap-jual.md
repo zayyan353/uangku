@@ -89,7 +89,9 @@ fungsi sekaligus, jadi pemeriksaan per fungsi sesudahnya tidak diulang.
 - [ ] **T14.** Sebaiknya: kartu tinggi dan pendek berpasangan meninggalkan
   celah; judul kartu lebih kecil dari isinya dan "Belum cukup data" terlalu
   besar; judul Rekap mingguan menempel ke grafik; "Tanpa pemasukan" tebal
-  berulang di Rasio tabungan.
+  berulang di Rasio tabungan. *Sebagian beres di MW-263:* judul kartu,
+  ukuran isi, nilai kosong, Rekap mingguan, dan Rasio tabungan. Sisa: celah
+  di antara kartu tinggi dan pendek.
 
 ## Tahap 2: data yang harus benar di semua fungsi
 

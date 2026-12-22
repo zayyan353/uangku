@@ -112,4 +112,10 @@ describe('MW-221a scenario sliders in the financial independence card', () => {
     stored.values = { IDR: { value: 1_000_000, returnBp: 1_000, asOf: '2026-12-03' } };
     expect(render(true)).toContain('Mulai dari nol');
   });
+  it('quiets the value while the number has data behind it (MW-263)', () => {
+    const html = render();
+    const quiet = /class="stat-value is-empty"[^>]*>Belum cukup data</.test(html);
+    const real = /class="stat-value" [^>]*data-amount=/.test(html);
+    expect(quiet !== real).toBe(true);
+  });
 });
