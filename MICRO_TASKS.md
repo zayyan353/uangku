@@ -8828,3 +8828,11 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   di `prefers-reduced-motion`.
   *Tes:* `src/styles.test.ts` (token gerak).
   *Belum terbukti:* rasa gerak dilihat di perangkat asli (masuk daftar T11).
+
+- [x] **MW-266 — Daftar cek di perangkat asli (siap jual T11)** (S)
+  `docs/cek-perangkat-asli.md`: yang hanya bisa dibuktikan di iPhone dan iPad
+  Safari, Chrome di komputer, dan Safari di Mac (bilah alamat, papan angka,
+  pemilih tanggal, lembar formulir dan papan ketik, Layar Utama, unduh dan
+  pulihkan cadangan lewat aplikasi File, menu ikon iPad tegak, dua kolom tanpa
+  celah, papan ketik, perbesaran 200%, Kurangi Gerakan). T11 di siap-jual
+  tetap terbuka sampai pemilik mencobanya.

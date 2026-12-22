@@ -56,7 +56,9 @@ Firefox ikut dites karena sudah ada di CI, tapi bukan target.
 - [ ] **T11.** Daftar periksa di perangkat asli untuk pemilik: iPhone dan
   iPad di Safari, dan Chrome di desktop. Hal yang tidak bisa dibuktikan
   emulasi (bilah alamat, keyboard, pemilih tanggal, pasang ke Layar Utama,
-  gerak animasi).
+  gerak animasi). *Daftarnya siap di
+  [cek-perangkat-asli.md](cek-perangkat-asli.md) (MW-266);* dicentang
+  setelah pemilik mencobanya.
 
 ## Tahap 1: tampilan di seluruh aplikasi
 
