@@ -380,6 +380,8 @@ html[data-theme="dark"] .spending-calendar {
 .forecast-year .forecast-steps { margin-bottom: 8px; }
 .forecast-year-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; }
 .forecast-year-pick select { width: auto; max-width: 100%; }
+.forecast-pay-option { margin: 0 0 12px; }
+.forecast-pay-option .checkbox-row { margin: 0 0 4px; }
 
 .currency-balances { margin: 0 0 16px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
 .currency-balances h2 { margin: 0; font-size: var(--text-lg); color: var(--text); }

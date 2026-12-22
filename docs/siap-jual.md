@@ -206,7 +206,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Aturan nabung kecil | Periksa standar |
 | Tantangan 52 minggu | Periksa standar |
 | Hitungan pembulatan | ~~MW-197b catat sebagai transfer~~ beres: tombol “Catat ke tabungan” |
-| Harga dalam jam kerja | MW-199b perkiraan gaji sebagai pemasukan |
+| Harga dalam jam kerja | ~~MW-199b perkiraan gaji sebagai pemasukan~~ beres: centang di “Perkiraan saldo akhir bulan” |
 | Dana darurat | ~~MW-200b catat setoran langsung~~ beres: tombol “Catat setoran” |
 | Kekayaan bersih | ~~MW-184b grafik per bulan~~ beres: “Per bulan” dari riwayat nilai |
 | Portofolio | ~~MW-203b grafik nilai dari waktu ke waktu~~ beres: “Nilai per bulan” |

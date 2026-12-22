@@ -7640,7 +7640,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `friend-splits-*` di `tests/cashflow_browser.py` diperluas.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
 
-- [ ] **MW-199 — Harga dalam jam kerja**
+- [x] **MW-199 — Harga dalam jam kerja**
   Permintaan pemilik 16 Desember 2026 (ide 22): dari jam shift restoran,
   hitung perkiraan gaji, dan lihat tiap belanja sebagai jam kerja, misalnya
   “earphone = 14 jam shift”.
@@ -7656,8 +7656,18 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `workHours` di `fullBackup.test.ts` dan `persistence.test.ts`; kasus
     browser `work-hours-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Pilihan untuk mencatat perkiraan gaji sebagai pemasukan
+  - [x] **b.** (S) Pilihan untuk mencatat perkiraan gaji sebagai pemasukan
     rencana di proyeksi saldo.
+    *Hasil:* kartu “Perkiraan saldo akhir bulan” menawarkan centang “Hitung
+    perkiraan gaji dari ‘Harga dalam jam kerja’ sebagai pemasukan rencana”
+    bila upahnya dalam mata uang kartu dan jam bulan ini sudah dicatat.
+    Dicentang, baris “Rencana + Perkiraan gaji” (upah × jam bulan ini) masuk
+    ke perkiraan saldo. *Keputusan agen (mudah dibatalkan):* centangnya tidak
+    disimpan dan awalnya kosong, supaya gaji yang sudah tampil sebagai pola
+    rutin tidak terhitung dua kali tanpa sengaja; tidak ada transaksi atau
+    kunci penyimpanan baru. *Tes:* bagian “MW-199b” di
+    `BalanceForecastCard.test.tsx`; kasus browser `work-hours-*`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
 - [x] **MW-200 — Dana darurat**
   Permintaan pemilik 16 Desember 2026 (ide 23): target dana darurat N bulan

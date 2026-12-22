@@ -7,24 +7,46 @@ import { monthLabel } from '../lib/historyView';
 import { PROJECTION_MONTHS, yearEndProjection, type YearEndProjection } from '../lib/yearEndProjection';
 import type { SourceDocument } from '../lib/sourceModel';
 import type { PostingContext } from '../lib/transferPostings';
+import { estimatedPay, formatWork, monthMinutes, type WorkHours } from '../lib/workHours';
+import { useWorkHours } from '../hooks/useWorkHours';
 
 interface Props { data: SourceDocument; currency: Currency; today: string; postings?: PostingContext }
 
+/** MW-199b: this month's estimated pay from “Harga dalam jam kerja”, offered as planned income. */
+export interface PlannedPay { amount: number; minutes: number; included: boolean; onInclude: (value: boolean) => void }
+
+/** Pay for the hours logged this month, when the wage is in this currency and any hours are logged. */
+export function plannedPayAmount(work: WorkHours | null, currency: Currency, today: string): { amount: number; minutes: number } | null {
+  if (!work || work.currency !== currency) return null;
+  const minutes = monthMinutes(work, today.slice(0, 7));
+  if (minutes <= 0) return null;
+  try { return { amount: estimatedPay(work.wage, minutes), minutes }; } catch { return null; }
+}
+
 /** Read-only estimate with the patterns that feed it. Nothing here records or changes an entry. */
-export function BalanceForecastView({ forecast, currency, today }: { forecast: BalanceForecast; currency: Currency; today: string }) {
+export function BalanceForecastView({ forecast, currency, today, pay }: { forecast: BalanceForecast; currency: Currency; today: string; pay?: PlannedPay | null }) {
   const { hidden } = usePrivacyAmounts();
   const shown = (value: number) => hidden ? undefined : value;
   const { balance, items, overdue } = forecast;
+  const payId = useId();
+  const added = pay?.included ? pay.amount : 0;
+  const total = forecast.forecast === null || !Number.isSafeInteger(forecast.forecast + added) ? null : forecast.forecast + added;
   return <>
-    <p className="forecast-total" data-testid="forecast-total" data-amount={forecast.forecast === null ? undefined : shown(forecast.forecast)}>
+    <p className="forecast-total" data-testid="forecast-total" data-amount={total === null ? undefined : shown(total)}>
       <span className="forecast-total-label"><span className="forecast-badge">Perkiraan</span> Saldo {formatDate(forecast.monthEnd)}</span>
-      <strong>{forecast.forecast === null ? 'Belum dapat diperkirakan' : <PrivateAmount value={forecast.forecast} currency={currency} />}</strong>
+      <strong>{total === null ? 'Belum dapat diperkirakan' : <PrivateAmount value={total} currency={currency} />}</strong>
     </p>
     <dl className="forecast-steps">
       <div><dt>Saldo hari ini · {formatDate(today)}</dt><dd data-testid="forecast-balance" data-amount={balance === null ? undefined : shown(balance)}>{balance === null ? 'Belum dapat dipastikan' : <PrivateAmount value={balance} currency={currency} />}</dd></div>
       <div><dt>+ Pemasukan rutin yang ditunggu</dt><dd data-testid="forecast-income" data-amount={shown(forecast.income)}><PrivateAmount value={forecast.income} currency={currency} /></dd></div>
       <div><dt>− Pengeluaran rutin yang ditunggu</dt><dd data-testid="forecast-expense" data-amount={shown(forecast.expense)}><PrivateAmount value={forecast.expense} currency={currency} /></dd></div>
+      {pay?.included && <div><dt><span className="forecast-badge">Rencana</span> + Perkiraan gaji · {formatWork(pay.minutes)} bulan ini</dt><dd data-testid="forecast-pay" data-amount={shown(pay.amount)}><PrivateAmount value={pay.amount} currency={currency} /></dd></div>}
     </dl>
+    {pay && <div className="forecast-pay-option">
+      <label className="checkbox-row"><input type="checkbox" data-testid="forecast-pay-toggle" checked={pay.included} aria-describedby={payId} onChange={event => pay.onInclude(event.target.checked)} />
+        <span>Hitung perkiraan gaji dari “Harga dalam jam kerja” sebagai pemasukan rencana</span></label>
+      <p className="field-help" id={payId}>Upah per jam × jam yang sudah dicatat bulan ini. Jangan dicentang bila gajinya sudah muncul di daftar pola rutin di bawah, supaya tidak terhitung dua kali. Centangnya tidak disimpan dan tidak membuat catatan apa pun.</p>
+    </div>}
     {balance === null && <p className="notice warning" role="status">Saldo hari ini belum dapat dipastikan, jadi perkiraannya belum bisa dihitung. Lihat “Saldo per mata uang” untuk penyebabnya.</p>}
     <h3 className="forecast-heading">Yang ikut dihitung</h3>
     {items.length === 0
@@ -92,6 +114,10 @@ export function YearEndView({ projection, currency, yearsAhead, onYears }: { pro
 
 function ForecastBody({ data, currency, today, postings }: Props) {
   const [yearsAhead, setYearsAhead] = useState<0 | 1>(0);
+  const [withPay, setWithPay] = useState(false);
+  const work = useWorkHours();
+  const payAmount = data.demo ? null : plannedPayAmount(work.value, currency, today);
+  const pay: PlannedPay | null = payAmount && { ...payAmount, included: withPay, onInclude: setWithPay };
   const result = useMemo(() => {
     try { return { forecast: balanceForecast(data, currency, today, postings) }; }
     catch (error) { return { error: error instanceof Error ? error.message : 'Perkiraan saldo belum dapat dihitung.' }; }
@@ -100,7 +126,7 @@ function ForecastBody({ data, currency, today, postings }: Props) {
     try { return yearEndProjection(data, currency, today, yearsAhead, postings); } catch { return null; }
   }, [data, currency, today, yearsAhead, postings]);
   return result.forecast ? <>
-    <BalanceForecastView forecast={result.forecast} currency={currency} today={today} />
+    <BalanceForecastView forecast={result.forecast} currency={currency} today={today} pay={pay} />
     {projection && <YearEndView projection={projection} currency={currency} yearsAhead={yearsAhead} onYears={setYearsAhead} />}
   </> : <p className="notice warning" role="alert">{result.error}</p>;
 }

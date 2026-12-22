@@ -3957,7 +3957,7 @@ def friend_splits(case):
 
 
 def work_hours(case):
-    """MW-199a: an hourly wage and this month's hours under their own key; spending shown as hours of work, ledger bytes never change."""
+    """MW-199a/b: an hourly wage and this month's hours under their own key; spending shown as hours of work, the pay offered to the month-end estimate, ledger bytes never change."""
     page = case.page
     page.clock.set_system_time('2026-12-15T12:00:00Z')
     page.evaluate('window.dispatchEvent(new Event("focus"))')
@@ -3997,6 +3997,21 @@ def work_hours(case):
     expect(card.get_by_test_id('work-pay')).to_have_attribute('data-amount', '432500')
     expect(card.get_by_test_id('work-spending')).to_contain_text('43 menit')
     expect(card.get_by_test_id('work-spending')).to_contain_text('dari 2 transaksi')
+    # MW-199b: the month-end estimate offers this pay as planned income, unticked, and nothing is stored for it.
+    panel = page.locator('.forecast-panel')
+    panel.get_by_role('button', name=re.compile('^Perkiraan saldo akhir bulan')).click()
+    total = panel.get_by_test_id('forecast-total')
+    before = int(total.get_attribute('data-amount'))
+    toggle = panel.get_by_test_id('forecast-pay-toggle')
+    expect(toggle).not_to_be_checked()
+    expect(panel.get_by_test_id('forecast-pay')).to_have_count(0)
+    toggle.check()
+    expect(panel.get_by_test_id('forecast-pay')).to_have_attribute('data-amount', '432500')
+    expect(total).to_have_attribute('data-amount', str(before + 432500))
+    toggle.uncheck()
+    expect(total).to_have_attribute('data-amount', str(before))
+    assert json.loads(stored()) == {'currency': 'TRY', 'wage': 5000, 'months': [{'month': '2026-12', 'minutes': 5190}]}, stored()
+    card.scroll_into_view_if_needed()
     card.get_by_label('Harga barang (TRY)', exact=True).fill('700')
     expect(card.get_by_test_id('work-price-result')).to_contain_text('14 jam')
     area = card.bounding_box()
