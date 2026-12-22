@@ -647,6 +647,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     notes: [
       'Yang dihitung hanya pengeluaran terkonfirmasi yang catatan atau keterangan banknya memuat kata itu, tanpa membedakan huruf besar kecil.',
       'Transaksinya tidak dipindah kategori, jadi anggaran kategori tetap seperti biasa.',
+      'Saat mencatat pengeluaran yang keterangannya memuat kata itu, formulirnya bilang kalau tempat itu bakal lewat batas begitu transaksinya disimpan.',
       'Pantauan ikut “Cadangkan semuanya”.',
     ],
   },

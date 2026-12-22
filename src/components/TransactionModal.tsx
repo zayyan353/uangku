@@ -24,6 +24,8 @@ import { buildCashflowReport } from '../lib/cashflowReport';
 import { monthLabel, previousMonth } from '../lib/historyView';
 import { rollBudgetLimits } from '../lib/budgetRollover';
 import { useBudgetRollover } from '../hooks/useBudgetRollover';
+import { useMerchantWatches } from '../hooks/useMerchantWatches';
+import { merchantsOverAfter } from '../lib/merchantWatch';
 import Modal from './Modal';
 import { useUnloadWarning } from '../hooks/useUnloadWarning';
 import { useReceiptSplits } from '../hooks/useReceiptSplits';
@@ -233,6 +235,12 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   const budgetCarry = budgetTotals?.carry ?? 0;
   const carryText = budgetCarry > 0 ? ' Batasnya termasuk sisa bulan sebelumnya.' : budgetCarry < 0 ? ' Batasnya sudah dipotong lewat bulan sebelumnya.' : '';
   const budgetPeriod = budgetMonth === balanceDay.slice(0, 7) ? 'bulan ini' : monthLabel(budgetMonth);
+  // MW-195b: a watched place that this expense would push past its monthly limit, as the card in Ringkasan counts it.
+  const merchantWatches = useMerchantWatches().watches;
+  const merchantsOver = useMemo(() => {
+    if (type !== 'expense' || !source || minor === null || minor <= 0 || !note.trim()) return [];
+    try { return merchantsOverAfter(data, merchantWatches, { id: existing?.id, currency: source.currency, date, note, amount: minor }); } catch { return []; }
+  }, [type, source, minor, note, data, merchantWatches, existing, date]);
   // Changing the displayed direction must not round-trip a stored rate through its reciprocal.
   // Only a keystroke replaces the original quote and the direction in which it was entered.
   const rawRate = /^\d+(?:[.,]\d+)?$/.test(rateInput.text.trim()) ? Number(rateInput.text.replace(',', '.')) : NaN;
@@ -601,7 +609,9 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
           : <>{budgetLeft.remaining >= 0 ? `Sisa anggaran ${category} ${budgetPeriod}: ${formatMoney(budgetLeft.remaining, budgetCurrency)}.` : `Anggaran ${category} ${budgetPeriod} sudah lewat ${formatMoney(-budgetLeft.remaining, budgetCurrency)}.`}{budgetCounted ? ' Sudah termasuk transaksi ini.' : budgetLeft.after !== undefined && (budgetLeft.after >= 0 ? ` Setelah transaksi ini: sisa ${formatMoney(budgetLeft.after, budgetCurrency)}.` : ` Setelah transaksi ini: lewat ${formatMoney(-budgetLeft.after, budgetCurrency)}.`)}{carryText}</>} Dari pengeluaran terkonfirmasi di semua rekening {budgetCurrency}.</span>}</label>}
         {droppedSubcategory && !subcategory.trim() && (type === 'expense' || type === 'income') && <p className="field full field-help subcategory-dropped" role="status" data-testid="subcategory-dropped">Sub-kategori “{droppedSubcategory.name}” milik {droppedSubcategory.from} dilepas karena kategorinya diganti.{subcategoryShown && <> <button type="button" className="text-link" onClick={() => { setSubcategory(droppedSubcategory.name); setDroppedSubcategory(null); }}>Pakai juga di {category}</button></>}</p>}
         {subcategoryShown && <label className="field full"><span className="field-label">Sub-kategori <span className="optional">opsional</span></span><input className="field-input" aria-label="Sub-kategori" maxLength={80} list="transaction-subcategories" value={subcategory} placeholder={`Contoh: rincian dari ${category}`} onChange={e => { setSubcategory(e.target.value); setDroppedSubcategory(null); }} />{subcategoryOptions.length > 0 && <datalist id="transaction-subcategories">{subcategoryOptions.map(name => <option key={name} value={name} />)}</datalist>}</label>}
-        <label className="field full"><span className="field-label">Keterangan <span className="optional">opsional</span></span><input className="field-input" maxLength={2000} value={note} placeholder="Contoh: makan siang, pembayaran tagihan…" onChange={e => setNote(e.target.value)} />{noteSuggestions.length > 0 && <span className="category-suggest" role="group" aria-label="Saran kategori dari keterangan"><Lightbulb size={16} aria-hidden="true" /> Saran kategori:{noteSuggestions.map(name => <button key={name} type="button" className="text-link" onClick={e => { e.preventDefault(); chooseCategory(name); }}>{name}</button>)}</span>}</label>
+        <label className="field full"><span className="field-label">Keterangan <span className="optional">opsional</span></span><input className="field-input" maxLength={2000} value={note} placeholder="Contoh: makan siang, pembayaran tagihan…" onChange={e => setNote(e.target.value)} />{noteSuggestions.length > 0 && <span className="category-suggest" role="group" aria-label="Saran kategori dari keterangan"><Lightbulb size={16} aria-hidden="true" /> Saran kategori:{noteSuggestions.map(name => <button key={name} type="button" className="text-link" onClick={e => { e.preventDefault(); chooseCategory(name); }}>{name}</button>)}</span>}{merchantsOver.length > 0 && <span className="field-help merchant-over" role="status" data-testid="merchant-over">{hidden
+          ? `Kalau disimpan, ${merchantsOver.length === 1 ? 'satu tempat' : `${merchantsOver.length} tempat`} yang dipantau lewat batas ${budgetPeriod}.`
+          : merchantsOver.map(row => `Kalau disimpan, pantauan “${row.watch.name}” ${budgetPeriod} jadi ${formatMoney(row.spent, row.watch.currency)} dari batas ${formatMoney(row.watch.limit, row.watch.currency)}, lewat ${formatMoney(-row.left, row.watch.currency)}.`).join(' ')}</span>}</label>
         {canTemplate && <div className="field full template-save">
           {templateName === null ? <button type="button" className="button secondary small" onClick={openTemplate}><BookmarkPlus size={16} /> Simpan sebagai template</button> : <div className="template-save-panel" aria-busy={templateSaving}>
             <label className="field"><span className="field-label">Nama template</span><input className="field-input" aria-label="Nama template" maxLength={60} value={templateName} disabled={templateSaving} onChange={e => { setTemplateName(e.target.value); setTemplateError(''); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void saveTemplate(); } }} /><span className="field-help">{type === 'transfer' ? 'Menyimpan dompet asal dan tujuan, nominal yang keluar, biaya tambahan, dan keterangan di atas. Kurs dan tanggal tidak disimpan.' : 'Menyimpan jenis, dompet, kategori, nominal, dan keterangan di atas.'} Kosongkan nominal bila jumlahnya berubah-ubah. Tidak mencatat transaksi.</span></label>

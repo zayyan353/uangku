@@ -7504,7 +7504,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     kasus browser `upcoming-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
 
-- [ ] **MW-195 — Pantau satu tempat belanja**
+- [x] **MW-195 — Pantau satu tempat belanja**
   Permintaan pemilik 15 Desember 2026 (ide 16 dari daftar ide app keuangan
   lain): batas sendiri buat satu toko atau layanan, misalnya GoFood atau
   kantin, di luar anggaran kategori.
@@ -7525,8 +7525,16 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     browser `merchant-watch-*` di `tests/cashflow_browser.py`, serta isian
     tambahan di `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Peringatan saat mencatat transaksi yang membuat satu tempat
+  - [x] **b.** (S) Peringatan saat mencatat transaksi yang membuat satu tempat
     lewat batas.
+    Di bawah “Keterangan” formulir pengeluaran: tempat yang cocok dengan
+    keterangan, di mata uang dompetnya dan bulan tanggalnya, yang bakal lewat
+    batas begitu transaksi disimpan, dengan total dan selisihnya. Saat mengubah
+    transaksi tersimpan, nominal lamanya tidak dihitung dua kali. Nominal
+    disamarkan menyembunyikan nama dan angka. Tidak ada data baru.
+    *Tes:* `src/lib/merchantWatch.test.ts`; kasus browser `merchant-watch-*` di
+    `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
 - [ ] **MW-196 — Patungan dan utang-piutang teman**
   Permintaan pemilik 15 Desember 2026 (ide 17 dari daftar ide app keuangan

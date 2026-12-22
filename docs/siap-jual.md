@@ -139,7 +139,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Rekap mingguan | MW-204b notifikasi Senin butuh server; tulis sebagai batas di Panduan |
 | Refleksi bulanan | D1 |
 | Tempat belanja teratas | Periksa standar |
-| Pantau tempat belanja | MW-195b peringatan saat mencatat |
+| Pantau tempat belanja | ~~MW-195b peringatan saat mencatat~~ beres |
 | Langganan | MW-187b tandai sendiri mana yang langganan |
 | Akan datang | ~~MW-194b tombol "Sudah bayar" dari strip~~ beres |
 | Bandingkan bulan lalu | ~~MW-190b selisih dalam persen~~ beres |

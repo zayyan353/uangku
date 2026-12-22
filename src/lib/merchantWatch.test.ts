@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Entry } from './finance';
-import { applyMerchantWatchInput, merchantSpending, merchantWatchInput, parseStoredMerchantWatches, removeMerchantWatch, serializeMerchantWatches, validateMerchantWatches, type MerchantWatch } from './merchantWatch';
+import { applyMerchantWatchInput, merchantSpending, merchantsOverAfter, merchantWatchInput, parseStoredMerchantWatches, removeMerchantWatch, serializeMerchantWatches, validateMerchantWatches, type MerchantWatch } from './merchantWatch';
 import type { SourceDocument } from './sourceModel';
 
 // Sample data only.
@@ -71,5 +71,19 @@ describe('MW-195a spending at a watched place', () => {
     const [row] = merchantSpending(data, [{ ...canteen, limit: 3_000_000 }], '2026-12');
     expect(row.left).toBe(-1_000_000);
     expect(() => merchantSpending(data, [canteen], '2026-13')).toThrow('Bulan pantauan tidak valid.');
+  });
+
+  it('MW-195b: names the places that the expense being typed pushes past their limit', () => {
+    const draft = { currency: 'IDR' as const, date: '2026-12-15', note: 'Kantin fakultas', amount: 27_000_000 };
+    expect(merchantsOverAfter(data, [canteen], draft)).toEqual([{ watch: canteen, spent: 31_000_000, count: 3, left: -1_000_000 }]);
+    // Up to the limit is fine; another month, currency or place is not counted.
+    expect(merchantsOverAfter(data, [canteen], { ...draft, amount: 26_000_000 })).toEqual([]);
+    expect(merchantsOverAfter(data, [canteen], { ...draft, date: '2027-01-02' })).toEqual([]);
+    expect(merchantsOverAfter(data, [canteen], { ...draft, currency: 'USD' })).toEqual([]);
+    expect(merchantsOverAfter(data, [canteen], { ...draft, note: 'GoFood' })).toEqual([]);
+    expect(merchantsOverAfter(data, [canteen], { ...draft, amount: 0 })).toEqual([]);
+    // Editing a saved row replaces its old amount instead of adding to it.
+    expect(merchantsOverAfter(data, [canteen], { ...draft, id: 'a', amount: 28_600_000 })).toEqual([{ watch: canteen, spent: 30_100_000, count: 2, left: -100_000 }]);
+    expect(merchantsOverAfter(data, [canteen], { ...draft, id: 'a', amount: 28_500_000 })).toEqual([]);
   });
 });
