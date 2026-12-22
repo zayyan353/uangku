@@ -150,7 +150,7 @@ button.category-heading-icon::after { content: ""; position: absolute; inset: -8
 .import-main > .field { margin-top: 24px; max-width: 330px; }
 .import-main > .privacy-note { display: flex; align-items: center; justify-content: center; gap: 7px; color: var(--text-muted); background: transparent; border: 0; padding: 0; margin: 15px 0 0; font-size: var(--text-sm); }
 .import-main > .privacy-note svg { margin: 0; color: var(--text-muted); width: 14px; height: 14px; }
-.import-dropzone { border: 1.5px dashed var(--dashed-border, #c9d5b8); background: var(--dashed-surface, #fafcf4); border-radius: var(--radius-2xl); padding: 42px 24px; text-align: center; position: relative; color: var(--text-muted); margin: 18px 0; margin-bottom: 0; }
+.import-dropzone { border: 1.5px dashed var(--dashed-border, #c9d5b8); background: var(--dashed-surface, #fafcf4); border-radius: var(--radius-lg); padding: 42px 24px; text-align: center; position: relative; color: var(--text-muted); margin: 18px 0; margin-bottom: 0; }
 .import-dropzone .field-help { display: block; margin-top: 14px; font-size: var(--text-sm); }
 .import-file-icon { background: var(--icon-surface, #edf4e0); color: var(--text-muted); width: 61px; height: 61px; display: inline-grid; place-items: center; border-radius: var(--radius-2xl); margin-bottom: 20px; }
 .import-file-icon svg { width: 29px; height: 29px; stroke-width: 1.3; }

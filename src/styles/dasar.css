@@ -14,13 +14,17 @@
   --canvas: #f7f8f3;
   --muted: #52634f;
   --line: #e9ece5;
-  --radius: 22px;
+  /* MW-243: kartu dan panel 16px, modal 20px (panduan desain bagian 6). */
+  --radius: 16px;
+  --radius-modal: 20px;
   /* MW-242: gerak. Satu kurva dan dua durasi untuk semua transisi dan animasi
      (panduan desain bagian 12). Semuanya mati di prefers-reduced-motion. */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --motion-quick: .16s;
   --motion-panel: .2s;
-  /* MW-66: skala bersama. Radius: kartu dan panel memakai --radius. */
+  /* MW-66: skala bersama. Radius: kartu dan panel memakai --radius, modal
+     --radius-modal; kotak di dalam kartu memakai --radius-lg agar sudut dalam
+     lebih kecil dari sudut luarnya (MW-243). */
   --radius-2xs: 4px;
   --radius-xs: 6px;
   --radius-sm: 8px;
@@ -75,7 +79,7 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .nav-count { margin-left: auto; border-radius: var(--radius-sm); background: #ffffff14; padding: 2px 6px; font-size: var(--text-sm); min-width: 20px; text-align: center; }
 .nav-item.active .nav-count { background: #173b3114; }
 .sidebar-bottom { margin-top: auto; }
-.privacy-note { border: 1px solid #789c8540; background: #ffffff04; padding: 16px 13px; border-radius: var(--radius-xl); color: #52634f; font-size: var(--text-md); line-height: 1.7; margin: 30px 5px 20px; }
+.privacy-note { border: 1px solid #789c8540; background: #ffffff04; padding: 16px 13px; border-radius: var(--radius-lg); color: #52634f; font-size: var(--text-md); line-height: 1.7; margin: 30px 5px 20px; }
 .privacy-note svg { width: 17px; height: 17px; color: var(--lime); margin-bottom: 7px; }
 .privacy-note strong { color: #52634f; display: block; font-size: var(--text-base); font-weight: 600; margin-bottom: 3px; }
 .sidebar-user { display: flex; align-items: center; gap: 10px; padding: 18px 10px 0; border-top: 1px solid #ffffff12; }
@@ -265,7 +269,7 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .import-table td { font-size: var(--text-sm); }
 .import-table .field-input, .import-table .select-input { padding: 7px; min-height: 31px; font-size: var(--text-sm); border-radius: var(--radius-sm); }
 .import-table .duplicate { opacity: .45; }
-.import-summary { display: flex; gap: 20px; flex-wrap: wrap; padding: 18px; background: var(--tint-surface, #f3f6eb); border-radius: var(--radius-xl); margin: 18px 0; font-size: var(--text-md); color: var(--text-muted); }
+.import-summary { display: flex; gap: 20px; flex-wrap: wrap; padding: 18px; background: var(--tint-surface, #f3f6eb); border-radius: var(--radius-lg); margin: 18px 0; font-size: var(--text-md); color: var(--text-muted); }
 .import-summary strong { display: block; color: var(--success-label, #4c6a3c); font-size: 17px; margin-bottom: 4px; font-weight: 600; }
 .import-actions { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-top: 20px; }
 .import-actions p { font-size: var(--text-sm); color: var(--text-muted); margin: 0; line-height: 1.7; }
@@ -274,7 +278,7 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .notice.warning { color: var(--warning-text); border-color: var(--warning-border); background: var(--warning-surface); }
 
 .modal-backdrop { position: fixed; inset: 0; background: var(--backdrop, #112c2180); backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center; z-index: var(--z-modal); padding: 24px; animation: fade-in var(--motion-panel) var(--ease); }
-.modal { width: min(100%, 520px); max-height: calc(100dvh - 48px); border-radius: var(--radius); background: var(--surface); box-shadow: var(--modal-shadow, 0 24px 100px #09231635); display: flex; flex-direction: column; overflow: hidden; animation: rise-in var(--motion-panel) var(--ease); }
+.modal { width: min(100%, 520px); max-height: calc(100dvh - 48px); border-radius: var(--radius-modal); background: var(--surface); box-shadow: var(--modal-shadow, 0 24px 100px #09231635); display: flex; flex-direction: column; overflow: hidden; animation: rise-in var(--motion-panel) var(--ease); }
 .modal-header { display: flex; align-items: center; justify-content: space-between; gap: 13px; padding: 24px 28px 20px; border-bottom: 1px solid var(--divider, #eef1e7); }
 .modal-header h2 { color: var(--text-emphasis, var(--text-accent)); font-size: 19px; letter-spacing: -.5px; font-weight: 600; margin: 0; }
 .modal-header p { font-size: var(--text-md); color: var(--text-muted); line-height: 1.7; margin: 6px 0 0; }

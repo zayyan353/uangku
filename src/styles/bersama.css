@@ -369,7 +369,7 @@ html[data-theme="dark"] .spending-calendar {
 .forecast-year-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; }
 .forecast-year-pick select { width: auto; max-width: 100%; }
 
-.currency-balances { margin: 0 0 18px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl); }
+.currency-balances { margin: 0 0 18px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
 .currency-balances h2 { margin: 0; font-size: var(--text-lg); color: var(--text); }
 .currency-balances p, .currency-balances dt { color: var(--text-muted); font-size: var(--text-md); }
 .currency-balances p { margin: 4px 0 12px; }
