@@ -8162,3 +8162,17 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   `src/components/UnusualSpendingCard.test.tsx`; kasus browser `unusual-*` di
   `tests/cashflow_browser.py`.
   *Belum terbukti:* tes browser hanya dijalankan di CI.
+
+- [x] **MW-225a — Biaya hidup per hari** (S)
+  Ide 70 dari daftar ide (dipilih pemilik 16 Desember 2026). Kartu "Biaya hidup
+  per hari" di Ringkasan: pengeluaran terkonfirmasi bulan ini sampai hari ini
+  dibagi jumlah harinya, totalnya, lalu rata-rata per hari dari tiga bulan penuh
+  terakhir yang ada pengeluarannya (paling jauh setahun) dan bulan ini berapa
+  persen lebih tinggi atau rendah. Saat nominal disembunyikan, nominal dan
+  persennya tidak tampil. Tidak ada kunci baru. Panduan "Kartu di Ringkasan"
+  mendapat satu catatan.
+  *Keputusan agen (mudah dibatalkan):* bulan kosong dilewati supaya rata-rata
+  tidak turun karena bulan yang belum dicatat; biaya transfer tidak ikut.
+  *Tes:* `src/lib/dailyCost.test.ts`, `src/components/DailyCostCard.test.tsx`;
+  kasus browser `daily-cost-*` di `tests/cashflow_browser.py`.
+  *Belum terbukti:* tes browser hanya dijalankan di CI.

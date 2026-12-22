@@ -141,7 +141,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .recap-ranks strong { white-space: nowrap; }
 .recap-controls { align-items: center; justify-content: space-between; }
 
-.age-of-money, .top-merchants-card, .fi-target, .kakeibo, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card, .portfolio-card, .save-rules, .challenge-card, .saving-targets, .weekly-budget-card, .cost-per-use-card, .no-spend-card, .due-calendar-card, .unusual-card { margin-top: var(--block-gap); }
+.age-of-money, .top-merchants-card, .fi-target, .kakeibo, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card, .portfolio-card, .save-rules, .challenge-card, .saving-targets, .weekly-budget-card, .cost-per-use-card, .no-spend-card, .due-calendar-card, .unusual-card, .daily-cost-card { margin-top: var(--block-gap); }
 .fi-investment { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .fi-investment > .button, .fi-investment > .notice { margin-top: 10px; }
 .fi-investment-form { display: grid; gap: 10px; min-width: 0; }
@@ -621,3 +621,7 @@ fieldset.fieldset-contents { display: contents; }
 .unusual-what strong { overflow-wrap: anywhere; }
 .unusual-when, .unusual-times { font-size: var(--text-sm); color: var(--text-muted); overflow-wrap: anywhere; }
 .unusual-amount { text-align: right; font-variant-numeric: tabular-nums; }
+/* MW-225a: biaya hidup per hari. */
+.daily-cost-now { margin: 8px 0 4px; overflow-wrap: anywhere; }
+.daily-cost-now strong { font-size: 24px; font-weight: 600; letter-spacing: -.4px; color: var(--text-emphasis, var(--text)); font-variant-numeric: tabular-nums; }
+.daily-cost-recent { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
