@@ -4074,6 +4074,39 @@ def personal_inflation(case):
     assert stored() is None
     expect(card.get_by_test_id('inflation-official-compare')).to_have_count(0)
     case.assert_unchanged()
+    # MW-202b: the financial-independence form can take the after-inflation return from this rate, on a press.
+    investments = 'uangku:investments:v1'
+    fi = page.get_by_role('region', name='Angka kebebasan finansial', exact=True).get_by_test_id('fi-investment')
+    fi.scroll_into_view_if_needed()
+    fi.get_by_role('button', name='Catat nilai investasi', exact=True).click()
+    helper = fi.get_by_test_id('fi-real-return')
+    expect(helper).to_have_attribute('data-inflation', '1200')
+    nominal = fi.get_by_label('Imbal hasil sebelum inflasi (%)', exact=True)
+    real = fi.get_by_label('Perkiraan imbal hasil per tahun setelah inflasi (%)', exact=True)
+    fill = fi.get_by_role('button', name='Kurangi inflasi pribadi 12,0%', exact=True)
+    fi_message = fi.get_by_test_id('fi-investment-message')
+    expect(fill).to_be_disabled()
+    nominal.fill('5')
+    fill.click()
+    expect(fi_message).to_have_attribute('role', 'alert')
+    expect(fi_message).to_contain_text('di bawah 0%')
+    expect(real).to_have_value('')
+    nominal.fill('15')
+    fill.click()
+    expect(real).to_have_value('3')
+    expect(fi_message).to_contain_text('Imbal hasil setelah inflasi diisi 3%: 15% dikurangi inflasi pribadi 12,0%. Periksa, lalu simpan.')
+    # Filling is not saving.
+    assert page.evaluate('(key) => localStorage.getItem(key)', investments) is None
+    fi.get_by_label('Nilai investasi sekarang (TRY)', exact=True).fill('40000')
+    fi.get_by_role('button', name='Simpan nilai', exact=True).click()
+    expect(fi_message).to_contain_text('Nilai investasi tersimpan di browser ini.')
+    assert json.loads(page.evaluate('(key) => localStorage.getItem(key)', investments))['TRY']['returnBp'] == 300
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    fi.get_by_role('button', name='Ubah nilai investasi', exact=True).click()
+    fi.get_by_role('button', name='Hapus nilai', exact=True).click()
+    expect(fi_message).to_contain_text('Nilai investasi dihapus dari browser ini.')
+    assert page.evaluate('(key) => localStorage.getItem(key)', investments) is None
+    case.assert_unchanged()
 
 
 def history_range(case):

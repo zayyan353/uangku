@@ -97,7 +97,7 @@ function PersonalInflationBody({ data, currency, today, postings }: Omit<Props, 
           <span className="inflation-prices">{item.change < 0 ? '' : '+'}{percentText(item.change)} · bobot {percentText(item.weight)}</span>
         </li>)}
       </ul>
-      <p className="field-help">Harga per tempat memakai nilai tengah tiap belanja, jadi satu belanja besar tidak menentukan. Kartu kebebasan finansial meminta imbal hasil setelah inflasi: kurangi perkiraan imbal hasil investasimu dengan angka di atas.</p>
+      <p className="field-help">Harga per tempat memakai nilai tengah tiap belanja, jadi satu belanja besar tidak menentukan. Kartu kebebasan finansial meminta imbal hasil setelah inflasi: di formulir nilai investasinya, “Kurangi inflasi pribadi” menghitungnya dari angka di atas.</p>
     </>}
     {form !== null ? <form className="fi-investment-form goal-form" onSubmit={submit} noValidate data-testid="inflation-form">
       <div className="field"><label className="field-label" htmlFor="official-inflation-input">Inflasi resmi per tahun · {currency} (%)</label>

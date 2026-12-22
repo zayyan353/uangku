@@ -147,6 +147,8 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .fi-investment-form { display: grid; gap: 8px; min-width: 0; }
 .fi-investment-form .field { margin-bottom: 0; }
 .fi-investment-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.fi-real-return { display: grid; gap: 8px; justify-items: start; min-width: 0; }
+.fi-real-return .field { margin-bottom: 0; width: 100%; }
 .fi-crossover { margin: 0 0 8px; font-size: var(--text-base); font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
 .fi-chart { margin: 0 0 8px; }
 .fi-chart svg { display: block; width: 100%; height: 120px; overflow: visible; }

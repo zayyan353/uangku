@@ -1605,7 +1605,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           <WeeklyRecapCard data={data} currency={currency} today={clockDay} postings={postingContext} />
           <AgeOfMoneyCard data={data} currency={currency} today={clockDay} />
           <EmergencyFundCard demo={data.demo} data={data} currency={currency} today={clockDay} postings={postingContext} />
-          <FinancialIndependenceCard data={data} currency={currency} today={clockDay} />
+          <FinancialIndependenceCard data={data} currency={currency} today={clockDay} postings={postingContext} />
           <PersonalInflationCard demo={data.demo} data={data} currency={currency} today={clockDay} postings={postingContext} />
         </div>
         </>}

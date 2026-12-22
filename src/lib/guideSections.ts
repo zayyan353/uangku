@@ -659,6 +659,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     steps: [
       'Buka kartu “Inflasi pribadi” di Ringkasan. Angkanya muncul sendiri setelah ada belanja di paling sedikit 3 tempat yang sama di dua periode.',
       'Kalau mau membandingkan, pilih “Isi inflasi resmi”, ketik persennya per tahun (misalnya dari TÜİK atau BPS), lalu “Simpan inflasi resmi”.',
+      'Untuk kartu kebebasan finansial: pilih “Catat nilai investasi” atau “Ubah nilai investasi”, ketik imbal hasil sebelum inflasi (misalnya bunga deposito), lalu pilih “Kurangi inflasi pribadi”. Isian imbal hasil setelah inflasi terisi sendiri; periksa, lalu “Simpan nilai”.',
     ],
     notes: [
       'Tiga bulan penuh terakhir dibandingkan dengan tiga bulan yang sama tahun lalu. Kalau belum ada data setahun lalu, dibandingkan dengan tiga bulan sebelumnya lalu dihitung untuk setahun.',

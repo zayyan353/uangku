@@ -7632,7 +7632,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     browser `monthly-trend-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
 
-- [ ] **MW-202 — Inflasi pribadi**
+- [x] **MW-202 — Inflasi pribadi**
   Pilihan pemilik 16 Desember 2026 (ide 28, putaran kedua daftar ide):
   seberapa naik harga yang dibayar pemilik sendiri, dibanding angka resmi.
   - [x] **a.** (M) Kartu “Inflasi pribadi” sesudah kartu kebebasan
@@ -7658,8 +7658,19 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     browser `personal-inflation-*` di `tests/cashflow_browser.py`, serta
     isian baru di `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Isi otomatis imbal hasil setelah inflasi di kartu
+  - [x] **b.** (S) Isi otomatis imbal hasil setelah inflasi di kartu
     kebebasan finansial dari angka ini, bila pemilik mau.
+    Di formulir nilai investasi ada isian “Imbal hasil sebelum inflasi (%)”
+    dan tombol “Kurangi inflasi pribadi X%” (muncul hanya bila inflasi
+    pribadi bisa dihitung). Menekannya mengisi imbal hasil setelah inflasi =
+    sebelum inflasi − inflasi pribadi per tahun; baru tersimpan lewat “Simpan
+    nilai”. Hasil di bawah 0% atau di atas 20% ditolak dengan pesan. Tidak ada
+    data baru.
+    *Keputusan agen (mudah dibatalkan):* dikurangi biasa (seperti petunjuk di
+    kartu inflasi), bukan rumus Fisher; isian sebelum inflasi tidak disimpan.
+    *Tes:* `investmentValues.test.ts`; kasus browser `personal-inflation-*`
+    di `tests/cashflow_browser.py` diperluas.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
 - [ ] **MW-203 — Portofolio dengan harga beli rata-rata**
   Pilihan pemilik 16 Desember 2026 (ide 29, putaran kedua daftar ide):

@@ -2,15 +2,17 @@ import { useId, useMemo, useState, type FormEvent } from 'react';
 import { FI_MIN_MONTHS, fiContributions, financialIndependenceTarget } from '../lib/financialIndependence';
 import { formatDate, type Currency } from '../lib/finance';
 import { monthLabel } from '../lib/historyView';
-import { applyInvestmentInput, crossoverProjection, investmentInput, type CrossoverProjection, type InvestmentValue } from '../lib/investmentValues';
+import { applyInvestmentInput, crossoverProjection, investmentInput, returnAfterInflation, returnPercentText, type CrossoverProjection, type InvestmentValue } from '../lib/investmentValues';
+import { percentText, personalInflation } from '../lib/personalInflation';
 import type { SourceDocument } from '../lib/sourceModel';
+import type { PostingContext } from '../lib/transferPostings';
 import { useInvestmentValues } from '../hooks/useInvestmentValues';
 import FiScenario from './FiScenario';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 
 /** MW-159a: a rough financial-independence number per currency, read-only. MW-159b: the owner's investment value against it. */
-export default function FinancialIndependenceCard({ data, currency, today }: { data: SourceDocument; currency: Currency; today: string }) {
+export default function FinancialIndependenceCard({ data, currency, today, postings }: { data: SourceDocument; currency: Currency; today: string; postings?: PostingContext }) {
   const { hidden } = usePrivacyAmounts();
   const result = useMemo(() => {
     try { return financialIndependenceTarget(data, currency, today); } catch { return null; }
@@ -30,7 +32,7 @@ export default function FinancialIndependenceCard({ data, currency, today }: { d
     {result?.months.length ? <ContributionPart data={data} currency={currency} today={today} /> : null}
     {data.demo
       ? <p className="stat-foot fi-investment-demo">Nilai investasi bisa dicatat setelah kamu memakai data sendiri.</p>
-      : <InvestmentPart key={currency} currency={currency} today={today} monthlySpending={result?.monthlyMedian ?? null} />}
+      : <InvestmentPart key={currency} data={data} postings={postings} currency={currency} today={today} monthlySpending={result?.monthlyMedian ?? null} />}
     {result?.monthlyMedian != null && result.monthlyMedian > 0 && <FiScenario key={currency} demo={data.demo} currency={currency} today={today} monthlySpending={result.monthlyMedian} />}
   </section>;
 }
@@ -68,11 +70,11 @@ function ContributionPart({ data, currency, today }: { data: SourceDocument; cur
 }
 
 /** The owner's own estimate, kept apart from the ledger; nothing here records or changes an entry. */
-function InvestmentPart({ currency, today, monthlySpending }: { currency: Currency; today: string; monthlySpending: number | null }) {
+function InvestmentPart({ data, postings, currency, today, monthlySpending }: { data: SourceDocument; postings?: PostingContext; currency: Currency; today: string; monthlySpending: number | null }) {
   const { hidden } = usePrivacyAmounts();
   const investments = useInvestmentValues();
   const item = Object.hasOwn(investments.values, currency) ? investments.values[currency] : undefined;
-  const [form, setForm] = useState<{ value: string; returnPct: string; base: string | null } | null>(null);
+  const [form, setForm] = useState<{ value: string; returnPct: string; nominalPct: string; base: string | null } | null>(null);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const projection = useMemo(() => {
@@ -81,7 +83,7 @@ function InvestmentPart({ currency, today, monthlySpending }: { currency: Curren
   }, [item, monthlySpending]);
 
   function open() {
-    setForm({ ...investmentInput(investments.values, currency), base: investments.raw });
+    setForm({ ...investmentInput(investments.values, currency), nominalPct: '', base: investments.raw });
     setMessage(null);
   }
   async function store(valueText: string, returnText: string) {
@@ -116,6 +118,10 @@ function InvestmentPart({ currency, today, monthlySpending }: { currency: Curren
       <label className="field"><span className="field-label">Perkiraan imbal hasil per tahun setelah inflasi (%)</span>
         <input className="field-input" aria-label="Perkiraan imbal hasil per tahun setelah inflasi (%)" inputMode="decimal" autoComplete="off" maxLength={6} placeholder="Contoh: 3" value={form.returnPct} disabled={pending}
           onChange={event => { setForm({ ...form, returnPct: event.target.value }); setMessage(null); }} /></label>
+      <RealReturnHelper data={data} postings={postings} currency={currency} today={today} disabled={pending} nominal={form.nominalPct}
+        onNominal={nominalPct => { setForm({ ...form, nominalPct }); setMessage(null); }}
+        onFill={(returnPct, text) => { setForm({ ...form, returnPct }); setMessage({ text, ok: true }); }}
+        onError={text => setMessage({ text, ok: false })} />
       <p className="field-help">Tersimpan di browser ini, terpisah dari catatan transaksi, dan ikut file “Cadangkan semuanya”. Uangku tidak menghubungi bank atau aplikasi investasi; ketik ulang bila nilainya berubah.</p>
       <div className="fi-investment-actions">
         <button type="submit" className="button primary small" disabled={pending}>Simpan nilai</button>
@@ -124,6 +130,34 @@ function InvestmentPart({ currency, today, monthlySpending }: { currency: Curren
       </div>
     </form> : !investments.error && <button type="button" className="button secondary small" onClick={open}>{item ? 'Ubah nilai investasi' : 'Catat nilai investasi'}</button>}
     {message && <p className={`notice ${message.ok ? 'success' : 'warning'}`} role={message.ok ? 'status' : 'alert'} data-testid="fi-investment-message">{message.text}</p>}
+  </div>;
+}
+
+/**
+ * MW-202b: fills the after-inflation return from a return before inflation minus the owner's personal inflation,
+ * only when they press the button. Nothing is saved until they press "Simpan nilai".
+ */
+function RealReturnHelper({ data, postings, currency, today, disabled, nominal, onNominal, onFill, onError }: {
+  data: SourceDocument; postings?: PostingContext; currency: Currency; today: string; disabled: boolean; nominal: string;
+  onNominal: (text: string) => void; onFill: (returnPct: string, message: string) => void; onError: (message: string) => void;
+}) {
+  const inflation = useMemo(() => {
+    try { return personalInflation(data, currency, today, postings)?.annual ?? null; } catch { return null; }
+  }, [data, currency, today, postings]);
+  if (inflation === null) return null;
+  const rate = percentText(inflation);
+  function fill() {
+    try {
+      const bp = returnAfterInflation(nominal, inflation!);
+      const text = returnPercentText(bp);
+      onFill(text, `Imbal hasil setelah inflasi diisi ${text}%: ${nominal.trim().replace(/\s*%$/, '')}% dikurangi inflasi pribadi ${rate}. Periksa, lalu simpan.`);
+    } catch (error) { onError(error instanceof Error ? error.message : 'Imbal hasil belum dapat dihitung.'); }
+  }
+  return <div className="fi-real-return" data-testid="fi-real-return" data-inflation={Math.round(inflation * 10_000)}>
+    <label className="field"><span className="field-label">Imbal hasil sebelum inflasi (%), bila ingin dihitungkan</span>
+      <input className="field-input" aria-label="Imbal hasil sebelum inflasi (%)" inputMode="decimal" autoComplete="off" maxLength={7} placeholder="Contoh: 15" value={nominal} disabled={disabled}
+        onChange={event => onNominal(event.target.value)} /></label>
+    <button type="button" className="button secondary small" disabled={disabled || !nominal.trim()} onClick={fill}>Kurangi inflasi pribadi {rate}</button>
   </div>;
 }
 

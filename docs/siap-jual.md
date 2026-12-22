@@ -149,7 +149,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Perkiraan pemasukan | ~~Baru dari pemasukan rutin; sebut di kartu~~ beres di MW-259 |
 | Rasio tabungan | D4 |
 | Skenario kebebasan finansial | D4 (MW-159c simulasi Monte Carlo tidak dikerjakan) |
-| Inflasi pribadi | MW-202b isi otomatis imbal hasil setelah inflasi |
+| Inflasi pribadi | ~~MW-202b isi otomatis imbal hasil setelah inflasi~~ beres |
 | Umur uang | Periksa standar |
 
 ### Tabungan, utang, dan aset
