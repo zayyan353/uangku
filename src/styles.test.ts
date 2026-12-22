@@ -168,6 +168,16 @@ describe('styles.css', () => {
     expect(depth.flatMap(shadow => shadow.selectors).sort()).toEqual(['.account-panel', '.mobile-nav button.mobile-record', '.modal', '.toast']);
   });
 
+  it('spaces margins, paddings and gaps on the 4px grid (MW-249)', () => {
+    // Steps of 1, 2 and 6px stay allowed for hairlines and the inside of small controls.
+    const declarations = [...css.matchAll(/(?<![-\w])((?:margin|padding)(?:-[a-z-]+)?|gap|row-gap|column-gap)\s*:\s*([^;}]+)/g)];
+    expect(declarations.length).toBeGreaterThan(500);
+    const offenders = declarations.flatMap(match => [...match[2].matchAll(/(?<![\d.])(\d+)px\b/g)]
+      .map(value => Number(value[1])).filter(value => ![0, 1, 2, 6].includes(value) && value % 4 !== 0)
+      .map(value => `${match[1]}: ${match[2].trim()} (${value}px)`));
+    expect(offenders).toEqual([]);
+  });
+
   it('uses only the 400, 500, 600 and 700 font weights', () => {
     const weights = [...css.matchAll(/font-weight:\s*([^;}]+)/g)].map(match => match[1].trim());
     expect(weights.length).toBeGreaterThan(0);

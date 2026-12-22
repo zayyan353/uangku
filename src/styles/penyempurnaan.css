@@ -17,7 +17,7 @@
 /* 3: sorotan baris dompet simetris; garis pemisah tetap sejajar judul kartu. */
 .wallet-panel .wallet-row-wrap > .wallet-row,
 .wallet-panel .wallet-row-wrap:first-child > .wallet-row,
-.wallet-panel .wallet-row-wrap:last-child > .wallet-row { padding: 12px 10px; margin: 2px -10px; border-radius: var(--radius-lg); }
+.wallet-panel .wallet-row-wrap:last-child > .wallet-row { padding: 12px 8px; margin: 2px -8px; border-radius: var(--radius-lg); }
 
 /* 8: digit sejajar antarbaris. */
 .wallet-amount, .amount-cell, .balance-number, .wallet-card-balance, .category-value,
@@ -52,7 +52,7 @@
   .account-trigger::after { inset: -6px; }
   .type-scroll::after { inset: -9px; }
   input.selection-checkbox, .selection-checkbox input[type=checkbox] { width: 24px; height: 24px; }
-  .selection-hit { position: relative; z-index: 1; width: 44px; height: 44px; margin: -10px -20px -10px 0; }
+  .selection-hit { position: relative; z-index: 1; width: 44px; height: 44px; margin: -8px -20px -8px 0; }
   th .selection-hit { margin-right: -12px; }
   th .selection-hit input.selection-checkbox { margin-right: 0; }
 }
@@ -68,5 +68,5 @@
   .cashflow-controls label:not(.date-pill) { flex-basis: 100%; }
   .cashflow-period-row .date-pill > svg { display: none; }
   .cashflow-period-row .date-pill input { width: 118px; max-width: 118px; }
-  .cashflow-period-row .button { padding-left: 10px; padding-right: 10px; }
+  .cashflow-period-row .button { padding-left: 8px; padding-right: 8px; }
 }

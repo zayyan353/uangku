@@ -8397,3 +8397,20 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   token, ketebalan garis yang ditimpa, dan `size` selain 16, 18, atau 28 di
   komponen (gagal pada kode sebelum MW ini).
   *Belum terbukti:* tampilan belum dilihat di HP asli.
+
+- [x] **MW-249 — Spasi di kelipatan 4 (siap jual T9)** (M)
+  Permintaan pemilik 22 Desember 2026 (tahap merapikan dengan panduan desain,
+  bagian 5).
+  *Selesai:* 515 nilai `margin`, `padding`, dan `gap` di semua file CSS
+  digeser ke kelipatan 4 terdekat. Angka ganjil ke kelipatan terdekat (13 ke
+  12, 15 ke 16, 9 ke 8); angka yang tepat di tengah turun di bawah 20 (10 ke
+  8, 14 ke 12, 18 ke 16) agar kontrol tetap ringkas, dan naik dari 22 (22 ke
+  24, padding kartu kini 24 sesuai kepadatan panduan). Langkah 1, 2, dan 6px
+  tetap boleh untuk garis tipis dan isi kontrol kecil.
+  *Keputusan agen (mudah dibatalkan):* tinggi (`height`, `min-height`) belum
+  digeser karena ikut menentukan ukuran tombol dan grafik; dirapikan per fungsi
+  di Tahap 3. Aturan pembulatan di atas juga keputusan agen.
+  *Tes:* `src/styles.test.ts` menolak margin, padding, dan celah di luar
+  kelipatan 4 selain 1, 2, dan 6px (gagal pada CSS sebelum MW ini). Tes
+  browser tata letak HP dan iPad jalan di CI.
+  *Belum terbukti:* tampilan belum dilihat di HP asli.
