@@ -71,7 +71,7 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .brand { display: flex; align-items: center; gap: 11px; padding: 0 13px; margin-bottom: 48px; text-decoration: none; }
 .brand-mark svg { width: 23px; height: 23px; }
 .brand-copy { font-size: 25px; font-weight: 700; letter-spacing: -1px; }
-.brand-copy small { display: block; font-size: var(--text-sm); color: #a0b2a6; letter-spacing: 1.5px; text-transform: uppercase; font-weight: 500; margin-top: 3px; }
+.brand-copy small { display: block; font-size: var(--text-sm); color: #a0b2a6; font-weight: 500; margin-top: 3px; }
 .sidebar nav { display: flex; flex-direction: column; gap: 7px; }
 .nav-item:hover { background: #ffffff0a; color: white; }
 .nav-item.active { background: var(--lime); color: var(--forest); font-weight: 600; box-shadow: 0 3px 12px #10291f0a; }
@@ -109,7 +109,7 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .date-pill svg { width: 15px; height: 15px; }
 .date-pill input { background: transparent; border: 0; color: var(--control-text, #596954); max-width: 132px; font-size: var(--text-md); }
 .page-header { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 24px; }
-.eyebrow { text-transform: uppercase; letter-spacing: 1.4px; color: var(--text-muted); font-weight: 600; font-size: var(--text-sm); margin: 0 0 8px; }
+.eyebrow { color: var(--text-muted); font-weight: 600; font-size: var(--text-sm); margin: 0 0 8px; }
 .page-title { font-size: clamp(25px, 2.2vw, 34px); letter-spacing: -1.15px; line-height: 1.22; font-weight: 600; margin: 0 0 8px; color: var(--text-emphasis, var(--text)); overflow-wrap: anywhere; }
 .page-actions { display: flex; gap: 9px; flex-wrap: wrap; }
 .button.primary { color: var(--primary-text, #f8fced); background: var(--primary-surface, var(--forest)); border-color: var(--primary-surface, var(--forest)); }
@@ -181,7 +181,7 @@ button:active:not(:disabled) { transform: translateY(1px); }
 
 .table-wrap { overflow-x: auto; width: 100%; min-width: 0; scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb, #c6d0bc) var(--scrollbar-track, #f5f7ef); }
 .transactions-table, .import-table { width: 100%; border-collapse: collapse; text-align: left; font-size: var(--text-md); }
-.transactions-table th, .import-table th { color: var(--text-muted); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: .7px; font-weight: 500; padding: 10px 12px 14px; border-bottom: 1px solid var(--divider, #edf0e6); white-space: nowrap; }
+.transactions-table th, .import-table th { color: var(--text-muted); font-size: var(--text-sm); font-weight: 500; padding: 10px 12px 14px; border-bottom: 1px solid var(--divider, #edf0e6); white-space: nowrap; }
 .transactions-table th, .import-table th { position: relative; }
 .transactions-table th:first-child, .transactions-table td:first-child { padding-left: 0; }
 .transactions-table th:last-child, .transactions-table td:last-child { padding-right: 0; }

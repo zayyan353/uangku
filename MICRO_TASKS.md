@@ -8324,3 +8324,18 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   bukan 0 di teks bawah 16px selain label huruf besar itu (gagal pada CSS
   sebelum MW ini).
   *Belum terbukti:* tampilan belum dilihat di HP asli.
+
+- [x] **MW-245 — Label huruf besar jadi huruf kapital di awal (siap jual T4)** (S)
+  Permintaan pemilik 22 Desember 2026 (tahap merapikan dengan panduan desain,
+  bagian 4).
+  *Selesai:* tidak ada lagi `text-transform: uppercase` di CSS. Kepala tabel
+  transaksi dan impor, label grup tanggal di HP, label kolom impor di HP,
+  `.eyebrow`, dan tulisan kecil di bawah merek kini tampil seperti ditulis,
+  tanpa jarak huruf lebar. Teks yang ditulis huruf besar di kode juga diganti:
+  "Ruang uangmu" di menu samping, "Sedikit dicatat, banyak terbantu" di
+  Ringkasan, dan "Cara kerjanya" di halaman impor. Label 11px yang dulu huruf
+  besar naik ke 12px agar tetap terbaca dalam huruf kecil.
+  *Tes:* `src/styles.test.ts` menolak `text-transform: uppercase`, dan tes
+  jarak huruf dari MW-244 tidak lagi memberi pengecualian untuk label huruf
+  besar (keduanya gagal pada CSS sebelum MW ini).
+  *Belum terbukti:* tampilan belum dilihat di HP asli.

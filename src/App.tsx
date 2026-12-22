@@ -1409,7 +1409,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         >{categoryPreferences.error}</p>}
         <div className="page-header">
           <div>{page === 'overview' &&
-            <div className="eyebrow">SEDIKIT DICATAT, BANYAK TERBANTU</div>}
+            <div className="eyebrow">Sedikit dicatat, banyak terbantu</div>}
             <h1 className="page-title">{titles[page][0]} {page === 'overview' &&
               <span className="greeting-leaf">✳</span>}</h1>
             <p className="page-subtitle">{titles[page][1]}</p>

@@ -40,7 +40,7 @@ fungsi sekaligus, jadi pemeriksaan per fungsi sesudahnya tidak diulang.
   ulang.
 - [x] **T3.** Berat huruf 600 untuk judul (700 hanya nama merek) dan jarak
   huruf 0 di teks bawah 16px.
-- [ ] **T4.** Label huruf besar berjarak lebar diganti huruf kapital di awal
+- [x] **T4.** Label huruf besar berjarak lebar diganti huruf kapital di awal
   (sidebar, kepala tabel transaksi dan impor, label grup tanggal).
 - [ ] **T5.** Bayangan: dua tingkat netral, hanya untuk yang melayang.
 - [ ] **T6.** Teks layar: tanda pisah panjang di kalimat dan titik di judul
