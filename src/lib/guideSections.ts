@@ -330,6 +330,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Selama minggu ini masih berjalan, pembandingnya minggu lalu sampai hari yang sama.',
       'Yang dihitung sama dengan kalender pengeluaran: belanja dan biaya transfer dari rekening dan e-wallet, tanpa dompet tunai.',
       'Kartu ini hanya membaca catatanmu, jadi tidak ada yang disimpan dan cadangan tidak berubah.',
+      'Uangku tidak mengirim rekap ke notifikasi tiap Senin. Notifikasi terjadwal butuh server pengirim, sedangkan Uangku tidak punya server dan semua catatanmu tetap di browser ini. Buka kartunya saja saat mau melihat rekap.',
     ],
   },
   {
@@ -594,6 +595,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Tiap tanggal jadi acara seharian dengan pengingat jam 09.00 sehari sebelumnya.',
       'Yang ikut: sisa cicilan mulai hari ini dan tagihan kartu kredit 12 bulan ke depan. Nominal tidak ikut selama nominal disembunyikan.',
       'Kalau cicilan berubah, unduh lagi. Acara lama di kalender tidak terhapus sendiri.',
+      'Belum ada langganan kalender yang memperbarui sendiri. Langganan seperti itu butuh alamat di server yang selalu menyala, sedangkan Uangku tidak punya server dan datamu tidak dikirim ke mana pun.',
     ],
   },
   {

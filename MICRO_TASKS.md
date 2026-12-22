@@ -7850,8 +7850,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     kasus browser `weekly-recap-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
   - [ ] **b.** (S) Kirim rekap ke notifikasi tiap Senin pagi.
+    *Ditunda sampai ada server:* batasnya ditulis di Panduan bagian Rekap
+    mingguan (MW-267).
 
-- [ ] **MW-205 — Refleksi bulanan (Kakeibo)** (M)
+- [x] **MW-205 — Refleksi bulanan (Kakeibo)** (M)
   Ide 32 dari daftar ide aplikasi lain, dipilih pemilik 16 Desember 2026.
   - [x] **a.** (M) Kartu “Refleksi bulanan” di Ringkasan untuk bulan dan mata
     uang yang dipilih: berapa uang masuk, target menabung dan sisa bulan itu,
@@ -7865,7 +7867,8 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `fullBackup.test.ts`, `persistence.test.ts`; kasus browser `kakeibo-*` di
     `tests/cashflow_browser.py`, cadangan di `tests/full_backup_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Kelompok ikut berganti saat kategori diganti namanya.
+  - [x] **b.** (S) Kelompok ikut berganti saat kategori diganti namanya.
+    *Beres di MW-251* (siap jual D1).
 
 - [ ] **MW-206 — Aturan nabung kecil**
   Permintaan pemilik 16 Desember 2026 (ide 33 dari daftar ide app keuangan
@@ -8307,6 +8310,8 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     iPhone sungguhan.
   - [ ] **b.** (S) Langganan kalender (URL) supaya perubahan ikut sendiri,
     bila nanti ada server.
+    *Ditunda sampai ada server:* batasnya ditulis di Panduan bagian Jatuh
+    tempo ke Kalender iPhone (MW-267).
 
 - [ ] **MW-217 — Ukuran huruf dan kontras**
   Permintaan pemilik 16 Desember 2026 (ide 51 dari daftar ide app keuangan
@@ -8873,3 +8878,13 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   pulihkan cadangan lewat aplikasi File, menu ikon iPad tegak, dua kolom tanpa
   celah, papan ketik, perbesaran 200%, Kurangi Gerakan). T11 di siap-jual
   tetap terbuka sampai pemilik mencobanya.
+
+- [x] **MW-267 — Rapikan sisa tahap 3 siap jual** (S)
+  Baris tahap 3 yang hanya menunggu D1–D4 dicoret karena keempatnya sudah
+  beres (MW-251 sampai MW-254); yang tersisa di baris itu tinggal periksa
+  standar. MW-205b ditandai beres karena sudah dikerjakan di MW-251. Dua batas
+  yang butuh server ditulis di Panduan: rekap mingguan tidak dikirim ke
+  notifikasi Senin (MW-204b), dan belum ada langganan kalender yang
+  memperbarui sendiri (MW-216b). Keduanya tetap terbuka di sini sampai ada
+  server.
+  *Tes:* tes Panduan yang ada (`guideSections.test.ts`).

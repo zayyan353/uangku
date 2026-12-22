@@ -135,8 +135,8 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Fungsi | Sisa |
 |---|---|
 | Dompet dan saldo awal | Periksa standar |
-| Cek saldo | D2 |
-| Grafik saldo per dompet | D4 |
+| Cek saldo | ~~D2~~ beres; periksa standar |
+| Grafik saldo per dompet | ~~D4~~ beres; periksa standar |
 | Saldo minimum dompet | ~~Kartunya hilang di mode sederhana~~ beres di MW-255: peringatannya tetap tampil di mode sederhana |
 | Beberapa mata uang | Periksa standar |
 
@@ -158,7 +158,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Cari dan filter | ~~Filter kategori hanya memuat kategori dari pengaturan~~ beres di MW-256: kategori lama yang masih dipakai catatan punya bagian sendiri |
 | Batalkan hapus atau ubah | Periksa standar |
 | Sub-kategori | ~~Sub-kategori terhapus diam-diam saat kategori diganti~~ beres di MW-257: formulir memberi tahu dan menawarkan membawanya |
-| Pecah struk | D3 |
+| Pecah struk | ~~D3~~ beres; periksa standar |
 | Cek kerapian | Periksa standar |
 
 ### Anggaran
@@ -168,11 +168,11 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Anggaran bulanan | Periksa standar |
 | Isi anggaran dari riwayat | ~~MW-193b tombol yang sama di tab Anggaran~~ beres |
 | Anggaran berlanjut | ~~MW-192b sisa anggaran di formulir pengeluaran~~ beres |
-| Anggaran mingguan | D1 |
+| Anggaran mingguan | ~~D1~~ beres; periksa standar |
 | Target hemat | ~~Pembulatan ke bawah dijelaskan di kartu~~ beres di MW-258 |
 | Periode gajian | ~~MW-189b anggaran di Ringkasan ikut periode gajian; MW-189c sisa anggaran di formulir pengeluaran~~ beres |
 | Pembagi gaji | ~~MW-191b ikut periode gajian~~ beres |
-| Pembagian 50/30/20 | ~~MW-220b ikut periode gajian~~ beres, D1 |
+| Pembagian 50/30/20 | ~~MW-220b ikut periode gajian; D1~~ beres; periksa standar |
 
 ### Kartu Ringkasan
 
@@ -183,8 +183,8 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Garis laju belanja | ~~MW-186b per kategori yang punya anggaran~~ beres |
 | Perkiraan saldo akhir bulan | Periksa standar |
 | Kalender pengeluaran dan pola hari boros | Pola hanya per hari (jam tidak tercatat di data); ikut rentang tahun kalender |
-| Rekap mingguan | MW-204b notifikasi Senin butuh server; tulis sebagai batas di Panduan |
-| Refleksi bulanan | D1 |
+| Rekap mingguan | ~~MW-204b notifikasi Senin butuh server; tulis sebagai batas di Panduan~~ batas ditulis (MW-267) |
+| Refleksi bulanan | ~~D1~~ beres; periksa standar |
 | Tempat belanja teratas | Periksa standar |
 | Pantau tempat belanja | ~~MW-195b peringatan saat mencatat~~ beres |
 | Langganan | ~~MW-187b tandai sendiri mana yang langganan~~ beres |
@@ -194,8 +194,8 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Pengeluaran gak biasa | Periksa standar |
 | Biaya hidup per hari | Periksa standar |
 | Perkiraan pemasukan | ~~Baru dari pemasukan rutin; sebut di kartu~~ beres di MW-259 |
-| Rasio tabungan | D4 |
-| Skenario kebebasan finansial | D4 (MW-159c simulasi Monte Carlo tidak dikerjakan) |
+| Rasio tabungan | ~~D4~~ beres; periksa standar |
+| Skenario kebebasan finansial | ~~D4~~ beres; MW-159c simulasi Monte Carlo tidak dikerjakan |
 | Inflasi pribadi | ~~MW-202b isi otomatis imbal hasil setelah inflasi~~ beres |
 | Umur uang | Periksa standar |
 
@@ -215,10 +215,10 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Kekayaan bersih | ~~MW-184b grafik per bulan~~ beres: “Per bulan” dari riwayat nilai |
 | Portofolio | ~~MW-203b grafik nilai dari waktu ke waktu~~ beres: “Nilai per bulan” |
 | Harga per pakai | ~~MW-214b isi dari transaksi pembelian~~ beres |
-| Hari tanpa jajan | ~~MW-215b pilih bulan lain~~ beres, D1 |
-| Jatuh tempo ke Kalender iPhone | MW-216b langganan kalender butuh server; tulis sebagai batas |
+| Hari tanpa jajan | ~~MW-215b pilih bulan lain; D1~~ beres; periksa standar |
+| Jatuh tempo ke Kalender iPhone | ~~MW-216b langganan kalender butuh server; tulis sebagai batas~~ batas ditulis (MW-267) |
 | Acara dan trip | ~~MW-188b refund mengurangi total acara~~ beres: refund dan transaksi di luar tanggal |
-| Ikon kategori | D1 |
+| Ikon kategori | ~~D1~~ beres; periksa standar |
 
 ### Tampilan, cadangan, dan lain-lain
 
@@ -228,7 +228,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Ukuran huruf dan kontras | Periksa standar di semua halaman |
 | Tampilan iPad | iPad tegak tetap satu kolom; periksa di iPad asli |
 | Tema, sapaan, privasi | Periksa standar |
-| Cadangan dan pindah perangkat | D2, D4 |
+| Cadangan dan pindah perangkat | ~~D2, D4~~ beres; periksa standar |
 | Pasang di HP | Periksa di iPhone asli |
 | Ringkasan untuk AI dan diagram arus | Periksa standar |
 | Tetap cepat dengan data banyak | ~~MW-236b validasi saat simpan~~ beres: diukur, tidak perlu diubah |
