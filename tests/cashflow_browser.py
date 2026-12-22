@@ -2310,6 +2310,40 @@ def budget_suggest(case):
     case.assert_unchanged()
 
 
+def overview_two_columns(case):
+    """MW-222a: above 1000px the Ringkasan cards sit in two columns; wide charts span both; at 1000px and below one column."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    grid = page.get_by_test_id('overview-cards')
+    grid.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    expect(grid.locator(':scope > .monthly-trend')).to_be_visible()
+    layout = page.evaluate("""() => {
+      const grid = document.querySelector('[data-testid="overview-cards"]'), box = grid.getBoundingClientRect();
+      return { width: box.width, overflow: document.documentElement.scrollWidth - innerWidth,
+        cards: [...grid.children].map(card => { const r = card.getBoundingClientRect();
+          return { wide: card.matches('.monthly-trend, .forecast-panel, .spending-calendar'),
+            left: Math.round(r.left - box.left), width: r.width, top: Math.round(r.top) }; }) };
+    }""")
+    cards = layout['cards']
+    assert len(cards) >= 4, layout
+    assert layout['overflow'] <= 0, layout
+    if case.width > 1000:
+        for card in cards:
+            if card['wide']:
+                assert card['left'] == 0 and abs(card['width'] - layout['width']) < 2, layout
+            else:
+                assert card['width'] < layout['width'] * 0.55, layout
+        assert any(card['left'] > 0 for card in cards), layout
+        tops = [card['top'] for card in cards if not card['wide']]
+        assert len(set(tops)) < len(tops), layout
+    else:
+        for card in cards:
+            assert card['left'] == 0 and abs(card['width'] - layout['width']) < 2, layout
+    case.assert_unchanged()
+
+
 def income_forecast(case):
     """MW-226a: recurring income expected next month beside the recent average; nothing is stored."""
     page = case.page
@@ -4634,6 +4668,8 @@ def cases():
         entry('spend', 12_000, 'expense', date='2026-12-02', category='Makan')], [wallet(opening=1_000_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'income-forecast-{width}-{theme}', {'width': width, 'theme': theme, 'data': income_data}, income_forecast))
+    for width, height, theme in [(1180, 820, 'light'), (1440, 1000, 'dark'), (820, 1180, 'light'), (390, 844, 'dark')]:
+        result.append((f'overview-two-columns-{width}-{theme}', {'width': width, 'height': height, 'theme': theme, 'data': recurring_data}, overview_two_columns))
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'upcoming-{width}-{theme}', {'width': width, 'theme': theme, 'data': safe_data}, upcoming))
     watch_data = document([

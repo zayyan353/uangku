@@ -8211,6 +8211,22 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `ux_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
 
+- [x] **MW-222a — Tampilan iPad dua kolom** (S)
+  Ide 63 dari daftar ide (dipilih pemilik 16 Desember 2026). Di layar lebih
+  dari 1000px (iPad mendatar dan komputer), kartu Ringkasan di bawah "Dompetmu"
+  dan pasangan "Aman dibelanjakan hari ini" dan "Pembagi gaji" berjajar dua
+  kolom dalam `.overview-cards`. "Tren", "Perkiraan saldo akhir bulan", dan
+  "Kalender pengeluaran" tetap selebar halaman. Di 1000px ke bawah (iPad tegak
+  dan HP) semuanya satu kolom seperti sebelumnya, sama dengan `.dashboard-columns`.
+  Urutan DOM dan urutan Tab tidak berubah; kartu yang kosong tidak meninggalkan
+  celah. Tidak ada kunci baru. Panduan "Tampilan dan sapaan" mendapat satu catatan.
+  *Keputusan agen (mudah dibatalkan):* iPad tegak tetap satu kolom karena dengan
+  sidebar tiap kolom cuma sekitar 250px; kartu di satu baris rata atas, bukan
+  disamakan tingginya, supaya membuka formulir di satu kartu tidak meregangkan
+  kartu sebelahnya.
+  *Tes:* kasus browser `overview-two-columns` di `tests/cashflow_browser.py`.
+  *Belum terbukti:* belum dicoba di iPad asli; tes browser hanya dijalankan di CI.
+
 - [ ] **MW-236 — Tetap cepat dengan data banyak**
   Permintaan pemilik 16 Desember 2026 (ide 82 dari daftar ide app keuangan
   lain): Uangku tetap cepat saat catatannya banyak.
