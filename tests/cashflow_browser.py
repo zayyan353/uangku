@@ -3647,7 +3647,8 @@ def events_trip(case):
     nearby = card.get_by_test_id('event-nearby')
     ticket = nearby.get_by_test_id('event-entry').filter(has_text='Transportasi')
     expect(nearby.get_by_test_id('event-entry')).to_have_count(2)
-    ticket.get_by_role('checkbox').check()
+    # Click, not check: once added the row leaves this list, so there is no box left to read back.
+    ticket.get_by_role('checkbox').click()
     expect(message).to_contain_text('Transaksi dari luar tanggal masuk ke acara.')
     assert json.loads(stored())[0]['added'] == ['trip-ticket'], stored()
     expect(lira.get_by_test_id('event-total')).to_have_attribute('data-amount', '20500')
@@ -4908,7 +4909,7 @@ def cases():
         entry('buy-2', 1_210, 'expense', date='2026-12-08', category='Belanja'),
         entry('old', 1_010, 'expense', date='2026-11-20', category='Belanja'),
         entry('pay', 1_234, 'income', date='2026-12-01'),
-    ], [wallet(opening=1_000_000)])
+    ], [wallet(opening=1_000_000), wallet('saving', 'Synthetic savings', opening=0)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'round-up-{width}-{theme}', {'width': width, 'theme': theme, 'data': round_data}, round_up))
     pay_data = document([
