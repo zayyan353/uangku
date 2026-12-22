@@ -10,7 +10,9 @@ const darkRules = rules.filter(rule => rule.selector.startsWith(`${DARK} `));
 
 const tokens = ['divider', 'row-hover', 'row-selected', 'track', 'scrollbar-thumb', 'scrollbar-track',
   'tint-surface', 'tint-border', 'dashed-surface', 'dashed-border', 'drop-active-surface', 'drop-active-border',
-  'backdrop', 'modal-shadow', 'popover-shadow', 'nav-surface', 'nav-border', 'nav-shadow', 'import-row-surface'];
+  'backdrop', 'nav-surface', 'nav-border', 'import-row-surface'];
+// MW-246: bayangan modal, menu munculan, dan navigasi HP kini memakai --shadow-sm dan --shadow-lg dari :root,
+// yang ditimpa tema gelap (diperiksa di styles.test.ts).
 const surfaces = ['panel', 'stat-card', 'wallet-card', 'modal', 'modal-backdrop', 'modal-header', 'modal-footer',
   'wallet-row', 'wallet-row-wrap', 'wallet-card-footer', 'bulk-review-confirm', 'table-wrap', 'category-track',
   'add-wallet-card', 'import-dropzone', 'generic-import-file', 'review-scope', 'bulk-review-panel',
