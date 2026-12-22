@@ -1,0 +1,180 @@
+# Checklist siap jual Uangku
+
+Dibuat 22 Desember 2026 (MW-241) setelah semua ide pilihan pemilik selesai.
+Pemilik ingin setiap fungsi dirapikan sampai tidak ada yang setengah jadi,
+karena Uangku mungkin dijual. Daftar ini urutan kerjanya. Setiap butir
+dikerjakan sebagai MW sendiri di `MICRO_TASKS.md`, lalu dicentang di sini.
+
+Yang **tidak** masuk tahap ini: ide 19 (menunggu contoh file mutasi bank),
+ide 36, 39, 49, dan 50 (menunggu pilihan pemilik), dan halaman jualan (ide 64),
+yang dikerjakan paling akhir setelah daftar ini selesai.
+
+## Standar siap jual
+
+Satu fungsi dianggap siap jual kalau delapan hal ini benar:
+
+1. **Lengkap.** Tidak ada sub-tugas terbuka yang membuat fungsinya terasa
+   setengah jadi. Sub-tugas yang memang tidak bisa dibuat (misalnya butuh
+   server) disebut di Panduan sebagai batas, bukan disembunyikan.
+2. **Ikut cadangan.** Semua yang disimpan fungsi itu ikut "Cadangkan
+   semuanya" dan kembali saat dipulihkan (keputusan pemilik 15 Desember 2026).
+   Pilihan tampilan per perangkat (tema, ukuran huruf, privasi) tetap di luar.
+3. **Ada di Panduan,** dengan batasnya ditulis jujur.
+4. **Ikut `docs/panduan-desain.md`,** diperiksa dengan bagian 17.
+5. **Keadaan lain dirancang:** kosong, gagal, data banyak, nama panjang,
+   nominal besar.
+6. **Jalan di semua layar:** HP 320 dan 390px, iPad tegak dan mendatar, tema
+   terang dan gelap, kontras tinggi, dan huruf besar.
+7. **Ikut mode privasi dan mode sederhana** dengan cara yang masuk akal.
+8. **Ada tesnya:** tes unit untuk hitungan, tes browser untuk tampilan.
+
+## Tahap 1: tampilan di seluruh aplikasi
+
+Temuan bagian 16 panduan desain. Dikerjakan dulu karena menyentuh semua
+fungsi sekaligus, jadi pemeriksaan per fungsi sesudahnya tidak diulang.
+
+- [ ] **T1.** Token gerak: satu kurva easing dan dua durasi, `transition`
+  yang tersebar diganti token, semua mati di `prefers-reduced-motion`.
+  Ini ide 83 (animasi): gerak hanya untuk modal, menu, dan umpan balik tekan.
+- [ ] **T2.** Sudut: kartu dan panel 16px, modal 20px, sudut dalam dihitung
+  ulang.
+- [ ] **T3.** Berat huruf 600 untuk judul (700 hanya nama merek) dan jarak
+  huruf 0 di teks bawah 16px.
+- [ ] **T4.** Label huruf besar berjarak lebar diganti huruf kapital di awal
+  (sidebar, kepala tabel transaksi dan impor, label grup tanggal).
+- [ ] **T5.** Bayangan: dua tingkat netral, hanya untuk yang melayang.
+- [ ] **T6.** Teks layar: tanda pisah panjang di kalimat dan titik di judul
+  pendek dibuang.
+- [ ] **T7.** Ukuran ikon: 16 di teks dan tombol, 18 di menu, satu ketebalan.
+- [ ] **T8.** Ringkasan punya satu elemen utama: kartu saldo lebih menonjol,
+  kartu angka ringkas tidak lagi sama tinggi dan sama bentuk.
+- [ ] **T9.** Spasi di luar kelipatan 4 dirapikan, file CSS per file.
+
+## Tahap 2: data yang harus benar di semua fungsi
+
+- [ ] **D1.** Ganti nama kategori ikut memindahkan semua pengaturan per
+  kategori: ikon (MW-198b), kelompok refleksi bulanan (MW-205b), tanda
+  kebutuhan/keinginan 50/30/20, hari tanpa jajan, target hemat, dan anggaran
+  mingguan. Sekarang beberapa hilang saat nama diganti.
+- [ ] **D2.** Tanggal cek saldo ikut cadangan. Sekarang tidak ikut (keputusan
+  agen 2 Desember 2026, sebelum keputusan pemilik "semuanya ke file
+  cadangan").
+- [ ] **D3.** Pecah struk dihitung di semua kartu yang memakai kategori.
+  Sekarang baru laporan utama, anggaran, dan bulan sama tahun lalu.
+- [ ] **D4.** Pilihan yang sekarang hilang saat halaman dibuka lagi ikut
+  disimpan dan dicadangkan: rentang rasio tabungan, geseran skenario
+  kebebasan finansial, dompet dan rentang grafik saldo.
+
+## Tahap 3: per fungsi
+
+Kolom "Sisa" berisi sub-tugas terbuka di `MICRO_TASKS.md` dan batas yang
+dicatat saat fungsi dibuat. Setiap fungsi juga diperiksa dengan delapan
+standar di atas, termasuk melihat tampilannya di browser.
+
+### Dompet dan saldo
+
+| Fungsi | Sisa |
+|---|---|
+| Dompet dan saldo awal | Periksa standar |
+| Cek saldo | D2 |
+| Grafik saldo per dompet | D4 |
+| Saldo minimum dompet | Kartunya hilang di mode sederhana; pertimbangkan tetap tampil karena isinya peringatan |
+| Beberapa mata uang | Periksa standar |
+
+### Catat dan impor
+
+| Fungsi | Sisa |
+|---|---|
+| Catat transaksi dan pindah uang | Periksa standar |
+| Catat cepat dari iPhone | MW-185b tombol "Salin alamat Catat cepat" |
+| Template dan "Rutin bulan ini" | Periksa standar |
+| Impor mutasi bank | Periksa standar (ide 19 tetap menunggu contoh file) |
+| Kategori otomatis | Periksa standar |
+| Transfer antar dompet | Periksa standar |
+
+### Transaksi
+
+| Fungsi | Sisa |
+|---|---|
+| Cari dan filter | Filter kategori hanya memuat kategori dari pengaturan, belum kategori lama yang masih dipakai catatan |
+| Batalkan hapus atau ubah | Periksa standar |
+| Sub-kategori | Sub-kategori terhapus saat kategori diganti di formulir; beri tahu sebelum hilang |
+| Pecah struk | D3 |
+| Cek kerapian | Periksa standar |
+
+### Anggaran
+
+| Fungsi | Sisa |
+|---|---|
+| Anggaran bulanan | Periksa standar |
+| Isi anggaran dari riwayat | MW-193b tombol yang sama di tab Anggaran |
+| Anggaran berlanjut | MW-192b sisa anggaran di formulir pengeluaran |
+| Anggaran mingguan | D1 |
+| Target hemat | Pembulatan ke bawah dijelaskan di kartu |
+| Periode gajian | MW-189b pilihan bulan ikut periode gajian |
+| Pembagi gaji | MW-191b ikut periode gajian |
+| Pembagian 50/30/20 | MW-220b ikut periode gajian, D1 |
+
+### Kartu Ringkasan
+
+| Fungsi | Sisa |
+|---|---|
+| Aman dibelanjakan hari ini | MW-183b sisa tagihan kartu kredit ikut disisihkan |
+| Tren | MW-201b garis selisih pemasukan dan pengeluaran |
+| Garis laju belanja | MW-186b per kategori yang punya anggaran |
+| Perkiraan saldo akhir bulan | Periksa standar |
+| Kalender pengeluaran dan pola hari boros | Pola hanya per hari (jam tidak tercatat di data); ikut rentang tahun kalender |
+| Rekap mingguan | MW-204b notifikasi Senin butuh server; tulis sebagai batas di Panduan |
+| Refleksi bulanan | D1 |
+| Tempat belanja teratas | Periksa standar |
+| Pantau tempat belanja | MW-195b peringatan saat mencatat |
+| Langganan | MW-187b tandai sendiri mana yang langganan |
+| Akan datang | MW-194b tombol "Sudah bayar" dari strip |
+| Bandingkan bulan lalu | MW-190b selisih dalam persen |
+| Bulan sama tahun lalu | Periksa standar |
+| Pengeluaran gak biasa | Periksa standar |
+| Biaya hidup per hari | Periksa standar |
+| Perkiraan pemasukan | Baru dari pemasukan rutin; sebut di kartu |
+| Rasio tabungan | D4 |
+| Skenario kebebasan finansial | D4 (MW-159c simulasi Monte Carlo tidak dikerjakan) |
+| Inflasi pribadi | MW-202b isi otomatis imbal hasil setelah inflasi |
+| Umur uang | Periksa standar |
+
+### Tabungan, utang, dan aset
+
+| Fungsi | Sisa |
+|---|---|
+| Utang dan cicilan | Periksa standar |
+| Kartu kredit | MW-183b (lihat Aman dibelanjakan) |
+| Patungan dan utang teman | MW-196b catat pelunasan langsung dari kartu |
+| Target tabungan | MW-182b tagihan tahunan sebagai target |
+| Aturan nabung kecil | Periksa standar |
+| Tantangan 52 minggu | Periksa standar |
+| Hitungan pembulatan | MW-197b catat sebagai transfer |
+| Harga dalam jam kerja | MW-199b perkiraan gaji sebagai pemasukan |
+| Dana darurat | MW-200b catat setoran langsung |
+| Kekayaan bersih | MW-184b grafik per bulan |
+| Portofolio | MW-203b grafik nilai dari waktu ke waktu |
+| Harga per pakai | MW-214b isi dari transaksi pembelian |
+| Hari tanpa jajan | MW-215b pilih bulan lain, D1 |
+| Jatuh tempo ke Kalender iPhone | MW-216b langganan kalender butuh server; tulis sebagai batas |
+| Acara dan trip | MW-188b refund mengurangi total acara |
+| Ikon kategori | D1 |
+
+### Tampilan, cadangan, dan lain-lain
+
+| Fungsi | Sisa |
+|---|---|
+| Mode sederhana | Periksa apa saja yang disembunyikan (lihat saldo minimum) |
+| Ukuran huruf dan kontras | Periksa standar di semua halaman |
+| Tampilan iPad | iPad tegak tetap satu kolom; periksa di iPad asli |
+| Tema, sapaan, privasi | Periksa standar |
+| Cadangan dan pindah perangkat | D2, D4 |
+| Pasang di HP | Periksa di iPhone asli |
+| Ringkasan untuk AI dan diagram arus | Periksa standar |
+| Tetap cepat dengan data banyak | MW-236b validasi saat simpan |
+| Kapasitas jangka panjang | MW-109b butuh keputusan pemilik karena mengubah tempat penyimpanan |
+
+## Tahap 4: halaman jualan
+
+Ide 64, sesudah tahap 1 sampai 3 selesai.

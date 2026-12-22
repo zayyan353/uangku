@@ -8253,3 +8253,19 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     dokumen saat simpan (sekitar 40 ms di 10.000 catatan) belum disentuh.
   - [ ] **b.** (M) Validasi dokumen saat simpan memakai lagi catatan yang
     sudah tervalidasi.
+
+- [x] **MW-241 — Checklist siap jual per fungsi** (S)
+  Permintaan pemilik 16 Desember 2026: setelah semua ide selesai, setiap fungsi
+  dirapikan sampai tidak ada yang setengah jadi, karena Uangku mungkin dijual,
+  dengan desain anti-slop. Pemilik memilih masuk tahap ini 22 Desember 2026.
+  *Selesai:* `docs/siap-jual.md` berisi delapan standar siap jual, urutan kerja
+  (tahap 1 tampilan seluruh aplikasi dari bagian 16 panduan desain, termasuk
+  ide 83 gerak; tahap 2 data yang harus benar di semua fungsi; tahap 3 per
+  fungsi dengan sub-tugas terbuka dan batas yang tercatat; tahap 4 halaman
+  jualan, ide 64), dan apa yang tidak masuk tahap ini (ide 19, 36, 39, 49, 50).
+  *Keputusan agen (mudah dibatalkan):* sub-tugas yang butuh server (notifikasi
+  rekap mingguan MW-204b, langganan kalender MW-216b) dan simulasi Monte Carlo
+  MW-159c tidak dikerjakan; yang butuh server ditulis sebagai batas di Panduan.
+  MW-109b tetap menunggu keputusan pemilik karena mengubah tempat penyimpanan.
+  *Belum terbukti:* isi kolom "Sisa" dari `MICRO_TASKS.md`, catatan saat fitur
+  dibuat, dan pencarian kode, belum dari melihat setiap layar di browser.
