@@ -98,7 +98,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Fungsi | Sisa |
 |---|---|
 | Catat transaksi dan pindah uang | Periksa standar |
-| Catat cepat dari iPhone | MW-185b tombol "Salin alamat Catat cepat" |
+| Catat cepat dari iPhone | ~~MW-185b tombol "Salin alamat Catat cepat"~~ beres |
 | Template dan "Rutin bulan ini" | Periksa standar |
 | Impor mutasi bank | Periksa standar (ide 19 tetap menunggu contoh file) |
 | Kategori otomatis | Periksa standar |

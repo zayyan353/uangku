@@ -7158,7 +7158,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   - [ ] **b.** (M) Grafik kekayaan bersih per bulan: saldo akhir bulan dari
     buku besar, ditambah catatan bulanan nilai investasi dan aset lain.
 
-- [ ] **MW-185 — Catat cepat dari iPhone**
+- [x] **MW-185 — Catat cepat dari iPhone**
   Permintaan pemilik 15 Desember 2026 (ide 6 dari daftar ide app keuangan
   lain): alamat khusus yang membuka formulir transaksi terisi, untuk app
   Pintasan, ditambah pintasan di ikon aplikasi.
@@ -7181,8 +7181,19 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Belum terbukti:* tes browser hanya dijalankan di CI. Safari iPhone tidak
     menampilkan `shortcuts` manifest; di sana jalannya lewat app Pintasan, dan
     belum dicoba di iPhone sungguhan.
-  - [ ] **b.** (S) Tombol “Salin alamat Catat cepat” di Panduan atau di
+  - [x] **b.** (S) Tombol “Salin alamat Catat cepat” di Panduan atau di
     formulir, supaya alamatnya tidak perlu diketik.
+    Bagian Panduan “Catat cepat dari iPhone” punya “Salin alamat pengeluaran”
+    dan “Salin alamat pemasukan”. Alamatnya dibuat dari tempat Uangku sedang
+    dibuka, jadi salinan di alamat lain tetap benar. Bila browser menolak
+    menyalin, alamatnya tampil di kotak hanya-baca untuk disalin manual.
+    *Keputusan agen (mudah dibatalkan):* tombolnya di Panduan, tidak di
+    formulir, supaya formulir tetap ringkas; alamat hanya berisi jenis, isian
+    lain ditambah sendiri. Tidak ada data baru, jadi “Cadangkan semuanya” tidak
+    berubah.
+    *Tes:* `src/lib/quickEntry.test.ts`, `src/components/GuidePage.test.tsx`;
+    kasus browser `quick-entry-*` di `tests/ux_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
 - [ ] **MW-186 — Garis laju belanja dalam sebulan**
   Permintaan pemilik 15 Desember 2026 (ide 7 dari daftar ide app keuangan

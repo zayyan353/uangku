@@ -72,7 +72,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     open: 'overview',
     steps: [
       'Di app Pintasan iPhone, buat pintasan baru dengan aksi Buka URL.',
-      'Isi alamat Uangku ditambah #/catat, mis. https://zayyan353.github.io/uangku/#/catat?jenis=keluar&nominal=25000&kategori=Makan&catatan=Kopi.',
+      'Pilih “Salin alamat pengeluaran” atau “Salin alamat pemasukan” di bawah lalu tempel, atau tulis alamat Uangku ditambah #/catat, mis. https://zayyan353.github.io/uangku/#/catat?jenis=keluar&nominal=25000&kategori=Makan&catatan=Kopi.',
       'Jalankan pintasannya. Formulir terbuka dengan isian itu; periksa lalu pilih “Simpan transaksi”.',
     ],
     notes: [

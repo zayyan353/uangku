@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { isQuickEntryHash, QUICK_ENTRY_ID, quickEntryFromHash } from './quickEntry';
+import { isQuickEntryHash, QUICK_ENTRY_ID, quickEntryAddress, quickEntryFromHash } from './quickEntry';
 
 const wallets = [
   { id: 'w1', name: 'Bank Sintetis', currency: 'IDR' as const },
@@ -56,6 +56,21 @@ describe('MW-185a quick-entry address', () => {
     for (const item of manifest.shortcuts) {
       const quick = quickEntryFromHash(item.url.slice(2), wallets, categories)!;
       expect(quick.warnings).toEqual([]);
+    }
+  });
+});
+
+describe('MW-185b quick-entry address to copy', () => {
+  const place = { origin: 'https://contoh.example', pathname: '/uangku/' };
+  it('builds the address of this copy for each kind, and reads back as the same kind', () => {
+    expect(quickEntryAddress(place, 'expense')).toBe('https://contoh.example/uangku/#/catat?jenis=keluar');
+    expect(quickEntryAddress(place, 'income')).toBe('https://contoh.example/uangku/#/catat?jenis=masuk');
+    const wallets = [{ id: 'w1', name: 'Dompet sintetis', currency: 'TRY' as const }];
+    for (const type of ['expense', 'income'] as const) {
+      const hash = new URL(quickEntryAddress(place, type)).hash;
+      const entry = quickEntryFromHash(hash, wallets, []);
+      expect(entry?.template.type).toBe(type);
+      expect(entry?.warnings).toEqual([]);
     }
   });
 });

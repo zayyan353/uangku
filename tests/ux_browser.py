@@ -1774,6 +1774,26 @@ def quick_entry_case(browser, args, output, mobile):
             discard.click()
         expect(page.get_by_role('dialog')).to_have_count(0)
         assert len(stored_document(page)['state']['entries']) == len(before['state']['entries']) + 1
+        # MW-185b: the Panduan copies the address of this copy, so it never has to be typed.
+        stored = page.evaluate('(key) => localStorage.getItem(key)', KEY)
+        page.evaluate("() => { location.hash = '#/panduan'; }")
+        copy = page.get_by_test_id('quick-entry-copy')
+        copy.scroll_into_view_if_needed()
+        page.evaluate("""Object.defineProperty(navigator, 'clipboard', { configurable: true,
+          value: { writeText: async (text) => { window.__copied = text; } } })""")
+        copy.get_by_role('button', name='Salin alamat pengeluaran', exact=True).click()
+        expected = page.evaluate('location.origin + location.pathname') + '#/catat?jenis=keluar'
+        expect(copy.get_by_role('status')).to_contain_text('Alamat pengeluaran disalin.')
+        assert page.evaluate('window.__copied') == expected, page.evaluate('window.__copied')
+        page.evaluate("""Object.defineProperty(navigator, 'clipboard', { configurable: true,
+          value: { writeText: async () => { throw new DOMException('Denied', 'NotAllowedError'); } } })""")
+        copy.get_by_role('button', name='Salin alamat pemasukan', exact=True).click()
+        expect(copy.get_by_role('status')).to_contain_text('Salin manual alamat pemasukan')
+        manual = copy.get_by_label('Alamat Catat cepat pemasukan', exact=True)
+        expect(manual).to_have_value(expected.replace('keluar', 'masuk'))
+        expect(manual).to_have_attribute('readonly', '')
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+        assert page.evaluate('(key) => localStorage.getItem(key)', KEY) == stored, 'Copying changed saved data'
         assert not errors, errors
         return {'name': label, 'status': 'passed'}
     except Exception:
