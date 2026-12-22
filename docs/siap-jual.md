@@ -90,7 +90,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Dompet dan saldo awal | Periksa standar |
 | Cek saldo | D2 |
 | Grafik saldo per dompet | D4 |
-| Saldo minimum dompet | Kartunya hilang di mode sederhana; pertimbangkan tetap tampil karena isinya peringatan |
+| Saldo minimum dompet | ~~Kartunya hilang di mode sederhana~~ beres di MW-255: peringatannya tetap tampil di mode sederhana |
 | Beberapa mata uang | Periksa standar |
 
 ### Catat dan impor
@@ -177,7 +177,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 
 | Fungsi | Sisa |
 |---|---|
-| Mode sederhana | Periksa apa saja yang disembunyikan (lihat saldo minimum) |
+| Mode sederhana | Periksa apa saja yang disembunyikan (saldo minimum beres di MW-255) |
 | Ukuran huruf dan kontras | Periksa standar di semua halaman |
 | Tampilan iPad | iPad tegak tetap satu kolom; periksa di iPad asli |
 | Tema, sapaan, privasi | Periksa standar |

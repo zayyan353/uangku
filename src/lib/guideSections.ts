@@ -782,7 +782,10 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Ringkasan tinggal menampilkan saldo, angka aman dibelanjakan, arus uang, kategori dengan anggarannya, dan transaksi terbaru.',
       'Mau lihat semuanya lagi? Pilih “Tampilkan semua kartu” di bawah Ringkasan, atau “Lengkap” di menu akun.',
     ],
-    notes: ['Kartu yang disembunyikan tidak dihapus. Datanya tetap ada dan tetap ikut “Cadangkan semuanya”, begitu juga pilihan modenya.'],
+    notes: [
+      'Kartu yang disembunyikan tidak dihapus. Datanya tetap ada dan tetap ikut “Cadangkan semuanya”, begitu juga pilihan modenya.',
+      'Peringatan “Saldo minimum dompet” tetap tampil di mode sederhana kalau ada dompet di bawah atau mendekati minimumnya. Mengatur angkanya tetap di tampilan lengkap.',
+    ],
   },
   {
     id: 'data-banyak',

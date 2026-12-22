@@ -8473,3 +8473,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   kembali ke bawaan kartu.
   *Tes:* `src/lib/viewChoices.test.ts`.
   *Belum terbukti:* belum dicoba buka ulang halaman di browser.
+- [x] **MW-255 — Peringatan saldo minimum di mode sederhana (siap jual tahap 3)** (S)
+  Mode sederhana menyembunyikan kartu "Saldo minimum dompet", padahal isinya
+  peringatan. Sekarang dompet yang di bawah atau mendekati minimumnya tetap
+  tampil di atas catatan mode sederhana, dengan tautan ke tampilan lengkap untuk
+  mengatur angkanya. Kalau semua aman, tidak ada yang tampil.
+  *Tes:* `src/components/WalletMinimumWarning.test.tsx`.
+  *Belum terbukti:* belum dilihat di browser.
