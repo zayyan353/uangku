@@ -3591,9 +3591,10 @@ def events_trip(case):
     row = card.get_by_test_id('event-row')
     expect(row).to_contain_text('10 Okt 2026 sampai 14 Okt 2026 · 5 hari')
     lira = card.locator('[data-testid="event-currency"][data-currency="TRY"]')
-    expect(lira.get_by_test_id('event-total')).to_have_attribute('data-amount', '20000')
+    # MW-188b: the refund in the dates comes off the total as its own line.
+    expect(lira.get_by_test_id('event-total')).to_have_attribute('data-amount', '19500')
     expect(card.locator('[data-testid="event-currency"][data-currency="USD"]').get_by_test_id('event-total')).to_have_attribute('data-amount', '2500')
-    expect(lira.get_by_test_id('event-category')).to_have_count(3)
+    expect(lira.get_by_test_id('event-category')).to_have_count(4)
     # Taking the groceries out of the trip changes only the event.
     card.get_by_test_id('event-entries-toggle').click()
     groceries = card.get_by_test_id('event-entry').filter(has_text='trip-groceries')
@@ -3601,8 +3602,19 @@ def events_trip(case):
     expect(message).to_contain_text('Transaksi dikeluarkan dari acara.')
     expect(groceries).to_have_attribute('data-included', 'false')
     assert json.loads(stored())[0]['excluded'] == ['trip-groceries'], stored()
-    expect(lira.get_by_test_id('event-total')).to_have_attribute('data-amount', '17000')
-    expect(lira.get_by_test_id('event-category')).to_have_count(2)
+    expect(lira.get_by_test_id('event-total')).to_have_attribute('data-amount', '16500')
+    expect(lira.get_by_test_id('event-category')).to_have_count(3)
+    expect(card.get_by_test_id('event-entry').filter(has_text='Pengembalian dana')).to_have_attribute('data-refund', 'true')
+    # MW-188b: the ticket bought before the trip is offered and counts once added.
+    nearby = card.get_by_test_id('event-nearby')
+    ticket = nearby.get_by_test_id('event-entry').filter(has_text='Transportasi')
+    expect(nearby.get_by_test_id('event-entry')).to_have_count(2)
+    ticket.get_by_role('checkbox').check()
+    expect(message).to_contain_text('Transaksi dari luar tanggal masuk ke acara.')
+    assert json.loads(stored())[0]['added'] == ['trip-ticket'], stored()
+    expect(lira.get_by_test_id('event-total')).to_have_attribute('data-amount', '20500')
+    expect(card.get_by_test_id('event-entries').get_by_test_id('event-entry').filter(has_text='Transportasi')).to_have_attribute('data-outside', 'true')
+    expect(nearby.get_by_test_id('event-entry')).to_have_count(1)
     case.assert_unchanged()
     for target_box in [card, row]:
         area = target_box.bounding_box()
@@ -4829,6 +4841,9 @@ def cases():
         entry('trip-meal', 2_000, 'expense', wallet_id='cash', date='2026-10-12', category='Makan'),
         entry('trip-souvenir', 2_500, 'expense', wallet_id='usd', date='2026-10-13', category='Oleh-oleh'),
         entry('trip-before', 1_000, 'expense', date='2026-10-09', category='Makan'),
+        # MW-188b: a refund in the dates, and a ticket bought a few weeks before.
+        entry('trip-refund', 500, 'income', date='2026-10-13', category='Pengembalian dana'),
+        entry('trip-ticket', 4_000, 'expense', date='2026-09-20', category='Transportasi'),
         entry('trip-pay', 90_000, 'income', date='2026-10-11', category='Gaji'),
     ], [wallet(opening=1_000_000), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash'),
         wallet('usd', 'Synthetic dollar bank', currency='USD', opening=100_000)])

@@ -7287,7 +7287,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   - [ ] **b.** (S) Ikon ikut pindah saat kategori diganti namanya di “Kelola
     kategori”.
 
-- [ ] **MW-188 — Acara dan trip**
+- [x] **MW-188 — Acara dan trip**
   Permintaan pemilik 15 Desember 2026 (ide 9 dari daftar ide app keuangan
   lain): kelompokkan transaksi dari kategori berbeda jadi satu acara,
   misalnya trip Bali, lalu lihat totalnya per kategori dan per mata uang.
@@ -7313,8 +7313,22 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `events-trip` di `tests/cashflow_browser.py`, serta isian baru di
     `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Pengembalian dana (refund) di rentang acara mengurangi
+  - [x] **b.** (S) Pengembalian dana (refund) di rentang acara mengurangi
     total acara, dan transaksi di luar rentang bisa dimasukkan.
+    Pemasukan berkategori “Pengembalian dana” di rentang acara mengurangi
+    total, sebagai baris kategori sendiri yang negatif, dan bisa dikeluarkan
+    seperti pengeluaran. “Lihat transaksi” punya bagian “Di luar tanggal
+    acara”: pengeluaran dan pengembalian dana 60 hari sebelum dan sesudah
+    acara (sampai hari ini) yang bisa dicentang. Yang dicentang disimpan di
+    isian baru `added` pada acara itu (paling banyak 200), yang tidak ditulis
+    selama kosong, jadi acara lama dan cadangan lama tetap terbaca dengan isi
+    sama. Ikut “Cadangkan semuanya” lewat bagian acara yang sudah ada.
+    Panduan “Acara dan trip” mendapat langkah dan catatan baru.
+    *Keputusan agen (mudah dibatalkan):* pengembalian dana dikenali dari
+    kategorinya; jendela 60 hari.
+    *Tes:* `events.test.ts`, `EventsCard.test.tsx`; kasus browser
+    `events-trip` diperluas.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
 - [x] **MW-197 — Hitungan pembulatan**
   Permintaan pemilik 15 Desember 2026 (ide 21 dari daftar ide app keuangan

@@ -73,3 +73,14 @@ describe('MW-188a events card', () => {
     expect(html).not.toContain('Tambah acara');
   });
 });
+
+describe('MW-188b refunds in the event', () => {
+  it('shows a refund as its own negative line and explains what can be added', () => {
+    stored.events = [{ ...trip, excluded: [] }]; stored.error = ''; privacy.hidden = false;
+    const refund = { id: 'refund', type: 'income', date: '2026-10-13', walletId: 'bank', amount: 40_000_000, category: 'Pengembalian dana', note: '' } as Entry;
+    const html = renderToStaticMarkup(<EventsCard demo={false} data={{ ...data, state: { ...data.state, entries: [...entries, refund] } } as SourceDocument} today="2026-12-15" />);
+    expect(html).toContain('data-testid="event-total" data-amount="160000000"');
+    expect(html).toContain('<dt>Pengembalian dana</dt><dd data-amount="-40000000">');
+    expect(html).toContain('Lihat 4 transaksi (4 ikut acara)');
+  });
+});

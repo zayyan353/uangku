@@ -603,9 +603,11 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Di kartu “Acara dan trip” di Ringkasan, pilih “Tambah acara”.',
       'Isi nama acara, tanggal mulai, dan tanggal selesai, lalu “Simpan acara”.',
       'Kalau ada pengeluaran di tanggal itu yang bukan untuk acara, buka “Lihat transaksi” lalu hapus centangnya.',
+      'Tiket yang dibeli lebih awal atau uang yang dikembalikan sesudah acara? Di “Lihat transaksi”, bagian “Di luar tanggal acara”, centang transaksinya.',
     ],
     notes: [
       'Semua pengeluaran di rentang tanggal acara ikut dihitung, dari dompet dan kategori mana pun, termasuk cash.',
+      'Pemasukan berkategori “Pengembalian dana” di tanggal acara mengurangi totalnya, sebagai baris sendiri.',
       'Total dipisah per mata uang dan tidak dikonversi. Transaksinya sendiri tidak berubah, dan acara ikut “Cadangkan semuanya”.',
     ],
   },
