@@ -56,7 +56,7 @@ export default function ReceiptSplitDialog({ entry, currency, categoryNames, lin
           </label>
           <button type="button" className="icon-button" aria-label={`Hapus baris ${index + 1}`} disabled={busy || rows.length <= 2} onClick={() => { setRows(current => current.filter(other => other.key !== item.key)); setError(''); }}><Trash2 size={16} /></button>
         </li>)}</ol>
-        <button type="button" className="text-link" disabled={busy || rows.length >= RECEIPT_MAX_LINES} onClick={() => setRows(current => [...current, row(Math.max(...current.map(item => item.key)) + 1, '', remainder > 0 ? remainder : null)])}><Plus size={15} /> Tambah baris</button>
+        <button type="button" className="text-link" disabled={busy || rows.length >= RECEIPT_MAX_LINES} onClick={() => setRows(current => [...current, row(Math.max(...current.map(item => item.key)) + 1, '', remainder > 0 ? remainder : null)])}><Plus size={16} /> Tambah baris</button>
         <p className={remainder === 0 ? 'field-help' : 'field-help receipt-remainder'} data-testid="receipt-remainder" data-remainder={remainder}>
           {remainder === 0 ? 'Semua nominal sudah dibagi.' : remainder > 0 ? <>Sisa belum dibagi <PrivateValue text={formatMoney(remainder, currency)} currency={currency} /></> : <>Lebih <PrivateValue text={formatMoney(-remainder, currency)} currency={currency} /> dari total</>}
         </p>

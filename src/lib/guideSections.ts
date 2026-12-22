@@ -567,7 +567,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
     notes: [
       'Kalau tidak ada yang dicentang, semua pengeluaran dihitung jajan.',
-      'Hanya pengeluaran dari bank dan e-wallet yang dihitung. Kategori yang diganti namanya perlu dicentang lagi.',
+      'Hanya pengeluaran dari bank dan e-wallet yang dihitung. Kalau kategori diganti namanya, centangnya ikut pindah ke nama baru.',
     ],
   },
   {
@@ -674,7 +674,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     notes: [
       'Uang masuk dan keluar dihitung dari catatanmu bulan itu, dari semua rekening dan dompet mata uang yang dipilih, termasuk biaya transfer.',
       'Jawabanmu muncul lagi di atas kartu bulan berikutnya sebagai pengingat.',
-      'Kelompok kategori berlaku untuk semua bulan. Kalau kategori diganti namanya, pilih lagi kelompoknya.',
+      'Kelompok kategori berlaku untuk semua bulan. Kalau kategori diganti namanya, kelompoknya ikut pindah ke nama baru.',
       'Isiannya tersimpan terpisah dari transaksi dan ikut “Cadangkan semuanya”.',
     ],
   },
@@ -691,7 +691,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     notes: [
       'Kartu tampil saat periode bulanan dan semua rekening dipilih. Yang dihitung hanya pemasukan dan pengeluaran terkonfirmasi.',
       'Pengeluaran di kategori yang belum dipilih ditulis terpisah, jadi belum masuk kebutuhan atau keinginan, tapi tetap mengurangi yang ditabung.',
-      'Pilihan berlaku di semua bulan dan mata uang, dan ikut “Cadangkan semuanya”. Kategori yang diganti namanya perlu dipilih lagi.',
+      'Pilihan berlaku di semua bulan dan mata uang, dan ikut “Cadangkan semuanya”. Kalau kategori diganti namanya, pilihannya ikut pindah ke nama baru.',
     ],
   },
   {
@@ -743,7 +743,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
     ],
     notes: [
-      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, mode tampilan, harga per pakai, pecahan struk, pilihan hari tanpa jajan, pilihan kebutuhan/keinginan pembagian 50/30/20, dan saldo minimum dompet.',
+      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, mode tampilan, harga per pakai, pecahan struk, pilihan hari tanpa jajan, pilihan kebutuhan/keinginan pembagian 50/30/20, saldo minimum dompet, dan tanggal cek saldo.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
       '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',

@@ -17,7 +17,7 @@ export function GuideIntro({ onOpenGuide }: { onOpenGuide: () => void }) {
   return <details className="guide-intro" data-testid="guide-intro">
     <summary>Baru di sini? Lihat 4 langkah awal</summary>
     <QuickStartSteps />
-    <button type="button" className="button secondary small" onClick={onOpenGuide}><BookOpen size={15} /> Baca panduan lengkap</button>
+    <button type="button" className="button secondary small" onClick={onOpenGuide}><BookOpen size={16} /> Baca panduan lengkap</button>
   </details>;
 }
 
@@ -54,7 +54,7 @@ export default function GuidePage({ onOpen, jumpTo }: { onOpen: (target: GuideTa
       <p className="guide-summary">{section.summary}</p>
       <ol className="guide-steps">{section.steps.map(step => <li key={step}>{step}</li>)}</ol>
       {section.notes && section.notes.length > 0 && <ul className="guide-notes">{section.notes.map(note => <li key={note}>{note}</li>)}</ul>}
-      {section.open && <button type="button" className="button secondary small" onClick={() => onOpen(section.open!)}>Buka {TARGET_LABELS[section.open]} <ArrowRight size={15} /></button>}
+      {section.open && <button type="button" className="button secondary small" onClick={() => onOpen(section.open!)}>Buka {TARGET_LABELS[section.open]} <ArrowRight size={16} /></button>}
     </section>)}
   </div>;
 }

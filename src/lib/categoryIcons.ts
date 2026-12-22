@@ -4,7 +4,7 @@
  *
  * Kept under its own key, outside the ledger and the category settings, and written into “Cadangkan semuanya”
  * (owner decision of 15 December 2026, “Semuanya ke file cadangan”). The key does not exist until an icon is saved
- * and is removed with the last one. A renamed category loses its icon until one is picked again.
+ * and is removed with the last one. A renamed category takes its icon along (MW-251).
  */
 export interface CategoryIcon {
   /** The category's name as in the category settings. */

@@ -32,8 +32,8 @@ html[data-theme="dark"][data-contrast="high"] {
   --control-border: #a9c0a7;
 }
 
-.account-readability { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px 10px; border-bottom: 1px solid var(--line); margin-bottom: 4px; font-size: var(--text-md); color: var(--text); }
-.account-readability-size { display: flex; flex-direction: column; gap: 5px; }
+.account-readability { display: flex; flex-direction: column; gap: 8px; padding: 8px 8px 8px; border-bottom: 1px solid var(--line); margin-bottom: 4px; font-size: var(--text-md); color: var(--text); }
+.account-readability-size { display: flex; flex-direction: column; gap: 4px; }
 .account-readability-size .field-input { min-height: 40px; }
 .account-readability-contrast { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; }
 .account-readability-contrast input { width: 18px; height: 18px; margin: 0; accent-color: var(--text-accent); }

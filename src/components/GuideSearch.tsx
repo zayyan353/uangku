@@ -34,7 +34,7 @@ function GuideSearchDialog({ onClose, onOpenSection, onOpenGuide }: { onClose: (
         <li key={section.id}><button type="button" className="guide-search-result" data-testid="guide-search-result" data-guide={section.id} onClick={() => onOpenSection(section.id)}>
           <strong>{section.title}</strong><span>{section.summary}</span></button></li>)}</ul>}
       {found.length > SHOWN && <p className="field-help">{`${found.length - SHOWN} topik lain ada di halaman Panduan.`}</p>}
-      <button type="button" className="button secondary small" onClick={onOpenGuide}><BookOpen size={15} aria-hidden="true" /> Buka Panduan lengkap</button>
+      <button type="button" className="button secondary small" onClick={onOpenGuide}><BookOpen size={16} aria-hidden="true" /> Buka Panduan lengkap</button>
     </div>
   </Modal>;
 }

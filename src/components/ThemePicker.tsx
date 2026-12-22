@@ -13,6 +13,6 @@ export default function ThemePicker({ onNotice }: { onNotice?: (message: string)
       <option value="light">Terang</option>
       <option value="dark">Gelap</option>
     </select>
-    <ChevronDown className="theme-picker-chevron" size={15} aria-hidden="true" />
+    <ChevronDown className="theme-picker-chevron" size={16} aria-hidden="true" />
   </label>;
 }

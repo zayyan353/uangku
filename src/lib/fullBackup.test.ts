@@ -29,6 +29,7 @@ import { serializeUseItems } from './costPerUse';
 import { serializeNoSpend } from './noSpend';
 import { serializeNeedsWants } from './needsWants';
 import { serializeWalletMinimums } from './walletMinimum';
+import { serializeBalanceChecks } from './balanceChecks';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -959,6 +960,31 @@ describe('MW-227a: wallet minimums in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, walletMinimums: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian saldo minimum dompet di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-252: balance check dates in full backups', () => {
+  // Sample data only.
+  const balanceChecks = { bank: '2026-12-01', ewallet: '2026-12-20' };
+
+  it('writes the dates last, in their stored text, and reads them back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { balanceChecks });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'balanceChecks']);
+    expect(text).toContain(`"balanceChecks":${serializeBalanceChecks(balanceChecks)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.balanceChecks).toEqual(balanceChecks);
+    expect(fullBackupExtraLabels(restored)).toEqual(['tanggal cek saldo']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { balanceChecks: {} })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the dates are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [[], { bank: 'kemarin' }, { bank: 5 }]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, balanceChecks: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian tanggal cek saldo di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });

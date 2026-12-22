@@ -4,8 +4,8 @@
  *
  * The marks are kept under their own key, outside the ledger and the category settings, and written into
  * “Cadangkan semuanya” (owner decision of 15 December 2026, “Semuanya ke file cadangan”). The key does not exist
- * until a category is marked and is removed with the last mark. A renamed category loses its mark until one is
- * picked again, as its icon does.
+ * until a category is marked and is removed with the last mark. A renamed category takes its mark along, as its
+ * icon does (MW-251).
  */
 export type NeedsWantsKind = 'need' | 'want';
 

@@ -1,6 +1,6 @@
 /* MW-71: halaman Dompet (Kerangka Bab 2). Bagian 8 dari 11; urutan impor di src/styles.css. */
 /* Bab 2: halaman Dompet. */
-.wallet-total { margin: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; text-align: right; min-width: 0; }
+.wallet-total { margin: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; min-width: 0; }
 .wallet-total span { font-size: var(--text-sm); color: var(--text-muted); }
 .wallet-total strong { font-size: 24px; font-weight: 600; letter-spacing: -.6px; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .wallet-total strong.wallet-total-note, .wallet-card-balance.wallet-card-balance-note { font-size: var(--text-base); font-weight: 500; letter-spacing: 0; line-height: 1.5; color: var(--text-muted); }
@@ -13,12 +13,12 @@
 .field-link { align-self: flex-start; margin-top: 2px; }
 
 /* 2.6.1: arsip cash lama sebagai daftar sejajar. */
-.archive-balances { list-style: none; margin: 14px 0 8px; padding: 0; display: grid; gap: 6px; }
-.archive-balances li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--surface-raised); font-size: var(--text-base); color: var(--text); }
+.archive-balances { list-style: none; margin: 12px 0 8px; padding: 0; display: grid; gap: 6px; }
+.archive-balances li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: var(--radius-md); background: var(--surface-raised); font-size: var(--text-base); color: var(--text); }
 .archive-balances li span:last-child { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .archive-table-wrap { overflow-x: auto; margin: 12px 0; }
 .archive-table { width: 100%; border-collapse: collapse; font-size: var(--text-md); color: var(--text); }
-.archive-table th, .archive-table td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; line-height: 1.5; }
+.archive-table th, .archive-table td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; line-height: 1.5; }
 .archive-table th { color: var(--text-muted); font-weight: 600; font-size: var(--text-sm); }
 .archive-table td:first-child { white-space: nowrap; }
 .archive-table td:nth-child(2) { overflow-wrap: anywhere; }
@@ -28,17 +28,17 @@
 .notice.transfer-pairs-notice { align-items: center; flex-wrap: wrap; }
 .notice.transfer-pairs-notice > span { flex: 1 1 260px; }
 .transfer-pair-list { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.transfer-pair { border: 1px solid var(--notice-border, #e1e7d8); border-radius: var(--radius-lg); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.transfer-pair { border: 1px solid var(--notice-border, #e1e7d8); border-radius: var(--radius-lg); padding: 12px 12px; display: flex; flex-direction: column; gap: 8px; }
 .transfer-pair-amount { display: flex; flex-direction: column; gap: 2px; }
-.transfer-pair-sides { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; }
+.transfer-pair-sides { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
 .transfer-pair-sides > svg { color: var(--text-muted); }
 .transfer-pair-side { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .transfer-pair-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 
 /* MW-218a: grafik saldo per dompet di bawah kartu dompet. */
 .wallet-balance-chart { margin-top: var(--block-gap); padding: 20px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); min-width: 0; }
-.wallet-balance-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 14px; }
-.wallet-balance-pick { display: flex; flex-direction: column; gap: 5px; min-width: 0; flex: 1 1 200px; max-width: 320px; font-size: var(--text-md); color: var(--text); }
+.wallet-balance-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 12px; }
+.wallet-balance-pick { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 200px; max-width: 320px; font-size: var(--text-md); color: var(--text); }
 .wallet-balance-pick .field-input { width: 100%; min-width: 0; }
 .wallet-balance-text { margin: 0; color: var(--text); font-size: var(--text-base); overflow-wrap: anywhere; }
 .wallet-balance-range, .wallet-balance-note { margin: 6px 0 0; color: var(--text-muted); font-size: var(--text-md); overflow-wrap: anywhere; }

@@ -10,12 +10,12 @@ input::placeholder, textarea::placeholder, .search-input input::placeholder { co
 .transactions-table tbody :is(td.amount-positive, td.amount-cell strong.amount-positive) { color: var(--readable-positive); }
 .amount-negative,
 .transactions-table tbody :is(td.amount-negative, td.amount-cell strong.amount-negative) { color: var(--readable-negative); }
-.history-pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; border-top: 1px solid var(--line); padding-top: 16px; margin-top: 12px; color: var(--text-muted); font-size: var(--text-md); }
+.history-pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; border-top: 1px solid var(--line); padding-top: 16px; margin-top: 12px; color: var(--text-muted); font-size: var(--text-md); }
 .history-pagination > div { display: flex; gap: 8px; }
-.amount-detail-button { border: 0; padding: 3px 0; margin: 0; background: transparent; color: var(--text-emphasis, var(--text)); text-align: inherit; max-width: 100%; min-height: 44px; display: inline-flex; flex-direction: column; align-items: flex-end; cursor: pointer; border-radius: var(--radius-sm); }
+.amount-detail-button { border: 0; padding: 4px 0; margin: 0; background: transparent; color: var(--text-emphasis, var(--text)); text-align: inherit; max-width: 100%; min-height: 44px; display: inline-flex; flex-direction: column; align-items: flex-end; cursor: pointer; border-radius: var(--radius-sm); }
 .amount-detail-button strong { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px; transition: text-decoration-color var(--motion-quick) var(--ease); }
 .amount-detail-button:hover strong, .amount-detail-button:focus-visible strong { text-decoration-color: currentColor; }
-.amount-detail-hint { display: block; color: var(--text-muted); font-size: var(--text-sm); margin-top: 5px; }
+.amount-detail-hint { display: block; color: var(--text-muted); font-size: var(--text-sm); margin-top: 4px; }
 /* MW-26: petunjuk "Rincian nominal" hanya saat baris disorot/difokus; ruangnya tetap supaya baris tidak bergeser. */
 .transactions-table:not(.import-table) .amount-detail-hint { visibility: hidden; }
 .transactions-table:not(.import-table) tbody tr:hover .amount-detail-hint,
@@ -36,9 +36,9 @@ input::placeholder, textarea::placeholder, .search-input input::placeholder { co
   .filter-fields { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); align-items: stretch; gap: 8px; }
   .filter-fields > .search-input, .filter-fields > :nth-child(even):last-child { grid-column: 1 / -1; }
   .filter-fields > .search-input, .filter-fields > .select-input { width: 100%; min-width: 0; }
-  .filter-bar .select-input { min-width: 0; min-height: 44px; width: 100%; font-size: var(--text-md); padding-left: 10px; padding-right: 28px; background-position: right 8px center; text-overflow: ellipsis; }
+  .filter-bar .select-input { min-width: 0; min-height: 44px; width: 100%; font-size: var(--text-md); padding-left: 8px; padding-right: 28px; background-position: right 8px center; text-overflow: ellipsis; }
   .filter-bar .search-input input { min-height: 44px; }
-  .filter-bar { gap: 10px; }
+  .filter-bar { gap: 8px; }
   .filter-summary { gap: 8px; }
   .filter-actions { margin-left: auto; gap: 8px; }
   .filter-bar .transaction-count { margin-left: 0; white-space: normal; }
@@ -46,6 +46,6 @@ input::placeholder, textarea::placeholder, .search-input input::placeholder { co
   .history-pagination .button { min-height: 44px; white-space: nowrap; justify-content: center; }
   .transactions-table:not(.import-table) .amount-detail-button { display: flex; width: 100%; }
   .transactions-table:not(.import-table) .row-actions .icon-button { min-height: 40px; min-width: 35px; }
-  .amount-detail dl { grid-template-columns: minmax(0,1fr); row-gap: 5px; }
+  .amount-detail dl { grid-template-columns: minmax(0,1fr); row-gap: 4px; }
   .amount-detail dd { margin-bottom: 12px; }
 }

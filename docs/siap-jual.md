@@ -45,20 +45,25 @@ fungsi sekaligus, jadi pemeriksaan per fungsi sesudahnya tidak diulang.
 - [x] **T5.** Bayangan: dua tingkat netral, hanya untuk yang melayang.
 - [x] **T6.** Teks layar: tanda pisah panjang di kalimat dan titik di judul
   pendek dibuang.
-- [ ] **T7.** Ukuran ikon: 16 di teks dan tombol, 18 di menu, satu ketebalan.
-- [ ] **T8.** Ringkasan punya satu elemen utama: kartu saldo lebih menonjol,
+- [x] **T7.** Ukuran ikon: 16 di teks dan tombol, 18 di menu, satu ketebalan.
+- [x] **T8.** Ringkasan punya satu elemen utama: kartu saldo lebih menonjol,
   kartu angka ringkas tidak lagi sama tinggi dan sama bentuk.
-- [ ] **T9.** Spasi di luar kelipatan 4 dirapikan, file CSS per file.
+- [x] **T9.** Spasi di luar kelipatan 4 dirapikan, file CSS per file.
 
 ## Tahap 2: data yang harus benar di semua fungsi
 
-- [ ] **D1.** Ganti nama kategori ikut memindahkan semua pengaturan per
+- [x] **D1.** Ganti nama kategori ikut memindahkan semua pengaturan per
   kategori: ikon (MW-198b), kelompok refleksi bulanan (MW-205b), tanda
   kebutuhan/keinginan 50/30/20, hari tanpa jajan, target hemat, dan anggaran
-  mingguan. Sekarang beberapa hilang saat nama diganti.
-- [ ] **D2.** Tanggal cek saldo ikut cadangan. Sekarang tidak ikut (keputusan
+  mingguan. Sekarang beberapa hilang saat nama diganti. *Beres di MW-251:*
+  ikon, kelompok Kakeibo, tanda 50/30/20, hari tanpa jajan, target hemat dan
+  aturan nabung per kategori ikut pindah; pecahan struk ikut kalau catatan
+  lama juga diganti. Anggaran mingguan ternyata per mata uang, bukan per
+  kategori, jadi tidak ada yang perlu dipindah.
+- [x] **D2.** Tanggal cek saldo ikut cadangan. Sekarang tidak ikut (keputusan
   agen 2 Desember 2026, sebelum keputusan pemilik "semuanya ke file
-  cadangan").
+  cadangan"). *Beres di MW-252:* tanggalnya ikut "Cadangkan semuanya" dan
+  pulihkan.
 - [ ] **D3.** Pecah struk dihitung di semua kartu yang memakai kategori.
   Sekarang baru laporan utama, anggaran, dan bulan sama tahun lalu.
 - [ ] **D4.** Pilihan yang sekarang hilang saat halaman dibuka lagi ikut

@@ -8377,3 +8377,80 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `src/screenText.test.ts` (baru) menolak tanda pisah panjang di dalam
   teks dan judul `h1` sampai `h6` yang diakhiri titik (gagal pada kode sebelum
   MW ini); `tests/category_browser.py` ikut teks baru.
+
+- [x] **MW-248 — Ukuran ikon dan satu ketebalan garis (siap jual T7)** (S)
+  Permintaan pemilik 22 Desember 2026 (tahap merapikan dengan panduan desain,
+  bagian 7).
+  *Selesai:* `dasar.css` punya `--icon-sm` (16px), `--icon-md` (18px), dan
+  `--icon-lg` (28px). Semua aturan ukuran ikon di CSS memakai token itu
+  (sebelumnya 12 sampai 37px di 40-an aturan): 16 di teks, tombol, dan baris;
+  18 di menu samping, navigasi bawah HP, kotak ikon (dompet, kartu angka,
+  pengingat), dan ikon pembuka catatan; 28 untuk keadaan kosong, area tarik
+  file, dan ikon file impor. Ketebalan garis yang ditimpa sendiri (1,3 sampai
+  1,8 di delapan tempat) dibuang, jadi semua ikon memakai ketebalan bawaan
+  lucide. Angka `size` di komponen disamakan dengan ukuran yang benar-benar
+  tampil (84 tempat).
+  *Keputusan agen (mudah dibatalkan):* ikon plus di tombol catat bulat di HP
+  tetap 24px karena tombol itu 52px dan aksi utama; logo dan grafik tidak
+  dihitung sebagai ikon.
+  *Tes:* `src/icons.test.ts` (baru) menolak ukuran ikon CSS di luar ketiga
+  token, ketebalan garis yang ditimpa, dan `size` selain 16, 18, atau 28 di
+  komponen (gagal pada kode sebelum MW ini).
+  *Belum terbukti:* tampilan belum dilihat di HP asli.
+
+- [x] **MW-249 — Spasi di kelipatan 4 (siap jual T9)** (M)
+  Permintaan pemilik 22 Desember 2026 (tahap merapikan dengan panduan desain,
+  bagian 5).
+  *Selesai:* 515 nilai `margin`, `padding`, dan `gap` di semua file CSS
+  digeser ke kelipatan 4 terdekat. Angka ganjil ke kelipatan terdekat (13 ke
+  12, 15 ke 16, 9 ke 8); angka yang tepat di tengah turun di bawah 20 (10 ke
+  8, 14 ke 12, 18 ke 16) agar kontrol tetap ringkas, dan naik dari 22 (22 ke
+  24, padding kartu kini 24 sesuai kepadatan panduan). Langkah 1, 2, dan 6px
+  tetap boleh untuk garis tipis dan isi kontrol kecil.
+  *Keputusan agen (mudah dibatalkan):* tinggi (`height`, `min-height`) belum
+  digeser karena ikut menentukan ukuran tombol dan grafik; dirapikan per fungsi
+  di Tahap 3. Aturan pembulatan di atas juga keputusan agen.
+  *Tes:* `src/styles.test.ts` menolak margin, padding, dan celah di luar
+  kelipatan 4 selain 1, 2, dan 6px (gagal pada CSS sebelum MW ini). Tes
+  browser tata letak HP dan iPad jalan di CI.
+  *Belum terbukti:* tampilan belum dilihat di HP asli.
+
+- [x] **MW-250 — Ringkasan punya satu elemen utama (siap jual T8)** (S)
+  Permintaan pemilik 22 Desember 2026 (tahap merapikan dengan panduan desain,
+  bagian 5, "Ritme, bukan keseragaman").
+  *Selesai:* di layar lebar, kartu saldo kini mengisi kolom kiri yang lebar dan
+  kartu uang masuk dan uang keluar ditumpuk di kolom kanan, tanpa tinggi
+  minimum, jadi tidak lagi tampil sebagai tiga kotak sama tinggi. Angka saldo
+  sedikit lebih besar (28 sampai 44px) dan angka di kedua kartu kecil sedikit
+  lebih kecil (20 sampai 24px). Di bawah 1000px kartu saldo selebar layar dan
+  kedua kartu kecil berdampingan di bawahnya, juga tanpa tinggi minimum.
+  *Keputusan agen (mudah dibatalkan):* pembagian kolom 1,7 banding 1 dan ukuran
+  angka di atas. Tampilan baru belum dilihat di browser sebelum digabung
+  (browser di mesin agen tidak tersedia), jadi dicek di situs setelah terbit.
+  *Tes:* `src/styles.test.ts` memeriksa kisi Ringkasan dua kolom di semua lebar
+  dan tidak ada tinggi minimum di kartu angka (gagal pada CSS sebelum MW ini).
+  *Belum terbukti:* tampilan belum dilihat di HP asli.
+- [x] **MW-251 — Ganti nama kategori ikut memindahkan pengaturan per kategori (siap jual D1)** (S)
+  Simpan pengaturan di Kelola kategori sekarang juga memindahkan ikon (MW-198a),
+  kelompok Kakeibo (MW-205b), tanda kebutuhan/keinginan (MW-220a), hari tanpa
+  jajan (MW-215a), target hemat (MW-232a) dan aturan nabung yang mencocokkan
+  kategori ke nama baru, masing-masing lewat penyimpan kuncinya sendiri dengan
+  klaim teks lama. Pecahan struk ikut hanya kalau catatan lama juga diganti.
+  Kalau nama baru sudah punya pengaturannya sendiri, yang itu dipakai, sama
+  seperti anggaran. Kunci yang gagal ditulis tetap memakai nama lama dan
+  disebut di pesan simpan. Anggaran mingguan per mata uang, jadi tidak berubah.
+  *Tes:* `src/lib/categoryRenameExtras.test.ts` (pindah, tabrakan nama,
+  rantai ganti nama, pecahan struk, satu kunci gagal).
+  *Belum terbukti:* alurnya belum dicoba di browser asli.
+- [x] **MW-252 — Tanggal cek saldo ikut cadangan lengkap (siap jual D2)** (S)
+  Tanggal cek saldo yang cocok per dompet (MW-116b) sekarang ditulis ke
+  "Cadangkan semuanya" sebagai bagian `balanceChecks` dan dipulihkan bersama
+  isian lain, sesuai keputusan pemilik 15 Desember 2026 ("Semuanya ke file
+  cadangan"). Bagian kosong tidak ditulis, bagian rusak menolak seluruh file
+  dengan kata-kata, dan isi tersimpan yang tidak terbaca menolak pembuatan
+  cadangan seperti isian lain. Cek saldo yang cocok juga memicu file cadangan
+  otomatis menulis ulang.
+  *Tes:* `src/lib/fullBackup.test.ts` (tulis, baca, kosong, rusak),
+  `src/lib/persistence.test.ts` (pemulihan per kunci), dan
+  `tests/full_backup_browser.py` (cadangan dan pulihkan di browser, CI).
+  *Belum terbukti:* belum dicoba dengan file cadangan asli pemilik.
