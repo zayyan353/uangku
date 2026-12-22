@@ -8044,3 +8044,23 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     iPhone sungguhan.
   - [ ] **b.** (S) Langganan kalender (URL) supaya perubahan ikut sendiri,
     bila nanti ada server.
+
+- [ ] **MW-217 — Ukuran huruf dan kontras**
+  Permintaan pemilik 16 Desember 2026 (ide 51 dari daftar ide app keuangan
+  lain): teks bisa dibesarkan dan dibuat lebih tegas.
+  - [x] **a.** (S) Menu akun mendapat “Ukuran huruf” (Biasa, Besar, Lebih
+    besar) dan “Kontras tinggi”. Pilihan disimpan di kunci sendiri
+    `uangku:readability:v1` dan dipasang sebagai `data-text-size` dan
+    `data-contrast` di `<html>`; skrip kecil di `index.html` memasangnya
+    sebelum React supaya tidak berkedip. Ukuran besar mengganti token
+    `--text-xs` sampai `--text-xl`; kontras tinggi membuat teks pendamping
+    memakai warna teks utama dan menggelapkan garis serta tepi kontrol (versi
+    tema gelap dibuat lebih terang). Panduan bagian “Tampilan dan sapaan”
+    diperbarui.
+    *Keputusan agen (mudah dibatalkan):* sama seperti tema, ini pilihan
+    perangkat sehingga tidak ikut “Cadangkan semuanya”; ukuran yang ditulis
+    langsung dalam px (judul dan angka besar) tidak ikut membesar.
+    *Tes:* `src/lib/readability.test.ts`,
+    `src/components/ReadabilitySettings.test.tsx`; kasus browser
+    `readability-*` di `tests/theme_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.

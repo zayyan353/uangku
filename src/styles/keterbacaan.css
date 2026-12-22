@@ -1,0 +1,40 @@
+/* MW-217a: ukuran huruf dan kontras tinggi dari menu akun. Dipasang lewat data-text-size dan data-contrast di <html>
+   (lihat src/lib/readability.ts). Hanya token yang diganti, jadi semua teks yang memakai --text-* ikut membesar. */
+html[data-text-size="large"] {
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-md: 15px;
+  --text-base: 16px;
+  --text-lg: 17px;
+  --text-xl: 18px;
+}
+html[data-text-size="larger"] {
+  --text-xs: 14px;
+  --text-sm: 15px;
+  --text-md: 17px;
+  --text-base: 18px;
+  --text-lg: 19px;
+  --text-xl: 20px;
+}
+
+/* Teks pendamping memakai warna teks utama, garis dan tepi kontrol dibuat lebih gelap (atau lebih terang di tema gelap). */
+html[data-contrast="high"] {
+  --text-muted: var(--text);
+  --muted: var(--text);
+  --text-emphasis: var(--text);
+  --line: #9aa594;
+  --control-border: #4d5a45;
+}
+html[data-theme="dark"][data-contrast="high"] {
+  --text-muted: var(--text);
+  --muted: var(--text);
+  --line: #6f8770;
+  --control-border: #a9c0a7;
+}
+
+.account-readability { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px 10px; border-bottom: 1px solid var(--line); margin-bottom: 4px; font-size: var(--text-md); color: var(--text); }
+.account-readability-size { display: flex; flex-direction: column; gap: 5px; }
+.account-readability-size .field-input { min-height: 40px; }
+.account-readability-contrast { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; }
+.account-readability-contrast input { width: 18px; height: 18px; margin: 0; accent-color: var(--text-accent); }
+.account-readability small { color: var(--text-muted); font-size: var(--text-sm); line-height: 1.45; }
