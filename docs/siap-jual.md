@@ -60,9 +60,10 @@ fungsi sekaligus, jadi pemeriksaan per fungsi sesudahnya tidak diulang.
   aturan nabung per kategori ikut pindah; pecahan struk ikut kalau catatan
   lama juga diganti. Anggaran mingguan ternyata per mata uang, bukan per
   kategori, jadi tidak ada yang perlu dipindah.
-- [ ] **D2.** Tanggal cek saldo ikut cadangan. Sekarang tidak ikut (keputusan
+- [x] **D2.** Tanggal cek saldo ikut cadangan. Sekarang tidak ikut (keputusan
   agen 2 Desember 2026, sebelum keputusan pemilik "semuanya ke file
-  cadangan").
+  cadangan"). *Beres di MW-252:* tanggalnya ikut "Cadangkan semuanya" dan
+  pulihkan.
 - [ ] **D3.** Pecah struk dihitung di semua kartu yang memakai kategori.
   Sekarang baru laporan utama, anggaran, dan bulan sama tahun lalu.
 - [ ] **D4.** Pilihan yang sekarang hilang saat halaman dibuka lagi ikut

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BALANCE_CHECKS_KEY, BALANCE_CHECKS_LIMIT, MAX_BALANCE_CHECKS, balanceCheckedOn, parseStoredBalanceChecks, recordBalanceCheck, validateBalanceChecks, withBalanceCheck } from './balanceChecks';
+import { BALANCE_CHECKS_KEY, BALANCE_CHECKS_LIMIT, MAX_BALANCE_CHECKS, balanceCheckedOn, parseStoredBalanceChecks, validateBalanceChecks, withBalanceCheck } from './balanceChecks';
+import { recordBalanceCheck } from './balanceCheckStore';
 import { CATEGORY_LOCK, RESTORE_JOURNAL } from './fullRestoreStorage';
 import { storageClaimName } from './metadataClaims';
 import type { PersistenceLocks } from './persistence';

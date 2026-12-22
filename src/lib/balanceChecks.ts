@@ -1,15 +1,13 @@
 import { isValidDate } from './finance';
-import { CATEGORY_LOCK, RESTORE_JOURNAL, restorePending } from './fullRestoreStorage';
-import { withMetadataClaims } from './metadataClaims';
-import type { PersistenceLocks, PersistenceStorage } from './persistence';
 
 /**
  * Per wallet: the last day (YYYY-MM-DD, device time zone) on which a new balance check found the
- * typed balance equal to the records. Kept under its own key, outside the ledger format and outside
- * backups. The key does not exist until the first matching check; a missing key means no dates.
+ * typed balance equal to the records. Kept under its own key, outside the ledger format, and written
+ * into “Cadangkan semuanya” (MW-252, owner decision of 15 December 2026, “Semuanya ke file cadangan”).
+ * The key does not exist until the first matching check; a missing key means no dates.
  *
- * Limits: the date says when the check was made, not that the records are unchanged since. It stays
- * on this browser only, and a restored backup does not change it.
+ * Limits: the date says when the check was made, not that the records are unchanged since. A restored
+ * full backup replaces the dates with the file's.
  */
 export type BalanceChecks = Record<string, string>;
 
@@ -39,6 +37,12 @@ export function validateBalanceChecks(value: unknown): BalanceChecks {
   return result;
 }
 
+/** The stored text, or null for no dates, so an empty map leaves no key and no backup section. */
+export function serializeBalanceChecks(checks: BalanceChecks): string | null {
+  const checked = validateBalanceChecks(checks);
+  return Object.keys(checked).length ? JSON.stringify(checked) : null;
+}
+
 /** A missing key is an empty map; a corrupt or oversized value throws, so it is never overwritten unseen. */
 export function parseStoredBalanceChecks(raw: string | null): BalanceChecks {
   if (raw === null) return {};
@@ -60,24 +64,4 @@ export function withBalanceCheck(raw: string | null, walletId: string, day: stri
 export function balanceCheckedOn(checks: BalanceChecks, walletId: string, today: string): string | null {
   const day = Object.hasOwn(checks, walletId) ? checks[walletId] : undefined;
   return day !== undefined && day <= today ? day : null;
-}
-
-/**
- * Stores one wallet's date. The write holds the lock a full restore holds, claims the exact text it
- * replaces, and is refused while a restore is being checked. Nothing is written when the date is
- * already stored. A refusal throws and leaves storage as it was.
- */
-export async function recordBalanceCheck(storage: PersistenceStorage, locks: PersistenceLocks | undefined,
-  walletId: string, day: string): Promise<{ raw: string; checks: BalanceChecks }> {
-  if (!locks) throw new Error('Browser ini belum mendukung koordinasi penyimpanan. Coba browser yang mendukung Web Locks.');
-  return locks.runExclusive(CATEGORY_LOCK, async () => {
-    const raw = storage.getItem(BALANCE_CHECKS_KEY);
-    const message = 'Tanggal cek saldo berubah di tab lain.';
-    return withMetadataClaims(storage, locks, [{ key: BALANCE_CHECKS_KEY, raw, message }], guarded => {
-      if (guarded.getItem(RESTORE_JOURNAL) !== null) throw new Error(restorePending);
-      const next = withBalanceCheck(raw, walletId, day);
-      if (next.raw !== raw) guarded.setItem(BALANCE_CHECKS_KEY, next.raw);
-      return next;
-    });
-  });
 }

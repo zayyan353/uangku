@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { BALANCE_CHECKS_KEY, parseStoredBalanceChecks, recordBalanceCheck, type BalanceChecks } from '../lib/balanceChecks';
-import { browserLocks, PROFILE_CHANGED } from '../lib/fullRestoreStorage';
+import { BALANCE_CHECKS_KEY, parseStoredBalanceChecks, type BalanceChecks } from '../lib/balanceChecks';
+import { recordBalanceCheck } from '../lib/balanceCheckStore';
+import { BACKUP_EXTRAS_SAVED, browserLocks, PROFILE_CHANGED } from '../lib/fullRestoreStorage';
 
 /** An unreadable stored value shows no dates and is left as it is. */
 function load(): BalanceChecks {
@@ -25,6 +26,8 @@ export function useBalanceChecks() {
   async function record(walletId: string, day: string): Promise<boolean> {
     try {
       setChecks((await recordBalanceCheck(localStorage, browserLocks(), walletId, day)).checks);
+      // MW-252: the dates are in the full backup now, so the automatic backup file rewrites itself.
+      window.dispatchEvent(new Event(BACKUP_EXTRAS_SAVED));
       return true;
     } catch {
       setChecks(load());

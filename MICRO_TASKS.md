@@ -8442,3 +8442,15 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `src/lib/categoryRenameExtras.test.ts` (pindah, tabrakan nama,
   rantai ganti nama, pecahan struk, satu kunci gagal).
   *Belum terbukti:* alurnya belum dicoba di browser asli.
+- [x] **MW-252 — Tanggal cek saldo ikut cadangan lengkap (siap jual D2)** (S)
+  Tanggal cek saldo yang cocok per dompet (MW-116b) sekarang ditulis ke
+  "Cadangkan semuanya" sebagai bagian `balanceChecks` dan dipulihkan bersama
+  isian lain, sesuai keputusan pemilik 15 Desember 2026 ("Semuanya ke file
+  cadangan"). Bagian kosong tidak ditulis, bagian rusak menolak seluruh file
+  dengan kata-kata, dan isi tersimpan yang tidak terbaca menolak pembuatan
+  cadangan seperti isian lain. Cek saldo yang cocok juga memicu file cadangan
+  otomatis menulis ulang.
+  *Tes:* `src/lib/fullBackup.test.ts` (tulis, baca, kosong, rusak),
+  `src/lib/persistence.test.ts` (pemulihan per kunci), dan
+  `tests/full_backup_browser.py` (cadangan dan pulihkan di browser, CI).
+  *Belum terbukti:* belum dicoba dengan file cadangan asli pemilik.
