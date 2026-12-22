@@ -227,6 +227,14 @@ describe('countedInBudget', () => {
     // A date after today is not in the total yet.
     expect(counted({ ...entry, date: '2026-10-21' })).toBe(false);
   });
+
+  it('MW-189c: reads a pay period by its first and last day', () => {
+    const period = { start: '2026-09-25', end: '2026-10-24' };
+    expect(countedInBudget({ ...entry, date: '2026-09-28' }, bank, 'Makan & minum', period, 'IDR', '2026-10-20')).toBe(true);
+    expect(countedInBudget(entry, bank, 'Makan & minum', period, 'IDR', '2026-10-20')).toBe(true);
+    expect(countedInBudget({ ...entry, date: '2026-09-24' }, bank, 'Makan & minum', period, 'IDR', '2026-10-20')).toBe(false);
+    expect(countedInBudget({ ...entry, date: '2026-10-25' }, bank, 'Makan & minum', period, 'IDR', '2026-10-30')).toBe(false);
+  });
 });
 
 describe('MW-130d overall monthly limit', () => {

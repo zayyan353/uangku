@@ -215,11 +215,13 @@ export function budgetRemaining(limits: Readonly<Record<string, number>> | undef
  * Whether a saved entry is already inside the confirmed total that
  * `budgetRemaining` reads for this category, month and currency. Cash wallets
  * and dates after today are outside the account-flow report, so they are not.
+ * MW-189c: `period` is a calendar month (YYYY-MM) or a pay period's first and last day.
  */
 export function countedInBudget(entry: { type: string; category: string; date: string } | undefined,
-  wallet: { kind: string; currency: string } | undefined, category: string, month: string, currency: string, today: string): boolean {
+  wallet: { kind: string; currency: string } | undefined, category: string, period: string | { start: string; end: string }, currency: string, today: string): boolean {
+  const inPeriod = (date: string) => typeof period === 'string' ? date.slice(0, 7) === period : date >= period.start && date <= period.end;
   return !!entry && !!wallet && entry.type === 'expense' && entry.category === category
-    && entry.date.slice(0, 7) === month && entry.date <= today && wallet.kind !== 'cash' && wallet.currency === currency;
+    && inPeriod(entry.date) && entry.date <= today && wallet.kind !== 'cash' && wallet.currency === currency;
 }
 
 /**

@@ -3811,8 +3811,8 @@ def kakeibo(case):
 
 
 def pay_period(case):
-    """MW-189a/b: the payday under its own key; the pay period's spending and limits, on its card and in the
-    category list, never change ledger bytes."""
+    """MW-189a-c: the payday under its own key; the pay period's spending and limits, on its card, in the
+    category list and in the expense form, never change ledger bytes."""
     page = case.page
     page.evaluate('(value) => localStorage.setItem("uangku:budgets:v1", value)', compact({'TRY': {'Makan': 5_000}}))
     page.evaluate('(value) => localStorage.setItem("uangku:budget-total:v1", value)', compact({'TRY': 10_000}))
@@ -3861,6 +3861,21 @@ def pay_period(case):
     assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
     card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # MW-189c: the expense form counts the same pay period: 6.000 for food against 5.000.
+    page.evaluate('(value) => localStorage.setItem("uangku:categories:v1", value)',
+                  compact({'version': 1, 'names': ['Belum dikategorikan', 'Makan', 'Hiburan'], 'rules': [], 'keywordPackVersion': 7}))
+    page.reload(wait_until='networkidle')
+    page.get_by_role('button', name='Catat transaksi', exact=True).first.click()
+    dialog = page.get_by_role('dialog')
+    dialog.get_by_label(re.compile('^Kategori')).select_option('Makan')
+    expect(dialog.get_by_test_id('budget-remaining')).to_contain_text('Anggaran Makan periode gajian ini sudah lewat ₺10.')
+    dialog.get_by_role('button', name='Tutup', exact=True).click()
+    discard = page.get_by_role('button', name='Buang isian', exact=True)
+    page.wait_for_timeout(300)
+    if discard.count():
+        discard.click()
+    expect(page.get_by_role('dialog')).to_have_count(0)
+    case.assert_unchanged()
     # Kept after a reload; hidden amounts hide the numbers.
     page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
     page.reload(wait_until='networkidle')

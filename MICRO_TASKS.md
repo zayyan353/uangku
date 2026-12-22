@@ -7391,7 +7391,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
 
-- [ ] **MW-189 — Periode anggaran ikut tanggal gajian**
+- [x] **MW-189 — Periode anggaran ikut tanggal gajian**
   Permintaan pemilik 15 Desember 2026 (ide 10 dari daftar ide app keuangan
   lain): bulan anggaran mulai dari tanggal gajian, bukan tanggal 1.
   - [x] **a.** (M) Kartu “Periode gajian” sesudah “Kelihatannya rutin”.
@@ -7435,7 +7435,15 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `src/components/SpendingPaceChart.test.tsx` (MW-189b); kasus browser
     `pay-period-*` di `tests/cashflow_browser.py` memeriksa daftar kategori.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **c.** (S) Sisa anggaran di formulir pengeluaran ikut periode gajian.
+  - [x] **c.** (S) Sisa anggaran di formulir pengeluaran ikut periode gajian.
+    *Hasil:* dengan tanggal gajian, “Sisa anggaran …” di formulir pengeluaran
+    menghitung periode gajian tempat tanggal transaksinya jatuh (juga sisa
+    periode sebelumnya bila anggaran berlanjut aktif), dan menulis “periode
+    gajian ini” atau rentangnya. `countedInBudget` menerima bulan atau rentang
+    tanggal. Pantauan tempat belanja tetap per bulan kalender.
+    *Tes:* `src/lib/budgets.test.ts` (MW-189c); kasus browser `pay-period-*`
+    membuka formulir pengeluaran.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
 - [x] **MW-190 — Bandingkan dengan bulan lalu sampai tanggal yang sama**
   Permintaan pemilik 15 Desember 2026 (ide 11 dari daftar ide app keuangan

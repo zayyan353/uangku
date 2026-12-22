@@ -170,7 +170,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Anggaran berlanjut | ~~MW-192b sisa anggaran di formulir pengeluaran~~ beres |
 | Anggaran mingguan | D1 |
 | Target hemat | ~~Pembulatan ke bawah dijelaskan di kartu~~ beres di MW-258 |
-| Periode gajian | ~~MW-189b anggaran di Ringkasan ikut periode gajian~~ beres; MW-189c sisa anggaran di formulir pengeluaran |
+| Periode gajian | ~~MW-189b anggaran di Ringkasan ikut periode gajian; MW-189c sisa anggaran di formulir pengeluaran~~ beres |
 | Pembagi gaji | ~~MW-191b ikut periode gajian~~ beres |
 | Pembagian 50/30/20 | ~~MW-220b ikut periode gajian~~ beres, D1 |
 
