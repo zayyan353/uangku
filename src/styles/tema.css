@@ -232,7 +232,7 @@ html[data-theme="dark"] .sidebar { border-right: 1px solid #3b5847; }
 /* MW-29: topbar — pemilih tema tidak lagi tampak seperti <select> bawaan, indikator lebih terbaca, breadcrumb HP rapi */
 .theme-picker-chevron { position: absolute; right: 11px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--text-muted); }
 .topbar .save-pill { font-size: var(--text-md); }
-.breadcrumb { font-weight: 600; text-transform: none; font-size: var(--text-md); letter-spacing: .1px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; min-width: 0; }
+.breadcrumb { font-weight: 600; text-transform: none; font-size: var(--text-md); letter-spacing: 0; color: var(--text-muted); display: flex; align-items: center; gap: 6px; min-width: 0; }
 .breadcrumb-root { white-space: nowrap; }
 .topbar .local-indicator { font-size: var(--text-md); white-space: nowrap; }
 .topbar .breadcrumb { flex: 1 1 auto; overflow: hidden; }

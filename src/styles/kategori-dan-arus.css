@@ -4,7 +4,7 @@
 .category-manager fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .category-manager-intro { margin: 0 0 18px; color: var(--text-muted); font-size: var(--text-base); line-height: 1.8; }
 .category-manager-section + .category-manager-section { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 20px; }
-.category-manager-section h3 { margin: 0 0 8px; font-size: var(--text-lg); font-weight: 700; color: var(--text); }
+.category-manager-section h3 { margin: 0 0 8px; font-size: var(--text-lg); font-weight: 600; color: var(--text); }
 .category-manager-section h3 > span { margin-left: 6px; font-size: var(--text-md); font-weight: 500; color: var(--text-muted); }
 .category-manager-section > .field-help { line-height: 1.8; margin: 0 0 14px; color: var(--text-muted); }
 .category-manager-add { display: flex; align-items: flex-end; gap: 10px; margin-bottom: 13px; }
@@ -77,7 +77,7 @@
 .balance-card-compact .balance-meta { line-height: 1.5; overflow-wrap: anywhere; }
 .balance-card-compact .balance-meta svg { flex-shrink: 0; }
 .balance-card-compact .balance-bottom { margin-top: 10px; padding-top: 8px; }
-.balance-demo { color: var(--forest); background: var(--lime); font-size: var(--text-md); font-weight: 700; border-radius: var(--radius-2xs); padding: 3px 6px; }
+.balance-demo { color: var(--forest); background: var(--lime); font-size: var(--text-md); font-weight: 600; border-radius: var(--radius-2xs); padding: 3px 6px; }
 .balance-period { position: relative; z-index: 1; color: inherit; font-size: var(--text-md); line-height: 1.5; margin: 3px 0 0; }
 .cashflow-overview { min-width: 0; }
 .cashflow-controls { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: end; margin: 0 0 18px; }
@@ -102,7 +102,7 @@
 .cashflow-equation { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 0; margin: 0 0 16px; }
 .cashflow-equation > div { padding: 13px; background: var(--surface-raised); border-radius: var(--radius-md); min-width: 0; }
 .cashflow-equation dt { font-size: var(--text-md); color: var(--text-muted); line-height: 1.6; }
-.cashflow-equation dd { margin: 5px 0 0; font-size: var(--text-lg); font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.cashflow-equation dd { margin: 5px 0 0; font-size: var(--text-lg); font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
 /* The result stands out from its five terms; terms that add nothing step back. */
 .cashflow-equation > .equation-result { background: var(--forest); }
 .cashflow-equation > .equation-result dt { color: #b9cdb7; }
@@ -117,7 +117,7 @@
 .cashflow-table-wrap { padding: 0; }
 .fold-header { margin: 0; font: inherit; }
 .fold-text { display: flex; flex-direction: column; min-width: 0; }
-.fold-title { font-size: var(--text-lg); font-weight: 600; letter-spacing: -.2px; color: var(--text); }
+.fold-title { font-size: var(--text-lg); font-weight: 600; letter-spacing: 0; color: var(--text); }
 .fold-desc { color: var(--text-muted); font-size: var(--text-md); font-weight: 400; margin-top: 5px; line-height: 1.5; }
 .fold-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; padding: 0 0 18px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--radius-sm); }
 .fold-toggle[aria-expanded="false"] { padding-bottom: 0; }
@@ -130,7 +130,7 @@
 .cashflow-table thead th { color: var(--text-muted); font-size: var(--text-md); }
 .cashflow-table td { white-space: nowrap; overflow-wrap: normal; font-variant-numeric: tabular-nums; }
 .cashflow-none { color: var(--text-muted); }
-.cashflow-table tfoot th, .cashflow-table tfoot td { border-bottom: 0; border-top: 2px solid var(--line); font-weight: 700; }
+.cashflow-table tfoot th, .cashflow-table tfoot td { border-bottom: 0; border-top: 2px solid var(--line); font-weight: 600; }
 .cashflow-table tbody tr:last-child :is(th, td) { border-bottom: 0; }
 @media (max-width: 600px) {
   .cashflow-controls { gap: 12px; }

@@ -15,7 +15,7 @@
 /* 2.6.1: arsip cash lama sebagai daftar sejajar. */
 .archive-balances { list-style: none; margin: 14px 0 8px; padding: 0; display: grid; gap: 6px; }
 .archive-balances li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--surface-raised); font-size: var(--text-base); color: var(--text); }
-.archive-balances li span:last-child { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.archive-balances li span:last-child { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .archive-table-wrap { overflow-x: auto; margin: 12px 0; }
 .archive-table { width: 100%; border-collapse: collapse; font-size: var(--text-md); color: var(--text); }
 .archive-table th, .archive-table td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; line-height: 1.5; }
