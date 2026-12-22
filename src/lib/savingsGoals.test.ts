@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addToGoal, applySavingsGoalInput, goalPlan, markedTotals, parseStoredSavingsGoals, planSchedule, removeSavingsGoal,
+  addToGoal, applySavingsGoalInput, goalPlan, markedTotals, parseStoredSavingsGoals, planSchedule, removeSavingsGoal, repeatGoalNextYear,
   savingsGoalInput, serializeSavingsGoals, validateSavingsGoals, type SavingsGoal,
 } from './savingsGoals';
 
@@ -90,5 +90,23 @@ describe('MW-182a goal form', () => {
     expect(() => addToGoal([ticket], 'g1', null)).toThrow(/nominal positif/);
     expect(() => addToGoal([{ ...ticket, saved: ticket.target }], 'g1', 1)).toThrow('Target ini sudah tercapai.');
     expect(removeSavingsGoal([ticket], 'g1')).toEqual([]);
+  });
+});
+
+describe('MW-182b: a yearly bill repeats', () => {
+  const fee: SavingsGoal = { id: 'g2', name: 'Biaya tahunan contoh', currency: 'IDR', target: 300_000_000, saved: 300_000_000, startMonth: '2026-01', dueOn: '2026-12-10' };
+  it('starts over for the same day next year once the date has passed', () => {
+    const [next, other] = repeatGoalNextYear([fee, ticket], 'g2', '2026-12-15');
+    expect(next).toEqual({ ...fee, saved: 0, startMonth: '2026-12', dueOn: '2027-12-10' });
+    expect(other).toEqual(ticket);
+    expect(goalPlan(next, '2026-12-15').state).not.toBe('overdue');
+  });
+  it('skips years that have already passed, and moves 29 February to the 28th', () => {
+    expect(repeatGoalNextYear([{ ...fee, dueOn: '2024-03-01' }], 'g2', '2026-12-15')[0].dueOn).toBe('2027-03-01');
+    expect(repeatGoalNextYear([{ ...fee, startMonth: '2023-03', dueOn: '2024-02-29' }], 'g2', '2025-01-10')[0].dueOn).toBe('2025-02-28');
+  });
+  it('refuses a goal whose date has not passed, or that is gone', () => {
+    expect(() => repeatGoalNextYear([fee], 'g2', '2026-12-10')).toThrow('belum lewat');
+    expect(() => repeatGoalNextYear([fee], 'nope', '2026-12-15')).toThrow('sudah tidak ada');
   });
 });

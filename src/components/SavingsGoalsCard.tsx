@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { currentCurrencyBalances, formatDate, makeId, parseMoney, type Currency } from '../lib/finance';
 import { monthLabel } from '../lib/historyView';
 import {
-  addToGoal, applySavingsGoalInput, goalPlan, markedTotals, planSchedule, removeSavingsGoal, savingsGoalInput,
+  addToGoal, applySavingsGoalInput, goalPlan, markedTotals, planSchedule, removeSavingsGoal, repeatGoalNextYear, savingsGoalInput,
   type GoalState, type SavingsGoal, type SavingsGoalInput,
 } from '../lib/savingsGoals';
 import type { SourceDocument } from '../lib/sourceModel';
@@ -81,6 +81,14 @@ function GoalList({ data, currency, currencies, today, postings }: Omit<Props, '
     const amount = adding.text.trim() ? parseMoney(adding.text, goal.currency) : null;
     apply(() => addToGoal(store.goals, goal.id, amount), `Setoran untuk ${name} ditandai. Uangnya tetap di dompetmu dan tidak ada transaksi yang dibuat.`, () => setAdding(null));
   }
+  function repeat(goal: SavingsGoal, name: string) {
+    let next: SavingsGoal[];
+    try { next = repeatGoalNextYear(store.goals, goal.id, today); }
+    catch (error) { setMessage({ text: error instanceof Error ? error.message : 'Target belum dapat diulang.', ok: false }); return; }
+    const due = next.find(item => item.id === goal.id)?.dueOn ?? goal.dueOn;
+    setAdding(null); setForm(null);
+    void persist(next, `${name} diulang untuk ${formatDate(due)}: jumlahnya sama, setorannya mulai dari 0 lagi. Uangnya tetap di dompetmu.`);
+  }
   function edit(goal?: SavingsGoal) {
     setForm(goal ? { id: goal.id, input: savingsGoalInput(goal, goal.currency), isNew: false } : { id: makeId().replace(/[^A-Za-z0-9_-]/g, ''), input: savingsGoalInput(undefined, currency), isNew: true });
     setAdding(null);
@@ -117,6 +125,8 @@ function GoalList({ data, currency, currencies, today, postings }: Omit<Props, '
         <span className="debt-actions">
           {plan.state !== 'done' && <button type="button" className="button secondary small" disabled={pending || !!store.error} aria-label={`Tambah setoran ${name}`}
             onClick={() => { setAdding({ id: goal.id, text: '' }); setForm(null); setMessage(null); }}>Tambah setoran</button>}
+          {today > goal.dueOn && <button type="button" className="button secondary small" disabled={pending || !!store.error} aria-label={`Ulangi ${name} tahun depan`}
+            onClick={() => repeat(goal, name)}>Ulangi tahun depan</button>}
           <button type="button" className="button ghost small" disabled={pending || !!store.error} aria-label={`Ubah target ${name}`} onClick={() => edit(goal)}>Ubah</button>
         </span>
         {adding?.id === goal.id && <form className="fi-investment-form goal-deposit" onSubmit={event => deposit(event, goal, name)} noValidate data-testid="goal-deposit">

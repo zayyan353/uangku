@@ -391,6 +391,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Di kartu “Target tabungan” di Ringkasan, pilih “Tambah target”.',
       'Isi nama, mata uang, jumlah target, yang sudah disisihkan, dan tanggal target, lalu “Simpan target”.',
       'Tiap kali menyisihkan uang, pilih “Tambah setoran”, isi jumlahnya, lalu “Tandai setoran”.',
+      'Untuk tagihan tahunan, misalnya langganan setahun: setelah tanggal targetnya lewat, pilih “Ulangi tahun depan”. Tanggalnya maju setahun dan setorannya mulai dari 0 lagi.',
     ],
     notes: [
       'Kartu menghitung berapa yang perlu disisihkan tiap bulan dan menandai statusnya, misalnya “Sesuai jadwal”, “Lebih cepat”, atau “Telat”.',

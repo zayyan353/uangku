@@ -74,3 +74,13 @@ describe('MW-182a savings goals card', () => {
     stored.error = '';
   });
 });
+
+describe('MW-182b: repeating a goal whose date has passed', () => {
+  it('offers “Ulangi tahun depan” only after the date', () => {
+    privacy.hidden = false; stored.error = '';
+    stored.goals = [ticket, { ...ticket, id: 'g2', name: 'Biaya tahunan contoh', dueOn: '2026-12-10' }];
+    const html = render();
+    expect(html).toContain('Ulangi Biaya tahunan contoh tahun depan');
+    expect(html).not.toContain('Ulangi Tiket contoh tahun depan');
+  });
+});

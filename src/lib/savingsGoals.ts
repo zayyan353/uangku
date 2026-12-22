@@ -230,6 +230,28 @@ export function addToGoal(goals: readonly SavingsGoal[], id: string, amount: num
   return validateSavingsGoals(goals.map(item => item.id === id ? { ...item, saved } : item));
 }
 
+/** The same day a year later; 29 February falls on the 28th in a year without it. */
+function nextYear(day: string): string {
+  const year = Number(day.slice(0, 4)) + 1, rest = day.slice(5);
+  const same = `${year}-${rest}`;
+  return isValidDate(same) ? same : `${year}-02-28`;
+}
+
+/**
+ * MW-182b: a yearly bill (a year's subscription, a residence fee) as a goal that comes back every year. Once its
+ * date has passed, the goal starts over: the same amount, due on the same day of the next year that is not past,
+ * planned from this month, with nothing marked yet. Throws with a message for the card.
+ */
+export function repeatGoalNextYear(goals: readonly SavingsGoal[], id: string, today: string): SavingsGoal[] {
+  const goal = goals.find(item => item.id === id);
+  if (!goal) throw new Error('Target ini sudah tidak ada. Muat ulang halaman.');
+  if (today <= goal.dueOn) throw new Error('Tanggal target ini belum lewat.');
+  let dueOn = nextYear(goal.dueOn);
+  while (dueOn < today) dueOn = nextYear(dueOn);
+  const next: SavingsGoal = { ...goal, saved: 0, startMonth: today.slice(0, 7), dueOn };
+  return validateSavingsGoals(goals.map(item => item.id === id ? next : item));
+}
+
 export function removeSavingsGoal(goals: readonly SavingsGoal[], id: string): SavingsGoal[] {
   return validateSavingsGoals(goals.filter(item => item.id !== id));
 }

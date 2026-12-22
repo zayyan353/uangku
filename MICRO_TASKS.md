@@ -7072,7 +7072,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   `tests/wallet_browser.py`.
   *Belum terbukti:* tes browser tidak dijalankan lokal; buktinya dari CI.
 
-- [ ] **MW-182 — Target tabungan dengan tanggal**
+- [x] **MW-182 — Target tabungan dengan tanggal**
   Permintaan pemilik 15 Desember 2026 (ide 3 dari daftar ide app keuangan
   lain): target seperti tiket pulang atau biaya ikamet, dengan jumlah yang
   perlu disisihkan tiap bulan dan status sesuai jadwal, lebih cepat, atau
@@ -7098,8 +7098,19 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `savings-goals-*` di `tests/cashflow_browser.py`, serta isian baru di
     `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Tagihan tahunan (misalnya langganan setahun) sebagai
-    target yang berulang tiap tahun.
+  - [x] **b.** (S) Tagihan tahunan (misalnya langganan setahun) sebagai
+    target yang berulang tiap tahun. Begitu tanggal target lewat, baris
+    target punya tombol “Ulangi tahun depan”: tanggalnya maju satu tahun
+    (29 Februari jadi 28 Februari; maju terus sampai tidak lewat lagi),
+    jumlah target tetap, yang sudah disisihkan kembali ke 0, dan rencananya
+    mulai bulan ini. Format penyimpanan tidak berubah.
+    *Keputusan agen (mudah dibatalkan):* tombol, bukan otomatis, supaya
+    target sekali pakai tidak ikut berulang; setoran mulai dari 0 karena
+    uang tahun lalu sudah dibayarkan; uang di dompet tidak disentuh.
+    *Tes:* tes unit sintetis (`src/lib/savingsGoals.test.ts`,
+    `src/components/SavingsGoalsCard.test.tsx`); kasus browser
+    `savings-goals-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
 - [x] **MW-183 — Siklus kartu kredit**
   Permintaan pemilik 15 Desember 2026 (ide 4 dari daftar ide app keuangan

@@ -1973,6 +1973,19 @@ def savings_goals(case):
     assert stored() is None
     expect(card.get_by_test_id('goal-row')).to_have_count(0)
     case.assert_unchanged()
+    # MW-182b: a yearly bill whose date has passed repeats next year from 0.
+    page.evaluate('([key, value]) => localStorage.setItem(key, value)', [key, compact([{
+        'id': 'g-tahunan', 'name': 'Langganan sintetis', 'currency': 'TRY', 'target': 120_000,
+        'saved': 120_000, 'startMonth': '2025-12', 'dueOn': '2026-12-01'}])])
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    card.get_by_role('button', name='Ulangi Langganan sintetis tahun depan', exact=True).click()
+    expect(message).to_contain_text('Langganan sintetis diulang untuk')
+    repeated = json.loads(stored())[0]
+    assert repeated['dueOn'] == '2027-12-01' and repeated['saved'] == 0, repeated
+    assert repeated['startMonth'] == '2026-12' and repeated['target'] == 120_000, repeated
+    expect(card.get_by_role('button', name='Ulangi Langganan sintetis tahun depan', exact=True)).to_have_count(0)
+    case.assert_unchanged()
 
 def save_rules(case):
     """MW-206a: saving rules under their own key; marking moves the goal's marked amount and never the ledger bytes."""
