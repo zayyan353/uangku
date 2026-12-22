@@ -695,6 +695,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Kartu tampil saat periode bulanan dan semua rekening dipilih. Yang dihitung hanya pemasukan dan pengeluaran terkonfirmasi.',
       'Pengeluaran di kategori yang belum dipilih ditulis terpisah, jadi belum masuk kebutuhan atau keinginan, tapi tetap mengurangi yang ditabung.',
       'Pilihan berlaku di semua bulan dan mata uang, dan ikut “Cadangkan semuanya”. Kalau kategori diganti namanya, pilihannya ikut pindah ke nama baru.',
+      'Kalau tanggal gajian diatur di “Periode gajian”, kartu menghitung satu periode gajian, bukan bulan kalender, dan menyebut rentang tanggalnya.',
     ],
   },
   {

@@ -3333,6 +3333,22 @@ def needs_wants(case):
     expect(card.get_by_test_id('needs-wants-need')).to_contain_text('55% · target 50%')
     page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
     case.assert_unchanged()
+    # MW-220b: with payday on the 5th, the card reads 5 Dec to 4 Jan: the salary of the 1st and the rent of the 2nd
+    # belong to the period before, so there is no income yet and only food and fun are listed.
+    page.evaluate('([key, value]) => localStorage.setItem(key, value)', ['uangku:pay-period:v1', json.dumps({'startDay': 5})])
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(card.get_by_test_id('needs-wants-period')).to_have_text('Periode gajian 5 Des 2026 sampai 4 Jan 2027.')
+    expect(card).to_contain_text('Belum ada pemasukan TRY terkonfirmasi di periode ini.')
+    expect(card.get_by_test_id('needs-wants-need')).to_have_count(0)
+    edit = card.locator('details.needs-wants-edit')
+    if edit.get_attribute('open') is None:
+        edit.locator('summary').click()
+    expect(card.get_by_label('Hiburan', exact=True)).to_be_visible()
+    expect(card.get_by_label('Sewa', exact=True)).to_have_count(0)
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:pay-period:v1')
+    case.assert_unchanged()
 
 
 def credit_cards(case):

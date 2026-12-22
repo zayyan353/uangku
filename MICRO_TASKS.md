@@ -8143,7 +8143,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     kasus browser `savings-rate-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
 
-- [ ] **MW-220 — Pembagian 50/30/20**
+- [x] **MW-220 — Pembagian 50/30/20**
   Permintaan pemilik 16 Desember 2026 (ide 58 dari daftar ide app keuangan
   lain): pengeluaran bulan ini dibandingkan dengan aturan 50% kebutuhan, 30%
   keinginan, dan 20% ditabung.
@@ -8168,7 +8168,16 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     browser `needs-wants-*` di `tests/cashflow_browser.py`, serta isi cadangan
     di `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Ikut periode gajian MW-189 bila tanggal gajian diatur.
+  - [x] **b.** (S) Ikut periode gajian MW-189 bila tanggal gajian diatur.
+    Bila tanggal gajian diatur, kartu memakai periode gajian yang dinamai
+    dengan bulan yang dilihat (untuk bulan ini: periode tempat hari ini
+    berada, seperti kartu “Periode gajian”) dan menyebut rentangnya. Pemasukan,
+    pengeluaran per kategori, dan daftar pilihan memakai periode itu. Tanpa
+    tanggal gajian tetap bulan kalender. Tidak ada data baru, jadi
+    “Cadangkan semuanya” tidak berubah.
+    *Tes:* `src/components/NeedsWantsCard.test.tsx`; kasus browser
+    `needs-wants-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
 - [ ] **MW-221 — Skenario kebebasan finansial**
   Permintaan pemilik 16 Desember 2026 (ide 59 dari daftar ide app keuangan

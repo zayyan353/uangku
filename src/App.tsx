@@ -107,6 +107,8 @@ import TopMerchantsCard from './components/TopMerchantsCard';
 import WeeklyRecapCard from './components/WeeklyRecapCard';
 import { isYearRecapVisible } from './lib/yearRecap';
 import { buildCashflowReport, type CashflowReport } from './lib/cashflowReport';
+import { usePayPeriod } from './hooks/usePayPeriod';
+import { payPeriodOf, payPeriodRange } from './lib/payPeriod';
 import CurrencyBalances from './components/CurrencyBalances';
 import CashflowOverview, { CashflowBalance, FoldHeader, useMobileOverview } from './components/CashflowOverview';
 import WalletEditor from './components/WalletEditor';
@@ -686,6 +688,18 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     } catch { return null; }
   }, [page, rolloverOn, monthlyBudgets, budgetMonth, data, currency, clockDay, reportSplits]);
   const activeBudgets = rolledBudgets?.limits ?? monthlyBudgets;
+  // MW-220b: with a payday set, the 50/30/20 card reads the pay period named after the shown month, or for the
+  // current month the pay period today is in, as on the "Periode gajian" card.
+  const payStartDay = usePayPeriod().setting?.startDay ?? 1;
+  const needsWantsPeriod = useMemo(() => {
+    if (page !== 'overview' || data.demo || !budgetsShown || payStartDay <= 1) return null;
+    try {
+      const named = payPeriodRange(month, payStartDay);
+      const range = month === clockDay.slice(0, 7) && named.start > clockDay ? payPeriodOf(clockDay, payStartDay) : named;
+      const report = buildCashflowReport(data, { currency, month: range.month, today: clockDay, period: 'month', startDay: payStartDay, splits: reportSplits });
+      return report.notStarted ? null : { start: range.start, end: range.end, income: report.incomeTotal, totals: report.categoryTotals };
+    } catch { return null; }
+  }, [page, data, budgetsShown, payStartDay, month, clockDay, currency, reportSplits]);
   // MW-193a: suggested limits from the three months before the shown one, and from last month alone.
   const budgetSuggestions = useMemo(() => {
     if (page !== 'overview' || data.demo || !budgetsShown) return null;
@@ -1466,7 +1480,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           <SafeToSpendCard demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} postings={postingContext} />
           <PaySplitCard demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} />
         </div>
-        {budgetsShown && cashflowResult.report && !cashflowResult.report.notStarted && <NeedsWantsCard demo={data.demo} currency={currency} income={cashflowResult.report.incomeTotal} totals={categoryTotals} />}
+        {budgetsShown && (needsWantsPeriod ? <NeedsWantsCard demo={data.demo} currency={currency} income={needsWantsPeriod.income} totals={needsWantsPeriod.totals} period={needsWantsPeriod} />
+          : cashflowResult.report && !cashflowResult.report.notStarted && <NeedsWantsCard demo={data.demo} currency={currency} income={cashflowResult.report.incomeTotal} totals={categoryTotals} />)}
         {isYearRecapVisible(clockDay) && <YearRecap data={data} currency={currency} today={clockDay} />}
         {mobileOverview && overviewRecent}
         <MonthlyRoutines demo={data.demo} routines={routines} today={clockDay} onRecord={template => openTx(template.type, undefined, template)} />
