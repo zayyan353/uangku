@@ -8941,3 +8941,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   kartu yang tampil apa adanya.
   *Tes:* tes browser `simple_overview` (Pembagi gaji hilang di mode
   sederhana).
+
+- [x] **MW-273 — tes untuk tulisan "Terbaca" di bawah kolom jumlah** (S)
+  Ditemukan saat periksa standar 8: `MoneyEcho` dipakai di hampir semua
+  formulir jumlah tapi belum punya tes sendiri. Tesnya memeriksa pemisah
+  ribuan Rupiah, desimal Lira, jumlah kosong, pendek atau tak terbaca, dan
+  jumlah yang disamarkan saat mode privasi menyala. Tampilan tidak berubah.
+  *Tes:* `MoneyEcho.test.tsx`.
