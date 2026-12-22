@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CATEGORY_LOCK, RESTORE_JOURNAL } from './fullRestoreStorage';
 import {
   applyInvestmentInput, crossoverProjection, INVESTMENT_VALUES_KEY, investmentInput, parseReturnPercent, parseStoredInvestmentValues,
+  returnAfterInflation, returnPercentText,
   serializeInvestmentValues, validateInvestmentValues, type InvestmentValues,
 } from './investmentValues';
 import { saveInvestmentValues } from './backupExtrasStore';
@@ -133,5 +134,24 @@ describe('MW-159b investment values', () => {
     for (const args of [[0, 0, 1], [1, -1, 1], [1, 2_001, 1], [1, 0, -1], [1.5, 0, 1]] as const) {
       expect(() => crossoverProjection(args[0], args[1], args[2])).toThrow(RangeError);
     }
+  });
+});
+
+describe('MW-202b: return after personal inflation', () => {
+  it('subtracts the yearly inflation from a return before inflation', () => {
+    expect(returnAfterInflation('15', 0.12)).toBe(300);
+    expect(returnAfterInflation('15,5%', 0.114)).toBe(410);
+    expect(returnAfterInflation(' 45 ', 0.311)).toBe(1390);
+    expect(returnAfterInflation('3', -0.02)).toBe(500);
+    expect(returnPercentText(410)).toBe('4,1');
+    expect(returnPercentText(1390)).toBe('13,9');
+    expect(returnPercentText(325)).toBe('3,25');
+  });
+  it('refuses text it cannot read and results outside 0 to 20%', () => {
+    expect(() => returnAfterInflation('abc', 0.1)).toThrow('dari 0 sampai 200');
+    expect(() => returnAfterInflation('201', 0.1)).toThrow('dari 0 sampai 200');
+    expect(() => returnAfterInflation('5', 0.12)).toThrow('di bawah 0%');
+    expect(() => returnAfterInflation('40', 0.1)).toThrow('di atas 20%');
+    expect(() => returnAfterInflation('10', Number.NaN)).toThrow('belum dapat dipakai');
   });
 });

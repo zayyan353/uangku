@@ -21,7 +21,11 @@ import type { QuickEntry } from '../lib/quickEntry';
 import { dayBefore, deviceDay } from '../lib/today';
 import { budgetRemaining, countedInBudget, type BudgetMap } from '../lib/budgets';
 import { buildCashflowReport } from '../lib/cashflowReport';
-import { monthLabel } from '../lib/historyView';
+import { monthLabel, previousMonth } from '../lib/historyView';
+import { rollBudgetLimits } from '../lib/budgetRollover';
+import { useBudgetRollover } from '../hooks/useBudgetRollover';
+import { useMerchantWatches } from '../hooks/useMerchantWatches';
+import { merchantsOverAfter } from '../lib/merchantWatch';
 import Modal from './Modal';
 import { useUnloadWarning } from '../hooks/useUnloadWarning';
 import { useReceiptSplits } from '../hooks/useReceiptSplits';
@@ -145,7 +149,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   const [templateError, setTemplateError] = useState('');
   const [savedTemplateName, setSavedTemplateName] = useState('');
   const [templateSaving, setTemplateSaving] = useState(false);
-  const [fillNotice, setFillNotice] = useState<{ name: string; warnings: string[]; quick?: true } | null>(null);
+  const [fillNotice, setFillNotice] = useState<{ name: string; warnings: string[]; quick?: true; text?: string } | null>(null);
   // The template the form was last filled from; saving that transaction is what marks a routine as recorded.
   const filledTemplate = useRef<{ id: string; type: TransactionTemplate['type'] } | null>(null);
   const [repeatNotice, setRepeatNotice] = useState<{ date: string; warnings: string[] } | null>(null);
@@ -187,16 +191,24 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   const budgetMonth = isValidDate(date) ? date.slice(0, 7) : '';
   // MW-253: receipt split lines count under their own categories, as on the main report.
   const splits = useReceiptSplits().setting ?? undefined;
+  // MW-192b: with rollover on for the currency, the limit is the one Ringkasan shows: last month's leftover added
+  // or its overspend taken off, for the entry's own month.
+  const rollover = useBudgetRollover();
+  const rolls = !!budgetCurrency && rollover.rollover.includes(budgetCurrency);
   const budgetTotals = useMemo(() => {
     if (!budgetLimits || !budgetCurrency || !budgetMonth || !Object.hasOwn(budgetLimits, category)) return null;
     try {
       const report = buildCashflowReport(data, { currency: budgetCurrency, month: budgetMonth, today: balanceDay, period: 'month', splits });
-      return report.notStarted ? null : report.categoryTotals;
+      if (report.notStarted) return null;
+      const before = rolls ? previousMonth(budgetMonth) : null;
+      const last = before ? buildCashflowReport(data, { currency: budgetCurrency, month: before, today: balanceDay, period: 'month', splits }) : null;
+      const rolled = last && !last.notStarted ? rollBudgetLimits(budgetLimits, last.categoryTotals) : null;
+      return { totals: report.categoryTotals, limits: rolled?.limits ?? budgetLimits, carry: rolled?.carry[category] ?? 0 };
     } catch {
       // A monthly total outside the safe range cannot support a budget comparison.
       return null;
     }
-  }, [budgetLimits, budgetCurrency, budgetMonth, category, data, balanceDay, splits]);
+  }, [budgetLimits, budgetCurrency, budgetMonth, category, data, balanceDay, splits, rolls]);
   const continueButton = useRef<HTMLButtonElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
 
@@ -219,8 +231,16 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   const minor = parseMoney(amount, source?.currency ?? 'IDR');
   // A saved expense in this category and month is already part of the confirmed total.
   const budgetCounted = !!budgetCurrency && countedInBudget(existing, existing && state.wallets.find(wallet => wallet.id === existing.walletId), category, budgetMonth, budgetCurrency, balanceDay);
-  const budgetLeft = budgetTotals && budgetCurrency ? budgetRemaining(budgetLimits, budgetTotals, category, budgetCounted ? null : minor) : null;
+  const budgetLeft = budgetTotals && budgetCurrency ? budgetRemaining(budgetTotals.limits, budgetTotals.totals, category, budgetCounted ? null : minor) : null;
+  const budgetCarry = budgetTotals?.carry ?? 0;
+  const carryText = budgetCarry > 0 ? ' Batasnya termasuk sisa bulan sebelumnya.' : budgetCarry < 0 ? ' Batasnya sudah dipotong lewat bulan sebelumnya.' : '';
   const budgetPeriod = budgetMonth === balanceDay.slice(0, 7) ? 'bulan ini' : monthLabel(budgetMonth);
+  // MW-195b: a watched place that this expense would push past its monthly limit, as the card in Ringkasan counts it.
+  const merchantWatches = useMerchantWatches().watches;
+  const merchantsOver = useMemo(() => {
+    if (type !== 'expense' || !source || minor === null || minor <= 0 || !note.trim()) return [];
+    try { return merchantsOverAfter(data, merchantWatches, { id: existing?.id, currency: source.currency, date, note, amount: minor }); } catch { return []; }
+  }, [type, source, minor, note, data, merchantWatches, existing, date]);
   // Changing the displayed direction must not round-trip a stored rate through its reciprocal.
   // Only a keystroke replaces the original quote and the direction in which it was entered.
   const rawRate = /^\d+(?:[.,]\d+)?$/.test(rateInput.text.trim()) ? Number(rateInput.text.replace(',', '.')) : NaN;
@@ -350,7 +370,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
       setSourceDate(fill.date); setDestinationDate(fill.date); setDatesSplit(false);
     }
     setTemplateName(null); setTemplateError(''); setSavedTemplateName('');
-    setFillNotice(quick ? { name: template.name, warnings: [...quick.warnings, ...fill.warnings], quick: true } : { name: template.name, warnings: fill.warnings }); setRepeatNotice(null);
+    setFillNotice(quick ? { name: template.name, warnings: [...quick.warnings, ...fill.warnings], quick: true, ...(quick.notice ? { text: quick.notice } : {}) } : { name: template.name, warnings: fill.warnings }); setRepeatNotice(null);
     filledTemplate.current = quick ? null : { id: template.id, type: template.type };
     requestAnimationFrame(() => amountRef.current?.focus());
   }
@@ -527,7 +547,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
         {manageTemplates && canManageTemplates && <p className="field-help">Menghapus atau mengganti nama template tidak mengubah transaksi yang sudah dicatat.{onSetTemplateDueDay && ' Template bertanggal jatuh tempo tampil di “Rutin bulan ini” pada Ringkasan; tidak ada yang dicatat otomatis. Bulan yang lebih pendek memakai hari terakhirnya. Memilih “Bukan rutin” juga menghapus tanda “sudah dicatat” template itu.'}</p>}
         {fillNotice && !fillNotice.quick && <div className={`notice ${fillNotice.warnings.length ? 'warning' : 'success'}`} role="status">Formulir diisi dari template{!hidden && ` “${fillNotice.name}”`} dengan tanggal hari ini. Periksa lalu simpan.{fillNotice.warnings.map(warning => <span key={warning} className="template-fill-warning">{warning}</span>)}</div>}
       </div>}
-      {fillNotice?.quick && <div className={`notice ${fillNotice.warnings.length ? 'warning' : 'success'}`} role="status" data-testid="quick-entry-notice">Formulir diisi dari alamat Catat cepat dengan tanggal hari ini. Belum ada yang dicatat; periksa lalu simpan.{fillNotice.warnings.map(warning => <span key={warning} className="template-fill-warning">{warning}</span>)}</div>}
+      {fillNotice?.quick && <div className={`notice ${fillNotice.warnings.length ? 'warning' : 'success'}`} role="status" data-testid="quick-entry-notice">{fillNotice.text ?? 'Formulir diisi dari alamat Catat cepat dengan tanggal hari ini.'} Belum ada yang dicatat; periksa lalu simpan.{fillNotice.warnings.map(warning => <span key={warning} className="template-fill-warning">{warning}</span>)}</div>}
       {repeatNotice && <div className={`notice ${repeatNotice.warnings.length ? 'warning' : 'success'}`} role="status" data-testid="repeat-notice">Formulir diisi dari transaksi {formatDate(repeatNotice.date)} dengan tanggal hari ini. Belum ada yang dicatat; periksa lalu simpan.{repeatNotice.warnings.map(warning => <span key={warning} className="template-fill-warning">{warning}</span>)}</div>}
       <TypeChoices options={options} type={type} onChange={changeType} />
       <p className="field-help type-hint" data-testid="type-hint">{typeHints[type]}</p>
@@ -585,11 +605,13 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
           {existing && <label className="field full"><span className="field-label">Catatan pasangan di dompet {incomingPending ? 'asal' : 'tujuan'}</span><select className="select-input" value={pairId} onChange={e => selectPair(e.target.value)}><option value="">Belum tercatat, buat sisi pasangannya</option>{pairCandidates.map(e => <option key={e.id} value={e.id}>{formatDate(e.date)} · {moneyText(Math.abs(e.amount), state.wallets.find(w => w.id === e.walletId)!.currency)}{!hidden && ` · ${e.note.slice(0, 45)}`}</option>)}</select><span className="field-help">Pilih jika sisi transfer ini sudah diimpor. Dua catatan akan digabung supaya saldo tidak dihitung dua kali.</span></label>}
         </>}
         {(type === 'expense' || type === 'income' || type === 'movement') && <label className="field full"><span className="field-label">Kategori <span className="optional">boleh nanti</span></span><select className="select-input" aria-label="Kategori" aria-describedby={budgetLeft ? 'transaction-budget-remaining' : undefined} value={category} onChange={e => chooseCategory(e.target.value)}>{categoryOrder.frequent.length === 0 ? categoryOrder.rest.map(c => <option key={c}>{c}</option>) : <>{categoryOrder.rest.filter(isUncategorized).map(c => <option key={c}>{c}</option>)}<optgroup label={`Sering dipakai untuk ${type === 'income' ? 'pemasukan' : type === 'movement' ? 'perpindahan dana' : 'pengeluaran'}`}>{categoryOrder.frequent.map(c => <option key={c}>{c}</option>)}</optgroup><optgroup label="Kategori lain">{categoryOrder.rest.filter(c => !isUncategorized(c)).map(c => <option key={c}>{c}</option>)}</optgroup></>}</select>{budgetLeft && budgetCurrency && <span className="field-help budget-remaining" id="transaction-budget-remaining" data-testid="budget-remaining">{hidden
-          ? `Sisa anggaran ${category} ${budgetPeriod}: ${maskedMoney(budgetCurrency)}.`
-          : <>{budgetLeft.remaining >= 0 ? `Sisa anggaran ${category} ${budgetPeriod}: ${formatMoney(budgetLeft.remaining, budgetCurrency)}.` : `Anggaran ${category} ${budgetPeriod} sudah lewat ${formatMoney(-budgetLeft.remaining, budgetCurrency)}.`}{budgetCounted ? ' Sudah termasuk transaksi ini.' : budgetLeft.after !== undefined && (budgetLeft.after >= 0 ? ` Setelah transaksi ini: sisa ${formatMoney(budgetLeft.after, budgetCurrency)}.` : ` Setelah transaksi ini: lewat ${formatMoney(-budgetLeft.after, budgetCurrency)}.`)}</>} Dari pengeluaran terkonfirmasi di semua rekening {budgetCurrency}.</span>}</label>}
+          ? `Sisa anggaran ${category} ${budgetPeriod}: ${maskedMoney(budgetCurrency)}.${carryText}`
+          : <>{budgetLeft.remaining >= 0 ? `Sisa anggaran ${category} ${budgetPeriod}: ${formatMoney(budgetLeft.remaining, budgetCurrency)}.` : `Anggaran ${category} ${budgetPeriod} sudah lewat ${formatMoney(-budgetLeft.remaining, budgetCurrency)}.`}{budgetCounted ? ' Sudah termasuk transaksi ini.' : budgetLeft.after !== undefined && (budgetLeft.after >= 0 ? ` Setelah transaksi ini: sisa ${formatMoney(budgetLeft.after, budgetCurrency)}.` : ` Setelah transaksi ini: lewat ${formatMoney(-budgetLeft.after, budgetCurrency)}.`)}{carryText}</>} Dari pengeluaran terkonfirmasi di semua rekening {budgetCurrency}.</span>}</label>}
         {droppedSubcategory && !subcategory.trim() && (type === 'expense' || type === 'income') && <p className="field full field-help subcategory-dropped" role="status" data-testid="subcategory-dropped">Sub-kategori “{droppedSubcategory.name}” milik {droppedSubcategory.from} dilepas karena kategorinya diganti.{subcategoryShown && <> <button type="button" className="text-link" onClick={() => { setSubcategory(droppedSubcategory.name); setDroppedSubcategory(null); }}>Pakai juga di {category}</button></>}</p>}
         {subcategoryShown && <label className="field full"><span className="field-label">Sub-kategori <span className="optional">opsional</span></span><input className="field-input" aria-label="Sub-kategori" maxLength={80} list="transaction-subcategories" value={subcategory} placeholder={`Contoh: rincian dari ${category}`} onChange={e => { setSubcategory(e.target.value); setDroppedSubcategory(null); }} />{subcategoryOptions.length > 0 && <datalist id="transaction-subcategories">{subcategoryOptions.map(name => <option key={name} value={name} />)}</datalist>}</label>}
-        <label className="field full"><span className="field-label">Keterangan <span className="optional">opsional</span></span><input className="field-input" maxLength={2000} value={note} placeholder="Contoh: makan siang, pembayaran tagihan…" onChange={e => setNote(e.target.value)} />{noteSuggestions.length > 0 && <span className="category-suggest" role="group" aria-label="Saran kategori dari keterangan"><Lightbulb size={16} aria-hidden="true" /> Saran kategori:{noteSuggestions.map(name => <button key={name} type="button" className="text-link" onClick={e => { e.preventDefault(); chooseCategory(name); }}>{name}</button>)}</span>}</label>
+        <label className="field full"><span className="field-label">Keterangan <span className="optional">opsional</span></span><input className="field-input" maxLength={2000} value={note} placeholder="Contoh: makan siang, pembayaran tagihan…" onChange={e => setNote(e.target.value)} />{noteSuggestions.length > 0 && <span className="category-suggest" role="group" aria-label="Saran kategori dari keterangan"><Lightbulb size={16} aria-hidden="true" /> Saran kategori:{noteSuggestions.map(name => <button key={name} type="button" className="text-link" onClick={e => { e.preventDefault(); chooseCategory(name); }}>{name}</button>)}</span>}{merchantsOver.length > 0 && <span className="field-help merchant-over" role="status" data-testid="merchant-over">{hidden
+          ? `Kalau disimpan, ${merchantsOver.length === 1 ? 'satu tempat' : `${merchantsOver.length} tempat`} yang dipantau lewat batas ${budgetPeriod}.`
+          : merchantsOver.map(row => `Kalau disimpan, pantauan “${row.watch.name}” ${budgetPeriod} jadi ${formatMoney(row.spent, row.watch.currency)} dari batas ${formatMoney(row.watch.limit, row.watch.currency)}, lewat ${formatMoney(-row.left, row.watch.currency)}.`).join(' ')}</span>}</label>
         {canTemplate && <div className="field full template-save">
           {templateName === null ? <button type="button" className="button secondary small" onClick={openTemplate}><BookmarkPlus size={16} /> Simpan sebagai template</button> : <div className="template-save-panel" aria-busy={templateSaving}>
             <label className="field"><span className="field-label">Nama template</span><input className="field-input" aria-label="Nama template" maxLength={60} value={templateName} disabled={templateSaving} onChange={e => { setTemplateName(e.target.value); setTemplateError(''); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void saveTemplate(); } }} /><span className="field-help">{type === 'transfer' ? 'Menyimpan dompet asal dan tujuan, nominal yang keluar, biaya tambahan, dan keterangan di atas. Kurs dan tanggal tidak disimpan.' : 'Menyimpan jenis, dompet, kategori, nominal, dan keterangan di atas.'} Kosongkan nominal bila jumlahnya berubah-ubah. Tidak mencatat transaksi.</span></label>

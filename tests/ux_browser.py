@@ -874,7 +874,8 @@ def auto_backup_case(browser, args, output, mobile):
                   'uangku:receipt-splits:v1': ('receiptSplits', {'synthetic-split': [{'category': 'Makan', 'amount': 3_000}, {'category': 'Belanja', 'amount': 1_000}]}),
                   'uangku:no-spend:v1': ('noSpend', ['Jajan sintetis']),
                   'uangku:needs-wants:v1': ('needsWants', [{'name': 'Belanja', 'kind': 'need'}]),
-                  'uangku:wallet-minimum:v1': ('walletMinimums', [{'walletId': 'bank', 'minimum': 50_000}])}
+                  'uangku:wallet-minimum:v1': ('walletMinimums', [{'walletId': 'bank', 'minimum': 50_000}]),
+                  'uangku:subscription-marks:v1': ('subscriptionMarks', [{'walletId': 'bank', 'merchant': 'langganan musik sintetis'}])}
         page.evaluate('items => items.forEach(([key, value]) => localStorage.setItem(key, value))',
                       [[key, json.dumps(value)] for key, (_, value) in extras.items()])
         section.get_by_role('button', name='Pilih file cadangan otomatis', exact=True).click()
@@ -932,6 +933,11 @@ def storage_gating_case(browser, args, output, mobile):
         try:
             page.goto(args.url, wait_until='networkidle')
             expect(page.locator(banner)).to_be_visible()
+            if name == 'sample':
+                # MW-261: sample mode names the features that need the owner's own data in one card, not one card each.
+                expect(page.get_by_test_id('net-worth')).to_have_count(0)
+                if page.get_by_test_id('overview-cards').count():
+                    expect(page.get_by_test_id('own-data-features')).to_have_count(1)
             if not fill_storage(page, STORAGE_WARNING_CHARS + 100_000, f'{label}-{name}'):
                 continue
             page.reload(wait_until='networkidle')

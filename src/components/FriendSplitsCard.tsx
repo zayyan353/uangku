@@ -1,11 +1,15 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { formatDate, makeId, type Currency } from '../lib/finance';
-import { applySplitInput, friendBalances, friendNames, ME, owedShare, removeFriendSplit, setShareSettled, splitInput, type FriendBalance, type SplitBill, type SplitInput } from '../lib/friendSplits';
+import { applySplitInput, friendBalances, friendNames, ME, owedShare, removeFriendSplit, setShareSettled, settlementFor, splitInput, type FriendBalance, type Settlement, type SplitBill, type SplitInput } from '../lib/friendSplits';
 import { useFriendSplits } from '../hooks/useFriendSplits';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 
-interface Props { demo: boolean; currency: Currency; currencies: readonly Currency[]; today: string }
+interface Props {
+  demo: boolean; currency: Currency; currencies: readonly Currency[]; today: string;
+  /** MW-196b: opens a new transaction form for a settled share. Nothing is recorded until the form is saved. */
+  onRecord?: (settlement: Settlement) => void;
+}
 
 /**
  * MW-196a “Patungan dan utang teman”: shared bills with friends and who still owes whom.
@@ -22,7 +26,7 @@ export default function FriendSplitsCard({ demo, ...props }: Props) {
 
 type Form = { id: string; isNew: boolean; input: SplitInput };
 
-function SplitsBody({ currency, currencies, today }: Omit<Props, 'demo'>) {
+function SplitsBody({ currency, currencies, today, onRecord }: Omit<Props, 'demo'>) {
   const { hidden } = usePrivacyAmounts();
   const store = useFriendSplits();
   const [form, setForm] = useState<Form | null>(null);
@@ -97,8 +101,14 @@ function SplitsBody({ currency, currencies, today }: Omit<Props, 'demo'>) {
             <span>{label}: <PrivateAmount value={share.amount} currency={bill.currency} />{share.settled ? ' · lunas' : ''}</span>
             <button type="button" className="button ghost small" disabled={pending || !!store.error}
               aria-label={`${share.settled ? 'Batal lunas' : 'Tandai lunas'} ${label} untuk ${title}`}
-              onClick={() => apply(() => setShareSettled(store.bills, bill.id, share.name, !share.settled), share.settled ? 'Tanda lunas dibatalkan.' : 'Ditandai lunas. Catat juga uang yang diterima atau dikirim bila perlu.')}>
+              onClick={() => apply(() => setShareSettled(store.bills, bill.id, share.name, !share.settled), share.settled ? 'Tanda lunas dibatalkan.' : onRecord ? 'Ditandai lunas. Pilih “Catat” bila uang yang diterima atau dikirim mau dicatat sebagai transaksi.' : 'Ditandai lunas. Catat juga uang yang diterima atau dikirim bila perlu.')}>
               {share.settled ? 'Batal lunas' : 'Tandai lunas'}</button>
+            {share.settled && onRecord && <button type="button" className="button secondary small" disabled={pending}
+              aria-label={`Catat pelunasan ${label} untuk ${title}`}
+              onClick={() => {
+                try { onRecord(settlementFor(bill, share.name)); }
+                catch (error) { setMessage({ text: error instanceof Error ? error.message : 'Pelunasan belum dapat dicatat.', ok: false }); }
+              }}>Catat</button>}
           </li>;
         })}</ul>
         <span className="debt-actions">

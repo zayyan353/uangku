@@ -26,6 +26,17 @@ describe('MW-186a spending pace chart', () => {
     expect(html).toContain('Lebih cepat dari laju anggaran: di atas garis ideal sampai tanggal 2.');
   });
 
+  it('MW-186b: draws a smaller chart against one category budget, named for that category', () => {
+    privacy.hidden = false;
+    const html = renderToStaticMarkup(<SpendingPaceChart pace={pace} currency="IDR" category="Makan" />);
+    expect(html).toContain('data-testid="category-pace"');
+    expect(html).toContain('data-category="Makan"');
+    expect(html).toContain('pace-category');
+    expect(html).toContain('Laju belanja Makan: garis putus-putus laju ideal sampai anggaran Makan');
+    expect(html).not.toContain('Tanggal 31');
+    expect(html).toContain('data-testid="category-pace-text"');
+  });
+
   it('words each status', () => {
     const behind = spendingPace([], '2026-11', '2026-12-02', 100)!;
     expect(paceText(behind, 'IDR', true)).toBe('Di bawah laju anggaran: lebih hemat dari garis ideal sampai akhir bulan.');

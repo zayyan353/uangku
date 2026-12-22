@@ -19,6 +19,8 @@ export interface QuickEntry {
   template: TransactionTemplate;
   /** What the address asked for that the form could not fill. Shown above the form. */
   warnings: string[];
+  /** MW-196b: the first sentence of the notice, when the fill comes from somewhere other than a Catat cepat address. */
+  notice?: string;
 }
 
 /** '#/catat' alone or with a query; '#/catatan' or '#/catat/x' is not it. */

@@ -2,7 +2,7 @@ import { useId, useMemo, useState } from 'react';
 import { FoldHeader } from './CashflowOverview';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import { formatDate, formatMoney, type Currency } from '../lib/finance';
-import { buildMonthlyTrend, type MonthlyTrend } from '../lib/monthlyTrend';
+import { buildMonthlyTrend, trendDifference, type MonthlyTrend } from '../lib/monthlyTrend';
 import { readTrendRange, trendRangeLabel, trendRangeSpan, TREND_RANGES, trendStorage, writeTrendRange, type TrendRange } from '../lib/trendRange';
 import type { SourceDocument } from '../lib/sourceModel';
 
@@ -29,10 +29,14 @@ function MonthlyTrendChart({ trend, category }: { trend: MonthlyTrend; category?
     const name = shortMonth.format(date);
     return index === 0 || month.endsWith('-01') ? `${name} ${month.slice(2, 4)}` : name;
   };
+  // MW-201b: income minus spending as a line under the bars, measured against its own largest distance from zero.
+  const difference = category ? null : trendDifference(months);
+  const points = difference?.values.map((value, index) =>
+    `${((index + 0.5) / months.length * 100).toFixed(2)},${(20 - value / difference.largest * 17).toFixed(2)}`).join(' ');
   const range = `${monthName.format(new Date(`${months[0].month}-01T12:00:00Z`))} sampai ${monthName.format(new Date(`${months[months.length - 1].month}-01T12:00:00Z`))}`;
   return <div className="trend-chart-wrap">
     <div className="trend-chart" role="img" data-testid="trend-chart" data-months={months.length}
-      aria-label={`Grafik ${category ? `pengeluaran ${category}` : 'pemasukan dan pengeluaran'} per bulan, ${range}. Angkanya ada di tabel di bawah.`}>
+      aria-label={`Grafik ${category ? `pengeluaran ${category}` : 'pemasukan dan pengeluaran'} per bulan, ${range}. ${difference ? ' Garis di bawahnya menunjukkan selisih pemasukan dikurangi pengeluaran.' : ''} Angkanya ada di tabel di bawah.`}>
       {months.map((month, index) => <div key={month.month} className={`trend-col${month.partial ? ' partial' : ''}`} data-chart-month={month.month}>
         <div className="trend-col-bars">{series(month).map(([kind, value]) =>
           <span key={kind} className={`trend-col-bar ${kind}`} data-kind={kind}
@@ -40,7 +44,13 @@ function MonthlyTrendChart({ trend, category }: { trend: MonthlyTrend; category?
         <span className="trend-col-label" aria-hidden="true">{index % every === 0 ? label(index) : ''}</span>
       </div>)}
     </div>
-    {!category && <p className="trend-legend" aria-hidden="true"><span className="trend-key income" />Pemasukan<span className="trend-key expense" />Pengeluaran</p>}
+    {difference && <svg className="trend-difference" data-testid="trend-difference" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"
+      data-values={difference.values.join(' ')}>
+      <line className="trend-difference-zero" x1="0" y1="20" x2="100" y2="20" vectorEffect="non-scaling-stroke" />
+      <polyline className="trend-difference-line" points={points} vectorEffect="non-scaling-stroke" />
+    </svg>}
+    {!category && <p className="trend-legend" aria-hidden="true"><span className="trend-key income" />Pemasukan<span className="trend-key expense" />Pengeluaran
+      {difference && <><span className="trend-key difference" />Selisih (di atas garis putus-putus berarti pemasukan lebih besar)</>}</p>}
   </div>;
 }
 

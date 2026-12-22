@@ -27,6 +27,12 @@ describe('MW-191a pay split', () => {
     expect(monthIncomes(state, 'IDR', today).map(income => income.id)).toEqual(['rp']);
   });
 
+  it('MW-191b: with a payday set, lists the income since payday, last month\'s part of the period included', () => {
+    expect(monthIncomes(state, 'TRY', today, 25).map(income => income.id)).toEqual(['gift', 'pay', 'tip', 'nov']);
+    expect(monthIncomes(state, 'TRY', today, 6).map(income => income.id)).toEqual(['gift']);
+    expect(monthIncomes(state, 'TRY', today, 1).map(income => income.id)).toEqual(['gift', 'pay', 'tip']);
+  });
+
   it('picks the newest Gaji income, or else the largest one', () => {
     expect(pickSalary(monthIncomes(state, 'TRY', today))?.id).toBe('pay');
     expect(pickSalary(monthIncomes(state, 'TRY', today).filter(income => income.category !== 'Gaji'))?.id).toBe('gift');

@@ -157,3 +157,32 @@ export function merchantSpending(data: SourceDocument, watches: readonly Merchan
     return { watch, spent, count, left: watch.limit - spent };
   });
 }
+
+/** MW-195b: the expense being typed in the form, before it is saved. */
+export interface MerchantDraft {
+  /** The saved entry being edited, if any; its old amount is left out so it is not counted twice. */
+  id?: string;
+  currency: Currency;
+  /** YYYY-MM-DD; the draft counts toward its own month. */
+  date: string;
+  note: string;
+  /** Minor units, positive. */
+  amount: number;
+}
+
+/**
+ * The watched places that this expense matches and that end up past their limit once it is counted, with the month's
+ * spending including it. Matches the note (and an edited entry's bank wording) the same way the card does.
+ */
+export function merchantsOverAfter(data: SourceDocument, watches: readonly MerchantWatch[], draft: MerchantDraft): MerchantSpending[] {
+  if (!watches.length || !isValidDate(draft.date) || !Number.isSafeInteger(draft.amount) || draft.amount <= 0) return [];
+  const text = fold(`${draft.note} ${draft.id ? indexBankWording(data).get(draft.id)?.description ?? '' : ''}`);
+  const matched = watches.filter(watch => watch.currency === draft.currency && text.includes(fold(watch.keyword)));
+  if (!matched.length) return [];
+  const others = { ...data, state: { ...data.state, entries: data.state.entries.filter(entry => entry.id !== draft.id) } };
+  return merchantSpending(others, matched, draft.date.slice(0, 7)).flatMap(row => {
+    if (draft.amount > Number.MAX_SAFE_INTEGER - row.spent) return [];
+    const spent = row.spent + draft.amount;
+    return spent > row.watch.limit ? [{ watch: row.watch, spent, count: row.count + 1, left: row.watch.limit - spent }] : [];
+  });
+}

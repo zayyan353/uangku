@@ -5,6 +5,8 @@ import type { SourceDocument } from '../lib/sourceModel';
 import type { MonthlyRoutine } from '../lib/transactionTemplates';
 import { useDebts } from '../hooks/useDebts';
 import { useSavingsGoals } from '../hooks/useSavingsGoals';
+import { usePayPeriod } from '../hooks/usePayPeriod';
+import { payPeriodOf } from '../lib/payPeriod';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; today: string; routines: readonly MonthlyRoutine[] }
@@ -21,7 +23,10 @@ function PaySplitBody({ data, currency, today, routines }: Props) {
   const goals = useSavingsGoals();
   const selectId = useId();
   const [chosen, setChosen] = useState<string | null>(null);
-  const incomes = useMemo(() => { try { return monthIncomes(data.state, currency, today); } catch { return []; } }, [data.state, currency, today]);
+  // MW-191b: with a payday set, the incomes to split are those since payday, as on the "Periode gajian" card.
+  const startDay = usePayPeriod().setting?.startDay ?? 1;
+  const since = useMemo(() => { try { return startDay > 1 ? payPeriodOf(today, startDay).start : null; } catch { return null; } }, [today, startDay]);
+  const incomes = useMemo(() => { try { return monthIncomes(data.state, currency, today, since ? startDay : 1); } catch { return []; } }, [data.state, currency, today, startDay, since]);
   const income = incomes.find(item => item.id === chosen) ?? pickSalary(incomes);
   const result = useMemo<{ value?: PaySplit; error?: string }>(() => {
     if (!income) return {};
@@ -35,7 +40,8 @@ function PaySplitBody({ data, currency, today, routines }: Props) {
   };
   return <section className="panel pay-split-card" aria-labelledby="pay-split-title" data-testid="pay-split">
     <h2 className="stat-label" id="pay-split-title">Pembagi gaji</h2>
-    {!income && <p className="stat-foot">Belum ada pemasukan {currency} bulan ini. Setelah gaji tercatat, usulan pembagiannya muncul di sini.</p>}
+    {!income && <p className="stat-foot">Belum ada pemasukan {currency} {since ? `sejak gajian ${formatDate(since)}` : 'bulan ini'}. Setelah gaji tercatat, usulan pembagiannya muncul di sini.</p>}
+    {income && since && <p className="field-help" data-testid="pay-split-since">Pemasukan dihitung sejak gajian {formatDate(since)}, sesuai “Periode gajian”.</p>}
     {income && <>
       {incomes.length > 1 && <div className="field pay-split-pick"><label htmlFor={selectId}>Pemasukan yang dibagi</label>
         <select id={selectId} value={income.id} onChange={event => setChosen(event.target.value)}>

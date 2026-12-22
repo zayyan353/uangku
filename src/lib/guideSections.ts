@@ -251,8 +251,8 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     notes: [
       'Saat pemakaian mencapai 80% atau lebih, Ringkasan menampilkan peringatan.',
       'Belum tahu angkanya? Buka “Isi batas anggaran dari riwayat” di bawah daftar kategori, pilih rata-rata 3 bulan atau bulan lalu, lalu “Pakai batas ini”.',
-      'Kalau batas seluruh pengeluaran diisi, di bawahnya ada grafik laju belanja: garis putus-putus adalah laju ideal sampai akhir bulan, garis penuh adalah belanja yang sudah terjadi. Kalimat di bawahnya bilang lebih cepat, sesuai, atau di bawah laju.',
-      'Centang “Sisa anggaran bulan lalu ikut ke bulan ini” di bawah daftar kategori kalau sisa bulan lalu mau menambah batas bulan ini. Yang lewat bulan lalu ikut mengurangi. Hanya satu bulan yang ikut, dan batas yang kamu atur tidak berubah.',
+      'Kalau batas seluruh pengeluaran diisi, di bawahnya ada grafik laju belanja: garis putus-putus adalah laju ideal sampai akhir bulan, garis penuh adalah belanja yang sudah terjadi. Kalimat di bawahnya bilang lebih cepat, sesuai, atau di bawah laju. Kategori yang punya anggaran sendiri juga dapat grafik laju yang lebih kecil di bawah barisnya.',
+      'Centang “Sisa anggaran bulan lalu ikut ke bulan ini” di bawah daftar kategori kalau sisa bulan lalu mau menambah batas bulan ini. Yang lewat bulan lalu ikut mengurangi. Hanya satu bulan yang ikut, dan batas yang kamu atur tidak berubah. Sisa anggaran di formulir pengeluaran dan Salin ringkasan untuk AI memakai batas yang sama.',
       'Kartu “Anggaran mingguan” di Ringkasan memasang satu batas belanja per minggu, Senin sampai Minggu. Kartu itu menunjukkan yang sudah terpakai, sisa minggu ini, dan kira-kira berapa per hari sampai Minggu.',
     ],
   },
@@ -286,13 +286,13 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Angka bulan lalu di bawah kartu arus adalah pembanding. Selama bulan ini masih berjalan, bulan lalu dihitung sampai tanggal yang sama (tanggal 15 dibandingkan dengan tanggal 1–15 bulan lalu); setelah bulan selesai, dibandingkan dengan sebulan penuh. Barisnya juga menulis pengeluaran naik atau turun berapa persen dari pembanding itu.',
       'Di bawah pemasukan dan pengeluaran ada juga bulan yang sama tahun lalu, dengan pengeluaran naik atau turun berapa persen. Selama bulan ini masih berjalan, tahun lalu juga dihitung sampai tanggal yang sama. Baris ini muncul kalau tahun lalu ada pemasukan atau pengeluaran terkonfirmasi.',
       '“Akan datang”: tagihan rutin, cicilan, dan tagihan kartu kredit yang jatuh tempo dalam 14 hari ke depan, plus yang sudah terlambat. Geser ke samping kalau daftarnya panjang. Rutin bulan ini punya tombol “Catat” yang membuka formulir terisi, dan cicilan berikutnya punya “Sudah bayar” yang menghitungnya di “Utang dan cicilan” (transaksinya tetap dicatat sendiri). Tagihan kartu kredit dibayar lewat transfer dari dompet yang dipilih sendiri.',
-      '“Aman dibelanjakan hari ini”: saldo rekening dan e-wallet dikurangi rutin dan cicilan yang belum dibayar bulan ini, dibagi sisa hari.',
-      '“Kelihatannya rutin”: tagihan dan pemasukan yang tampak berulang dari riwayat. Tiap tagihan dan langganan diberi perkiraan biaya setahun beserta totalnya, dan ditandai “Harga naik” bila tagihan terbarunya lebih mahal dari yang sebelumnya.',
+      '“Aman dibelanjakan hari ini”: saldo rekening dan e-wallet dikurangi rutin dan cicilan yang belum dibayar bulan ini, dibagi sisa hari. Utang kartu kredit sudah ikut di saldo itu karena dompet kartunya minus, jadi tagihannya tidak disisihkan lagi.',
+      '“Kelihatannya rutin”: tagihan dan pemasukan yang tampak berulang dari riwayat. Tiap tagihan dan langganan diberi perkiraan biaya setahun beserta totalnya, dan ditandai “Harga naik” bila tagihan terbarunya lebih mahal dari yang sebelumnya. Centang “Langganan” di tagihan yang memang langganan, nanti totalnya dipisah dari tagihan rutin lain seperti sewa atau cicilan. Tandanya ikut cadangan lengkap dan tidak mengubah catatan apa pun.',
       '“Pengeluaran gak biasa”: pengeluaran bulan ini yang setidaknya 3 kali nilai tengah kategori yang sama dalam 6 bulan sebelum bulan ini, setelah ada minimal 5 catatan di kategori itu. Hanya tanda; catatannya tidak diubah.',
       '“Biaya hidup per hari”: pengeluaran terkonfirmasi bulan ini dibagi jumlah hari sampai hari ini, dibandingkan dengan rata-rata per hari tiga bulan penuh terakhir yang ada pengeluarannya.',
       '“Perkiraan saldo akhir bulan”: saldo hari ini ditambah pola rutin yang belum lewat.',
       '“Perkiraan pemasukan bulan depan”: pemasukan yang tampak rutin dihitung untuk bulan depan (yang mingguan dihitung berapa kali jatuhnya), beserta rata-rata pemasukan tiga bulan penuh terakhir sebagai pembanding. Pemasukan sekali-sekali seperti bonus tidak masuk perkiraan. Kalau belum ada yang rutin, perkiraannya memakai rata-rata itu.',
-      '“Tren” dan “Kalender pengeluaran”: naik turunnya belanja dari bulan ke bulan dan dari hari ke hari. Di “Tren”, pilih “Rentang” 1 bulan, 3 bulan, 6 bulan, 1 tahun, 2 tahun, atau semua catatan; grafiknya ada di atas tabel, pilihan rentang diingat di perangkat ini, dan dari hari ke hari.',
+      '“Tren” dan “Kalender pengeluaran”: naik turunnya belanja dari bulan ke bulan dan dari hari ke hari. Di “Tren”, pilih “Rentang” 1 bulan, 3 bulan, 6 bulan, 1 tahun, 2 tahun, atau semua catatan; grafiknya ada di atas tabel, dan pilihan rentang diingat di perangkat ini. Garis di bawah grafik menunjukkan selisih pemasukan dikurangi pengeluaran tiap bulan: di atas garis putus-putus berarti pemasukan lebih besar, di bawahnya berarti pengeluaran lebih besar.',
       'Di bawah “Kalender pengeluaran” ada pola belanja: rata-rata per hari dalam seminggu (hari paling boros) dan per bagian bulan (tanggal 1–10, 11–20, 21 sampai akhir).',
       '“Rasio tabungan”: berapa persen pemasukan tiap bulan yang tidak terpakai, untuk 6 atau 12 bulan, dengan rata-rata bulan yang sudah selesai. Pilihan rentangnya diingat di perangkat ini. Persennya tetap tampil saat nominal disembunyikan, rupiahnya tidak.',
       '“Umur uang”: rata-rata waktu dari uang diterima sampai dipakai.',
@@ -374,9 +374,10 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Isi untuk apa, totalnya, dan nama teman yang ikut, dipisah koma. Pilih siapa yang bayar duluan.',
       'Biarkan “Bagi rata” tercentang, atau hapus centangnya untuk mengisi bagian tiap orang. Lalu pilih “Simpan patungan”.',
       'Kalau teman sudah bayar bagiannya, atau kamu sudah bayar ke dia, pilih “Tandai lunas”.',
+      'Mau uangnya tercatat juga? Pilih “Catat” di bagian yang lunas. Formulir transaksi terbuka dengan nominal dan keterangannya; pilih dompet dan kategori, lalu simpan.',
     ],
     notes: [
-      'Uangku hanya menghitung siapa utang ke siapa. Uang yang kamu bayar atau terima tetap dicatat sendiri sebagai transaksi.',
+      'Uangku hanya menghitung siapa utang ke siapa. Uang yang kamu bayar atau terima baru jadi transaksi kalau kamu menyimpannya dari “Catat” atau mencatatnya sendiri.',
       'Saldo tiap teman sudah diselisihkan: kalau kamu utang ke dia dan dia juga utang ke kamu, yang tampil sisanya saja.',
       'Patungan ikut “Cadangkan semuanya”.',
     ],
@@ -390,6 +391,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Di kartu “Target tabungan” di Ringkasan, pilih “Tambah target”.',
       'Isi nama, mata uang, jumlah target, yang sudah disisihkan, dan tanggal target, lalu “Simpan target”.',
       'Tiap kali menyisihkan uang, pilih “Tambah setoran”, isi jumlahnya, lalu “Tandai setoran”.',
+      'Untuk tagihan tahunan, misalnya langganan setahun: setelah tanggal targetnya lewat, pilih “Ulangi tahun depan”. Tanggalnya maju setahun dan setorannya mulai dari 0 lagi.',
     ],
     notes: [
       'Kartu menghitung berapa yang perlu disisihkan tiap bulan dan menandai statusnya, misalnya “Sesuai jadwal”, “Lebih cepat”, atau “Telat”.',
@@ -483,6 +485,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Di kartu “Dana darurat” di Ringkasan, pilih “Atur dana darurat”.',
       'Pilih “Target berapa bulan pengeluaran”, misalnya 6 bulan, centang rekening tempat dana darurat disimpan, lalu “Simpan target”.',
       'Kartu menunjukkan persentase, berapa bulan yang sudah tertutup, yang terkumpul, targetnya, dan kekurangannya.',
+      'Selama target belum tercapai, pilih “Catat setoran” untuk membuka formulir transfer ke rekening dana darurat dengan tanggal hari ini. Isi jumlahnya, cek dompet asalnya, lalu simpan.',
     ],
     notes: [
       'Target dihitung dari median pengeluaran bulanan, sama seperti kartu “Angka kebebasan finansial”, jadi butuh catatan minimal 3 bulan penuh.',
@@ -631,6 +634,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Cuma rencana: tidak ada uang yang dipindahkan dan tidak ada yang dicatat.',
       'Kalau tidak ada pemasukan berkategori Gaji bulan ini, Uangku memakai pemasukan terbesar bulan ini.',
       'Tagihan yang sudah dicatat lewat “Rutin bulan ini” dan cicilan yang sudah ditandai dibayar tidak ikut lagi.',
+      'Kalau tanggal gajian diatur di “Periode gajian”, pemasukan yang bisa dibagi adalah yang masuk sejak hari gajian terakhir, walau itu bulan lalu.',
     ],
   },
   {
@@ -646,6 +650,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     notes: [
       'Yang dihitung hanya pengeluaran terkonfirmasi yang catatan atau keterangan banknya memuat kata itu, tanpa membedakan huruf besar kecil.',
       'Transaksinya tidak dipindah kategori, jadi anggaran kategori tetap seperti biasa.',
+      'Saat mencatat pengeluaran yang keterangannya memuat kata itu, formulirnya bilang kalau tempat itu bakal lewat batas begitu transaksinya disimpan.',
       'Pantauan ikut “Cadangkan semuanya”.',
     ],
   },
@@ -657,6 +662,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     steps: [
       'Buka kartu “Inflasi pribadi” di Ringkasan. Angkanya muncul sendiri setelah ada belanja di paling sedikit 3 tempat yang sama di dua periode.',
       'Kalau mau membandingkan, pilih “Isi inflasi resmi”, ketik persennya per tahun (misalnya dari TÜİK atau BPS), lalu “Simpan inflasi resmi”.',
+      'Untuk kartu kebebasan finansial: pilih “Catat nilai investasi” atau “Ubah nilai investasi”, ketik imbal hasil sebelum inflasi (misalnya bunga deposito), lalu pilih “Kurangi inflasi pribadi”. Isian imbal hasil setelah inflasi terisi sendiri; periksa, lalu “Simpan nilai”.',
     ],
     notes: [
       'Tiga bulan penuh terakhir dibandingkan dengan tiga bulan yang sama tahun lalu. Kalau belum ada data setahun lalu, dibandingkan dengan tiga bulan sebelumnya lalu dihitung untuk setahun.',
@@ -694,6 +700,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Kartu tampil saat periode bulanan dan semua rekening dipilih. Yang dihitung hanya pemasukan dan pengeluaran terkonfirmasi.',
       'Pengeluaran di kategori yang belum dipilih ditulis terpisah, jadi belum masuk kebutuhan atau keinginan, tapi tetap mengurangi yang ditabung.',
       'Pilihan berlaku di semua bulan dan mata uang, dan ikut “Cadangkan semuanya”. Kalau kategori diganti namanya, pilihannya ikut pindah ke nama baru.',
+      'Kalau tanggal gajian diatur di “Periode gajian”, kartu menghitung satu periode gajian, bukan bulan kalender, dan menyebut rentang tanggalnya.',
     ],
   },
   {
@@ -745,7 +752,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
     ],
     notes: [
-      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, mode tampilan, harga per pakai, pecahan struk, pilihan hari tanpa jajan, pilihan kebutuhan/keinginan pembagian 50/30/20, saldo minimum dompet, dan tanggal cek saldo.',
+      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, mode tampilan, harga per pakai, pecahan struk, pilihan hari tanpa jajan, pilihan kebutuhan/keinginan pembagian 50/30/20, saldo minimum dompet, tanggal cek saldo, dan tanda langganan.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
       '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',

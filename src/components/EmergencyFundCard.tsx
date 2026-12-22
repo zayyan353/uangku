@@ -1,13 +1,19 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { emergencyProgress, EMERGENCY_MAX_MONTHS, setEmergencyFund, type EmergencyProgress } from '../lib/emergencyFund';
 import { FI_MIN_MONTHS, financialIndependenceTarget } from '../lib/financialIndependence';
-import type { Currency } from '../lib/finance';
+import type { Currency, Wallet } from '../lib/finance';
 import type { SourceDocument } from '../lib/sourceModel';
 import type { PostingContext } from '../lib/transferPostings';
 import { useEmergencyFund } from '../hooks/useEmergencyFund';
+import type { CardTransfer } from '../lib/cardTransfer';
+import { isWalletArchived } from '../lib/walletLifecycle';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 
-interface Props { demo: boolean; data: SourceDocument; currency: Currency; today: string; postings?: PostingContext }
+interface Props {
+  demo: boolean; data: SourceDocument; currency: Currency; today: string; postings?: PostingContext;
+  /** MW-200b: opens a filled transfer form into the emergency account; the user saves it. */
+  onRecord?: (fill: CardTransfer) => void;
+}
 
 /**
  * MW-200a “Dana darurat”: a target of a few months of the owner's own spending and how far the chosen accounts
@@ -22,9 +28,15 @@ export default function EmergencyFundCard({ demo, ...props }: Props) {
   </section>;
 }
 
+/** MW-200b: a transfer into the emergency account with no amount; the user types how much and saves it. */
+export function emergencyDeposit(target: Wallet, hidden: boolean): CardTransfer {
+  return { currency: target.currency, toWalletId: target.id, name: 'Setoran dana darurat', note: 'Setoran dana darurat',
+    notice: `Formulir transfer diisi dari Dana darurat dengan tanggal hari ini, ke ${hidden ? 'rekening dana darurat' : target.name}. Isi jumlahnya, cek dompet asalnya, lalu simpan.` };
+}
+
 const monthChoices = Array.from({ length: EMERGENCY_MAX_MONTHS }, (_, index) => index + 1);
 
-function FundBody({ data, currency, today, postings }: Omit<Props, 'demo'>) {
+function FundBody({ data, currency, today, postings, onRecord }: Omit<Props, 'demo'>) {
   const { hidden } = usePrivacyAmounts();
   const store = useEmergencyFund();
   const setting = store.value[currency];
@@ -87,6 +99,13 @@ function FundBody({ data, currency, today, postings }: Omit<Props, 'demo'>) {
           ? <div><dt>Kurang</dt><dd data-testid="emergency-missing"><PrivateAmount value={progress.missing} currency={currency} /></dd></div>
           : <div><dt>Status</dt><dd data-testid="emergency-missing">Target tercapai</dd></div>}
       </dl>
+      {onRecord && progress.missing > 0 && (() => {
+        const target = wallets.find(wallet => setting.wallets.includes(wallet.id) && !isWalletArchived(data, wallet.id));
+        return target && <button type="button" className="button secondary small emergency-record" data-testid="emergency-record" disabled={pending}
+          onClick={() => onRecord(emergencyDeposit(target, hidden))}>
+          Catat setoran
+        </button>;
+      })()}
       {progress.skipped > 0 && <p className="field-help">{progress.skipped} rekening yang dipilih sudah tidak ada atau beda mata uang, jadi tidak dihitung.</p>}
     </>}
     {form && <form className="emergency-form" onSubmit={submit} noValidate>

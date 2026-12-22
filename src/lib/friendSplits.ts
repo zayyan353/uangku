@@ -225,6 +225,18 @@ export function owedShare(bill: SplitBill, share: SplitShare): boolean {
   return bill.payer === ME ? share.name !== ME : share.name === ME;
 }
 
+/** MW-196b: the transaction a settled share stands for: money in from a friend, or out to the friend who paid. */
+export interface Settlement { type: 'income' | 'expense'; amount: number; currency: Currency; note: string }
+
+/** What to put in a new transaction form for a settled share. Throws when the share is not owed or not settled. */
+export function settlementFor(bill: SplitBill, name: string): Settlement {
+  const share = bill.shares.find(item => item.name === name);
+  if (!share || !owedShare(bill, share) || !share.settled) throw new Error('Tandai bagian itu lunas dulu sebelum mencatatnya.');
+  return bill.payer === ME
+    ? { type: 'income', amount: share.amount, currency: bill.currency, note: `Pelunasan patungan ${bill.title} dari ${share.name}` }
+    : { type: 'expense', amount: share.amount, currency: bill.currency, note: `Pelunasan patungan ${bill.title} ke ${bill.payer}` };
+}
+
 /** Marks (or unmarks) one owed share as settled. */
 export function setShareSettled(bills: readonly SplitBill[], id: string, name: string, settled: boolean): SplitBill[] {
   return validateFriendSplits(bills.map(bill => {

@@ -1,4 +1,5 @@
 import { isValidDate, type Currency, type State } from './finance';
+import { payPeriodOf } from './payPeriod';
 import type { Debt } from './debts';
 import { safeToSpend } from './safeToSpend';
 import type { SavingsGoal } from './savingsGoals';
@@ -7,13 +8,16 @@ import type { MonthlyRoutine } from './transactionTemplates';
 /** One income of the month that the split can start from. */
 export interface IncomeChoice { id: string; date: string; amount: number; category: string; note: string }
 
-/** This month's income in one currency, from any wallet (cash included), newest first. */
-export function monthIncomes(state: State, currency: Currency, today: string): IncomeChoice[] {
+/**
+ * This month's income in one currency, from any wallet (cash included), newest first. MW-191b: with a payday set
+ * (`startDay` 2 to 31), "this month" is the pay period today falls in, from payday up to today.
+ */
+export function monthIncomes(state: State, currency: Currency, today: string, startDay = 1): IncomeChoice[] {
   if (!isValidDate(today)) throw new RangeError('Tanggal hari ini tidak valid.');
-  const month = today.slice(0, 7);
+  const from = startDay > 1 ? payPeriodOf(today, startDay).start : `${today.slice(0, 7)}-01`;
   const wallets = new Set(state.wallets.filter(wallet => wallet.currency === currency).map(wallet => wallet.id));
   return state.entries
-    .filter(entry => entry.type === 'income' && wallets.has(entry.walletId) && entry.date.slice(0, 7) === month && entry.date <= today && entry.amount > 0)
+    .filter(entry => entry.type === 'income' && wallets.has(entry.walletId) && entry.date >= from && entry.date <= today && entry.amount > 0)
     .map(({ id, date, amount, category, note }) => ({ id, date, amount, category, note }))
     .sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.amount - a.amount);
 }

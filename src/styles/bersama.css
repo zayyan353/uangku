@@ -141,12 +141,14 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .recap-ranks strong { white-space: nowrap; }
 .recap-controls { align-items: center; justify-content: space-between; }
 
-.age-of-money, .top-merchants-card, .fi-target, .kakeibo, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card, .portfolio-card, .save-rules, .challenge-card, .saving-targets, .weekly-budget-card, .cost-per-use-card, .no-spend-card, .due-calendar-card, .unusual-card, .daily-cost-card, .income-forecast-card, .wallet-minimum-card { margin-top: var(--block-gap); }
+.age-of-money, .top-merchants-card, .fi-target, .kakeibo, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card, .portfolio-card, .save-rules, .challenge-card, .saving-targets, .weekly-budget-card, .cost-per-use-card, .no-spend-card, .due-calendar-card, .unusual-card, .daily-cost-card, .income-forecast-card, .wallet-minimum-card, .own-data-card { margin-top: var(--block-gap); }
 .fi-investment { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 .fi-investment > .button, .fi-investment > .notice { margin-top: 8px; }
 .fi-investment-form { display: grid; gap: 8px; min-width: 0; }
 .fi-investment-form .field { margin-bottom: 0; }
 .fi-investment-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.fi-real-return { display: grid; gap: 8px; justify-items: start; min-width: 0; }
+.fi-real-return .field { margin-bottom: 0; width: 100%; }
 .fi-crossover { margin: 0 0 8px; font-size: var(--text-base); font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
 .fi-chart { margin: 0 0 8px; }
 .fi-chart svg { display: block; width: 100%; height: 120px; overflow: visible; }
@@ -259,14 +261,14 @@ html[data-theme="dark"] .spending-calendar {
 
 /* MW-204a: rekap mingguan; tinggi bilah satu-satunya gaya inline. */
 .weekly-recap { margin-top: var(--block-gap); overflow-wrap: anywhere; }
-.recap-weeks { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; }
+.recap-weeks { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; margin-bottom: 16px; }
 .recap-week { display: grid; gap: 4px; justify-items: center; min-height: 44px; padding: 4px 0; border: 1px solid transparent; border-radius: var(--radius-2xs); background: none; color: var(--text-muted); font-size: var(--text-xs); }
 .recap-week[aria-pressed="true"] { border-color: var(--text); color: var(--text); }
 .recap-week:focus-visible { outline-color: var(--text); }
 .recap-bar { display: flex; align-items: flex-end; width: 100%; max-width: 28px; height: 56px; background: var(--surface-raised); border-radius: var(--radius-2xs); overflow: hidden; }
 .recap-bar-fill { display: block; width: 100%; background: var(--text-muted); }
 .recap-week[aria-pressed="true"] .recap-bar-fill { background: var(--text); }
-.recap-week-label { white-space: nowrap; }
+.recap-week-label { display: grid; line-height: 1.3; white-space: nowrap; }
 .recap-total { display: grid; gap: 2px; margin: 4px 0 12px; }
 .recap-total strong { font-size: var(--text-lg); font-variant-numeric: tabular-nums; }
 .recap-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; padding: 0; margin: 0 0 12px; list-style: none; }
@@ -332,7 +334,12 @@ html[data-theme="dark"] .spending-calendar {
 .trend-col-label { min-height: 1.4em; margin-top: 4px; color: var(--text-muted); font-size: var(--text-xs); line-height: 1.4; white-space: nowrap; overflow: visible; }
 .trend-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 8px 0 0; color: var(--text-muted); font-size: var(--text-sm); }
 .trend-key { display: inline-block; width: 10px; height: 10px; border-radius: var(--radius-2xs); }
-.trend-key.expense { margin-left: 8px; }
+.trend-key.expense, .trend-key.difference { margin-left: 8px; }
+/* MW-201b: garis selisih di bawah grafik tren */
+.trend-difference { display: block; width: 100%; height: 48px; margin-top: 8px; overflow: visible; }
+.trend-difference-zero { stroke: var(--line); stroke-width: 1; stroke-dasharray: 4 3; }
+.trend-difference-line { fill: none; stroke: var(--text-emphasis, var(--text)); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.trend-key.difference { width: 14px; height: 2px; border-radius: 0; background: var(--text-emphasis, var(--text)); }
 @media (max-width: 760px) {
   .purpose-summary { margin: -12px 0 24px; padding: 12px 12px; font-size: var(--text-md); }
   .trend-table th:first-child { width: auto; }
@@ -350,6 +357,11 @@ html[data-theme="dark"] .spending-calendar {
 .recurring-yearly-total { margin: 0 0 12px; font-size: var(--text-md); line-height: 1.5; color: var(--text); }
 .recurring-yearly { margin: 4px 0 0; font-size: var(--text-md); line-height: 1.5; color: var(--text-muted); }
 .recurring-rise { margin: 4px 0 0; font-size: var(--text-md); line-height: 1.5; font-weight: 600; color: var(--danger-text, #a2473b); overflow-wrap: anywhere; }
+/* MW-187b: tandai langganan, total dipisah */
+.recurring-split { margin: -4px 0 12px; padding: 0 0 0 20px; font-size: var(--text-md); line-height: 1.5; color: var(--text); }
+.recurring-split li + li { margin-top: 2px; }
+.recurring-mark { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 4px; font-size: var(--text-md); color: var(--text); cursor: pointer; }
+.recurring-mark input { width: 18px; height: 18px; margin: 0; accent-color: var(--forest); }
 .forecast-panel { margin-top: var(--block-gap); }
 .forecast-total { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; margin: 0 0 12px; }
 .forecast-total-label { font-size: var(--text-md); color: var(--text-muted); }
@@ -442,6 +454,10 @@ fieldset.fieldset-contents { display: contents; }
 /* MW-186a: spending pace under the overall monthly limit. */
 .spending-pace { display: block; margin-top: 8px; }
 .spending-pace .pace-chart svg { height: 96px; }
+/* MW-186b: laju per kategori, lebih kecil di bawah barisnya */
+.spending-pace.pace-category { margin-top: 4px; }
+.spending-pace.pace-category .pace-chart { margin-bottom: 4px; }
+.spending-pace.pace-category .pace-chart svg { height: 48px; }
 .spending-pace.pace-ahead .category-budget-note { color: var(--danger-text, #a2473b); }
 
 /* MW-198a: ikon kategori */
@@ -646,8 +662,20 @@ fieldset.fieldset-contents { display: contents; }
    Grafik, tabel tren, dan kalender tetap selebar halaman; di bawah 1000px semuanya satu kolom lagi. */
 .overview-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--block-gap); margin-top: var(--block-gap); align-items: start; }
 .overview-cards:empty { display: none; }
-.overview-cards > .panel { margin-top: 0; min-width: 0; }
+.overview-cards > .panel { margin-top: 0; min-width: 0; font-size: var(--text-base); }
 .overview-cards > :is(.monthly-trend, .forecast-panel, .spending-calendar) { grid-column: 1 / -1; }
 @media (max-width: 1000px) {
   .overview-cards { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* MW-261: in sample mode, one card names the features that open with the owner's own data. */
+.own-data-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.own-data-list li { padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--canvas); font-size: var(--text-sm); line-height: 1.4; }
+
+/* MW-263: on Ringkasan a card's title reads above its body, text without its own size follows the type scale (and the
+   larger-text setting), and an empty value such as "Belum cukup data" is quieter than a real number. */
+.overview-cards > .panel > h2.stat-label { color: var(--text-emphasis, var(--text)); font-size: var(--text-lg); font-weight: 600; }
+.stat-value.is-empty { color: var(--text-muted); font-size: var(--text-lg); letter-spacing: 0; }
+.savings-rate-value.is-empty { color: var(--text-muted); font-weight: 500; }
+.recap-week-label small { font-size: var(--text-xs); }
+.emergency-record { margin: 0 8px 12px 0; }

@@ -41,6 +41,7 @@ import BudgetSuggest from './components/BudgetSuggest';
 import { useLedgerStorage } from './hooks/useLedgerStorage';
 import { useTransactionTemplates } from './hooks/useTransactionTemplates';
 import { monthlyRoutines, type TransactionTemplate } from './lib/transactionTemplates';
+import type { Settlement } from './lib/friendSplits';
 import MonthlyRoutines from './components/MonthlyRoutines';
 import { canRepeatEntry } from './lib/repeatEntry';
 import { useBalanceChecks } from './hooks/useBalanceChecks';
@@ -61,6 +62,7 @@ import AiSummaryExport from './components/AiSummaryExport';
 import AgeOfMoneyCard from './components/AgeOfMoneyCard';
 import FinancialIndependenceCard from './components/FinancialIndependenceCard';
 import EmergencyFundCard from './components/EmergencyFundCard';
+import type { CardTransfer } from './lib/cardTransfer';
 import DebtsCard from './components/DebtsCard';
 import SafeToSpendCard from './components/SafeToSpendCard';
 import PaySplitCard from './components/PaySplitCard';
@@ -95,6 +97,7 @@ import PersonalInflationCard from './components/PersonalInflationCard';
 import KakeiboCard from './components/KakeiboCard';
 import WeeklyBudgetCard from './components/WeeklyBudgetCard';
 import NoSpendCard from './components/NoSpendCard';
+import OwnDataFeaturesCard from './components/OwnDataFeaturesCard';
 import MonthlyTrendPanel from './components/MonthlyTrendPanel';
 import SavingsRateCard from './components/SavingsRateCard';
 import RecurringPanel from './components/RecurringPanel';
@@ -107,6 +110,8 @@ import TopMerchantsCard from './components/TopMerchantsCard';
 import WeeklyRecapCard from './components/WeeklyRecapCard';
 import { isYearRecapVisible } from './lib/yearRecap';
 import { buildCashflowReport, type CashflowReport } from './lib/cashflowReport';
+import { usePayPeriod } from './hooks/usePayPeriod';
+import { payPeriodOf, payPeriodRange } from './lib/payPeriod';
 import CurrencyBalances from './components/CurrencyBalances';
 import CashflowOverview, { CashflowBalance, FoldHeader, useMobileOverview } from './components/CashflowOverview';
 import WalletEditor from './components/WalletEditor';
@@ -686,6 +691,18 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     } catch { return null; }
   }, [page, rolloverOn, monthlyBudgets, budgetMonth, data, currency, clockDay, reportSplits]);
   const activeBudgets = rolledBudgets?.limits ?? monthlyBudgets;
+  // MW-220b: with a payday set, the 50/30/20 card reads the pay period named after the shown month, or for the
+  // current month the pay period today is in, as on the "Periode gajian" card.
+  const payStartDay = usePayPeriod().setting?.startDay ?? 1;
+  const needsWantsPeriod = useMemo(() => {
+    if (page !== 'overview' || data.demo || !budgetsShown || payStartDay <= 1) return null;
+    try {
+      const named = payPeriodRange(month, payStartDay);
+      const range = month === clockDay.slice(0, 7) && named.start > clockDay ? payPeriodOf(clockDay, payStartDay) : named;
+      const report = buildCashflowReport(data, { currency, month: range.month, today: clockDay, period: 'month', startDay: payStartDay, splits: reportSplits });
+      return report.notStarted ? null : { start: range.start, end: range.end, income: report.incomeTotal, totals: report.categoryTotals };
+    } catch { return null; }
+  }, [page, data, budgetsShown, payStartDay, month, clockDay, currency, reportSplits]);
   // MW-193a: suggested limits from the three months before the shown one, and from last month alone.
   const budgetSuggestions = useMemo(() => {
     if (page !== 'overview' || data.demo || !budgetsShown) return null;
@@ -807,6 +824,26 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     if (!quick) { openTx('expense'); return true; }
     openTx(quick.template.type, quick.template.walletId, undefined, undefined, quick);
     return true;
+  }
+  /** MW-196b: a settled share opens a filled form; the user picks the wallet and category and saves it themselves. */
+  function recordSettlement(settlement: Settlement) {
+    const walletId = preferredWallet(availableWallets, settlement.currency, preferences);
+    const template: TransactionTemplate = { id: 'friend-settlement', name: 'Pelunasan patungan', type: settlement.type, walletId: walletId ?? '',
+      currency: settlement.currency, category: 'Belum dikategorikan', amount: settlement.amount, note: settlement.note };
+    openTx(settlement.type, walletId, undefined, undefined,
+      { template, warnings: [], notice: 'Formulir diisi dari pelunasan patungan dengan tanggal hari ini. Pilih dompet dan kategori yang sesuai.' });
+  }
+  /**
+   * MW-200b: a card's record button opens a filled transfer form with today's date. The user checks the wallets and
+   * the amount and saves it themselves; nothing is recorded from the card.
+   */
+  function recordTransfer(fill: CardTransfer) {
+    const sources = availableWallets.filter(wallet => wallet.id !== fill.toWalletId && wallet.currency === fill.currency);
+    const walletId = preferredWallet(sources.length ? sources : availableWallets, fill.currency, preferences);
+    const template: TransactionTemplate = { id: 'card-transfer', name: fill.name, type: 'transfer', walletId: walletId ?? '',
+      ...(fill.toWalletId ? { toWalletId: fill.toWalletId } : {}), currency: fill.currency, category: '',
+      ...(fill.amount ? { amount: fill.amount } : {}), note: fill.note };
+    openTx('transfer', walletId, undefined, undefined, { template, warnings: [], notice: fill.notice });
   }
   // MW-133b: routines are the user's own reminders, so sample data shows none and marks none.
   const routines = useMemo(() => data.demo ? [] : monthlyRoutines(transactionTemplates.templates, clockDay), [data.demo, transactionTemplates.templates, clockDay]);
@@ -1038,7 +1075,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       const backupFirst = { label: 'Cadangkan dulu', primary: backupForward, run: () => { if (blocked || data.demo) backupCurrent(); else void backupAll(); } };
       if (backup.kind === 'full') {
         const settings = backup.categorySettings;
-        const { totalBudgets, referenceRates, investmentValues, debts, savingsGoals, creditCards, assets, categoryIcons, events, payPeriod, budgetRollover, merchantWatches, friendSplits, workHours, emergencyFund, officialInflation, portfolio, kakeibo, saveRules, challenge52, savingTargets, weeklyBudgets, viewMode, costPerUse, receiptSplits: restoredReceiptSplits, noSpend, needsWants, walletMinimums, balanceChecks } = backup, extras = fullBackupExtraLabels(backup);
+        const { totalBudgets, referenceRates, investmentValues, debts, savingsGoals, creditCards, assets, categoryIcons, events, payPeriod, budgetRollover, merchantWatches, friendSplits, workHours, emergencyFund, officialInflation, portfolio, kakeibo, saveRules, challenge52, savingTargets, weeklyBudgets, viewMode, costPerUse, receiptSplits: restoredReceiptSplits, noSpend, needsWants, walletMinimums, balanceChecks, subscriptionMarks } = backup, extras = fullBackupExtraLabels(backup);
         setConfirm({
           title: 'Pulihkan cadangan lengkap?',
           text: `${counts}, ${settings.names.length} kategori, dan ${settings.rules.length} aturan dari file akan menggantikan catatan dan pengaturan kategori di browser ini.${extras.length ? ` ${listWords(extras).replace(/^./, first => first.toUpperCase())} dari file juga menggantikan isian di browser ini.` : ''} Cadangkan isi saat ini dulu jika masih diperlukan.`,
@@ -1046,7 +1083,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           action: async () => {
             const saved = await persistCandidate(restored, {
               ...options, restoreCategories: { settings, expectedRaw: categoryPreferences.raw, ...(backup.budgets ? { budgets: backup.budgets } : {}), ...(backup.templates ? { templates: backup.templates } : {}),
-                ...(totalBudgets ? { totalBudgets } : {}), ...(referenceRates ? { referenceRates } : {}), ...(investmentValues ? { investmentValues } : {}), ...(debts ? { debts } : {}), ...(savingsGoals ? { savingsGoals } : {}), ...(creditCards ? { creditCards } : {}), ...(assets ? { assets } : {}), ...(categoryIcons ? { categoryIcons } : {}), ...(events ? { events } : {}), ...(payPeriod ? { payPeriod } : {}), ...(budgetRollover ? { budgetRollover } : {}), ...(merchantWatches ? { merchantWatches } : {}), ...(friendSplits ? { friendSplits } : {}), ...(workHours ? { workHours } : {}), ...(emergencyFund ? { emergencyFund } : {}), ...(officialInflation ? { officialInflation } : {}), ...(portfolio ? { portfolio } : {}), ...(kakeibo ? { kakeibo } : {}), ...(saveRules ? { saveRules } : {}), ...(challenge52 ? { challenge52 } : {}), ...(savingTargets ? { savingTargets } : {}), ...(weeklyBudgets ? { weeklyBudgets } : {}), ...(viewMode ? { viewMode } : {}), ...(costPerUse ? { costPerUse } : {}), ...(restoredReceiptSplits ? { receiptSplits: restoredReceiptSplits } : {}), ...(noSpend ? { noSpend } : {}), ...(needsWants ? { needsWants } : {}), ...(walletMinimums ? { walletMinimums } : {}), ...(balanceChecks ? { balanceChecks } : {}) },
+                ...(totalBudgets ? { totalBudgets } : {}), ...(referenceRates ? { referenceRates } : {}), ...(investmentValues ? { investmentValues } : {}), ...(debts ? { debts } : {}), ...(savingsGoals ? { savingsGoals } : {}), ...(creditCards ? { creditCards } : {}), ...(assets ? { assets } : {}), ...(categoryIcons ? { categoryIcons } : {}), ...(events ? { events } : {}), ...(payPeriod ? { payPeriod } : {}), ...(budgetRollover ? { budgetRollover } : {}), ...(merchantWatches ? { merchantWatches } : {}), ...(friendSplits ? { friendSplits } : {}), ...(workHours ? { workHours } : {}), ...(emergencyFund ? { emergencyFund } : {}), ...(officialInflation ? { officialInflation } : {}), ...(portfolio ? { portfolio } : {}), ...(kakeibo ? { kakeibo } : {}), ...(saveRules ? { saveRules } : {}), ...(challenge52 ? { challenge52 } : {}), ...(savingTargets ? { savingTargets } : {}), ...(weeklyBudgets ? { weeklyBudgets } : {}), ...(viewMode ? { viewMode } : {}), ...(costPerUse ? { costPerUse } : {}), ...(restoredReceiptSplits ? { receiptSplits: restoredReceiptSplits } : {}), ...(noSpend ? { noSpend } : {}), ...(needsWants ? { needsWants } : {}), ...(walletMinimums ? { walletMinimums } : {}), ...(balanceChecks ? { balanceChecks } : {}), ...(subscriptionMarks ? { subscriptionMarks } : {}) },
             });
             if (saved) {
               setLastBackup(readLastBackup());
@@ -1460,13 +1497,14 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       {page !== 'import' && page !== 'guide' && !isReviewQueue && <div className="currency-toolbar"><div className="currency-tabs tab-group" role="group" aria-label="Mata uang">{shownCurrencyTabs.map(c => <button key={c.code} className={`currency-tab ${currency === c.code ? 'active' : ''}`} onClick={() => setCurrency(c.code)} aria-label={`${c.code === 'TRY' ? 'TL' : c.code} ${c.label}`} aria-pressed={currency === c.code}>{currencyFlag(c.code) && <span className="currency-flag" aria-hidden="true">{currencyFlag(c.code)}</span>}<span className="currency-code">{c.code === 'TRY' ? 'TL' : c.code}</span><span className="currency-label">{c.label}{!visibleCurrencies.includes(c.code) ? ' · riwayat' : ''}</span></button>)}</div>{!phoneOverview && currencyManageButton}{!phoneOverview && monthControl}</div>}
       {phoneOverview && balanceCard}
       {page === 'overview' && <>
-        <CashflowOverview {...cashflowResult} previous={previousFlow} lastYear={lastYearFlow} startGuide={startGuide} monthControl={phoneOverview ? <>{currencyManageButton}{monthControl}</> : undefined} afterCards={<>{phoneOverview && banners}{currencyBalances}</>} balanceCard={!mobileOverview && balanceCard} currency={currency} month={month} period={cashflowPeriod} walletId={cashflowScope} wallets={currencyWallets} archivedWalletIds={new Set(archivedCurrencyWallets.map(wallet => wallet.id))} onPeriodChange={setCashflowPeriod} onWalletChange={setCashflowWallet} exportActions={<AiSummaryExport data={data} currency={currency} month={month} today={clockDay} budgets={monthlyBudgets} />} />
+        <CashflowOverview {...cashflowResult} previous={previousFlow} lastYear={lastYearFlow} startGuide={startGuide} monthControl={phoneOverview ? <>{currencyManageButton}{monthControl}</> : undefined} afterCards={<>{phoneOverview && banners}{currencyBalances}</>} balanceCard={!mobileOverview && balanceCard} currency={currency} month={month} period={cashflowPeriod} walletId={cashflowScope} wallets={currencyWallets} archivedWalletIds={new Set(archivedCurrencyWallets.map(wallet => wallet.id))} onPeriodChange={setCashflowPeriod} onWalletChange={setCashflowWallet} exportActions={<AiSummaryExport data={data} currency={currency} month={month} today={clockDay} budgets={rolledBudgets && budgetMonth === month ? rolledBudgets.limits : monthlyBudgets} />} />
         <UpcomingStrip demo={data.demo} data={data} currency={currency} today={clockDay} templates={transactionTemplates.templates} postings={postingContext} onRecord={template => openTx(template.type, undefined, template)} />
         <div className="overview-cards" data-testid="overview-cards-top">
           <SafeToSpendCard demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} postings={postingContext} />
           <PaySplitCard demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} />
         </div>
-        {budgetsShown && cashflowResult.report && !cashflowResult.report.notStarted && <NeedsWantsCard demo={data.demo} currency={currency} income={cashflowResult.report.incomeTotal} totals={categoryTotals} />}
+        {budgetsShown && (needsWantsPeriod ? <NeedsWantsCard demo={data.demo} currency={currency} income={needsWantsPeriod.income} totals={needsWantsPeriod.totals} period={needsWantsPeriod} />
+          : cashflowResult.report && !cashflowResult.report.notStarted && <NeedsWantsCard demo={data.demo} currency={currency} income={cashflowResult.report.incomeTotal} totals={categoryTotals} />)}
         {isYearRecapVisible(clockDay) && <YearRecap data={data} currency={currency} today={clockDay} />}
         {mobileOverview && overviewRecent}
         <MonthlyRoutines demo={data.demo} routines={routines} today={clockDay} onRecord={template => openTx(template.type, undefined, template)} />
@@ -1542,7 +1580,13 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             const carry = limit !== undefined && rolledBudgets && Object.hasOwn(rolledBudgets.carry, row.name) ? rolledBudgets.carry[row.name] : 0;
             const carried = carry > 0 ? ` · termasuk sisa bulan lalu ${displayMoney(carry, currency)}` : carry < 0 ? ` · sudah dipotong lewat bulan lalu ${displayMoney(-carry, currency)}` : '';
             const status = limit === undefined ? '' : (row.over ? `Lewat ${displayMoney(-(row.remaining ?? 0), currency)} dari anggaran` : `Sisa ${displayMoney(row.remaining ?? 0, currency)}`) + carried;
-            return <div className={`category-row${limit !== undefined ? ' budgeted' : ''}${row.over ? ' over-budget' : ''}`} key={row.name}><div className="category-labels"><button type="button" className="category-name category-open" title={`Lihat transaksi ${row.name}`} onClick={() => openCategoryHistory(row.name)}><span className="category-dot" style={{ background: color }} />{categoryEmojis.has(row.name) && <span className="category-emoji" aria-hidden="true">{categoryEmojis.get(row.name)}</span>}{row.name}<ChevronRight size={16} aria-hidden="true" /></button><strong className="category-value">{used}</strong></div>{!hidden && <div className="category-track" {...(limit !== undefined ? { role: 'progressbar', 'aria-label': `Anggaran ${row.name}`, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(width), 'aria-valuetext': `${used}. ${status}` } : {})}><span className="category-fill" style={{ width: `${width}%`, ...(row.over ? {} : { background: color }) }} /></div>}{status && <span className="category-budget-note">{status}</span>}<SubcategoryTotals category={row.name} rows={subcategoryRows.get(row.name) ?? []} spent={row.spent} currency={currency} /></div>;
+            return <div className={`category-row${limit !== undefined ? ' budgeted' : ''}${row.over ? ' over-budget' : ''}`} key={row.name}><div className="category-labels"><button type="button" className="category-name category-open" title={`Lihat transaksi ${row.name}`} onClick={() => openCategoryHistory(row.name)}><span className="category-dot" style={{ background: color }} />{categoryEmojis.has(row.name) && <span className="category-emoji" aria-hidden="true">{categoryEmojis.get(row.name)}</span>}{row.name}<ChevronRight size={16} aria-hidden="true" /></button><strong className="category-value">{used}</strong></div>{!hidden && <div className="category-track" {...(limit !== undefined ? { role: 'progressbar', 'aria-label': `Anggaran ${row.name}`, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(width), 'aria-valuetext': `${used}. ${status}` } : {})}><span className="category-fill" style={{ width: `${width}%`, ...(row.over ? {} : { background: color }) }} /></div>}{status && <span className="category-budget-note">{status}</span>}{limit !== undefined && limit > 0 && (() => {
+              // MW-186b: the same pace line against this category's own budget.
+              let pace: SpendingPace | null = null;
+              const days = cashflowResult.report!.categoryExpenseByDay.filter(([name]) => name === row.name).map(([, day, amount]): [string, number] => [day, amount]);
+              try { pace = spendingPace(days, month, clockDay, limit); } catch { pace = null; }
+              return pace && <SpendingPaceChart pace={pace} currency={currency} category={row.name} />;
+            })()}<SubcategoryTotals category={row.name} rows={subcategoryRows.get(row.name) ?? []} spent={row.spent} currency={currency} /></div>;
           })}{(categoryRows.hidden > 0 || allCategoriesShown) && <button type="button" className="text-link category-more" data-testid="category-more" aria-expanded={allCategoriesShown} onClick={() => setAllCategoriesShown(shown => !shown)}>{allCategoriesShown ? 'Tampilkan lebih sedikit' : `+${categoryRows.hidden} kategori lainnya`}</button>}</div> : <div className="empty-state compact"><Leaf size={28} /><p>Belum ada pengeluaran terkonfirmasi dalam cakupan ini.</p></div>}{budgetsShown && !data.demo && !!monthlyBudgets && Object.keys(monthlyBudgets).length > 0 && <BudgetRolloverToggle currency={currency} on={rolloverOn} error={budgetRollover.error} onChange={on => budgetRollover.save(setBudgetRollover(budgetRollover.rollover, currency, on))} />}{budgetSuggestions && !categoryPreferences.budgetsError && !categoryPreferences.error && !categoryPreferences.recovering && !isUnreadableCategorySettings(categoryPreferences.raw) && <BudgetSuggest currency={currency} current={monthlyBudgets} average={budgetSuggestions.average} lastMonth={budgetSuggestions.lastMonth} onApply={applyBudgetSuggestion} />}{budgetsHidden && <p className="field-help category-budget-hint">Anggaran bulanan tampil saat periode bulanan dan semua rekening dipilih.</p>}{cashflowResult.report && <p className="category-legend">Hanya kategori pengeluaran terkonfirmasi. Semua debit rekening tetap dihitung pada arus di atas.</p>}</div></section></div>
         {!mobileOverview && overviewRecent}
         {shownOverviewMode === 'sederhana' ? <>{!data.demo && <WalletMinimumWarning data={data} postings={postingContext} onShowAll={() => changeOverviewMode('lengkap')} />}<SimpleOverviewNote onShowAll={() => changeOverviewMode('lengkap')} /></> : <>
@@ -1550,29 +1594,29 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           <CategoryIconsCard names={categoryPreferences.settings.names} />
           <MonthlyTrendPanel data={data} currency={currency} today={clockDay} />
           <SavingsRateCard data={data} currency={currency} today={clockDay} />
-          <RecurringPanel data={data} currency={currency} today={clockDay} />
+          <RecurringPanel data={data} currency={currency} today={clockDay} demo={data.demo} />
           <UnusualSpendingCard data={data} currency={currency} today={clockDay} />
-          <NetWorthCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} postings={postingContext} />
-          <PortfolioCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
-          <CostPerUseCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
-          <WalletMinimumCard demo={data.demo} data={data} postings={postingContext} />
-          <PayPeriodCard demo={data.demo} data={data} currency={currency} today={clockDay} budgets={monthlyBudgets} totalLimit={totalLimit} />
-          <KakeiboCard demo={data.demo} data={data} currency={currency} month={month} postings={postingContext} />
-          <SavingTargetsCard demo={data.demo} data={data} currency={currency} today={clockDay} />
-          <WeeklyBudgetCard demo={data.demo} data={data} currency={currency} today={clockDay} />
-          <NoSpendCard demo={data.demo} data={data} currency={currency} today={clockDay} categoryNames={categoryPreferences.settings.names} />
-          <DebtsCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
-          <FriendSplitsCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
-          <SavingsGoalsCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} postings={postingContext} />
-          <SaveRulesCard demo={data.demo} data={data} today={clockDay} postings={postingContext} />
-          <Challenge52Card demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
+          {!data.demo && <NetWorthCard demo={false} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} postings={postingContext} />}
+          {!data.demo && <PortfolioCard demo={false} currency={currency} currencies={visibleCurrencies} today={clockDay} />}
+          {!data.demo && <CostPerUseCard demo={false} currency={currency} currencies={visibleCurrencies} today={clockDay} />}
+          {!data.demo && <WalletMinimumCard demo={false} data={data} postings={postingContext} />}
+          {!data.demo && <PayPeriodCard demo={false} data={data} currency={currency} today={clockDay} budgets={monthlyBudgets} totalLimit={totalLimit} />}
+          {!data.demo && <KakeiboCard demo={false} data={data} currency={currency} month={month} postings={postingContext} />}
+          {!data.demo && <SavingTargetsCard demo={false} data={data} currency={currency} today={clockDay} />}
+          {!data.demo && <WeeklyBudgetCard demo={false} data={data} currency={currency} today={clockDay} />}
+          {!data.demo && <NoSpendCard demo={false} data={data} currency={currency} today={clockDay} categoryNames={categoryPreferences.settings.names} />}
+          {!data.demo && <DebtsCard demo={false} currency={currency} currencies={visibleCurrencies} today={clockDay} />}
+          {!data.demo && <FriendSplitsCard demo={false} currency={currency} currencies={visibleCurrencies} today={clockDay} onRecord={recordSettlement} />}
+          {!data.demo && <SavingsGoalsCard demo={false} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} postings={postingContext} />}
+          {!data.demo && <SaveRulesCard demo={false} data={data} today={clockDay} postings={postingContext} />}
+          {!data.demo && <Challenge52Card demo={false} currency={currency} currencies={visibleCurrencies} today={clockDay} />}
           <RoundUpCard data={data} currency={currency} today={clockDay} />
-          <WorkHoursCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} />
+          {!data.demo && <WorkHoursCard demo={false} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} />}
           <DailyCostCard data={data} currency={currency} today={clockDay} />
-          <CreditCardsCard demo={data.demo} data={data} today={clockDay} postings={postingContext} />
-          <DueCalendarCard demo={data.demo} data={data} today={clockDay} />
-          <EventsCard demo={data.demo} data={data} today={clockDay} />
-          <MerchantWatchCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} />
+          {!data.demo && <CreditCardsCard demo={false} data={data} today={clockDay} postings={postingContext} />}
+          {!data.demo && <DueCalendarCard demo={false} data={data} today={clockDay} />}
+          {!data.demo && <EventsCard demo={false} data={data} today={clockDay} />}
+          {!data.demo && <MerchantWatchCard demo={false} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} />}
           <BalanceForecastCard data={data} currency={currency} today={clockDay} postings={postingContext} />
           <IncomeForecastCard data={data} currency={currency} today={clockDay} />
           <SpendingCalendar data={data} currency={currency} today={clockDay} onOpenMonth={targetMonth => {
@@ -1583,9 +1627,10 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           <TopMerchantsCard data={data} currency={currency} today={clockDay} />
           <WeeklyRecapCard data={data} currency={currency} today={clockDay} postings={postingContext} />
           <AgeOfMoneyCard data={data} currency={currency} today={clockDay} />
-          <EmergencyFundCard demo={data.demo} data={data} currency={currency} today={clockDay} postings={postingContext} />
-          <FinancialIndependenceCard data={data} currency={currency} today={clockDay} />
-          <PersonalInflationCard demo={data.demo} data={data} currency={currency} today={clockDay} postings={postingContext} />
+          {!data.demo && <EmergencyFundCard demo={false} data={data} currency={currency} today={clockDay} postings={postingContext} onRecord={recordTransfer} />}
+          <FinancialIndependenceCard data={data} currency={currency} today={clockDay} postings={postingContext} />
+          {!data.demo && <PersonalInflationCard demo={false} data={data} currency={currency} today={clockDay} postings={postingContext} />}
+          {data.demo && <OwnDataFeaturesCard />}
         </div>
         </>}
       </>}

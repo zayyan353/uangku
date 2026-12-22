@@ -96,7 +96,7 @@ describe('MW-138 browser tests split into a matrix', () => {
     expect(runs).toContain('category_browser.py');
   });
 
-  it('runs exactly the suites, in the same order, that ci.yml ran on every engine before MW-138', () => {
+  it('runs exactly the suites, in the same order, that ci.yml ran on every engine before MW-138, plus later suites', () => {
     // The browser step of ci.yml on main (c39145f) just before this change; Chromium also ran performance_browser.py last.
     const before = [
       'browser_smoke.py', 'recovery_browser.py', 'ux_browser.py', 'theme_browser.py', 'category_browser.py',
@@ -104,8 +104,10 @@ describe('MW-138 browser tests split into a matrix', () => {
       'bank_review_browser.py', 'wallet_browser.py', 'currency_import_browser.py', 'jago_browser.py', 'cashflow_browser.py',
       'source_browser.py', 'source_browser.py --mobile', 'backfill_browser.py', 'kerangka_browser.py', 'performance_browser.py',
     ];
-    expect(runs).toEqual(before);
-    expect(runsOn('webkit')).toEqual(before.slice(0, -1));
+    // Suites added after MW-138 run just before the timing test: MW-260 tablet_browser.py.
+    const now = [...before.slice(0, -1), 'tablet_browser.py', 'performance_browser.py'];
+    expect(runs).toEqual(now);
+    expect(runsOn('webkit')).toEqual(now.slice(0, -1));
   });
 
   it('keeps the timing test on Chromium only, with the CI budgets', () => {

@@ -750,6 +750,13 @@ def budget_total(case):
     expect(row).to_contain_text('Lewat')
     expect(bar).to_have_attribute('aria-valuenow', '100')
     expect(panel.get_by_role('progressbar', name='Anggaran Pendidikan', exact=True)).to_have_count(1)
+    # MW-186b: a smaller pace line under the category that has its own budget, and none for the others.
+    category_pace = panel.get_by_test_id('category-pace')
+    expect(category_pace).to_have_count(1)
+    expect(category_pace).to_have_attribute('data-category', 'Pendidikan')
+    expect(category_pace.locator('svg polyline')).to_have_count(1)
+    expect(category_pace.get_by_test_id('category-pace-text')).to_contain_text('laju anggaran')
+    assert 0 < category_pace.locator('svg').bounding_box()['height'] < row.get_by_test_id('spending-pace').locator('svg').bounding_box()['height']
     for kind, script in [('text', TEXT_CONTRAST_JS), ('controls', CONTROL_CONTRAST_JS)]:
         report = p.evaluate(script)
         report.update({'state': 'budget-total', 'kind': kind})

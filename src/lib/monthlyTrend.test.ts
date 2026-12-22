@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildCashflowReport } from './cashflowReport';
 import type { Entry } from './finance';
-import { buildMonthlyTrend } from './monthlyTrend';
+import { buildMonthlyTrend, trendDifference } from './monthlyTrend';
 import { SOURCE_POLICY, type SourceDocument } from './sourceModel';
 
 function entry(id: string, date: string, amount: number, extra: Partial<Entry> = {}): Entry {
@@ -101,6 +101,19 @@ describe('monthly trend', () => {
     expect(trend(source).categories).toEqual(['Makan', 'Lain']);
     expect(() => trend(data(entry('fraction', '2026-06-01', 1.5)))).toThrow(RangeError);
     expect(() => trend(data(entry('outside', '2025-06-01', 1.5)))).not.toThrow();
+  });
+
+  it('MW-201b: gives income minus spending per month, against the largest distance from zero', () => {
+    const months = trend(data(
+      entry('pay', '2026-01-10', 1000, { type: 'income', category: 'Gaji' }), entry('rent', '2026-01-20', 250),
+      entry('over', '2026-03-05', 400), entry('pay2', '2026-06-01', 100, { type: 'income' }),
+    )).months;
+    expect(trendDifference(months)).toEqual({ values: [750, 0, -400, 0, 0, 100], largest: 750 });
+    expect(trendDifference(months.slice(0, 1))).toBeNull();
+    expect(trendDifference(months.slice(1, 2))).toBeNull();
+    expect(trendDifference(trend(data()).months)).toBeNull();
+    const max = Number.MAX_SAFE_INTEGER;
+    expect(trendDifference(trend(data(entry('huge', '2026-05-01', max), entry('one', '2026-05-02', 1))).months)).toBeNull();
   });
 
   it('rejects a scope it cannot report on', () => {

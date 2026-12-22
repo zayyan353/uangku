@@ -35,6 +35,7 @@ import { NO_SPEND_KEY } from './noSpend';
 import { NEEDS_WANTS_KEY } from './needsWants';
 import { WALLET_MINIMUM_KEY } from './walletMinimum';
 import { BALANCE_CHECKS_KEY } from './balanceChecks';
+import { SUBSCRIPTION_MARKS_KEY } from './subscriptionMarks';
 import { parseRestoreFile } from './fullBackup';
 import { TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 
@@ -1085,6 +1086,8 @@ describe('coordinated full restore', () => {
     { key: WALLET_MINIMUM_KEY, section: { walletMinimums: [{ walletId: 'bank', minimum: 5000 }] }, replacement: { walletMinimums: [] } },
     // MW-252: and the balance check dates.
     { key: BALANCE_CHECKS_KEY, section: { balanceChecks: { bank: '2026-12-01' } }, replacement: { balanceChecks: {} } },
+    // MW-187b: and the subscription marks.
+    { key: SUBSCRIPTION_MARKS_KEY, section: { subscriptionMarks: [{ walletId: 'bank', merchant: 'streaming contoh' }] }, replacement: { subscriptionMarks: [] } },
   ])('MW-164c: stale $key after a restore changed that section alone', ({ key, section, replacement }) => {
     async function setup() {
       const origin = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after });

@@ -111,3 +111,26 @@ export function buildMonthlyTrend(data: SourceDocument, query: MonthlyTrendQuery
     undatedPostings,
   };
 }
+
+/** MW-201b: income minus spending per month, for the line under the trend chart. */
+export interface TrendDifference {
+  /** One value per month, oldest first. */
+  values: number[];
+  /** The largest distance from zero, so the line can be drawn against it. */
+  largest: number;
+}
+
+/**
+ * The difference line needs at least two months, every month counted, and something other than zero to show.
+ * Returns null otherwise, and the chart then draws no line.
+ */
+export function trendDifference(months: MonthlyTrend['months']): TrendDifference | null {
+  if (months.length < 2) return null;
+  const values: number[] = [];
+  for (const month of months) {
+    if (month.income === null || month.expense === null) return null;
+    values.push(month.income - month.expense);
+  }
+  const largest = Math.max(...values.map(Math.abs));
+  return largest > 0 ? { values, largest } : null;
+}

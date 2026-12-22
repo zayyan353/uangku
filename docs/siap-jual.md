@@ -23,10 +23,40 @@ Satu fungsi dianggap siap jual kalau delapan hal ini benar:
 4. **Ikut `docs/panduan-desain.md`,** diperiksa dengan bagian 17.
 5. **Keadaan lain dirancang:** kosong, gagal, data banyak, nama panjang,
    nominal besar.
-6. **Jalan di semua layar:** HP 320 dan 390px, iPad tegak dan mendatar, tema
-   terang dan gelap, kontras tinggi, dan huruf besar.
+6. **Jalan di semua layar dan browser target:** Chrome dan Safari, di
+   desktop, iPad (tegak dan mendatar), dan iPhone (320 dan 390px), tema
+   terang dan gelap, kontras tinggi, dan huruf besar. Lihat bagian
+   "Browser dan perangkat target" di bawah.
 7. **Ikut mode privasi dan mode sederhana** dengan cara yang masuk akal.
 8. **Ada tesnya:** tes unit untuk hitungan, tes browser untuk tampilan.
+
+## Browser dan perangkat target
+
+Keputusan pemilik 22 Desember 2026: "Fyi gw mau web itu itu optimal di
+chrome & safari, terus buat perangkatnya itu di desktop, ipad, & iphone".
+Berlaku untuk semua fungsi, termasuk yang sudah dirapikan, animasi (ide 83),
+dan halaman jualan (ide 64).
+
+Yang dicek otomatis di CI, dan batasnya:
+
+| Target | Yang jalan di CI | Belum terbukti |
+|---|---|---|
+| Chrome desktop | Chromium dari Playwright, layar 900 sampai 1440px | Chrome bermerek dengan ekstensi pengguna |
+| Safari desktop | WebKit dari Playwright di Linux (mesin yang sama dengan Safari, bukan Safari asli) | Safari asli di Mac |
+| iPhone | Layar 360 dan 390px di Chromium, Firefox, dan WebKit; sebagian suite juga menyalakan sentuh dan mode HP | Safari asli di iPhone: bilah alamat yang menyusut, area aman, keyboard, pemilih tanggal, pasang ke Layar Utama |
+| iPad | Layar 820x1180 dan 1180x820 dengan sentuh di semua halaman (`tablet_browser.py`, T10) | iPad asli |
+
+Firefox ikut dites karena sudah ada di CI, tapi bukan target.
+
+- [x] **T10.** Ukuran iPad tegak (820x1180) dan mendatar (1180x820), dengan
+  sentuh menyala, masuk ke suite tata letak utama, supaya setiap halaman
+  dicek tidak meluber dan tombolnya tetap bisa disentuh di iPad. *Beres di
+  MW-260:* suite `tests/tablet_browser.py`; sasaran sentuh di bawah 24px
+  dihitung di laporannya.
+- [ ] **T11.** Daftar periksa di perangkat asli untuk pemilik: iPhone dan
+  iPad di Safari, dan Chrome di desktop. Hal yang tidak bisa dibuktikan
+  emulasi (bilah alamat, keyboard, pemilih tanggal, pasang ke Layar Utama,
+  gerak animasi).
 
 ## Tahap 1: tampilan di seluruh aplikasi
 
@@ -49,6 +79,19 @@ fungsi sekaligus, jadi pemeriksaan per fungsi sesudahnya tidak diulang.
 - [x] **T8.** Ringkasan punya satu elemen utama: kartu saldo lebih menonjol,
   kartu angka ringkas tidak lagi sama tinggi dan sama bentuk.
 - [x] **T9.** Spasi di luar kelipatan 4 dirapikan, file CSS per file.
+- [x] **T12.** Hasil cek tampilan 22 Desember 2026 (situs terbit, Chromium di
+  1440px dan 820px, terang dan gelap): di data contoh sekitar 20 kartu hanya
+  berkata "bisa ... setelah kamu memakai data sendiri". *Beres di MW-261:*
+  satu kartu "Terbuka setelah memakai data sendiri" menyebut semuanya.
+- [x] **T13.** Di iPad tegak menu samping 205px memotong filter Transaksi dan
+  judul halaman. Pilihan pemilik 22 Desember 2026: "Ikon aja di samping".
+  *Beres di MW-262:* antara 761px dan 1000px menu jadi deret ikon 76px.
+- [ ] **T14.** Sebaiknya: kartu tinggi dan pendek berpasangan meninggalkan
+  celah; judul kartu lebih kecil dari isinya dan "Belum cukup data" terlalu
+  besar; judul Rekap mingguan menempel ke grafik; "Tanpa pemasukan" tebal
+  berulang di Rasio tabungan. *Sebagian beres di MW-263:* judul kartu,
+  ukuran isi, nilai kosong, Rekap mingguan, dan Rasio tabungan. Sisa: celah
+  di antara kartu tinggi dan pendek.
 
 ## Tahap 2: data yang harus benar di semua fungsi
 
@@ -120,27 +163,27 @@ standar di atas, termasuk melihat tampilannya di browser.
 |---|---|
 | Anggaran bulanan | Periksa standar |
 | Isi anggaran dari riwayat | MW-193b tombol yang sama di tab Anggaran |
-| Anggaran berlanjut | MW-192b sisa anggaran di formulir pengeluaran |
+| Anggaran berlanjut | ~~MW-192b sisa anggaran di formulir pengeluaran~~ beres |
 | Anggaran mingguan | D1 |
 | Target hemat | ~~Pembulatan ke bawah dijelaskan di kartu~~ beres di MW-258 |
 | Periode gajian | MW-189b pilihan bulan ikut periode gajian |
-| Pembagi gaji | MW-191b ikut periode gajian |
-| Pembagian 50/30/20 | MW-220b ikut periode gajian, D1 |
+| Pembagi gaji | ~~MW-191b ikut periode gajian~~ beres |
+| Pembagian 50/30/20 | ~~MW-220b ikut periode gajian~~ beres, D1 |
 
 ### Kartu Ringkasan
 
 | Fungsi | Sisa |
 |---|---|
-| Aman dibelanjakan hari ini | MW-183b sisa tagihan kartu kredit ikut disisihkan |
-| Tren | MW-201b garis selisih pemasukan dan pengeluaran |
-| Garis laju belanja | MW-186b per kategori yang punya anggaran |
+| Aman dibelanjakan hari ini | ~~MW-183b sisa tagihan kartu kredit ikut disisihkan~~ beres (utang kartu sudah di saldo; kartunya menyebut itu) |
+| Tren | ~~MW-201b garis selisih pemasukan dan pengeluaran~~ beres |
+| Garis laju belanja | ~~MW-186b per kategori yang punya anggaran~~ beres |
 | Perkiraan saldo akhir bulan | Periksa standar |
 | Kalender pengeluaran dan pola hari boros | Pola hanya per hari (jam tidak tercatat di data); ikut rentang tahun kalender |
 | Rekap mingguan | MW-204b notifikasi Senin butuh server; tulis sebagai batas di Panduan |
 | Refleksi bulanan | D1 |
 | Tempat belanja teratas | Periksa standar |
-| Pantau tempat belanja | MW-195b peringatan saat mencatat |
-| Langganan | MW-187b tandai sendiri mana yang langganan |
+| Pantau tempat belanja | ~~MW-195b peringatan saat mencatat~~ beres |
+| Langganan | ~~MW-187b tandai sendiri mana yang langganan~~ beres |
 | Akan datang | ~~MW-194b tombol "Sudah bayar" dari strip~~ beres |
 | Bandingkan bulan lalu | ~~MW-190b selisih dalam persen~~ beres |
 | Bulan sama tahun lalu | Periksa standar |
@@ -149,7 +192,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Perkiraan pemasukan | ~~Baru dari pemasukan rutin; sebut di kartu~~ beres di MW-259 |
 | Rasio tabungan | D4 |
 | Skenario kebebasan finansial | D4 (MW-159c simulasi Monte Carlo tidak dikerjakan) |
-| Inflasi pribadi | MW-202b isi otomatis imbal hasil setelah inflasi |
+| Inflasi pribadi | ~~MW-202b isi otomatis imbal hasil setelah inflasi~~ beres |
 | Umur uang | Periksa standar |
 
 ### Tabungan, utang, dan aset
@@ -157,14 +200,14 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Fungsi | Sisa |
 |---|---|
 | Utang dan cicilan | Periksa standar |
-| Kartu kredit | MW-183b (lihat Aman dibelanjakan) |
-| Patungan dan utang teman | MW-196b catat pelunasan langsung dari kartu |
-| Target tabungan | MW-182b tagihan tahunan sebagai target |
+| Kartu kredit | ~~MW-183b~~ beres (lihat Aman dibelanjakan) |
+| Patungan dan utang teman | ~~MW-196b catat pelunasan langsung dari kartu~~ beres |
+| Target tabungan | ~~MW-182b tagihan tahunan sebagai target~~ beres: tombol “Ulangi tahun depan” |
 | Aturan nabung kecil | Periksa standar |
 | Tantangan 52 minggu | Periksa standar |
 | Hitungan pembulatan | MW-197b catat sebagai transfer |
 | Harga dalam jam kerja | MW-199b perkiraan gaji sebagai pemasukan |
-| Dana darurat | MW-200b catat setoran langsung |
+| Dana darurat | ~~MW-200b catat setoran langsung~~ beres: tombol “Catat setoran” |
 | Kekayaan bersih | MW-184b grafik per bulan |
 | Portofolio | MW-203b grafik nilai dari waktu ke waktu |
 | Harga per pakai | MW-214b isi dari transaksi pembelian |
@@ -184,7 +227,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Cadangan dan pindah perangkat | D2, D4 |
 | Pasang di HP | Periksa di iPhone asli |
 | Ringkasan untuk AI dan diagram arus | Periksa standar |
-| Tetap cepat dengan data banyak | MW-236b validasi saat simpan |
+| Tetap cepat dengan data banyak | ~~MW-236b validasi saat simpan~~ beres: diukur, tidak perlu diubah |
 | Kapasitas jangka panjang | MW-109b butuh keputusan pemilik karena mengubah tempat penyimpanan |
 
 ## Tahap 4: halaman jualan

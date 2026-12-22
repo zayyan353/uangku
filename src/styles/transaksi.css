@@ -44,6 +44,8 @@ button.transaction-open { border: 0; background: none; padding: 0; font-family: 
 .icon-button.danger { color: var(--danger-icon, #a13d2c); }
 .category-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px; font-size: var(--text-md); color: var(--muted, #52634f); }
 .category-suggest .text-link { min-height: 28px; }
+/* MW-195b: tempat yang dipantau lewat batas kalau transaksi disimpan */
+.merchant-over { display: block; margin-top: 6px; color: var(--warning-text); overflow-wrap: anywhere; }
 /* MW-133b: rutin bulanan */
 .template-manage-list li select.template-due { flex: 0 1 128px; width: 128px; min-width: 0; padding: 6px 8px; font-size: var(--text-md); }
 .routine-panel { margin-bottom: 24px; }

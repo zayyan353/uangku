@@ -6,6 +6,7 @@ import type { MonthlyRoutine } from '../lib/transactionTemplates';
 import type { PostingContext } from '../lib/transferPostings';
 import { useDebts } from '../hooks/useDebts';
 import { useSavingsGoals } from '../hooks/useSavingsGoals';
+import { useCreditCards } from '../hooks/useCreditCards';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; today: string; routines: readonly MonthlyRoutine[]; postings?: PostingContext }
@@ -22,6 +23,9 @@ export default function SafeToSpendCard(props: Props) {
 function SafeToSpendBody({ data, currency, today, routines, postings }: Props) {
   const debts = useDebts();
   const goals = useSavingsGoals();
+  // MW-183b: a credit card is an ordinary wallet, so what it owes is already below zero in today's balance.
+  const cards = useCreditCards().cards;
+  const cardCount = cards.filter(card => data.state.wallets.some(wallet => wallet.id === card.walletId && wallet.currency === currency)).length;
   const result = useMemo(() => {
     try {
       const balance = currentCurrencyBalances(data.state, today, postings).get(currency) ?? null;
@@ -30,12 +34,12 @@ function SafeToSpendBody({ data, currency, today, routines, postings }: Props) {
   }, [data.state, today, postings, currency, routines, debts.debts, goals.goals]);
   return <section className="panel safe-spend" aria-labelledby="safe-spend-title" data-testid="safe-to-spend">
     <h2 className="stat-label" id="safe-spend-title">Aman dibelanjakan hari ini</h2>
-    {result.value ? <SafeToSpendView value={result.value} currency={currency} today={today} debtsUnreadable={!!debts.error} goalsUnreadable={!!goals.error} />
+    {result.value ? <SafeToSpendView value={result.value} currency={currency} today={today} debtsUnreadable={!!debts.error} goalsUnreadable={!!goals.error} cardCount={cardCount} />
       : <p className="notice warning" role="alert">{result.error}</p>}
   </section>;
 }
 
-function SafeToSpendView({ value, currency, today, debtsUnreadable, goalsUnreadable }: { value: SafeToSpend; currency: Currency; today: string; debtsUnreadable: boolean; goalsUnreadable: boolean }) {
+function SafeToSpendView({ value, currency, today, debtsUnreadable, goalsUnreadable, cardCount = 0 }: { value: SafeToSpend; currency: Currency; today: string; debtsUnreadable: boolean; goalsUnreadable: boolean; cardCount?: number }) {
   const { hidden } = usePrivacyAmounts();
   const shown = (amount: number | null) => hidden || amount === null ? undefined : amount;
   const { balance, free, perDay, days, monthEnd, items } = value;
@@ -72,6 +76,7 @@ function SafeToSpendView({ value, currency, today, debtsUnreadable, goalsUnreada
     {value.withoutAmount > 0 && <p className="field-help" data-testid="safe-without-amount">{value.withoutAmount} rutin belum punya nominal tetap, jadi tidak ikut disisihkan.</p>}
     {debtsUnreadable && <p className="field-help">Daftar utang tersimpan tidak dapat dibaca, jadi cicilannya tidak ikut disisihkan.</p>}
     {goalsUnreadable && <p className="field-help">Target tabungan tersimpan tidak dapat dibaca, jadi setorannya tidak ikut disisihkan.</p>}
+    {cardCount > 0 && <p className="field-help" data-testid="safe-credit-cards">Utang {cardCount === 1 ? 'kartu kredit' : `${cardCount} kartu kredit`} {currency} sudah mengurangi saldo di atas, jadi tagihannya tidak disisihkan lagi. Jatuh temponya ada di “Akan datang”.</p>}
     <p className="field-help safe-spend-caption">Perkiraan kasar: saldo rekening dan e-wallet {currency} hari ini (tanpa cash), dikurangi pengeluaran di “Rutin bulan ini” yang belum dicatat dan cicilan di “Utang dan cicilan” yang belum ditandai dibayar sampai akhir bulan, juga uang yang sudah ditandai untuk “Target tabungan” dan setoran target bulan ini yang belum ditandai, lalu dibagi sisa hari. Pemasukan yang belum masuk tidak dihitung. Tagihan yang dicatat tanpa lewat “Catat” di rutin tetap dianggap belum dibayar.</p>
   </div>;
 }

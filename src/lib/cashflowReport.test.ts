@@ -51,6 +51,9 @@ describe('account cashflow reconciles every signed bank posting', () => {
     // MW-186a: the same spending by day adds up to the category total.
     expect(result.expenseByDay.reduce((sum, [, amount]) => sum + amount, 0)).toBe(375);
     expect(result.expenseByDay.map(([day]) => day)).toEqual([...result.expenseByDay.map(([day]) => day)].sort());
+    // MW-186b: by category too, adding up to each category's total.
+    const byCategory = (rows: Array<[string, string, number]>) => rows.reduce((totals, [name, , amount]) => totals.set(name, (totals.get(name) ?? 0) + amount), new Map<string, number>());
+    expect([...byCategory(result.categoryExpenseByDay)].sort()).toEqual([...result.categoryTotals].sort());
     // MW-128b: confirmed income only. The unknown credit and the incoming transfer are money in, not income.
     expect(result.incomeTotal).toBe(5_075);
     expect(result.breakdown.find(row => row.id === 'transfer')).toMatchObject({ inflow: 800, outflow: 1_500, entryCount: 2 });
@@ -389,6 +392,7 @@ describe('MW-235a: split receipts in the category totals', () => {
     expect(split.categoryExpenseTotal).toBe(plain.categoryExpenseTotal);
     expect(split.outflow).toBe(plain.outflow);
     expect(split.expenseByDay).toEqual(plain.expenseByDay);
+    expect(split.categoryExpenseByDay.map(([name, , amount]) => [name, amount])).toEqual([['Biaya transfer', 5], ['Kesehatan', 30], ['Makan', 110]]);
     reconciles(split);
   });
   it('ignores a split whose lines no longer match the transaction', () => {

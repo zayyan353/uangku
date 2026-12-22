@@ -30,6 +30,7 @@ import { serializeNoSpend } from './noSpend';
 import { serializeNeedsWants } from './needsWants';
 import { serializeWalletMinimums } from './walletMinimum';
 import { serializeBalanceChecks } from './balanceChecks';
+import { serializeSubscriptionMarks } from './subscriptionMarks';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -985,6 +986,31 @@ describe('MW-252: balance check dates in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, balanceChecks: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian tanggal cek saldo di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-187b: subscription marks in full backups', () => {
+  // Sample data only.
+  const subscriptionMarks = [{ walletId: 'bank', merchant: 'streaming contoh' }];
+
+  it('writes the marks last, in their stored text, and reads them back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { subscriptionMarks });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'subscriptionMarks']);
+    expect(text).toContain(`"subscriptionMarks":${serializeSubscriptionMarks(subscriptionMarks)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.subscriptionMarks).toEqual(subscriptionMarks);
+    expect(fullBackupExtraLabels(restored)).toEqual(['tanda langganan']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { subscriptionMarks: [] })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the marks are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [{ walletId: 'bank' }], [{ ...subscriptionMarks[0], extra: 1 }], [subscriptionMarks[0], subscriptionMarks[0]]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, subscriptionMarks: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian tanda langganan di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });

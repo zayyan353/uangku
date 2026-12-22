@@ -16,7 +16,7 @@ describe('icons', () => {
   it('size icons in CSS from the three icon tokens with one stroke width', () => {
     const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(match => ({ selector: match[1].trim().replace(/\s+/g, ' '), body: match[2] }))
       .filter(rule => /svg$/.test(rule.selector));
-    const exempt = ['.brand-mark svg', '.fi-chart svg', '.spending-pace .pace-chart svg', '.mobile-nav button.mobile-record svg'];
+    const exempt = ['.brand-mark svg', '.fi-chart svg', '.spending-pace .pace-chart svg', '.spending-pace.pace-category .pace-chart svg', '.mobile-nav button.mobile-record svg'];
     const offenders = rules.filter(rule => !exempt.includes(rule.selector)).flatMap(rule => [...rule.body.matchAll(/(?<![-\w])(width|height):\s*([^;]+)/g)]
       .filter(match => !/^var\(--icon-(sm|md|lg)\)$/.test(match[2].trim())).map(match => `${rule.selector} ${match[1]}: ${match[2].trim()}`));
     expect(rules.length).toBeGreaterThan(30);

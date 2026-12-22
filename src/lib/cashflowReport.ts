@@ -54,6 +54,8 @@ export interface CashflowReport {
   subcategoryTotals: Array<[string, string, number]>;
   /** MW-186a: the same confirmed spending by posting date, oldest first; only days with spending. Sums to categoryExpenseTotal. */
   expenseByDay: Array<[string, number]>;
+  /** MW-186b: [category, date, amount] for the same spending, by category then date; split lines count in their own category. */
+  categoryExpenseByDay: Array<[string, string, number]>;
   /** Confirmed income only: no transfers in, no one-sided movements, no rows that still wait for a check. */
   incomeTotal: number;
 }
@@ -157,6 +159,11 @@ export function buildCashflowReport(data: SourceDocument, query: CashflowQuery):
   const groups = new Map<GroupId, { inflow: bigint; outflow: bigint; entries: Set<string> }>();
   const categories = new Map<string, bigint>();
   const expenseDays = new Map<string, bigint>();
+  const categoryDays = new Map<string, bigint>();
+  const addCategoryDay = (category: string, day: string, amount: bigint) => {
+    const key = JSON.stringify([category, day]);
+    categoryDays.set(key, (categoryDays.get(key) ?? 0n) + amount);
+  };
   const subcategories = new Map<string, [string, string, bigint]>();
   let income = 0n;
   const descriptions = indexBankWording(data);
@@ -209,8 +216,14 @@ export function buildCashflowReport(data: SourceDocument, query: CashflowQuery):
         const category = posting.role === 'fee' ? 'Biaya transfer' : entry.category.trim() || 'Belum dikategorikan';
         if (lines) {
           // The lines add up to the posting, so the category total and the period's spending stay the same sum.
-          for (const line of lines) categories.set(line.category, (categories.get(line.category) ?? 0n) + BigInt(line.amount));
-        } else categories.set(category, (categories.get(category) ?? 0n) - amount);
+          for (const line of lines) {
+            categories.set(line.category, (categories.get(line.category) ?? 0n) + BigInt(line.amount));
+            addCategoryDay(line.category, posting.date, BigInt(line.amount));
+          }
+        } else {
+          categories.set(category, (categories.get(category) ?? 0n) - amount);
+          addCategoryDay(category, posting.date, -amount);
+        }
         if (!lines && posting.role !== 'fee' && entry.subcategory) {
           const key = JSON.stringify([category, entry.subcategory]), row = subcategories.get(key);
           subcategories.set(key, [category, entry.subcategory, (row?.[2] ?? 0n) - amount]);
@@ -244,6 +257,10 @@ export function buildCashflowReport(data: SourceDocument, query: CashflowQuery):
     categoryExpenseTotal: safeNumber([...categories.values()].reduce((sum, amount) => sum + amount, 0n)),
     subcategoryTotals: [...subcategories.values()].map(([category, name, amount]): [string, string, number] => [category, name, safeNumber(amount)])
       .sort((a, b) => a[0].localeCompare(b[0]) || b[2] - a[2] || a[1].localeCompare(b[1])),
+    categoryExpenseByDay: [...categoryDays].map(([key, amount]): [string, string, number] => {
+      const [category, day] = JSON.parse(key) as [string, string];
+      return [category, day, safeNumber(amount)];
+    }).sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1])),
     expenseByDay: [...expenseDays].sort((a, b) => a[0].localeCompare(b[0])).map(([day, amount]): [string, number] => [day, safeNumber(amount)]),
     incomeTotal: safeNumber(income),
   };

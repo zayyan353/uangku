@@ -1085,6 +1085,17 @@ def monthly_trend(case):
     # October: 200 income and 500 spending against May's 1000 income.
     assert tallest > 0 and abs(heights[0] / tallest - .2) <= .03 and abs(heights[1] / tallest - .5) <= .03, (heights, tallest)
     assert chart.evaluate('el => el.getBoundingClientRect().right <= innerWidth + 1'), 'Trend chart leaves the screen'
+    # MW-201b: income minus spending as a line under the bars.
+    difference = page.get_by_test_id('trend-difference')
+    expect(difference).to_be_visible()
+    chart_months = chart.evaluate("chart => [...chart.querySelectorAll('[data-chart-month]')].map(col => col.dataset.chartMonth)")
+    values = difference.get_attribute('data-values').split(' ')
+    # In minor units like the table's data-amount: October is 20.000 in minus 50.000 out.
+    assert len(values) == 6 and values[chart_months.index('2026-10')] == '-30000', (chart_months, values)
+    box = difference.bounding_box()
+    assert box and box['width'] > 0 and box['height'] > 0, box
+    assert difference.evaluate('el => el.getBoundingClientRect().right <= innerWidth + 1'), 'Difference line leaves the screen'
+    expect(page.locator('.trend-legend')).to_contain_text('Selisih')
     range_choice = page.get_by_label('Rentang tren', exact=True)
     expect(range_choice).to_have_value('6')
     range_choice.select_option(label='1 tahun')
@@ -1097,6 +1108,7 @@ def monthly_trend(case):
     range_choice.select_option(label='1 bulan')
     expect(rows).to_have_count(1)
     expect(chart.locator('.trend-col')).to_have_count(1)
+    expect(difference).to_have_count(0)
     range_choice.select_option(label='Semua catatan')
     expect(toggle).to_contain_text('Tren semua catatan')
     range_choice.select_option(label='6 bulan')
@@ -1162,8 +1174,34 @@ def recurring_panel(case):
     assert items.evaluate_all('rows => rows.map(row => row.querySelector(".recurring-yearly")?.dataset.amount || "")') == ['60000', '', '3000000']
     expect(panel.get_by_test_id('price-rise')).to_have_count(0)
     expect(panel.locator('.recurring-caption')).to_contain_text('tidak ada catatan yang dibuat atau diubah')
-    # Read-only: the fold toggle is the panel's only control.
-    expect(panel.locator('button, input, select, a')).to_have_count(1)
+    # MW-187b: besides the fold toggle, each bill has a "Langganan" box and nothing else.
+    expect(panel.locator('button, input, select, a')).to_have_count(3)
+    marks = panel.get_by_role('checkbox', name=re.compile('sebagai langganan$'))
+    expect(marks).to_have_count(2)
+    expect(panel.get_by_test_id('recurring-mark-help')).to_be_visible()
+    expect(panel.get_by_test_id('recurring-split')).to_have_count(0)
+    music = panel.get_by_role('checkbox', name='Tandai langganan musik sintetis sebagai langganan', exact=True)
+    # The box follows the stored mark, which is saved a moment after the click, so wait for it rather than use check().
+    if mobile:
+        music.tap()
+    else:
+        music.click()
+    expect(music).to_be_checked()
+    expect(panel.get_by_test_id('recurring-subscriptions')).to_have_attribute('data-amount', '60000')
+    expect(panel.get_by_test_id('recurring-subscriptions')).to_contain_text('(1 tagihan)')
+    expect(panel.get_by_test_id('recurring-other-bills')).to_have_attribute('data-amount', '3000000')
+    expect(panel.get_by_test_id('recurring-mark-help')).to_have_count(0)
+    stored = page.evaluate("() => localStorage.getItem('uangku:subscription-marks:v1')")
+    assert stored and 'langganan musik sintetis' in stored, 'The subscription mark was not stored'
+    # Marking a bill is not a change to the ledger.
+    case.assert_unchanged()
+    if mobile:
+        music.tap()
+    else:
+        music.click()
+    expect(music).not_to_be_checked()
+    expect(panel.get_by_test_id('recurring-split')).to_have_count(0)
+    assert page.evaluate("() => localStorage.getItem('uangku:subscription-marks:v1')") is None, 'Unmarking left a stored mark'
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
     assert panel.evaluate('el => el.scrollWidth <= el.clientWidth + 1'), 'Recurring list does not fit its panel'
     panel.evaluate("el => el.scrollIntoView({ block: 'center' })")
@@ -1937,6 +1975,19 @@ def savings_goals(case):
     assert stored() is None
     expect(card.get_by_test_id('goal-row')).to_have_count(0)
     case.assert_unchanged()
+    # MW-182b: a yearly bill whose date has passed repeats next year from 0.
+    page.evaluate('([key, value]) => localStorage.setItem(key, value)', [key, compact([{
+        'id': 'g-tahunan', 'name': 'Langganan sintetis', 'currency': 'TRY', 'target': 120_000,
+        'saved': 120_000, 'startMonth': '2025-12', 'dueOn': '2026-12-01'}])])
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    card.get_by_role('button', name='Ulangi Langganan sintetis tahun depan', exact=True).click()
+    expect(message).to_contain_text('Langganan sintetis diulang untuk')
+    repeated = json.loads(stored())[0]
+    assert repeated['dueOn'] == '2027-12-01' and repeated['saved'] == 0, repeated
+    assert repeated['startMonth'] == '2026-12' and repeated['target'] == 120_000, repeated
+    expect(card.get_by_role('button', name='Ulangi Langganan sintetis tahun depan', exact=True)).to_have_count(0)
+    case.assert_unchanged()
 
 def save_rules(case):
     """MW-206a: saving rules under their own key; marking moves the goal's marked amount and never the ledger bytes."""
@@ -2217,6 +2268,16 @@ def pay_split(case):
     page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
     case.assert_unchanged()
+    # MW-191b: with payday on the 5th, only the bonus of the 5th is in this pay period.
+    page.evaluate('([key, value]) => localStorage.setItem(key, value)', ['uangku:pay-period:v1', json.dumps({'startDay': 5})])
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(card.get_by_test_id('pay-split-income')).to_have_attribute('data-amount', '300000')
+    expect(card.get_by_test_id('pay-split-since')).to_contain_text('Pemasukan dihitung sejak gajian 5 Des 2026')
+    expect(card.get_by_label('Pemasukan yang dibagi', exact=True)).to_have_count(0)
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:pay-period:v1')
+    case.assert_unchanged()
 
 
 def budget_rollover(case):
@@ -2238,8 +2299,10 @@ def budget_rollover(case):
     expect(box).not_to_be_checked()
     # Off: the set limits alone. 200 of 1.000 for food.
     expect(food).to_have_attribute('aria-valuenow', '20')
-    expect(panel.locator('.category-budget-note')).to_have_count(2)
-    assert not any('bulan lalu' in text for text in panel.locator('.category-budget-note').all_inner_texts())
+    # MW-186b's pace lines share the note style, so count only the limit notes.
+    notes = panel.locator('.category-budget-note:not([data-testid])')
+    expect(notes).to_have_count(2)
+    assert not any('bulan lalu' in text for text in notes.all_inner_texts())
     box.check()
     expect(toggle.get_by_test_id('budget-rollover-message')).to_contain_text('sekarang ikut dihitung')
     assert json.loads(stored()) == ['TRY']
@@ -2260,6 +2323,29 @@ def budget_rollover(case):
     assert not result['failures'], result['failures']
     panel.screenshot(path=str(case.args.output / f'{case.name}.png'))
     case.assert_unchanged()
+    # MW-192b: the expense form uses the same carried limits: 1.300 - 200 for food, 500 - 150 for transport.
+    # The form offers only the categories in the settings, and this fixture's are not among the defaults.
+    page.evaluate('(value) => localStorage.setItem("uangku:categories:v1", value)',
+                  compact({'version': 1, 'names': ['Belum dikategorikan', 'Makan', 'Transport'], 'rules': [], 'keywordPackVersion': 7}))
+    page.reload(wait_until='networkidle')
+    expect(food).to_have_attribute('aria-valuenow', '15')
+    page.get_by_role('button', name='Catat transaksi', exact=True).first.click()
+    dialog = page.get_by_role('dialog')
+    left = dialog.get_by_test_id('budget-remaining')
+    category = dialog.get_by_label(re.compile('^Kategori'))
+    category.select_option('Makan')
+    expect(left).to_contain_text(re.compile(r'Sisa anggaran Makan bulan ini: ₺1[.,]100\.'))
+    expect(left).to_contain_text('Batasnya termasuk sisa bulan sebelumnya.')
+    category.select_option('Transport')
+    expect(left).to_contain_text('Sisa anggaran Transport bulan ini: ₺350.')
+    expect(left).to_contain_text('Batasnya sudah dipotong lewat bulan sebelumnya.')
+    dialog.get_by_role('button', name='Tutup', exact=True).click()
+    discard = page.get_by_role('button', name='Buang isian', exact=True)
+    page.wait_for_timeout(300)
+    if discard.count():
+        discard.click()
+    expect(page.get_by_role('dialog')).to_have_count(0)
+    case.assert_unchanged()
     # Kept after a reload; turning it off removes the key.
     page.reload(wait_until='networkidle')
     expect(box).to_be_checked()
@@ -2268,6 +2354,16 @@ def budget_rollover(case):
     expect(toggle.get_by_test_id('budget-rollover-message')).to_contain_text('batas yang diatur saja')
     assert stored() is None
     expect(food).to_have_attribute('aria-valuenow', '20')
+    # Off again: the form goes back to the set limit, with no word about last month.
+    page.get_by_role('button', name='Catat transaksi', exact=True).first.click()
+    dialog.get_by_label(re.compile('^Kategori')).select_option('Makan')
+    expect(left).to_contain_text(re.compile(r'Sisa anggaran Makan bulan ini: ₺800\.'))
+    expect(left).not_to_contain_text('bulan sebelumnya')
+    dialog.get_by_role('button', name='Tutup', exact=True).click()
+    page.wait_for_timeout(300)
+    if discard.count():
+        discard.click()
+    expect(page.get_by_role('dialog')).to_have_count(0)
     case.assert_unchanged()
 
 
@@ -2630,6 +2726,23 @@ def merchant_watch(case):
     card.scroll_into_view_if_needed()
     expect(row.get_by_test_id('merchant-left')).to_have_attribute('data-amount', '5000')
     expect(row).not_to_have_attribute('data-over', 'true')
+    case.assert_unchanged()
+    # MW-195b: the expense form warns before a new canteen expense pushes the place past its limit: 250 + 60 against 300.
+    page.get_by_role('button', name='Catat transaksi', exact=True).first.click()
+    dialog = page.get_by_role('dialog')
+    over = dialog.get_by_test_id('merchant-over')
+    dialog.get_by_label('Nominal', exact=True).fill('40')
+    dialog.get_by_label(re.compile('^Keterangan')).fill('Makan di kantin')
+    expect(over).to_have_count(0)
+    dialog.get_by_label('Nominal', exact=True).fill('60')
+    expect(over).to_have_text(re.compile(r'Kalau disimpan, pantauan “Kantin” bulan ini jadi ₺310 dari batas ₺300, lewat ₺10\.'))
+    dialog.get_by_label(re.compile('^Keterangan')).fill('Makan di warung')
+    expect(over).to_have_count(0)
+    dialog.get_by_role('button', name='Tutup', exact=True).click()
+    discard = page.get_by_role('button', name='Buang isian', exact=True)
+    expect(discard).to_be_visible()
+    discard.click()
+    expect(page.get_by_role('dialog')).to_have_count(0)
     case.assert_unchanged()
     # Hidden amounts hide the name and the numbers.
     page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
@@ -3295,6 +3408,22 @@ def needs_wants(case):
     expect(card.get_by_test_id('needs-wants-need')).to_contain_text('55% · target 50%')
     page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
     case.assert_unchanged()
+    # MW-220b: with payday on the 5th, the card reads 5 Dec to 4 Jan: the salary of the 1st and the rent of the 2nd
+    # belong to the period before, so there is no income yet and only food and fun are listed.
+    page.evaluate('([key, value]) => localStorage.setItem(key, value)', ['uangku:pay-period:v1', json.dumps({'startDay': 5})])
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(card.get_by_test_id('needs-wants-period')).to_have_text('Periode gajian 5 Des 2026 sampai 4 Jan 2027.')
+    expect(card).to_contain_text('Belum ada pemasukan TRY terkonfirmasi di periode ini.')
+    expect(card.get_by_test_id('needs-wants-need')).to_have_count(0)
+    edit = card.locator('details.needs-wants-edit')
+    if edit.get_attribute('open') is None:
+        edit.locator('summary').click()
+    expect(card.get_by_label('Hiburan', exact=True)).to_be_visible()
+    expect(card.get_by_label('Sewa', exact=True)).to_have_count(0)
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:pay-period:v1')
+    case.assert_unchanged()
 
 
 def credit_cards(case):
@@ -3344,6 +3473,10 @@ def credit_cards(case):
         assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
     card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # MW-183b: the card's debt is already below zero in today's balance, so "Aman dibelanjakan" says so instead of
+    # setting the bill aside a second time.
+    safe = page.get_by_test_id('safe-to-spend')
+    expect(safe.get_by_test_id('safe-credit-cards')).to_contain_text('Utang kartu kredit TRY sudah mengurangi saldo di atas')
     # Kept after a reload; hidden amounts hide the wallet name and the numbers.
     page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
     page.reload(wait_until='networkidle')
@@ -3357,6 +3490,7 @@ def credit_cards(case):
     card.get_by_role('button', name='Ubah kartu Synthetic card', exact=True).click()
     card.get_by_role('button', name='Hapus kartu', exact=True).click()
     expect(message).to_contain_text('Kartu dihapus dari daftar.')
+    expect(page.get_by_test_id('safe-to-spend').get_by_test_id('safe-credit-cards')).to_have_count(0)
     assert stored() is None
     expect(card.get_by_test_id('card-row')).to_have_count(0)
     case.assert_unchanged()
@@ -3756,6 +3890,22 @@ def friend_splits(case):
     expect(balances).to_have_count(1)
     expect(balances.nth(0)).to_have_attribute('data-net', '5000')
     expect(card.get_by_role('button', name='Batal lunas Dodi ke kamu untuk Makan malam', exact=True)).to_be_visible()
+    # MW-196b: a settled share opens a filled income form; nothing is recorded until it is saved.
+    expect(card.get_by_role('button', name=re.compile('^Catat pelunasan'))).to_have_count(1)
+    card.get_by_role('button', name='Catat pelunasan Dodi ke kamu untuk Makan malam', exact=True).click()
+    dialog = page.get_by_role('dialog')
+    expect(dialog.get_by_test_id('quick-entry-notice')).to_have_text(
+        'Formulir diisi dari pelunasan patungan dengan tanggal hari ini. Pilih dompet dan kategori yang sesuai. Belum ada yang dicatat; periksa lalu simpan.')
+    expect(dialog.get_by_label('Nominal', exact=True)).to_have_value('100')
+    expect(dialog.get_by_label(re.compile('^Keterangan'))).to_have_value('Pelunasan patungan Makan malam dari Dodi')
+    dialog.get_by_role('button', name='Tutup', exact=True).click()
+    # A filled form may ask before it throws the filling away.
+    discard = page.get_by_role('button', name='Buang isian', exact=True)
+    expect(discard.or_(page.locator('body:not(:has([role="dialog"]))'))).to_be_visible()
+    if discard.is_visible():
+        discard.click()
+    expect(page.get_by_role('dialog')).to_have_count(0)
+    case.assert_unchanged()
     # Hidden amounts hide the names, the titles and the numbers.
     page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
     page.reload(wait_until='networkidle')
@@ -3961,6 +4111,39 @@ def personal_inflation(case):
     expect(message).to_contain_text('Inflasi resmi dihapus.')
     assert stored() is None
     expect(card.get_by_test_id('inflation-official-compare')).to_have_count(0)
+    case.assert_unchanged()
+    # MW-202b: the financial-independence form can take the after-inflation return from this rate, on a press.
+    investments = 'uangku:investments:v1'
+    fi = page.get_by_role('region', name='Angka kebebasan finansial', exact=True).get_by_test_id('fi-investment')
+    fi.scroll_into_view_if_needed()
+    fi.get_by_role('button', name='Catat nilai investasi', exact=True).click()
+    helper = fi.get_by_test_id('fi-real-return')
+    expect(helper).to_have_attribute('data-inflation', '1200')
+    nominal = fi.get_by_label('Imbal hasil sebelum inflasi (%)', exact=True)
+    real = fi.get_by_label('Perkiraan imbal hasil per tahun setelah inflasi (%)', exact=True)
+    fill = fi.get_by_role('button', name='Kurangi inflasi pribadi 12,0%', exact=True)
+    fi_message = fi.get_by_test_id('fi-investment-message')
+    expect(fill).to_be_disabled()
+    nominal.fill('5')
+    fill.click()
+    expect(fi_message).to_have_attribute('role', 'alert')
+    expect(fi_message).to_contain_text('di bawah 0%')
+    expect(real).to_have_value('')
+    nominal.fill('15')
+    fill.click()
+    expect(real).to_have_value('3')
+    expect(fi_message).to_contain_text('Imbal hasil setelah inflasi diisi 3%: 15% dikurangi inflasi pribadi 12,0%. Periksa, lalu simpan.')
+    # Filling is not saving.
+    assert page.evaluate('(key) => localStorage.getItem(key)', investments) is None
+    fi.get_by_label('Nilai investasi sekarang (TRY)', exact=True).fill('40000')
+    fi.get_by_role('button', name='Simpan nilai', exact=True).click()
+    expect(fi_message).to_contain_text('Nilai investasi tersimpan di browser ini.')
+    assert json.loads(page.evaluate('(key) => localStorage.getItem(key)', investments))['TRY']['returnBp'] == 300
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    fi.get_by_role('button', name='Ubah nilai investasi', exact=True).click()
+    fi.get_by_role('button', name='Hapus nilai', exact=True).click()
+    expect(fi_message).to_contain_text('Nilai investasi dihapus dari browser ini.')
+    assert page.evaluate('(key) => localStorage.getItem(key)', investments) is None
     case.assert_unchanged()
 
 

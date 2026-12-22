@@ -83,8 +83,29 @@ export function parseStoredInvestmentValues(raw: string | null): InvestmentValue
 export function investmentInput(values: InvestmentValues, currency: Currency): { value: string; returnPct: string } {
   const item = Object.hasOwn(values, currency) ? values[currency] : undefined;
   if (!item) return { value: '', returnPct: '' };
-  const whole = Math.trunc(item.returnBp / 100), rest = item.returnBp % 100;
-  return { value: formatMoneyInput(item.value, currency), returnPct: rest ? `${whole},${String(rest).padStart(2, '0').replace(/0$/, '')}` : `${whole}` };
+  return { value: formatMoneyInput(item.value, currency), returnPct: returnPercentText(item.returnBp) };
+}
+
+/** Basis points as the form's percent text: 350 → "3,5", 300 → "3". */
+export function returnPercentText(bp: number): string {
+  const whole = Math.trunc(bp / 100), rest = bp % 100;
+  return rest ? `${whole},${String(rest).padStart(2, '0').replace(/0$/, '')}` : `${whole}`;
+}
+
+/**
+ * MW-202b: a yearly return before inflation ("15", "15,5", up to 200%) minus a yearly inflation fraction
+ * (0.114 = 11,4%), as basis points for the after-inflation field. The inflation is rounded to whole basis points
+ * first. Throws with a message for the form when the text is not such a number or the result is outside 0–20%.
+ */
+export function returnAfterInflation(nominalText: string, inflation: number): number {
+  const match = /^(\d{1,3})(?:[.,](\d{1,2}))?$/.exec(nominalText.trim().replace(/\s*%$/, ''));
+  const nominal = match ? Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0')) : NaN;
+  if (!Number.isSafeInteger(nominal) || nominal > 20_000) throw new Error('Imbal hasil sebelum inflasi: isi persen per tahun dari 0 sampai 200, misalnya 15 atau 15,5.');
+  if (!Number.isFinite(inflation)) throw new Error('Inflasi pribadi belum dapat dipakai.');
+  const real = nominal - Math.round(inflation * 10_000);
+  if (real < 0) throw new Error('Setelah dikurangi inflasi hasilnya di bawah 0%: investasinya kalah dari kenaikan harga. Kartu ini hanya menghitung 0% sampai 20%.');
+  if (real > MAX_RETURN_BP) throw new Error('Setelah dikurangi inflasi hasilnya di atas 20%, terlalu tinggi untuk perkiraan jangka panjang. Kartu ini hanya menghitung 0% sampai 20%.');
+  return real;
 }
 
 /** "3", "3,5", "3.25" or "0" → basis points; null for anything else or above 20%. */

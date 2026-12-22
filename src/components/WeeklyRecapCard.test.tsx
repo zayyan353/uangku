@@ -65,4 +65,12 @@ describe('MW-204a WeeklyRecapCard', () => {
     expect(html).not.toContain('Kafe Contoh');
     expect(html).toContain('Satu tempat · 2 kali');
   });
+  it('labels each week by its first day and names the month only where one starts (MW-263)', () => {
+    const labels = [...render().matchAll(/<span class="recap-week-label">(.*?)<\/span>/g)].map(match => match[1].replace(/<\/?small>/g, ' ').trim());
+    expect(labels).toHaveLength(12);
+    expect(labels[0]).toMatch(/^\d+ \S+$/);
+    expect(labels.at(-1)).toBe('14');
+    expect(labels.filter(label => label.includes(' '))).toHaveLength(4);
+    expect(labels).toContain('7 Des');
+  });
 });

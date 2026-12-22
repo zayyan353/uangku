@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from 'react';
-import type { Currency } from '../lib/finance';
+import { formatDate, type Currency } from '../lib/finance';
 import { needsWantsSplit, setNeedsWants, shareOfIncome, type NeedsWantsKind, type NeedsWantsSplit } from '../lib/needsWants';
 import { useNeedsWants } from '../hooks/useNeedsWants';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
@@ -10,6 +10,8 @@ interface Props {
   /** Confirmed income and confirmed expense by category of the month shown, from its cashflow report. */
   income: number;
   totals: ReadonlyArray<readonly [string, number]>;
+  /** MW-220b: the pay period the figures cover, when a payday is set; otherwise the calendar month. */
+  period?: { start: string; end: string };
 }
 
 /** MW-220a "Pembagian 50/30/20": this month's needs, wants and what is left against 50%, 30% and 20% of its income. */
@@ -20,7 +22,7 @@ export default function NeedsWantsCard(props: Props) {
 
 const KIND_LABEL: Record<NeedsWantsKind, string> = { need: 'Kebutuhan', want: 'Keinginan' };
 
-function NeedsWantsBody({ currency, income, totals }: Props) {
+function NeedsWantsBody({ currency, income, totals, period }: Props) {
   const { hidden } = usePrivacyAmounts();
   const stored = useNeedsWants();
   const [pending, setPending] = useState<string | null>(null);
@@ -47,7 +49,8 @@ function NeedsWantsBody({ currency, income, totals }: Props) {
   return <section className="panel needs-wants-card" aria-labelledby="needs-wants-title" data-testid="needs-wants">
     <h2 className="stat-label" id="needs-wants-title">Pembagian 50/30/20</h2>
     {result.error && <p className="notice warning" role="alert">{result.error}</p>}
-    {value && income === 0 && <p className="stat-foot">Belum ada pemasukan {currency} terkonfirmasi bulan ini. Setelah ada, pengeluaranmu dibandingkan dengan 50% untuk kebutuhan, 30% untuk keinginan, dan 20% untuk ditabung.</p>}
+    {period && <p className="stat-foot" data-testid="needs-wants-period">Periode gajian {formatDate(period.start)} sampai {formatDate(period.end)}.</p>}
+    {value && income === 0 && <p className="stat-foot">Belum ada pemasukan {currency} terkonfirmasi {period ? 'di periode ini' : 'bulan ini'}. Setelah ada, pengeluaranmu dibandingkan dengan 50% untuk kebutuhan, 30% untuk keinginan, dan 20% untuk ditabung.</p>}
     {value && income > 0 && <SplitRows value={value} currency={currency} hidden={hidden} />}
     {value && value.unsorted > 0 && <p className="field-help" data-testid="needs-wants-unsorted">
       <PrivateAmount value={value.unsorted} currency={currency} /> dari {value.unsortedNames.length} kategori belum dipilih, jadi belum masuk kebutuhan atau keinginan: {value.unsortedNames.join(', ')}.</p>}
@@ -56,7 +59,7 @@ function NeedsWantsBody({ currency, income, totals }: Props) {
       {stored.error && <p className="notice warning" role="alert">{stored.error}</p>}
       <ul className="needs-wants-list">{spent.map(([name]) => <KindPick key={name} name={name} kind={kinds.get(name) ?? null}
         disabled={pending !== null || !!stored.error} onChange={kind => void mark(name, kind)} />)}</ul>
-      <p className="field-help">Kategori bulan ini yang ada pengeluarannya. Pilihan berlaku di semua bulan dan mata uang, dan ikut ke “Cadangkan semuanya”.</p>
+      <p className="field-help">Kategori {period ? 'periode ini' : 'bulan ini'} yang ada pengeluarannya. Pilihan berlaku di semua bulan dan mata uang, dan ikut ke “Cadangkan semuanya”.</p>
     </details>}
     {message && <p className={message.failed ? 'notice warning' : 'field-help'} role={message.failed ? 'alert' : 'status'} data-testid="needs-wants-message">{message.text}</p>}
   </section>;
