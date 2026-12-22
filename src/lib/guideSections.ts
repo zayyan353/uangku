@@ -659,6 +659,22 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'pembagian-lima-puluh',
+    title: 'Pembagian 50/30/20',
+    summary: 'Bandingkan pengeluaran bulan ini dengan aturan 50% kebutuhan, 30% keinginan, dan 20% ditabung.',
+    open: 'overview',
+    steps: [
+      'Di kartu “Pembagian 50/30/20” di Ringkasan, buka “Pilih kebutuhan dan keinginan”.',
+      'Untuk tiap kategori pengeluaran, pilih Kebutuhan (misalnya makan, sewa, transport) atau Keinginan (misalnya hiburan, jajan).',
+      'Kartu langsung menghitung berapa persen pemasukan bulan ini yang terpakai untuk kebutuhan dan keinginan, dan berapa yang tersisa untuk ditabung.',
+    ],
+    notes: [
+      'Kartu tampil saat periode bulanan dan semua rekening dipilih. Yang dihitung hanya pemasukan dan pengeluaran terkonfirmasi.',
+      'Pengeluaran di kategori yang belum dipilih ditulis terpisah, jadi belum masuk kebutuhan atau keinginan, tapi tetap mengurangi yang ditabung.',
+      'Pilihan berlaku di semua bulan dan mata uang, dan ikut “Cadangkan semuanya”. Kategori yang diganti namanya perlu dipilih lagi.',
+    ],
+  },
+  {
     id: 'mata-uang',
     title: 'Beberapa mata uang',
     summary: 'Rupiah, Lira, dan mata uang lain dicatat terpisah, tidak dijumlahkan langsung.',
@@ -691,7 +707,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
     ],
     notes: [
-      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, mode tampilan, harga per pakai, pecahan struk, dan pilihan hari tanpa jajan.',
+      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, mode tampilan, harga per pakai, pecahan struk, pilihan hari tanpa jajan, dan pilihan kebutuhan/keinginan pembagian 50/30/20.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
       '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',

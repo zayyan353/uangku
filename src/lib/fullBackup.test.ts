@@ -27,6 +27,7 @@ import { serializeKakeibo } from './kakeibo';
 import { serializeWeeklyBudgets } from './weeklyBudget';
 import { serializeUseItems } from './costPerUse';
 import { serializeNoSpend } from './noSpend';
+import { serializeNeedsWants } from './needsWants';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -909,6 +910,29 @@ describe('MW-215a: no-spend categories in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, noSpend: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian hari tanpa jajan di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-220a: 50/30/20 marks in full backups', () => {
+  it('writes the marks last, in their stored text, and reads them back', () => {
+    const marks = [{ name: 'Sewa', kind: 'need' as const }, { name: 'Hiburan', kind: 'want' as const }];
+    const text = serializeFullBackup(ledger(), categories, {}, [], { budgetRollover: ['IDR'], needsWants: marks });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'budgetRollover', 'needsWants']);
+    expect(text).toContain(`"needsWants":${serializeNeedsWants(marks)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.needsWants).toEqual([{ name: 'Hiburan', kind: 'want' }, { name: 'Sewa', kind: 'need' }]);
+    expect(fullBackupExtraLabels(restored)).toEqual(['anggaran berlanjut', 'pembagian 50/30/20']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { needsWants: [] })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the marks are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [{ name: 'Sewa', kind: 'lain' }], [{ name: 'Sewa', kind: 'need' }, { name: 'Sewa', kind: 'want' }]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, needsWants: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian pembagian 50/30/20 di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });

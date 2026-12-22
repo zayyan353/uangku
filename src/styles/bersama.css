@@ -79,6 +79,8 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
   .month-stepper .date-pill > svg { display: none; }
   .deleted-transfer-list .button, .statement-card-body .button { width: 100%; }
   .save-problem-actions .button { flex: 1 1 100%; }
+  /* MW-220a: nama kategori di atas pilihannya. */
+  .needs-wants-pick { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ===== Kerangka 5.10–5.11 ===== */
@@ -590,3 +592,15 @@ fieldset.fieldset-contents { display: contents; }
 .savings-rate-value { color: var(--text); font-size: var(--text-md); font-variant-numeric: tabular-nums; text-align: right; }
 .savings-rate-row.is-negative .savings-rate-value { color: var(--danger-text, var(--text)); }
 .savings-rate-detail { grid-column: 1 / -1; color: var(--text-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
+
+/* MW-220a: pembagian 50/30/20 */
+.needs-wants-card { margin-top: var(--block-gap); }
+.needs-wants-rows { display: grid; gap: 12px; margin: 10px 0 12px; padding: 0; list-style: none; }
+.needs-wants-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.needs-wants-head > span { color: var(--text-muted); font-size: var(--text-sm); }
+.needs-wants-note { margin: 0; color: var(--text-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.needs-wants-edit > summary { cursor: pointer; }
+.needs-wants-edit[open] > summary { margin-bottom: 10px; }
+.needs-wants-list { display: grid; gap: 8px; margin: 0 0 10px; padding: 0; list-style: none; }
+.needs-wants-pick { display: grid; gap: 4px 12px; grid-template-columns: minmax(0, 1fr) minmax(0, 180px); align-items: center; min-width: 0; overflow-wrap: anywhere; }
+.needs-wants-pick > select { width: 100%; min-width: 0; max-width: 100%; }

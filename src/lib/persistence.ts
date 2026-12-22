@@ -29,6 +29,7 @@ import { VIEW_MODE_KEY, parseStoredViewMode, serializeViewMode } from './viewMod
 import { COST_PER_USE_KEY, parseStoredUseItems, serializeUseItems } from './costPerUse';
 import { RECEIPT_SPLITS_KEY, parseStoredReceiptSplits, serializeReceiptSplits } from './receiptSplits';
 import { NO_SPEND_KEY, parseStoredNoSpend, serializeNoSpend } from './noSpend';
+import { NEEDS_WANTS_KEY, parseStoredNeedsWants, serializeNeedsWants } from './needsWants';
 import { parseStoredTemplates, serializeTemplates, TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 import { BASE_CLAIM_MS, LEDGER_LOCK, CATEGORY_LOCK, RESTORE_JOURNAL, baseClaimName, recoverProfile, restorePending, withProfileLocks, writeRestoredProfile } from './fullRestoreStorage';
 import { recordBackup } from './backupReminder';
@@ -399,6 +400,7 @@ export class LedgerPersistenceController {
     let nextWeekly: string | null | undefined;
     let nextCostPerUse: string | null | undefined;
     let nextNoSpend: string | null | undefined;
+    let nextNeedsWants: string | null | undefined;
     try {
       if (categories.totalBudgets) nextTotals = serializeTotalBudgets(categories.totalBudgets);
       if (categories.referenceRates) nextRates = serializeReferenceRates(categories.referenceRates);
@@ -426,6 +428,7 @@ export class LedgerPersistenceController {
       if (categories.costPerUse) nextCostPerUse = serializeUseItems(categories.costPerUse);
       if (categories.receiptSplits) nextReceiptSplits = serializeReceiptSplits(categories.receiptSplits);
       if (categories.noSpend) nextNoSpend = serializeNoSpend(categories.noSpend);
+      if (categories.needsWants) nextNeedsWants = serializeNeedsWants(categories.needsWants);
     } catch (error) { this.update({ error: error instanceof Error ? error.message : 'Isian pada cadangan tidak valid.' }); return false; }
     const unsavedSections: string[] = [];
     const expectedSettings = categories.expectedRaw;
@@ -476,6 +479,7 @@ export class LedgerPersistenceController {
             { key: COST_PER_USE_KEY, label: 'harga per pakai', next: nextCostPerUse },
             { key: RECEIPT_SPLITS_KEY, label: 'pecahan struk', next: nextReceiptSplits },
             { key: NO_SPEND_KEY, label: 'hari tanpa jajan', next: nextNoSpend },
+            { key: NEEDS_WANTS_KEY, label: 'pembagian 50/30/20', next: nextNeedsWants },
           ];
           const sections = listed.map(section => ({ ...section, raw: locks.claim && section.next !== undefined ? storage.getItem(section.key) : undefined }));
           const bases = [{ key: CATEGORY_SETTINGS_KEY, raw: expectedSettings, message: profileChangedMessage }];
@@ -558,6 +562,7 @@ export class LedgerPersistenceController {
       const weekly = storage.getItem(WEEKLY_BUDGET_KEY);
       const costPerUse = storage.getItem(COST_PER_USE_KEY);
       const noSpend = storage.getItem(NO_SPEND_KEY);
+      const needsWants = storage.getItem(NEEDS_WANTS_KEY);
       const serialize = () => {
         // MW-174: an unreadable stored value refuses the backup, as an unreadable budget does, rather than leaving it out unseen.
         let extras: FullBackupExtras;
@@ -571,7 +576,7 @@ export class LedgerPersistenceController {
             merchantWatches: parseStoredMerchantWatches(watches),
             friendSplits: parseStoredFriendSplits(splits), ...(workHours ? { workHours } : {}), emergencyFund: parseStoredEmergencyFund(fund),
             officialInflation: parseStoredOfficialInflation(inflation),
-            portfolio: parseStoredPortfolio(portfolio), ...(kakeibo ? { kakeibo } : {}), saveRules: parseStoredSaveRules(saveRules), ...(challenge52 ? { challenge52 } : {}), savingTargets: parseStoredSavingTargets(targets), weeklyBudgets: parseStoredWeeklyBudgets(weekly), ...(viewMode ? { viewMode } : {}), costPerUse: parseStoredUseItems(costPerUse), ...(receiptSplits ? { receiptSplits } : {}), noSpend: parseStoredNoSpend(noSpend) };
+            portfolio: parseStoredPortfolio(portfolio), ...(kakeibo ? { kakeibo } : {}), saveRules: parseStoredSaveRules(saveRules), ...(challenge52 ? { challenge52 } : {}), savingTargets: parseStoredSavingTargets(targets), weeklyBudgets: parseStoredWeeklyBudgets(weekly), ...(viewMode ? { viewMode } : {}), costPerUse: parseStoredUseItems(costPerUse), ...(receiptSplits ? { receiptSplits } : {}), noSpend: parseStoredNoSpend(noSpend), needsWants: parseStoredNeedsWants(needsWants) };
         } catch (error) {
           throw new Error(`Cadangan lengkap belum dapat dibuat. ${error instanceof Error ? error.message : 'Isian tersimpan tidak dapat dibaca.'} Nilai itu tidak ditimpa. Sementara itu, “Cadangkan transaksi saja” tetap bisa dipakai.`);
         }
@@ -611,6 +616,7 @@ export class LedgerPersistenceController {
         { key: COST_PER_USE_KEY, raw: costPerUse, message },
         { key: RECEIPT_SPLITS_KEY, raw: receiptSplitsRaw, message },
         { key: NO_SPEND_KEY, raw: noSpend, message },
+        { key: NEEDS_WANTS_KEY, raw: needsWants, message },
       ], serialize);
     };
     if (!locks) return exportCurrent();
