@@ -8504,3 +8504,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   lebih longgar dari potongan yang dipilih. Catatan Panduan ikut diperjelas.
   Perhitungannya tidak berubah.
   *Tes:* `src/components/SavingTargetsCard.test.tsx`.
+- [x] **MW-259 — Perkiraan pemasukan menyebut dasarnya (siap jual tahap 3)** (S)
+  Saat ada pemasukan yang tampak rutin, kartu "Perkiraan pemasukan bulan
+  depan" sekarang menulis bahwa angkanya hanya dari yang rutin, pemasukan
+  sekali-sekali seperti bonus atau kerja lepas tidak dihitung, dan rata-rata di
+  bawahnya memasukkan semuanya sebagai pembanding. Perhitungannya tidak berubah.
+  *Tes:* `src/components/IncomeForecastCard.test.tsx`.

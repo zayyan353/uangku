@@ -25,6 +25,7 @@ describe('MW-226a: IncomeForecastCard', () => {
     const html = render(salary);
     expect(html).toContain('Perkiraan pemasukan bulan depan');
     expect(html).toContain('data-amount="300000" data-basis="recurring"');
+    expect(html).toContain('bonus atau kerja lepas, tidak dihitung; rata-rata di bawah memasukkan semuanya');
     expect(html).toContain(' di Januari 2027');
     expect(html).toContain('<strong>gaji contoh</strong> · Bank contoh · tiap bulan');
     expect(html).toContain('Rata-rata pemasukan September 2026 sampai November 2026: <span>300000</span> per bulan.');

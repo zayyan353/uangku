@@ -27,7 +27,7 @@ export default function IncomeForecastCard({ data, currency, today }: Props) {
             <strong><PrivateAmount value={forecast.estimate} currency={currency} /></strong>{` di ${monthLabel(forecast.month)}`}
           </p>
           <p className="stat-foot">{forecast.basis === 'recurring'
-            ? 'Dari pemasukan yang tampak rutin di rekening dan e-wallet.'
+            ? `Hanya dari pemasukan yang tampak rutin di rekening dan e-wallet. Pemasukan sekali-sekali, seperti bonus atau kerja lepas, tidak dihitung${forecast.recent ? '; rata-rata di bawah memasukkan semuanya sebagai pembanding' : ''}.`
             : 'Belum ada pemasukan yang tampak rutin, jadi ini rata-rata pemasukan beberapa bulan terakhir.'}</p>
           {forecast.sources.length > 0 && <ul className="income-forecast-list" data-testid="income-forecast-list">{forecast.sources.map(source =>
             <li key={`${source.walletName}:${source.merchant}:${source.cadence}`} className="income-forecast-row" data-amount={hidden ? undefined : source.amount * source.times} data-times={source.times}>

@@ -146,7 +146,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Bulan sama tahun lalu | Periksa standar |
 | Pengeluaran gak biasa | Periksa standar |
 | Biaya hidup per hari | Periksa standar |
-| Perkiraan pemasukan | Baru dari pemasukan rutin; sebut di kartu |
+| Perkiraan pemasukan | ~~Baru dari pemasukan rutin; sebut di kartu~~ beres di MW-259 |
 | Rasio tabungan | D4 |
 | Skenario kebebasan finansial | D4 (MW-159c simulasi Monte Carlo tidak dikerjakan) |
 | Inflasi pribadi | MW-202b isi otomatis imbal hasil setelah inflasi |
