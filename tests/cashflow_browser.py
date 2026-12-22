@@ -2411,6 +2411,10 @@ def budget_suggest(case):
     assert json.loads(stored()) == {'TRY': {'Makan': 90_000, 'Transport': 9_000}}, stored()
     case.assert_unchanged()
     # MW-193b: the Anggaran tab of Kelola kategori fills its fields from the same average without saving.
+    # Kelola kategori lists only the categories in the settings, and this fixture's are not among the defaults.
+    page.evaluate('(value) => localStorage.setItem("uangku:categories:v1", value)',
+                  compact({'version': 1, 'names': ['Belum dikategorikan', 'Makan', 'Transport'], 'rules': [], 'keywordPackVersion': 7}))
+    page.reload(wait_until='networkidle')
     nav(page, 'Transaksi')
     page.get_by_role('button', name='Kelola kategori', exact=True).click()
     dialog = page.get_by_role('dialog', name='Kelola kategori', exact=True)
