@@ -131,6 +131,16 @@ describe('styles.css', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('rounds cards and panels at 16px, modals at 20px, and keeps inner boxes smaller (MW-243)', () => {
+    expect(css).toMatch(/--radius:\s*16px;/);
+    expect(css).toMatch(/--radius-modal:\s*20px;/);
+    const owners = (token: string) => [...css.matchAll(new RegExp(`([^{}]+)\\{[^{}]*border-radius:[^;}]*var\\(${token}\\)`, 'g'))]
+      .flatMap(match => splitSelectors(match[1].trim()));
+    expect(owners('--radius').sort()).toEqual(['.balance-card', '.panel', '.purpose-summary', '.recap-card', '.stat-card', '.wallet-card']);
+    expect(owners('--radius-modal')).toEqual(['.modal', '.modal', '.modal']);
+    expect(owners('--radius-2xl')).toEqual(['.import-file-icon']);
+  });
+
   it('uses only the 400, 500, 600 and 700 font weights', () => {
     const weights = [...css.matchAll(/font-weight:\s*([^;}]+)/g)].map(match => match[1].trim());
     expect(weights.length).toBeGreaterThan(0);

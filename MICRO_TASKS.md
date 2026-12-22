@@ -8287,3 +8287,21 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   dengan detik tertulis langsung, atau `all` (gagal pada CSS sebelum MW ini).
   Tes browser tema dan kontras yang menunggu animasi jalan di CI.
   *Belum terbukti:* rasa gerak belum dilihat di HP asli.
+
+- [x] **MW-243 — Sudut kartu, panel, dan modal (siap jual T2)** (S)
+  Permintaan pemilik 22 Desember 2026 (tahap merapikan dengan panduan desain,
+  bagian 6).
+  *Selesai:* `--radius` turun dari 22px ke 16px untuk kartu dan panel, dan
+  `--radius-modal` (20px) baru dipakai modal di semua lebar layar, termasuk
+  sudut atas lembar bawah di HP. Di HP, kartu dan panel tidak lagi memakai
+  18px sendiri, jadi sudutnya sama 16px di semua layar. Kotak di dalam kartu
+  (rincian mata uang, catatan privasi, ringkasan impor, grafik saldo dompet,
+  tinjauan impor massal, file impor, panel akun, area tarik file) turun dari
+  14 atau 18px ke 12px, jadi sudut dalam selalu lebih kecil dari kartunya.
+  *Keputusan agen (mudah dibatalkan):* catatan di menu samping tetap 14px karena
+  tidak berada di dalam kartu, dan ikon file impor tetap 18px karena berdiri
+  sendiri.
+  *Tes:* `src/styles.test.ts` memeriksa nilai kedua token dan memastikan hanya
+  kartu dan panel yang memakai `--radius` dan hanya modal yang memakai
+  `--radius-modal` (gagal pada CSS sebelum MW ini).
+  *Belum terbukti:* tampilan belum dilihat di HP asli.

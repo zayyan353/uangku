@@ -1,6 +1,6 @@
 /* MW-71: tinjauan impor dan blok breakpoint utama. Bagian 3 dari 11; urutan impor di src/styles.css. */
 /* Import review and deferred categorization. */
-.bulk-review-panel { padding: 16px; color: var(--text-quiet, inherit); margin: 0 0 20px; border: 1px solid var(--tint-border, #dce7d0); border-radius: var(--radius-xl); background: var(--tint-surface, #f6f9f0); }
+.bulk-review-panel { padding: 16px; color: var(--text-quiet, inherit); margin: 0 0 20px; border: 1px solid var(--tint-border, #dce7d0); border-radius: var(--radius-lg); background: var(--tint-surface, #f6f9f0); }
 .bulk-review-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 13px; color: var(--text-muted); font-size: var(--text-md); line-height: 1.7; }
 .bulk-review-summary strong { color: var(--text-emphasis, var(--text-accent)); font-size: var(--text-base); font-weight: 600; }
 .bulk-review-summary p { margin: 3px 0 0; font-size: var(--text-sm); line-height: 1.8; }
@@ -99,11 +99,11 @@ th input.selection-checkbox { vertical-align: middle; margin-right: 8px; }
   .balance-number { font-size: 35px; margin-bottom: 24px; }
   .overview-grid { gap: 12px; margin-bottom: 24px; }
   .stats-stack { gap: 12px; }
-  .stat-card { padding: 20px; min-height: 164px; border-radius: var(--radius-2xl); }
-  .panel { padding: 20px; border-radius: var(--radius-2xl); }
+  .stat-card { padding: 20px; min-height: 164px; }
+  .panel { padding: 20px; }
   .section-title, .panel-header h2, .panel-header h3 { font-size: var(--text-lg); }
   .wallet-grid { gap: 14px; }
-  .wallet-card { padding: 18px; border-radius: var(--radius-2xl); }
+  .wallet-card { padding: 18px; }
   .wallet-card-balance { font-size: 24px; }
   .wallet-card-top { gap: 8px; margin-bottom: 24px; }
   .wallet-card .wallet-icon { width: 32px; height: 32px; border-radius: var(--radius-md); }
@@ -129,7 +129,7 @@ th input.selection-checkbox { vertical-align: middle; margin-right: 8px; }
   .mobile-nav button.active { color: var(--control-selected-text, #496c34); background: var(--nav-active-surface, #edf4e1); font-weight: 600; }
   .toast { bottom: 90px; left: 50%; width: max-content; max-width: calc(100vw - 35px); font-size: var(--text-md); padding: 13px 16px; }
   .modal-backdrop { padding: 15px; }
-  .modal { max-height: calc(100dvh - 30px); border-radius: var(--radius); }
+  .modal { max-height: calc(100dvh - 30px); border-radius: var(--radius-modal); }
   .modal-header { padding: 20px 20px 16px; }
   .modal-header h2 { font-size: 18px; }
   .modal-body { padding: 20px 20px; }
@@ -148,7 +148,7 @@ th input.selection-checkbox { vertical-align: middle; margin-right: 8px; }
 /* MW-81: di HP modal jadi lembar bawah; hanya isinya yang menggulir, jadi footer tetap terlihat. */
 @media (max-width: 600px) {
   .modal-backdrop { align-items: flex-end; padding: 12px 0 0; animation: fade-in var(--motion-panel) var(--ease); }
-  .modal { width: 100%; max-height: calc(100vh - 12px); max-height: calc(100dvh - 12px); border-radius: var(--radius) var(--radius) 0 0; padding-bottom: env(safe-area-inset-bottom); animation: sheet-in var(--motion-panel) var(--ease); }
+  .modal { width: 100%; max-height: calc(100vh - 12px); max-height: calc(100dvh - 12px); border-radius: var(--radius-modal) var(--radius-modal) 0 0; padding-bottom: env(safe-area-inset-bottom); animation: sheet-in var(--motion-panel) var(--ease); }
 }
 @keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @media (max-width: 420px) {

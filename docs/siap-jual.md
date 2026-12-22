@@ -36,7 +36,7 @@ fungsi sekaligus, jadi pemeriksaan per fungsi sesudahnya tidak diulang.
 - [x] **T1.** Token gerak: satu kurva easing dan dua durasi, `transition`
   yang tersebar diganti token, semua mati di `prefers-reduced-motion`.
   Ini ide 83 (animasi): gerak hanya untuk modal, menu, dan umpan balik tekan.
-- [ ] **T2.** Sudut: kartu dan panel 16px, modal 20px, sudut dalam dihitung
+- [x] **T2.** Sudut: kartu dan panel 16px, modal 20px, sudut dalam dihitung
   ulang.
 - [ ] **T3.** Berat huruf 600 untuk judul (700 hanya nama merek) dan jarak
   huruf 0 di teks bawah 16px.
