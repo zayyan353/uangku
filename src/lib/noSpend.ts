@@ -93,3 +93,27 @@ export function noSpendMonth(data: SourceDocument, currency: Currency, month: st
   const past = days.filter(day => day.state !== 'ahead');
   return { days, clear: past.filter(day => day.state === 'clear').length, elapsed: past.length, streak, best };
 }
+
+/** MW-215b: how many months the card offers to look back on, this month included. */
+export const NO_SPEND_MONTHS = 12;
+
+/**
+ * MW-215b: the months the card can show, newest first: this month and the months before it back to the month of the
+ * earliest record in that currency, at most twelve. Months before the records begin would read as days without jajan,
+ * so they are not offered.
+ */
+export function noSpendMonthChoices(data: SourceDocument, currency: Currency, today: string): string[] {
+  if (!isValidDate(today)) return [];
+  const wallets = new Set(data.state.wallets.filter(wallet => wallet.currency === currency).map(wallet => wallet.id));
+  let first: string | null = null;
+  for (const entry of data.state.entries) if (wallets.has(entry.walletId) && (first === null || entry.date < first)) first = entry.date;
+  const start = (first ?? today).slice(0, 7);
+  const months: string[] = [];
+  for (let month = today.slice(0, 7); months.length < NO_SPEND_MONTHS && month >= start;) {
+    months.push(month);
+    const [year, index] = month.split('-').map(Number);
+    month = index === 1 ? `${String(year - 1).padStart(4, '0')}-12` : `${year}-${String(index - 1).padStart(2, '0')}`;
+  }
+  return months;
+}
+

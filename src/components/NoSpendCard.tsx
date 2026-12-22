@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { formatDate, type Currency } from '../lib/finance';
 import { monthLabel } from '../lib/historyView';
-import { noSpendMonth } from '../lib/noSpend';
+import { noSpendMonth, noSpendMonthChoices } from '../lib/noSpend';
 import type { SourceDocument } from '../lib/sourceModel';
 import { useNoSpend } from '../hooks/useNoSpend';
 import { useReceiptSplits } from '../hooks/useReceiptSplits';
@@ -28,7 +28,12 @@ function NoSpendBody({ data, currency, today, categoryNames }: Omit<Props, 'demo
   const [picking, setPicking] = useState<string[] | null>(null);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
-  const month = today.slice(0, 7);
+  // MW-215b: an earlier month can be looked at; the choice is not saved and starts at this month on every visit.
+  const months = useMemo(() => noSpendMonthChoices(data, currency, today), [data, currency, today]);
+  const [picked, setPicked] = useState<string | null>(null);
+  const thisMonth = today.slice(0, 7);
+  const month = picked && months.includes(picked) ? picked : thisMonth;
+  const current = month === thisMonth;
   // MW-253: receipt split lines count under their own categories, as on the main report.
   const splits = useReceiptSplits().setting ?? undefined;
   const result = useMemo(() => {
@@ -60,14 +65,18 @@ function NoSpendBody({ data, currency, today, categoryNames }: Omit<Props, 'demo
   return <div className="no-spend-body">
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
     {result.problem && <p className="notice warning" role="alert">{result.problem}</p>}
+    {months.length > 1 && <label className="field no-spend-month"><span className="field-label">Bulan</span>
+      <select className="select-input" aria-label="Bulan hari tanpa jajan" value={month} onChange={event => setPicked(event.target.value)}>
+        {months.map(item => <option key={item} value={item}>{monthLabel(item)}</option>)}
+      </select></label>}
     {result.month && <>
       <p className="no-spend-total">
         <strong data-testid="no-spend-count" data-clear={result.month.clear} data-elapsed={result.month.elapsed}>{result.month.clear} dari {result.month.elapsed} hari</strong>
         <span className="stat-foot">{monthLabel(month)} tanpa jajan {currency}</span>
       </p>
       <dl className="forecast-steps">
-        <div><dt>Berturut-turut sampai hari ini</dt><dd data-testid="no-spend-streak">{result.month.streak} hari</dd></div>
-        <div><dt>Terpanjang bulan ini</dt><dd data-testid="no-spend-best">{result.month.best} hari</dd></div>
+        <div><dt>{current ? 'Berturut-turut sampai hari ini' : 'Berturut-turut di akhir bulan'}</dt><dd data-testid="no-spend-streak">{result.month.streak} hari</dd></div>
+        <div><dt>{current ? 'Terpanjang bulan ini' : 'Terpanjang bulan itu'}</dt><dd data-testid="no-spend-best">{result.month.best} hari</dd></div>
       </dl>
       <ol className="no-spend-days" aria-label={`Hari di ${monthLabel(month)}`}>
         {result.month.days.map(day => <li key={day.date} className={`no-spend-day is-${day.state}`} data-state={day.state}

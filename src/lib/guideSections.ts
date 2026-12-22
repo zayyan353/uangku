@@ -565,9 +565,10 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Lihat kartu “Hari tanpa jajan” di Ringkasan: jumlah hari bulan ini tanpa jajan, berapa hari berturut-turut sampai hari ini, dan rekor terpanjang bulan ini.',
       'Kotak hijau berarti hari itu tanpa jajan, kotak biasa berarti ada jajan, kotak bergaris putus-putus belum lewat.',
       'Pilih “Pilih yang dihitung jajan”, centang kategorinya (misalnya Makan & minum atau Belanja), lalu “Simpan pilihan jajan”.',
+      'Mau lihat bulan lalu? Pilih di “Bulan”. Pilihan ini muncul kalau catatanmu sudah ada sejak bulan sebelumnya, sampai 12 bulan ke belakang.',
     ],
     notes: [
-      'Kalau tidak ada yang dicentang, semua pengeluaran dihitung jajan.',
+      'Kalau tidak ada yang dicentang, semua pengeluaran dihitung jajan. Pilihan bulan tidak disimpan dan kembali ke bulan ini saat halaman dibuka lagi.',
       'Hanya pengeluaran dari bank dan e-wallet yang dihitung. Kalau kategori diganti namanya, centangnya ikut pindah ke nama baru.',
     ],
   },

@@ -168,7 +168,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Kekayaan bersih | MW-184b grafik per bulan |
 | Portofolio | MW-203b grafik nilai dari waktu ke waktu |
 | Harga per pakai | MW-214b isi dari transaksi pembelian |
-| Hari tanpa jajan | MW-215b pilih bulan lain, D1 |
+| Hari tanpa jajan | ~~MW-215b pilih bulan lain~~ beres, D1 |
 | Jatuh tempo ke Kalender iPhone | MW-216b langganan kalender butuh server; tulis sebagai batas |
 | Acara dan trip | MW-188b refund mengurangi total acara |
 | Ikon kategori | D1 |

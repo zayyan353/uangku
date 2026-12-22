@@ -8008,7 +8008,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   `receipt-split-*` di `tests/cashflow_browser.py`.
   *Belum terbukti:* tes browser hanya dijalankan di CI.
 
-- [ ] **MW-215 — Hari tanpa jajan**
+- [x] **MW-215 — Hari tanpa jajan**
   Permintaan pemilik 16 Desember 2026 (ide 46 dari daftar ide app keuangan
   lain): hitung hari tanpa jajan.
   - [x] **a.** (S–M) Kartu “Hari tanpa jajan” di Ringkasan, sesudah periode
@@ -8030,7 +8030,16 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `tests/cashflow_browser.py`, serta isi cadangan di
     `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Pilih bulan lain untuk melihat hari tanpa jajan bulan lalu.
+  - [x] **b.** (S) Pilih bulan lain untuk melihat hari tanpa jajan bulan lalu.
+    Kartu punya pilihan "Bulan" bila catatan di mata uang itu sudah ada sejak
+    bulan sebelumnya: bulan ini dan bulan-bulan sebelumnya sampai bulan catatan
+    pertama, paling banyak 12. Bulan yang sudah lewat menulis "Berturut-turut di
+    akhir bulan" dan "Terpanjang bulan itu". Pilihannya tidak disimpan dan
+    kembali ke bulan ini setiap kali halaman dibuka. Dikerjakan saat polish siap
+    jual (tahap 3).
+    *Tes:* `src/lib/noSpend.test.ts`, `src/components/NoSpendCard.test.tsx`,
+    kasus browser `no-spend-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
 - [ ] **MW-216 — Jatuh tempo tagihan ke Kalender iPhone**
   Permintaan pemilik 16 Desember 2026 (ide 48 dari daftar ide app keuangan
