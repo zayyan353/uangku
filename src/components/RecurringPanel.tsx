@@ -3,9 +3,11 @@ import { FoldHeader } from './CashflowOverview';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import { formatDate, type Currency } from '../lib/finance';
 import { recurringOverview, type RecurringOverviewRow } from '../lib/recurringOverview';
+import { isSubscription, toggleSubscriptionMark, type SubscriptionMark } from '../lib/subscriptionMarks';
+import { useSubscriptionMarks } from '../hooks/useSubscriptionMarks';
 import type { SourceDocument } from '../lib/sourceModel';
 
-interface Props { data: SourceDocument; currency: Currency; today: string }
+interface Props { data: SourceDocument; currency: Currency; today: string; demo?: boolean }
 
 function statusText({ pattern, status, late }: RecurringOverviewRow, today: string): string {
   const next = `${pattern.dateExact ? '' : 'sekitar '}${formatDate(pattern.nextDate)}`;
@@ -15,13 +17,35 @@ function statusText({ pattern, status, late }: RecurringOverviewRow, today: stri
   return late ? `Belum tercatat bulan ini · biasanya ${next}` : `Belum tercatat bulan ini · perkiraan ${next}`;
 }
 
-/** Read-only list of what looks recurring, with this month's status. Nothing here records or changes an entry. */
-export function RecurringList({ rows, currency, today }: { rows: RecurringOverviewRow[]; currency: Currency; today: string }) {
+const yearlySum = (rows: RecurringOverviewRow[]) =>
+  rows.reduce<number | null>((sum, row) => sum === null || row.yearly === undefined ? sum : Number.isSafeInteger(sum + row.yearly) ? sum + row.yearly : null, 0);
+
+interface Marking {
+  marks: readonly SubscriptionMark[];
+  /** Absent while marks cannot be saved, such as with sample data; the boxes are then not shown. */
+  onMark?: (row: RecurringOverviewRow, on: boolean) => void;
+  busy?: boolean;
+}
+
+/**
+ * List of what looks recurring, with this month's status. Nothing here records or changes an entry. MW-187b: an
+ * expense can be marked as a subscription, which only splits the yearly total.
+ */
+export function RecurringList({ rows, currency, today, marking }: { rows: RecurringOverviewRow[]; currency: Currency; today: string; marking?: Marking }) {
   const { hidden } = usePrivacyAmounts();
-  const yearly = rows.reduce<number | null>((sum, row) => sum === null || row.yearly === undefined ? sum : Number.isSafeInteger(sum + row.yearly) ? sum + row.yearly : null, 0);
-  const spending = rows.filter(row => row.yearly !== undefined).length;
+  const spendingRows = rows.filter(row => row.yearly !== undefined);
+  const yearly = yearlySum(spendingRows);
+  const spending = spendingRows.length;
+  const marked = (row: RecurringOverviewRow) => !!marking && isSubscription(marking.marks, row.pattern.walletId, row.pattern.merchant);
+  const subscriptions = spendingRows.filter(marked), others = spendingRows.filter(row => !marked(row));
+  const subscriptionYearly = yearlySum(subscriptions), otherYearly = yearlySum(others);
   return <>
     {spending > 0 && yearly !== null && <p className="recurring-yearly-total" data-testid="recurring-yearly-total" data-amount={hidden ? undefined : yearly}>Pengeluaran rutin setahun: sekitar <strong><PrivateAmount value={yearly} currency={currency} /></strong> ({spending} tagihan, dengan harga terbaru)</p>}
+    {subscriptions.length > 0 && subscriptionYearly !== null && otherYearly !== null && <ul className="recurring-split" data-testid="recurring-split">
+      <li data-testid="recurring-subscriptions" data-amount={hidden ? undefined : subscriptionYearly}>Langganan: sekitar <strong><PrivateAmount value={subscriptionYearly} currency={currency} /></strong> setahun ({subscriptions.length} tagihan)</li>
+      <li data-testid="recurring-other-bills" data-amount={hidden ? undefined : otherYearly}>Tagihan rutin lain, misalnya sewa atau cicilan: sekitar <strong><PrivateAmount value={otherYearly} currency={currency} /></strong> setahun ({others.length} tagihan)</li>
+    </ul>}
+    {spending > 0 && marking?.onMark && subscriptions.length === 0 && <p className="field-help" data-testid="recurring-mark-help">Centang “Langganan” di tagihan yang memang langganan, supaya totalnya terpisah dari sewa atau cicilan.</p>}
     {rows.length === 0
       ? <p className="field-help" data-testid="recurring-empty">Belum ada pola rutin yang terlihat. Pola muncul setelah tagihan atau pemasukan yang sama tercatat tiga kali berturut-turut, tiap minggu atau tiap bulan.</p>
       : <ul className="recurring-list" data-testid="recurring-list">{rows.map(row => {
@@ -34,6 +58,10 @@ export function RecurringList({ rows, currency, today }: { rows: RecurringOvervi
           <p className="recurring-meta">{pattern.type === 'income' ? 'Pemasukan' : 'Pengeluaran'} {pattern.cadence === 'weekly' ? 'tiap minggu' : 'tiap bulan'} · {row.walletName} · {pattern.occurrences} kali berturut-turut</p>
           <p className="recurring-status">{statusText(row, today)}</p>
           {row.yearly !== undefined && <p className="recurring-yearly" data-amount={hidden ? undefined : row.yearly}>Sekitar <PrivateAmount value={row.yearly} currency={currency} /> setahun</p>}
+          {row.yearly !== undefined && marking?.onMark && <label className="recurring-mark">
+            <input type="checkbox" aria-label={`Tandai ${pattern.merchant} sebagai langganan`} checked={marked(row)} disabled={marking.busy}
+              onChange={event => marking.onMark!(row, event.target.checked)} /> Langganan
+          </label>}
           {row.rise && <p className="recurring-rise" data-testid="price-rise">Harga naik dari <PrivateAmount value={row.rise.from} currency={currency} /> jadi <PrivateAmount value={row.rise.to} currency={currency} /> pada {formatDate(row.rise.date)}</p>}
         </li>;
       })}</ul>}
@@ -41,12 +69,26 @@ export function RecurringList({ rows, currency, today }: { rows: RecurringOvervi
   </>;
 }
 
-function RecurringBody({ data, currency, today }: Props) {
+function RecurringBody({ data, currency, today, demo }: Props) {
   const result = useMemo(() => {
     try { return { rows: recurringOverview(data, currency, today) }; }
     catch (error) { return { error: error instanceof Error ? error.message : 'Pola rutin belum dapat dicari.' }; }
   }, [data, currency, today]);
-  return result.rows ? <RecurringList rows={result.rows} currency={currency} today={today} /> : <p className="notice warning" role="alert">{result.error}</p>;
+  const store = useSubscriptionMarks();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  async function mark(row: RecurringOverviewRow, on: boolean) {
+    setBusy(true); setMessage('');
+    try { await store.save(toggleSubscriptionMark(store.marks, row.pattern.walletId, row.pattern.merchant, on)); }
+    catch (error) { setMessage(error instanceof Error ? error.message : 'Tanda langganan belum tersimpan.'); }
+    finally { setBusy(false); }
+  }
+  if (!result.rows) return <p className="notice warning" role="alert">{result.error}</p>;
+  const canMark = !demo && !store.error;
+  return <>
+    <RecurringList rows={result.rows} currency={currency} today={today} marking={{ marks: store.marks, busy, ...(canMark ? { onMark: (row, on) => void mark(row, on) } : {}) }} />
+    {(message || store.error) && <p className="notice warning" role="alert" data-testid="recurring-mark-error">{message || store.error}</p>}
+  </>;
 }
 
 /** Folded until asked for: the history is only searched while the panel is open. */

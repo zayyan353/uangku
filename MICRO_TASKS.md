@@ -7303,7 +7303,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   - [ ] **b.** (S) Tombol untuk mencatat jumlah itu sebagai transfer ke
     rekening tabungan.
 
-- [ ] **MW-187 — Langganan: biaya setahun dan harga naik**
+- [x] **MW-187 — Langganan: biaya setahun dan harga naik**
   Permintaan pemilik 15 Desember 2026 (ide 8 dari daftar ide app keuangan
   lain): tahu berapa langganan dan tagihan rutin makan uang setahun, dan
   sadar saat harganya naik.
@@ -7321,8 +7321,20 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     kasus browser `recurring-panel-*` diperluas dan `recurring-price-rise-*`
     baru di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Tandai sendiri mana yang langganan, supaya tagihan lain
+  - [x] **b.** (S) Tandai sendiri mana yang langganan, supaya tagihan lain
     (sewa, cicilan) bisa dipisah dari totalnya.
+    Tiap tagihan di “Kelihatannya rutin” punya kotak “Langganan”. Begitu ada
+    yang dicentang, total setahun dipecah jadi “Langganan” dan “Tagihan rutin
+    lain”. Tanda disimpan terpisah di `uangku:subscription-marks:v1` (dompet +
+    merchant, paling banyak 200), ikut “Cadangkan semuanya” dan pemulihannya,
+    dan tidak mengubah catatan. Mode demo hanya baca.
+    *Keputusan agen (mudah dibatalkan):* tanda dicocokkan per dompet dan
+    merchant, sama seperti polanya; pemasukan tidak bisa ditandai.
+    *Tes:* `src/lib/subscriptionMarks.test.ts`, `RecurringPanel.test.tsx`,
+    `fullBackup.test.ts`, `persistence.test.ts`; kasus browser
+    `recurring-panel-*` di `tests/cashflow_browser.py`, cadangan di
+    `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
 - [ ] **MW-189 — Periode anggaran ikut tanggal gajian**
   Permintaan pemilik 15 Desember 2026 (ide 10 dari daftar ide app keuangan

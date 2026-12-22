@@ -117,6 +117,29 @@ describe('MW-157b recurring panel', () => {
     expect(risen).toContain('data-amount="624000"');
   });
 
+  it('MW-187b: splits the yearly total by the bills marked as a subscription', () => {
+    const today = '2026-06-20', overview = overviewModule.recurringOverview(source(), 'IDR', today);
+    const music = overview.find(row => row.pattern.merchant.toLowerCase().includes('musik'))!.pattern;
+    const marked = (marks: Array<{ walletId: string; merchant: string }>) => renderToStaticMarkup(<RecurringList rows={overview} currency="IDR" today={today}
+      marking={{ marks, onMark: () => undefined }} />);
+    const none = marked([]);
+    expect(none).toContain('data-testid="recurring-mark-help"');
+    expect(none).not.toContain('recurring-split');
+    // A box on each bill, none on the weekly income.
+    expect([...none.matchAll(/aria-label="Tandai ([^"]+) sebagai langganan"/g)]).toHaveLength(3);
+    const html = marked([{ walletId: music.walletId, merchant: music.merchant }]);
+    expect(html).toContain('data-testid="recurring-subscriptions" data-amount="240000">Langganan: sekitar <strong>Rp');
+    expect(html).toContain('(1 tagihan)');
+    expect(html).toContain('data-testid="recurring-other-bills" data-amount="1440000">Tagihan rutin lain, misalnya sewa atau cicilan');
+    expect(html).toContain('data-amount="1680000">Pengeluaran rutin setahun');
+    expect(html).not.toContain('recurring-mark-help');
+    expect(html).toMatch(new RegExp(`aria-label="Tandai ${music.merchant} sebagai langganan" checked=""`));
+    // Without a way to save, as with sample data, the marks still split the total but no box is shown.
+    const view = renderToStaticMarkup(<RecurringList rows={overview} currency="IDR" today={today} marking={{ marks: [{ walletId: music.walletId, merchant: music.merchant }] }} />);
+    expect(view).toContain('recurring-split');
+    expect(view).not.toContain('<input');
+  });
+
   it('hides the amounts with the privacy switch but keeps the status', () => {
     privacy.hidden = true;
     try {

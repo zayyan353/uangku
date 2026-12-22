@@ -355,6 +355,11 @@ html[data-theme="dark"] .spending-calendar {
 .recurring-yearly-total { margin: 0 0 12px; font-size: var(--text-md); line-height: 1.5; color: var(--text); }
 .recurring-yearly { margin: 4px 0 0; font-size: var(--text-md); line-height: 1.5; color: var(--text-muted); }
 .recurring-rise { margin: 4px 0 0; font-size: var(--text-md); line-height: 1.5; font-weight: 600; color: var(--danger-text, #a2473b); overflow-wrap: anywhere; }
+/* MW-187b: tandai langganan, total dipisah */
+.recurring-split { margin: -4px 0 12px; padding: 0 0 0 20px; font-size: var(--text-md); line-height: 1.5; color: var(--text); }
+.recurring-split li + li { margin-top: 2px; }
+.recurring-mark { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 4px; font-size: var(--text-md); color: var(--text); cursor: pointer; }
+.recurring-mark input { width: 18px; height: 18px; margin: 0; accent-color: var(--forest); }
 .forecast-panel { margin-top: var(--block-gap); }
 .forecast-total { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; margin: 0 0 12px; }
 .forecast-total-label { font-size: var(--text-md); color: var(--text-muted); }

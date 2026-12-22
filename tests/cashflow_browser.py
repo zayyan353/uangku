@@ -1173,8 +1173,33 @@ def recurring_panel(case):
     assert items.evaluate_all('rows => rows.map(row => row.querySelector(".recurring-yearly")?.dataset.amount || "")') == ['60000', '', '3000000']
     expect(panel.get_by_test_id('price-rise')).to_have_count(0)
     expect(panel.locator('.recurring-caption')).to_contain_text('tidak ada catatan yang dibuat atau diubah')
-    # Read-only: the fold toggle is the panel's only control.
-    expect(panel.locator('button, input, select, a')).to_have_count(1)
+    # MW-187b: besides the fold toggle, each bill has a "Langganan" box and nothing else.
+    expect(panel.locator('button, input, select, a')).to_have_count(3)
+    marks = panel.get_by_role('checkbox', name=re.compile('sebagai langganan$'))
+    expect(marks).to_have_count(2)
+    expect(panel.get_by_test_id('recurring-mark-help')).to_be_visible()
+    expect(panel.get_by_test_id('recurring-split')).to_have_count(0)
+    music = panel.get_by_role('checkbox', name='Tandai langganan musik sintetis sebagai langganan', exact=True)
+    if mobile:
+        music.tap()
+    else:
+        music.check()
+    expect(music).to_be_checked()
+    expect(panel.get_by_test_id('recurring-subscriptions')).to_have_attribute('data-amount', '60000')
+    expect(panel.get_by_test_id('recurring-subscriptions')).to_contain_text('(1 tagihan)')
+    expect(panel.get_by_test_id('recurring-other-bills')).to_have_attribute('data-amount', '3000000')
+    expect(panel.get_by_test_id('recurring-mark-help')).to_have_count(0)
+    stored = page.evaluate("() => localStorage.getItem('uangku:subscription-marks:v1')")
+    assert stored and 'langganan musik sintetis' in stored, 'The subscription mark was not stored'
+    # Marking a bill is not a change to the ledger.
+    case.assert_unchanged()
+    if mobile:
+        music.tap()
+    else:
+        music.uncheck()
+    expect(music).not_to_be_checked()
+    expect(panel.get_by_test_id('recurring-split')).to_have_count(0)
+    assert page.evaluate("() => localStorage.getItem('uangku:subscription-marks:v1')") is None, 'Unmarking left a stored mark'
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
     assert panel.evaluate('el => el.scrollWidth <= el.clientWidth + 1'), 'Recurring list does not fit its panel'
     panel.evaluate("el => el.scrollIntoView({ block: 'center' })")
