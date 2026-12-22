@@ -187,7 +187,7 @@ def import_flow(case):
     # baseline and must remain unavailable; all-period opening is book opening.
     expect(p.get_by_test_id('cashflow-opening')).not_to_have_attribute('data-amount',re.compile('.+'))
     expect(p.get_by_test_id('cashflow-reconciliation')).to_have_attribute('data-complete','false')
-    p.get_by_label('Periode arus rekening',exact=True).select_option('all')
+    p.get_by_label('Bulan laporan',exact=True).select_option('all')
     case.amount('inflow',2375);case.amount('outflow',11500)
     case.amount('opening',100000);case.amount('closing',90875)
     expect(p.get_by_test_id('cashflow-reconciliation')).to_have_attribute('data-complete','true')

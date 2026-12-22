@@ -8909,3 +8909,14 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   tanpa kata "persisten". Cara kerjanya tidak berubah.
   *Tes:* `storagePersistence.test.ts` dan tes browser penyimpanan di
   `ux_browser.py`.
+
+- [x] **MW-270 — satu pilihan periode di Ringkasan** (S)
+  Ditemukan saat periksa standar di layar HP: kartu arus rekening punya dua
+  pilihan untuk hal yang sama, "Periode" (bulan ini atau Seluruh catatan)
+  dan pemilih bulan dengan panah, yang juga punya "Seluruh catatan". Di HP
+  keduanya bertumpuk dan nama bulan di pemilih terpotong jadi "Desember ...".
+  Sekarang pilihan "Periode" dihapus; pemilih bulan jadi satu-satunya
+  (termasuk "Seluruh catatan"), dan gaya pilihan Dompet tidak lagi ikut
+  mempersempit pemilih bulan di HP.
+  *Tes:* tes browser arus rekening, kategori, dan tinjau mutasi memakai
+  pemilih bulan.

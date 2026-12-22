@@ -142,7 +142,7 @@
   .cashflow-controls .cashflow-period-row .date-pill { flex: none; flex-direction: row; flex-wrap: nowrap; margin-left: auto; min-height: 44px; padding: 0 8px; gap: 4px; }
   .cashflow-period-row .date-pill input { width: 128px; max-width: 128px; font-size: var(--text-sm); min-height: 42px; }
   .cashflow-period-row .button { flex: none; }
-  .cashflow-controls select { padding-left: 8px; padding-right: 28px; font-size: var(--text-base); text-overflow: ellipsis; }
+  .cashflow-controls > label select { padding-left: 8px; padding-right: 28px; font-size: var(--text-base); text-overflow: ellipsis; }
   .cashflow-period { margin-bottom: 0; }
   .cashflow-overview > :is(.demo-banner, .backup-reminder) { margin-bottom: 16px; }
   .cashflow-equation { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }

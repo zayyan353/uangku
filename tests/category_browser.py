@@ -582,7 +582,7 @@ def budget_progress(case):
     assert not p.evaluate('document.documentElement.scrollWidth>innerWidth+1'), 'page overflow'
     panel.screenshot(path=str(case.args.output / f'{case.name}-panel.png'))
     # Monthly limits are not compared with all-time totals.
-    p.get_by_label('Periode arus rekening', exact=True).select_option('all')
+    p.get_by_label('Bulan laporan', exact=True).select_option('all')
     expect(panel.get_by_role('progressbar')).to_have_count(0)
     expect(panel.get_by_text('Anggaran bulanan tampil saat periode bulanan', exact=False)).to_be_visible()
     case.unchanged()
@@ -673,7 +673,7 @@ def budget_warning(case):
     expect(warning).not_to_contain_text('Kesehatan')
     p.get_by_label('Dompet', exact=True).select_option('cash')
     expect(warning).to_contain_text('Pendidikan')
-    p.get_by_label('Periode arus rekening', exact=True).select_option('all')
+    p.get_by_label('Bulan laporan', exact=True).select_option('all')
     expect(warning).to_contain_text('Oktober 2026')
     expect(warning).to_contain_text('semua rekening TRY')
     assert p.evaluate('(key) => localStorage.getItem(key)', BUDGETS) == limits
@@ -765,7 +765,7 @@ def budget_total(case):
     assert not p.evaluate('document.documentElement.scrollWidth>innerWidth+1'), 'page overflow'
     panel.screenshot(path=str(case.args.output / f'{case.name}-panel.png'))
     # A monthly limit is not compared with all-time totals.
-    p.get_by_label('Periode arus rekening', exact=True).select_option('all')
+    p.get_by_label('Bulan laporan', exact=True).select_option('all')
     expect(row).to_have_count(0)
     expect(panel.get_by_text('Anggaran bulanan tampil saat periode bulanan', exact=False)).to_be_visible()
     p.evaluate('(key)=>localStorage.removeItem(key)', BUDGETS)
