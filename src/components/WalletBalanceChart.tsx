@@ -22,6 +22,7 @@ export function balanceChangeText(summary: BalanceSummary, wallet: Wallet, today
 /**
  * MW-218a: one wallet's balance at the end of each month and today, as a line. The wallet and the range are
  * picked here and remembered on this device (MW-254); a remembered wallet that is gone falls back to the first. In privacy mode only the direction is shown, without the line or amounts.
+ * A wallet at zero over the whole range gets one line instead of a flat line (MW-271).
  */
 export default function WalletBalanceChart({ state, wallets, today, context }: { state: State; wallets: readonly Wallet[]; today: string; context?: PostingContext }) {
   const { hidden } = usePrivacyAmounts();
@@ -34,6 +35,8 @@ export default function WalletBalanceChart({ state, wallets, today, context }: {
   const points = useMemo(() => wallet ? walletBalancePoints(state, wallet.id, today, range, context) : [], [state, wallet, today, range, context]);
   if (!wallet) return null;
   const summary = summarizeBalances(points);
+  // MW-271: a wallet at zero all along (a new, empty one) has no line worth drawing.
+  const flatZero = !!summary && summary.low.balance === 0 && summary.high.balance === 0;
   const known = points.flatMap(point => point.balance === null ? [] : [point.balance]);
   const top = Math.max(0, ...known), bottom = Math.min(0, ...known);
   const span = top - bottom || 1;
@@ -52,7 +55,8 @@ export default function WalletBalanceChart({ state, wallets, today, context }: {
         {BALANCE_RANGES.map(months => <button key={months} type="button" className={range === months ? 'active' : ''} aria-pressed={range === months} onClick={() => setRange(months)}>{months} bulan</button>)}
       </div>
     </div>
-    {summary ? <>
+    {flatZero && !hidden ? <p className="wallet-balance-note" data-testid="wallet-balance-zero">Saldo {wallet.name} masih nol di rentang ini. Garisnya muncul setelah ada catatan yang mengubah saldo.</p>
+    : summary ? <>
       {!hidden && <figure className="fi-chart wallet-balance-figure">
         <svg viewBox={`0 0 ${CHART_W} ${CHART_H}`} preserveAspectRatio="none" role="img"
           aria-label={`Saldo ${wallet.name} dari ${pointName(summary.first.date, today)} sampai hari ini: terendah ${formatMoney(summary.low.balance, wallet.currency)}, tertinggi ${formatMoney(summary.high.balance, wallet.currency)}.`}>

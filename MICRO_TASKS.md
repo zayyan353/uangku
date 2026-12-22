@@ -8920,3 +8920,13 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   mempersempit pemilih bulan di HP.
   *Tes:* tes browser arus rekening, kategori, dan tinjau mutasi memakai
   pemilih bulan.
+
+- [x] **MW-271 — grafik saldo dompet kosong tidak menggambar garis datar** (S)
+  Ditemukan saat periksa standar di buku kosong: "Grafik saldo per dompet"
+  menggambar garis datar di nol dengan ruang kosong di bawahnya, plus
+  "Saldo BCA sama dengan akhir Jul 2026. Terendah Rp 0, tertinggi Rp 0",
+  yang tidak memberi tahu apa-apa. Sekarang dompet yang saldonya nol
+  sepanjang rentang menampilkan satu kalimat bahwa garisnya muncul setelah
+  ada catatan yang mengubah saldo. Mode privasi tidak berubah. Panduan
+  menambah catatan itu.
+  *Tes:* `WalletBalanceChart.test.tsx` (dompet baru tanpa catatan).

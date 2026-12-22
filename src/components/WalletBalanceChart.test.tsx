@@ -43,6 +43,15 @@ describe('WalletBalanceChart', () => {
     expect(html).not.toContain('Terendah');
   });
 
+  it('says a wallet at zero all along has no line yet (MW-271)', () => {
+    const empty: State = { version: 1, wallets: [{ id: 'new', name: 'Dompet baru', currency: 'IDR', kind: 'bank', openingBalance: 0 }], entries: [] };
+    const html = renderToStaticMarkup(<WalletBalanceChart state={empty} wallets={empty.wallets} today="2026-12-15" />);
+    expect(html).toContain('data-testid="wallet-balance-zero"');
+    expect(html).toContain('Saldo Dompet baru masih nol di rentang ini.');
+    expect(html).not.toContain('<svg');
+    expect(html).not.toContain('Terendah');
+  });
+
   it('renders nothing without wallets', () => {
     expect(renderToStaticMarkup(<WalletBalanceChart state={state} wallets={[]} today="2026-12-15" />)).toBe('');
   });
