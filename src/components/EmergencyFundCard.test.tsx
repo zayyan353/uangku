@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EmergencyFund } from '../lib/emergencyFund';
 import type { SourceDocument } from '../lib/sourceModel';
-import EmergencyFundCard from './EmergencyFundCard';
+import EmergencyFundCard, { emergencyDeposit } from './EmergencyFundCard';
 
 const privacy = vi.hoisted(() => ({ hidden: false }));
 const store = vi.hoisted(() => ({ value: {} as EmergencyFund, error: '' }));
@@ -50,5 +50,20 @@ describe('MW-200a: EmergencyFundCard', () => {
     const hiddenHtml = render(['2026-09', '2026-10', '2026-11']);
     expect(hiddenHtml).not.toContain('data-amount=');
     expect(hiddenHtml).not.toMatch(/Rp\s*\d/);
+  });
+
+  it('offers to record a deposit into the fund account while the target is not reached (MW-200b)', () => {
+    store.value = { IDR: { months: 6, wallets: ['fund'] } };
+    const months = ['2026-09', '2026-10', '2026-11'];
+    const withRecord = renderToStaticMarkup(<EmergencyFundCard demo={false} data={doc(months)} currency="IDR" today="2026-12-15" onRecord={() => undefined} />);
+    expect(withRecord).toContain('data-testid="emergency-record"');
+    expect(render(months)).not.toContain('emergency-record');
+    store.value = { IDR: { months: 3, wallets: ['fund'] } };
+    expect(renderToStaticMarkup(<EmergencyFundCard demo={false} data={doc(months)} currency="IDR" today="2026-12-15" onRecord={() => undefined} />)).not.toContain('emergency-record');
+    const fill = emergencyDeposit({ id: 'fund', name: 'Tabungan contoh', currency: 'IDR', kind: 'bank', openingBalance: 0 }, false);
+    expect(fill).toMatchObject({ currency: 'IDR', toWalletId: 'fund', note: 'Setoran dana darurat' });
+    expect(fill.amount).toBeUndefined();
+    expect(fill.notice).toContain('ke Tabungan contoh');
+    expect(emergencyDeposit({ id: 'fund', name: 'Tabungan contoh', currency: 'IDR', kind: 'bank', openingBalance: 0 }, true).notice).not.toContain('Tabungan contoh');
   });
 });

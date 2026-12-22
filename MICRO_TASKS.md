@@ -7615,7 +7615,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   - [ ] **b.** (S) Pilihan untuk mencatat perkiraan gaji sebagai pemasukan
     rencana di proyeksi saldo.
 
-- [ ] **MW-200 — Dana darurat**
+- [x] **MW-200 — Dana darurat**
   Permintaan pemilik 16 Desember 2026 (ide 23): target dana darurat N bulan
   dari pengeluaran sendiri, dengan kemajuannya.
   - [x] **a.** (M) Kartu “Dana darurat” di Ringkasan, per mata uang: target
@@ -7631,8 +7631,18 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     bagian `emergencyFund` di `fullBackup.test.ts` dan `persistence.test.ts`;
     kasus browser `emergency-fund-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Tombol untuk mencatat setoran ke rekening dana darurat
-    sebagai transfer.
+  - [x] **b.** (S) Tombol untuk mencatat setoran ke rekening dana darurat
+    sebagai transfer. Tombol “Catat setoran” muncul selama masih kurang dan
+    ada rekening dana darurat yang aktif; membuka formulir transfer ke
+    rekening itu dengan tanggal hari ini dan catatan “Setoran dana darurat”.
+    Jumlahnya dikosongkan supaya diisi sendiri. Tidak ada data baru yang
+    disimpan.
+    *Keputusan agen (mudah dibatalkan):* dompet asal memakai dompet pilihan
+    di mata uang yang sama selain rekening dana darurat; saat jumlah
+    disembunyikan, pesan formulir tidak menyebut nama rekening.
+    *Tes:* `EmergencyFundCard.test.tsx` (tombol muncul dan hilang, isian
+    transfer).
+    *Belum terbukti:* alur klik di browser belum punya kasus sendiri.
 
 - [x] **MW-201 — Tren dengan pilihan rentang dan grafik**
   Permintaan pemilik 16 Desember 2026: “Tren 6 bulan” bisa dipilih setahun,

@@ -207,7 +207,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Tantangan 52 minggu | Periksa standar |
 | Hitungan pembulatan | MW-197b catat sebagai transfer |
 | Harga dalam jam kerja | MW-199b perkiraan gaji sebagai pemasukan |
-| Dana darurat | MW-200b catat setoran langsung |
+| Dana darurat | ~~MW-200b catat setoran langsung~~ beres: tombol “Catat setoran” |
 | Kekayaan bersih | MW-184b grafik per bulan |
 | Portofolio | MW-203b grafik nilai dari waktu ke waktu |
 | Harga per pakai | MW-214b isi dari transaksi pembelian |

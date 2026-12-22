@@ -485,6 +485,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Di kartu “Dana darurat” di Ringkasan, pilih “Atur dana darurat”.',
       'Pilih “Target berapa bulan pengeluaran”, misalnya 6 bulan, centang rekening tempat dana darurat disimpan, lalu “Simpan target”.',
       'Kartu menunjukkan persentase, berapa bulan yang sudah tertutup, yang terkumpul, targetnya, dan kekurangannya.',
+      'Selama target belum tercapai, pilih “Catat setoran” untuk membuka formulir transfer ke rekening dana darurat dengan tanggal hari ini. Isi jumlahnya, cek dompet asalnya, lalu simpan.',
     ],
     notes: [
       'Target dihitung dari median pengeluaran bulanan, sama seperti kartu “Angka kebebasan finansial”, jadi butuh catatan minimal 3 bulan penuh.',

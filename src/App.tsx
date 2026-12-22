@@ -62,6 +62,7 @@ import AiSummaryExport from './components/AiSummaryExport';
 import AgeOfMoneyCard from './components/AgeOfMoneyCard';
 import FinancialIndependenceCard from './components/FinancialIndependenceCard';
 import EmergencyFundCard from './components/EmergencyFundCard';
+import type { CardTransfer } from './lib/cardTransfer';
 import DebtsCard from './components/DebtsCard';
 import SafeToSpendCard from './components/SafeToSpendCard';
 import PaySplitCard from './components/PaySplitCard';
@@ -831,6 +832,18 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       currency: settlement.currency, category: 'Belum dikategorikan', amount: settlement.amount, note: settlement.note };
     openTx(settlement.type, walletId, undefined, undefined,
       { template, warnings: [], notice: 'Formulir diisi dari pelunasan patungan dengan tanggal hari ini. Pilih dompet dan kategori yang sesuai.' });
+  }
+  /**
+   * MW-200b: a card's record button opens a filled transfer form with today's date. The user checks the wallets and
+   * the amount and saves it themselves; nothing is recorded from the card.
+   */
+  function recordTransfer(fill: CardTransfer) {
+    const sources = availableWallets.filter(wallet => wallet.id !== fill.toWalletId && wallet.currency === fill.currency);
+    const walletId = preferredWallet(sources.length ? sources : availableWallets, fill.currency, preferences);
+    const template: TransactionTemplate = { id: 'card-transfer', name: fill.name, type: 'transfer', walletId: walletId ?? '',
+      ...(fill.toWalletId ? { toWalletId: fill.toWalletId } : {}), currency: fill.currency, category: '',
+      ...(fill.amount ? { amount: fill.amount } : {}), note: fill.note };
+    openTx('transfer', walletId, undefined, undefined, { template, warnings: [], notice: fill.notice });
   }
   // MW-133b: routines are the user's own reminders, so sample data shows none and marks none.
   const routines = useMemo(() => data.demo ? [] : monthlyRoutines(transactionTemplates.templates, clockDay), [data.demo, transactionTemplates.templates, clockDay]);
@@ -1614,7 +1627,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           <TopMerchantsCard data={data} currency={currency} today={clockDay} />
           <WeeklyRecapCard data={data} currency={currency} today={clockDay} postings={postingContext} />
           <AgeOfMoneyCard data={data} currency={currency} today={clockDay} />
-          {!data.demo && <EmergencyFundCard demo={false} data={data} currency={currency} today={clockDay} postings={postingContext} />}
+          {!data.demo && <EmergencyFundCard demo={false} data={data} currency={currency} today={clockDay} postings={postingContext} onRecord={recordTransfer} />}
           <FinancialIndependenceCard data={data} currency={currency} today={clockDay} postings={postingContext} />
           {!data.demo && <PersonalInflationCard demo={false} data={data} currency={currency} today={clockDay} postings={postingContext} />}
           {data.demo && <OwnDataFeaturesCard />}
