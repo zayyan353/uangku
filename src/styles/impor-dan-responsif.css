@@ -81,7 +81,7 @@ th input.selection-checkbox { vertical-align: middle; margin-right: 8px; }
   .sidebar { display: none; }
   .main-content { padding: 0 22px 104px; }
   .topbar { height: 70px; margin-bottom: 24px; }
-  .topbar .breadcrumb { font-size: var(--text-sm); letter-spacing: 1px; }
+  .topbar .breadcrumb { font-size: var(--text-sm); letter-spacing: 0; }
   .date-pill { padding: 8px 9px; }
   .date-pill input { max-width: 140px; font-size: var(--text-sm); }
   .page-header { margin-bottom: 20px; flex-wrap: wrap; gap: 15px; }
@@ -154,7 +154,7 @@ th input.selection-checkbox { vertical-align: middle; margin-right: 8px; }
 @media (max-width: 420px) {
   .main-content { padding-left: 16px; padding-right: 16px; }
   .topbar .breadcrumb svg { display: none; }
-  .topbar .breadcrumb { font-size: var(--text-xs); letter-spacing: .8px; }
+  .topbar .breadcrumb { font-size: var(--text-xs); letter-spacing: 0; }
   .topbar .icon-button { display: none; }
   .topbar .guide-search-button { display: inline-grid; }
   .currency-label { display: none; }
@@ -229,7 +229,7 @@ th input.selection-checkbox { vertical-align: middle; margin-right: 8px; }
   .transactions-table:not(.import-table) .transaction-icon svg { width: 13px; height: 13px; }
   .transactions-table:not(.import-table) .transaction-note { max-width: 100%; font-size: var(--text-xs); }
   .transactions-table:not(.import-table) .transaction-mobile-meta { display: block; font-size: var(--text-xs); color: var(--text-muted); line-height: 1.6; margin-top: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .transactions-table:not(.import-table) .amount-cell strong { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: var(--text-md); letter-spacing: -.15px; }
+  .transactions-table:not(.import-table) .amount-cell strong { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: var(--text-md); letter-spacing: 0; }
   .transactions-table:not(.import-table) .row-actions { gap: 0; }
   .transactions-table:not(.import-table) .row-actions .button.small { font-size: var(--text-xs); padding: 7px 8px; min-height: 29px; }
   .transactions-table:not(.import-table) .badge { max-width: 100%; font-size: var(--text-xs); padding: 4px 5px; }

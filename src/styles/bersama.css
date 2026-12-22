@@ -24,7 +24,7 @@ html[data-theme="dark"] .date-pill select option { background: var(--surface); c
 /* 5.7.2 dompet awal */
 .start-wallet-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 14px; margin: 8px 0; }
 /* 5.8.1 Privasi bersubjudul */
-.privacy-notice h3 { margin: 18px 0 6px; font-size: var(--text-lg); font-weight: 700; color: var(--text); }
+.privacy-notice h3 { margin: 18px 0 6px; font-size: var(--text-lg); font-weight: 600; color: var(--text); }
 .privacy-notice h3:first-child { margin-top: 0; }
 .privacy-notice .auto-backup-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .privacy-technical { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 10px; }
@@ -97,7 +97,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .completion-preview { display: block; margin-top: 12px; }
 .completion-preview > strong { display: block; margin-bottom: 4px; }
 .deleted-transfers { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
-.deleted-transfers h3 { margin: 0 0 6px; font-size: var(--text-lg); font-weight: 700; }
+.deleted-transfers h3 { margin: 0 0 6px; font-size: var(--text-lg); font-weight: 600; }
 .deleted-transfer-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
 .deleted-transfer-list li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-lg); }
 .deleted-transfer-copy { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--text-md); line-height: 1.6; overflow-wrap: anywhere; }
@@ -117,17 +117,17 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .statement-reminder .demo-banner-copy { overflow-wrap: anywhere; }
 /* MW-128b: confirmed income, confirmed spending and what is left. The two cards above it are account flow, which also counts transfers. */
 .purpose-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; margin: -11px 0 28px; padding: 13px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--text-muted); font-size: var(--text-base); line-height: 1.6; }
-.purpose-summary strong { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.purpose-summary strong { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .purpose-summary :is(.purpose-previous, .purpose-note) { flex-basis: 100%; font-size: var(--text-sm); }
 .purpose-summary .purpose-previous { font-variant-numeric: tabular-nums; }
 /* MW-128a: the total is on screen while the panel is open too; folded, the header line carries it. */
 .category-total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin: 0; padding-bottom: 14px; border-bottom: 1px solid var(--line); color: var(--text-muted); font-size: var(--text-md); }
-.category-total strong { color: var(--text); font-size: var(--text-lg); font-weight: 700; margin-left: auto; text-align: right; overflow-wrap: anywhere; }
+.category-total strong { color: var(--text); font-size: var(--text-lg); font-weight: 600; margin-left: auto; text-align: right; overflow-wrap: anywhere; }
 .category-panel-head .fold-header { flex: 1; min-width: 0; }
 .category-panel-head .category-heading-icon { margin-top: 2px; }
 
 /* MW-115: a toast can offer one action, such as opening the month a saved transaction went to. */
-.toast .toast-action { font: inherit; font-weight: 700; color: var(--lime); border: 1px solid currentColor; border-radius: var(--radius-sm); padding: 5px 12px; margin-left: 10px; white-space: nowrap; cursor: pointer; }
+.toast .toast-action { font: inherit; font-weight: 600; color: var(--lime); border: 1px solid currentColor; border-radius: var(--radius-sm); padding: 5px 12px; margin-left: 10px; white-space: nowrap; cursor: pointer; }
 .toast.error .toast-action { color: #ffd0c2; }
 .history-scope:focus-visible { border-radius: var(--radius-2xs); }
 
@@ -135,7 +135,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .recap-card { touch-action: pan-y; min-height: 190px; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius); color: var(--text); overflow-wrap: anywhere; }
 .recap-card h3 { margin: 0 0 18px; }
 .recap-card dt, .recap-controls > span { color: var(--text-muted); }
-.recap-card dd { margin: 3px 0 14px; font-size: 1.35rem; font-weight: 700; }
+.recap-card dd { margin: 3px 0 14px; font-size: 1.35rem; font-weight: 600; }
 .recap-ranks { padding-inline-start: 1.5rem; }
 .recap-ranks li { padding: 5px 0; }
 .recap-ranks strong { white-space: nowrap; }
@@ -193,7 +193,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .goal-chart-dot { stroke: var(--text); stroke-width: 8; stroke-linecap: round; }
 .goal-form, .goals-body > .button, .goals-body > .notice, .cards-body > .button, .cards-body > .notice, .net-worth-body > .button, .net-worth-body > .notice, .events-body > .button, .events-body > .notice, .pay-period-body > .button, .pay-period-body > .notice, .portfolio-body > .button, .portfolio-body > .notice, .weekly-budget-body > .button, .weekly-budget-body > .notice, .cost-per-use-body > .button, .cost-per-use-body > .notice, .no-spend-body > .button, .no-spend-body > .notice, .due-calendar-body > .button, .due-calendar-body > .notice { margin-top: 10px; }
 .net-worth-total { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px; }
-.net-worth-total strong { color: var(--text); font-size: var(--text-lg); font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.net-worth-total strong { color: var(--text); font-size: var(--text-lg); font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .event-totals .forecast-steps { margin: 6px 0; }
 .event-total dt, .event-total dd { font-weight: 600; }
 .event-entries { list-style: none; margin: 6px 0 0; padding: 0; }
@@ -289,10 +289,10 @@ html[data-theme="dark"] .spending-calendar {
 .challenge-grid { list-style: none; margin: 12px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 4px; }
 .challenge-week { display: flex; align-items: center; justify-content: center; min-height: 30px; border: 1px solid var(--line);
   border-radius: var(--radius-sm); font-size: var(--text-xs); color: var(--text-muted); background: var(--surface); }
-.challenge-week.done { border: 2px solid var(--text); color: var(--text); font-weight: 700; background: var(--surface-raised); }
+.challenge-week.done { border: 2px solid var(--text); color: var(--text); font-weight: 600; background: var(--surface-raised); }
 .challenge-week.done::after { content: '✓'; margin-left: 2px; }
 .challenge-week.missed { border-style: dashed; border-color: var(--text-muted); }
-.challenge-week.current { border: 2px solid var(--text); color: var(--text); font-weight: 700; }
+.challenge-week.current { border: 2px solid var(--text); color: var(--text); font-weight: 600; }
 
 /* MW-232a: target hemat; angka besar dipatahkan di layar 320px agar halaman tidak melebar. */
 .saving-target-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 14px; }
@@ -302,7 +302,7 @@ html[data-theme="dark"] .spending-calendar {
 .saving-target-head span { color: var(--text-muted); font-size: var(--text-sm); }
 .saving-target-bar { width: 100%; }
 .saving-target-state { margin: 0; color: var(--text); }
-.saving-target[data-state="over"] .saving-target-state { font-weight: 700; }
+.saving-target[data-state="over"] .saving-target-state { font-weight: 600; }
 .saving-target-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px 12px; margin: 0; }
 .saving-target-facts dt { color: var(--text-muted); font-size: var(--text-sm); }
 .saving-target-facts dd { margin: 0; font-variant-numeric: tabular-nums; min-width: 0; }
@@ -353,7 +353,7 @@ html[data-theme="dark"] .spending-calendar {
 .forecast-panel { margin-top: var(--block-gap); }
 .forecast-total { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; margin: 0 0 12px; }
 .forecast-total-label { font-size: var(--text-md); color: var(--text-muted); }
-.forecast-total strong { margin-left: auto; font-size: 20px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.forecast-total strong { margin-left: auto; font-size: 20px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .forecast-badge { display: inline-block; margin-right: 6px; padding: 1px 8px; border: 1px solid var(--line); border-radius: var(--radius-pill); font-size: var(--text-sm); font-weight: 600; color: var(--text); }
 .forecast-steps { margin: 0 0 14px; padding: 0; }
 .forecast-steps > div { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; padding: 7px 0; border-top: 1px solid var(--line); }
@@ -374,7 +374,7 @@ html[data-theme="dark"] .spending-calendar {
 .currency-balances p, .currency-balances dt { color: var(--text-muted); font-size: var(--text-md); }
 .currency-balances p { margin: 4px 0 12px; }
 .currency-balances dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: 8px 16px; margin: 0; }
-.currency-balances dd { margin: 2px 0 0; color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.currency-balances dd { margin: 2px 0 0; color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 /* MW-132b: estimated total with typed reference rates. Labelled as an estimate, below the real balances. */
 .reference-total { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .currency-balances .reference-estimate { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 8px; }
@@ -532,7 +532,7 @@ fieldset.fieldset-contents { display: contents; }
 /* MW-202a Inflasi pribadi */
 .personal-inflation-card { margin-top: var(--block-gap); }
 .personal-inflation-body > .notice, .personal-inflation-body > .fi-investment-actions, .personal-inflation-body > .goal-form { margin-top: 10px; }
-.inflation-annual { margin: 4px 0 0; font-size: 1.6rem; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.inflation-annual { margin: 4px 0 0; font-size: 1.6rem; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
 .inflation-annual span { font-size: var(--text-sm); font-weight: 500; color: var(--text-muted); }
 .inflation-heading { margin: 14px 0 4px; font-size: var(--text-sm); font-weight: 600; }
 .inflation-places { margin: 0; padding: 0; list-style: none; }
@@ -569,10 +569,10 @@ fieldset.fieldset-contents { display: contents; }
 .cost-per-use-figures { display: flex; flex-direction: column; gap: 2px; font-variant-numeric: tabular-nums; }
 /* MW-215a: one square per day of the month; the count above carries the meaning, the colour only repeats it. */
 .no-spend-total { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px; }
-.no-spend-total strong { color: var(--text); font-size: var(--text-lg); font-weight: 700; font-variant-numeric: tabular-nums; }
+.no-spend-total strong { color: var(--text); font-size: var(--text-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
 .no-spend-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 0 0 10px; padding: 0; list-style: none; max-width: 320px; }
 .no-spend-day { display: grid; place-items: center; min-height: 30px; border-radius: var(--radius-xs); border: 1px solid var(--line); color: var(--text-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
-.no-spend-day.is-clear { background: var(--success-surface); border-color: var(--success-border); color: var(--entry-income-text); font-weight: 700; }
+.no-spend-day.is-clear { background: var(--success-surface); border-color: var(--success-border); color: var(--entry-income-text); font-weight: 600; }
 .no-spend-day.is-ahead { border-style: dashed; }
 .no-spend-choices { display: flex; flex-wrap: wrap; gap: 6px 14px; border: 0; margin: 0; padding: 0; }
 .no-spend-choices legend { margin-bottom: 6px; }

@@ -8305,3 +8305,22 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   kartu dan panel yang memakai `--radius` dan hanya modal yang memakai
   `--radius-modal` (gagal pada CSS sebelum MW ini).
   *Belum terbukti:* tampilan belum dilihat di HP asli.
+
+- [x] **MW-244 — Berat huruf dan jarak huruf (siap jual T3)** (S)
+  Permintaan pemilik 22 Desember 2026 (tahap merapikan dengan panduan desain,
+  bagian 4).
+  *Selesai:* 29 aturan yang memakai berat 700 (judul halaman, judul bagian,
+  total, label grup tanggal, sorotan hari) kini 600; 700 tinggal di nama merek
+  dan logo Uangku. Jarak huruf di teks bawah 16px kini 0: judul bagian dan
+  panel, ikon dompet, kode mata uang, judul lipatan, catatan di menu samping,
+  tulisan di bawah nama merek, remah roti di atas, dan nominal di tabel
+  transaksi HP. Jarak huruf rapat di angka dan judul besar (16px ke atas)
+  tetap.
+  *Keputusan agen (mudah dibatalkan):* label huruf besar (kepala tabel, label
+  grup tanggal, keterangan menu, label impor di HP, `.eyebrow`, tulisan kecil
+  di bawah merek) masih berjarak lebar sampai T4 mengubahnya ke huruf kapital
+  di awal saja, karena jarak lebar memang dipakai untuk huruf besar.
+  *Tes:* `src/styles.test.ts` menolak berat 700 di luar merek dan jarak huruf
+  bukan 0 di teks bawah 16px selain label huruf besar itu (gagal pada CSS
+  sebelum MW ini).
+  *Belum terbukti:* tampilan belum dilihat di HP asli.
