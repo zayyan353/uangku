@@ -2260,6 +2260,24 @@ def budget_rollover(case):
     assert not result['failures'], result['failures']
     panel.screenshot(path=str(case.args.output / f'{case.name}.png'))
     case.assert_unchanged()
+    # MW-192b: the expense form uses the same carried limits: 1.300 - 200 for food, 500 - 150 for transport.
+    page.get_by_role('button', name='Catat transaksi', exact=True).first.click()
+    dialog = page.get_by_role('dialog')
+    left = dialog.get_by_test_id('budget-remaining')
+    category = dialog.get_by_label(re.compile('^Kategori'))
+    category.select_option('Makan')
+    expect(left).to_contain_text(re.compile(r'Sisa anggaran Makan bulan ini: ₺1[.,]100\.'))
+    expect(left).to_contain_text('Batasnya termasuk sisa bulan sebelumnya.')
+    category.select_option('Transport')
+    expect(left).to_contain_text('Sisa anggaran Transport bulan ini: ₺350.')
+    expect(left).to_contain_text('Batasnya sudah dipotong lewat bulan sebelumnya.')
+    dialog.get_by_role('button', name='Tutup', exact=True).click()
+    discard = page.get_by_role('button', name='Buang isian', exact=True)
+    page.wait_for_timeout(300)
+    if discard.count():
+        discard.click()
+    expect(page.get_by_role('dialog')).to_have_count(0)
+    case.assert_unchanged()
     # Kept after a reload; turning it off removes the key.
     page.reload(wait_until='networkidle')
     expect(box).to_be_checked()
@@ -2268,6 +2286,16 @@ def budget_rollover(case):
     expect(toggle.get_by_test_id('budget-rollover-message')).to_contain_text('batas yang diatur saja')
     assert stored() is None
     expect(food).to_have_attribute('aria-valuenow', '20')
+    # Off again: the form goes back to the set limit, with no word about last month.
+    page.get_by_role('button', name='Catat transaksi', exact=True).first.click()
+    dialog.get_by_label(re.compile('^Kategori')).select_option('Makan')
+    expect(left).to_contain_text(re.compile(r'Sisa anggaran Makan bulan ini: ₺800\.'))
+    expect(left).not_to_contain_text('bulan sebelumnya')
+    dialog.get_by_role('button', name='Tutup', exact=True).click()
+    page.wait_for_timeout(300)
+    if discard.count():
+        discard.click()
+    expect(page.get_by_role('dialog')).to_have_count(0)
     case.assert_unchanged()
 
 

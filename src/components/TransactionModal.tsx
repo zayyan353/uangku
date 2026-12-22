@@ -21,7 +21,9 @@ import type { QuickEntry } from '../lib/quickEntry';
 import { dayBefore, deviceDay } from '../lib/today';
 import { budgetRemaining, countedInBudget, type BudgetMap } from '../lib/budgets';
 import { buildCashflowReport } from '../lib/cashflowReport';
-import { monthLabel } from '../lib/historyView';
+import { monthLabel, previousMonth } from '../lib/historyView';
+import { rollBudgetLimits } from '../lib/budgetRollover';
+import { useBudgetRollover } from '../hooks/useBudgetRollover';
 import Modal from './Modal';
 import { useUnloadWarning } from '../hooks/useUnloadWarning';
 import { useReceiptSplits } from '../hooks/useReceiptSplits';
@@ -187,16 +189,24 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   const budgetMonth = isValidDate(date) ? date.slice(0, 7) : '';
   // MW-253: receipt split lines count under their own categories, as on the main report.
   const splits = useReceiptSplits().setting ?? undefined;
+  // MW-192b: with rollover on for the currency, the limit is the one Ringkasan shows: last month's leftover added
+  // or its overspend taken off, for the entry's own month.
+  const rollover = useBudgetRollover();
+  const rolls = !!budgetCurrency && rollover.rollover.includes(budgetCurrency);
   const budgetTotals = useMemo(() => {
     if (!budgetLimits || !budgetCurrency || !budgetMonth || !Object.hasOwn(budgetLimits, category)) return null;
     try {
       const report = buildCashflowReport(data, { currency: budgetCurrency, month: budgetMonth, today: balanceDay, period: 'month', splits });
-      return report.notStarted ? null : report.categoryTotals;
+      if (report.notStarted) return null;
+      const before = rolls ? previousMonth(budgetMonth) : null;
+      const last = before ? buildCashflowReport(data, { currency: budgetCurrency, month: before, today: balanceDay, period: 'month', splits }) : null;
+      const rolled = last && !last.notStarted ? rollBudgetLimits(budgetLimits, last.categoryTotals) : null;
+      return { totals: report.categoryTotals, limits: rolled?.limits ?? budgetLimits, carry: rolled?.carry[category] ?? 0 };
     } catch {
       // A monthly total outside the safe range cannot support a budget comparison.
       return null;
     }
-  }, [budgetLimits, budgetCurrency, budgetMonth, category, data, balanceDay, splits]);
+  }, [budgetLimits, budgetCurrency, budgetMonth, category, data, balanceDay, splits, rolls]);
   const continueButton = useRef<HTMLButtonElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
 
@@ -219,7 +229,9 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   const minor = parseMoney(amount, source?.currency ?? 'IDR');
   // A saved expense in this category and month is already part of the confirmed total.
   const budgetCounted = !!budgetCurrency && countedInBudget(existing, existing && state.wallets.find(wallet => wallet.id === existing.walletId), category, budgetMonth, budgetCurrency, balanceDay);
-  const budgetLeft = budgetTotals && budgetCurrency ? budgetRemaining(budgetLimits, budgetTotals, category, budgetCounted ? null : minor) : null;
+  const budgetLeft = budgetTotals && budgetCurrency ? budgetRemaining(budgetTotals.limits, budgetTotals.totals, category, budgetCounted ? null : minor) : null;
+  const budgetCarry = budgetTotals?.carry ?? 0;
+  const carryText = budgetCarry > 0 ? ' Batasnya termasuk sisa bulan sebelumnya.' : budgetCarry < 0 ? ' Batasnya sudah dipotong lewat bulan sebelumnya.' : '';
   const budgetPeriod = budgetMonth === balanceDay.slice(0, 7) ? 'bulan ini' : monthLabel(budgetMonth);
   // Changing the displayed direction must not round-trip a stored rate through its reciprocal.
   // Only a keystroke replaces the original quote and the direction in which it was entered.
@@ -585,8 +597,8 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
           {existing && <label className="field full"><span className="field-label">Catatan pasangan di dompet {incomingPending ? 'asal' : 'tujuan'}</span><select className="select-input" value={pairId} onChange={e => selectPair(e.target.value)}><option value="">Belum tercatat, buat sisi pasangannya</option>{pairCandidates.map(e => <option key={e.id} value={e.id}>{formatDate(e.date)} · {moneyText(Math.abs(e.amount), state.wallets.find(w => w.id === e.walletId)!.currency)}{!hidden && ` · ${e.note.slice(0, 45)}`}</option>)}</select><span className="field-help">Pilih jika sisi transfer ini sudah diimpor. Dua catatan akan digabung supaya saldo tidak dihitung dua kali.</span></label>}
         </>}
         {(type === 'expense' || type === 'income' || type === 'movement') && <label className="field full"><span className="field-label">Kategori <span className="optional">boleh nanti</span></span><select className="select-input" aria-label="Kategori" aria-describedby={budgetLeft ? 'transaction-budget-remaining' : undefined} value={category} onChange={e => chooseCategory(e.target.value)}>{categoryOrder.frequent.length === 0 ? categoryOrder.rest.map(c => <option key={c}>{c}</option>) : <>{categoryOrder.rest.filter(isUncategorized).map(c => <option key={c}>{c}</option>)}<optgroup label={`Sering dipakai untuk ${type === 'income' ? 'pemasukan' : type === 'movement' ? 'perpindahan dana' : 'pengeluaran'}`}>{categoryOrder.frequent.map(c => <option key={c}>{c}</option>)}</optgroup><optgroup label="Kategori lain">{categoryOrder.rest.filter(c => !isUncategorized(c)).map(c => <option key={c}>{c}</option>)}</optgroup></>}</select>{budgetLeft && budgetCurrency && <span className="field-help budget-remaining" id="transaction-budget-remaining" data-testid="budget-remaining">{hidden
-          ? `Sisa anggaran ${category} ${budgetPeriod}: ${maskedMoney(budgetCurrency)}.`
-          : <>{budgetLeft.remaining >= 0 ? `Sisa anggaran ${category} ${budgetPeriod}: ${formatMoney(budgetLeft.remaining, budgetCurrency)}.` : `Anggaran ${category} ${budgetPeriod} sudah lewat ${formatMoney(-budgetLeft.remaining, budgetCurrency)}.`}{budgetCounted ? ' Sudah termasuk transaksi ini.' : budgetLeft.after !== undefined && (budgetLeft.after >= 0 ? ` Setelah transaksi ini: sisa ${formatMoney(budgetLeft.after, budgetCurrency)}.` : ` Setelah transaksi ini: lewat ${formatMoney(-budgetLeft.after, budgetCurrency)}.`)}</>} Dari pengeluaran terkonfirmasi di semua rekening {budgetCurrency}.</span>}</label>}
+          ? `Sisa anggaran ${category} ${budgetPeriod}: ${maskedMoney(budgetCurrency)}.${carryText}`
+          : <>{budgetLeft.remaining >= 0 ? `Sisa anggaran ${category} ${budgetPeriod}: ${formatMoney(budgetLeft.remaining, budgetCurrency)}.` : `Anggaran ${category} ${budgetPeriod} sudah lewat ${formatMoney(-budgetLeft.remaining, budgetCurrency)}.`}{budgetCounted ? ' Sudah termasuk transaksi ini.' : budgetLeft.after !== undefined && (budgetLeft.after >= 0 ? ` Setelah transaksi ini: sisa ${formatMoney(budgetLeft.after, budgetCurrency)}.` : ` Setelah transaksi ini: lewat ${formatMoney(-budgetLeft.after, budgetCurrency)}.`)}{carryText}</>} Dari pengeluaran terkonfirmasi di semua rekening {budgetCurrency}.</span>}</label>}
         {droppedSubcategory && !subcategory.trim() && (type === 'expense' || type === 'income') && <p className="field full field-help subcategory-dropped" role="status" data-testid="subcategory-dropped">Sub-kategori “{droppedSubcategory.name}” milik {droppedSubcategory.from} dilepas karena kategorinya diganti.{subcategoryShown && <> <button type="button" className="text-link" onClick={() => { setSubcategory(droppedSubcategory.name); setDroppedSubcategory(null); }}>Pakai juga di {category}</button></>}</p>}
         {subcategoryShown && <label className="field full"><span className="field-label">Sub-kategori <span className="optional">opsional</span></span><input className="field-input" aria-label="Sub-kategori" maxLength={80} list="transaction-subcategories" value={subcategory} placeholder={`Contoh: rincian dari ${category}`} onChange={e => { setSubcategory(e.target.value); setDroppedSubcategory(null); }} />{subcategoryOptions.length > 0 && <datalist id="transaction-subcategories">{subcategoryOptions.map(name => <option key={name} value={name} />)}</datalist>}</label>}
         <label className="field full"><span className="field-label">Keterangan <span className="optional">opsional</span></span><input className="field-input" maxLength={2000} value={note} placeholder="Contoh: makan siang, pembayaran tagihan…" onChange={e => setNote(e.target.value)} />{noteSuggestions.length > 0 && <span className="category-suggest" role="group" aria-label="Saran kategori dari keterangan"><Lightbulb size={16} aria-hidden="true" /> Saran kategori:{noteSuggestions.map(name => <button key={name} type="button" className="text-link" onClick={e => { e.preventDefault(); chooseCategory(name); }}>{name}</button>)}</span>}</label>

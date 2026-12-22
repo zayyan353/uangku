@@ -7379,7 +7379,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
   - [ ] **b.** (S) Ikut periode gajian MW-189 bila tanggal gajian diatur.
 
-- [ ] **MW-192 — Anggaran berlanjut (rollover)**
+- [x] **MW-192 — Anggaran berlanjut (rollover)**
   Permintaan pemilik 15 Desember 2026 (ide 13 dari daftar ide app keuangan
   lain): sisa atau kelebihan anggaran bulan lalu ikut ke bulan ini.
   - [x] **a.** (S–M) Centang “Sisa anggaran bulan lalu ikut ke bulan ini” di
@@ -7401,8 +7401,18 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     browser `budget-rollover-*` di `tests/cashflow_browser.py`, serta isi
     cadangan di `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Sisa anggaran di formulir pengeluaran dan ringkasan untuk
+  - [x] **b.** (S) Sisa anggaran di formulir pengeluaran dan ringkasan untuk
     AI memakai batas yang berlanjut.
+    Saat anggaran berlanjut menyala untuk mata uang dompetnya, sisa anggaran
+    di formulir pengeluaran memakai batas bulan transaksi ditambah sisa (atau
+    dipotong lewat) bulan sebelumnya, sama seperti Ringkasan, dan menyebutnya.
+    “Salin ringkasan untuk AI” memakai batas yang sama untuk bulan yang
+    dilihat. Tidak ada data baru, jadi “Cadangkan semuanya” tidak berubah.
+    *Keputusan agen (mudah dibatalkan):* bulan sebelumnya dihitung dari bulan
+    transaksi, jadi transaksi bulan lalu memakai sisa dua bulan lalu.
+    *Tes:* `src/lib/budgetRollover.test.ts` (perhitungan yang sama); kasus
+    browser `budget-rollover-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
 - [ ] **MW-193 — Isi anggaran dari riwayat**
   Permintaan pemilik 15 Desember 2026 (ide 14 dari daftar ide app keuangan
