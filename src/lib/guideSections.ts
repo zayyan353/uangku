@@ -290,6 +290,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Pengeluaran gak biasa”: pengeluaran bulan ini yang setidaknya 3 kali nilai tengah kategori yang sama dalam 6 bulan sebelum bulan ini, setelah ada minimal 5 catatan di kategori itu. Hanya tanda; catatannya tidak diubah.',
       '“Biaya hidup per hari”: pengeluaran terkonfirmasi bulan ini dibagi jumlah hari sampai hari ini, dibandingkan dengan rata-rata per hari tiga bulan penuh terakhir yang ada pengeluarannya.',
       '“Perkiraan saldo akhir bulan”: saldo hari ini ditambah pola rutin yang belum lewat.',
+      '“Perkiraan pemasukan bulan depan”: pemasukan yang tampak rutin dihitung untuk bulan depan (yang mingguan dihitung berapa kali jatuhnya), beserta rata-rata pemasukan tiga bulan penuh terakhir. Kalau belum ada yang rutin, perkiraannya memakai rata-rata itu.',
       '“Tren” dan “Kalender pengeluaran”: naik turunnya belanja dari bulan ke bulan dan dari hari ke hari. Di “Tren”, pilih “Rentang” 1 bulan, 3 bulan, 6 bulan, 1 tahun, 2 tahun, atau semua catatan; grafiknya ada di atas tabel, pilihan rentang diingat di perangkat ini, dan dari hari ke hari.',
       'Di bawah “Kalender pengeluaran” ada pola belanja: rata-rata per hari dalam seminggu (hari paling boros) dan per bagian bulan (tanggal 1–10, 11–20, 21 sampai akhir).',
       '“Rasio tabungan”: berapa persen pemasukan tiap bulan yang tidak terpakai, untuk 6 atau 12 bulan, dengan rata-rata bulan yang sudah selesai. Persennya tetap tampil saat nominal disembunyikan, rupiahnya tidak.',

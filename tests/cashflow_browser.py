@@ -2310,6 +2310,46 @@ def budget_suggest(case):
     case.assert_unchanged()
 
 
+def income_forecast(case):
+    """MW-226a: recurring income expected next month beside the recent average; nothing is stored."""
+    page = case.page
+    page.clock.set_system_time('2026-12-16T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    before = page.evaluate('Object.keys(localStorage).sort()')
+    card = page.get_by_test_id('income-forecast')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    total, recent = card.get_by_test_id('income-forecast-total'), card.get_by_test_id('income-forecast-recent')
+    # The salary came on the 25th three months running; a one-off sale in November only lifts the average.
+    expect(total).to_have_attribute('data-amount', '30000')
+    expect(total).to_have_attribute('data-basis', 'recurring')
+    expect(total).to_contain_text('di Januari 2027')
+    expect(card.get_by_test_id('income-forecast-list').locator('li')).to_have_count(1)
+    expect(card.get_by_test_id('income-forecast-list')).to_contain_text('gaji contoh')
+    expect(recent).to_have_attribute('data-amount', '32000')
+    expect(recent).to_contain_text('Rata-rata pemasukan September 2026 sampai November 2026:')
+    area = card.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    contrast = page.evaluate(TEXT_CONTRAST_JS)
+    contrast['kind'] = 'income-forecast'
+    case.contrasts.append(contrast)
+    assert contrast['samples'] > 0, 'No visible contrast samples'
+    assert not contrast['failures'], contrast['failures']
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    assert page.evaluate('Object.keys(localStorage).sort()') == before, 'Income forecast stored something'
+    case.assert_unchanged()
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    page.clock.set_system_time('2026-12-16T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    card.scroll_into_view_if_needed()
+    expect(total).not_to_have_attribute('data-amount', re.compile('.'))
+    expect(recent).not_to_have_attribute('data-amount', re.compile('.'))
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    case.assert_unchanged()
+
+
 def last_year_purpose(case):
     """MW-223a: the purpose row compares with the same month a year earlier, cut at the same day while the month runs."""
     page = case.page
@@ -4510,6 +4550,14 @@ def cases():
         entry('pay', 50_000, 'income', date='2026-12-01', category='Pemasukan')], [wallet(opening=1_000_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'daily-cost-{width}-{theme}', {'width': width, 'theme': theme, 'data': daily_data}, daily_cost))
+    income_data = document([
+        entry('sal-sep', 30_000, 'income', date='2026-09-25', category='Pemasukan', note='Gaji Contoh'),
+        entry('sal-oct', 30_000, 'income', date='2026-10-25', category='Pemasukan', note='Gaji Contoh'),
+        entry('sal-nov', 30_000, 'income', date='2026-11-25', category='Pemasukan', note='Gaji Contoh'),
+        entry('sale', 6_000, 'income', date='2026-11-03', category='Pemasukan', note='Jual barang bekas'),
+        entry('spend', 12_000, 'expense', date='2026-12-02', category='Makan')], [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'income-forecast-{width}-{theme}', {'width': width, 'theme': theme, 'data': income_data}, income_forecast))
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'upcoming-{width}-{theme}', {'width': width, 'theme': theme, 'data': safe_data}, upcoming))
     watch_data = document([
