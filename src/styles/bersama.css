@@ -139,7 +139,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .recap-ranks strong { white-space: nowrap; }
 .recap-controls { align-items: center; justify-content: space-between; }
 
-.age-of-money, .top-merchants-card, .fi-target, .kakeibo, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card, .portfolio-card, .save-rules, .challenge-card, .saving-targets, .weekly-budget-card, .cost-per-use-card { margin-top: var(--block-gap); }
+.age-of-money, .top-merchants-card, .fi-target, .kakeibo, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card, .portfolio-card, .save-rules, .challenge-card, .saving-targets, .weekly-budget-card, .cost-per-use-card, .no-spend-card, .due-calendar-card { margin-top: var(--block-gap); }
 .fi-investment { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .fi-investment > .button, .fi-investment > .notice { margin-top: 10px; }
 .fi-investment-form { display: grid; gap: 10px; min-width: 0; }
@@ -189,7 +189,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .goal-meter { max-width: 260px; margin: 4px 0; }
 .goal-deposit, .goal-chart, .card-cycle, .event-totals { flex-basis: 100%; }
 .goal-chart-dot { stroke: var(--text); stroke-width: 8; stroke-linecap: round; }
-.goal-form, .goals-body > .button, .goals-body > .notice, .cards-body > .button, .cards-body > .notice, .net-worth-body > .button, .net-worth-body > .notice, .events-body > .button, .events-body > .notice, .pay-period-body > .button, .pay-period-body > .notice, .portfolio-body > .button, .portfolio-body > .notice, .weekly-budget-body > .button, .weekly-budget-body > .notice, .cost-per-use-body > .button, .cost-per-use-body > .notice { margin-top: 10px; }
+.goal-form, .goals-body > .button, .goals-body > .notice, .cards-body > .button, .cards-body > .notice, .net-worth-body > .button, .net-worth-body > .notice, .events-body > .button, .events-body > .notice, .pay-period-body > .button, .pay-period-body > .notice, .portfolio-body > .button, .portfolio-body > .notice, .weekly-budget-body > .button, .weekly-budget-body > .notice, .cost-per-use-body > .button, .cost-per-use-body > .notice, .no-spend-body > .button, .no-spend-body > .notice, .due-calendar-body > .button, .due-calendar-body > .notice { margin-top: 10px; }
 .net-worth-total { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px; }
 .net-worth-total strong { color: var(--text); font-size: var(--text-lg); font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .event-totals .forecast-steps { margin: 6px 0; }
@@ -565,6 +565,16 @@ fieldset.fieldset-contents { display: contents; }
 .subcategory-other .subcategory-name { font-style: italic; }
 /* MW-214a: what one use costs, under its label. */
 .cost-per-use-figures { display: flex; flex-direction: column; gap: 2px; font-variant-numeric: tabular-nums; }
+/* MW-215a: one square per day of the month; the count above carries the meaning, the colour only repeats it. */
+.no-spend-total { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px; }
+.no-spend-total strong { color: var(--text); font-size: var(--text-lg); font-weight: 700; font-variant-numeric: tabular-nums; }
+.no-spend-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 0 0 10px; padding: 0; list-style: none; max-width: 320px; }
+.no-spend-day { display: grid; place-items: center; min-height: 30px; border-radius: var(--radius-xs); border: 1px solid var(--line); color: var(--text-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.no-spend-day.is-clear { background: var(--success-surface); border-color: var(--success-border); color: var(--entry-income-text); font-weight: 700; }
+.no-spend-day.is-ahead { border-style: dashed; }
+.no-spend-choices { display: flex; flex-wrap: wrap; gap: 6px 14px; border: 0; margin: 0; padding: 0; }
+.no-spend-choices legend { margin-bottom: 6px; }
+.no-spend-choice { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-size: var(--text-md); }
 
 /* MW-219a: rasio tabungan per bulan */
 .savings-rate-card { margin-top: var(--block-gap); }

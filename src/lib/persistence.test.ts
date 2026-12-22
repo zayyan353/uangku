@@ -31,6 +31,7 @@ import { SAVING_TARGETS_KEY } from './savingTargets';
 import { WEEKLY_BUDGET_KEY } from './weeklyBudget';
 import { VIEW_MODE_KEY } from './viewMode';
 import { COST_PER_USE_KEY } from './costPerUse';
+import { NO_SPEND_KEY } from './noSpend';
 import { parseRestoreFile } from './fullBackup';
 import { TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 
@@ -1073,6 +1074,8 @@ describe('coordinated full restore', () => {
     { key: COST_PER_USE_KEY, section: { costPerUse: [{ id: 'laptop', name: 'Laptop contoh', currency: 'TRY' as const, price: 3_000_000, bought: '2026-10-01', uses: 12 }] }, replacement: { costPerUse: [] } },
     // MW-235a: and the receipt splits.
     { key: RECEIPT_SPLITS_KEY, section: { receiptSplits: new Map([['e1', [{ category: 'Makan', amount: 2 }, { category: 'Belanja', amount: 1 }]]]) }, replacement: { receiptSplits: new Map([['e1', [{ category: 'Makan', amount: 1 }, { category: 'Belanja', amount: 2 }]]]) } },
+    // MW-215a: and the no-spend categories.
+    { key: NO_SPEND_KEY, section: { noSpend: ['Jajan contoh'] }, replacement: { noSpend: [] } },
   ])('MW-164c: stale $key after a restore changed that section alone', ({ key, section, replacement }) => {
     async function setup() {
       const origin = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after });

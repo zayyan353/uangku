@@ -536,6 +536,37 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'hari-tanpa-jajan',
+    title: 'Hari tanpa jajan',
+    summary: 'Hitung berapa hari bulan ini kamu tidak jajan sama sekali.',
+    open: 'overview',
+    steps: [
+      'Lihat kartu “Hari tanpa jajan” di Ringkasan: jumlah hari bulan ini tanpa jajan, berapa hari berturut-turut sampai hari ini, dan rekor terpanjang bulan ini.',
+      'Kotak hijau berarti hari itu tanpa jajan, kotak biasa berarti ada jajan, kotak bergaris putus-putus belum lewat.',
+      'Pilih “Pilih yang dihitung jajan”, centang kategorinya (misalnya Makan & minum atau Belanja), lalu “Simpan pilihan jajan”.',
+    ],
+    notes: [
+      'Kalau tidak ada yang dicentang, semua pengeluaran dihitung jajan.',
+      'Hanya pengeluaran dari bank dan e-wallet yang dihitung. Kategori yang diganti namanya perlu dicentang lagi.',
+    ],
+  },
+  {
+    id: 'kalender-jatuh-tempo',
+    title: 'Jatuh tempo ke Kalender iPhone',
+    summary: 'Masukkan semua tanggal cicilan dan tagihan kartu kredit ke Kalender iPhone sekaligus.',
+    open: 'overview',
+    steps: [
+      'Isi dulu cicilan di “Utang dan cicilan” dan tanggal jatuh tempo di “Kartu kredit”.',
+      'Di kartu “Jatuh tempo ke kalender” di Ringkasan, pilih “Unduh untuk Kalender iPhone”.',
+      'Buka file .ics yang terunduh di iPhone, lalu pilih “Tambahkan semua”.',
+    ],
+    notes: [
+      'Tiap tanggal jadi acara seharian dengan pengingat jam 09.00 sehari sebelumnya.',
+      'Yang ikut: sisa cicilan mulai hari ini dan tagihan kartu kredit 12 bulan ke depan. Nominal tidak ikut selama nominal disembunyikan.',
+      'Kalau cicilan berubah, unduh lagi. Acara lama di kalender tidak terhapus sendiri.',
+    ],
+  },
+  {
     id: 'acara',
     title: 'Acara dan trip',
     summary: 'Kumpulkan pengeluaran satu acara, misalnya trip Bali, dan lihat totalnya per kategori dan per mata uang.',
@@ -660,7 +691,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
     ],
     notes: [
-      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, mode tampilan, harga per pakai, dan pecahan struk.',
+      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, mode tampilan, harga per pakai, pecahan struk, dan pilihan hari tanpa jajan.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
       '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',
@@ -708,8 +739,9 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Pilih tema Sistem, Terang, atau Gelap lewat tombol tema di bagian atas.',
       'Isi nama panggilan di menu akun (huruf bulat di kanan atas) untuk sapaan di Ringkasan.',
       'Butuh bantuan di halaman mana saja? Pilih tombol kaca pembesar di bagian atas, ketik topiknya, lalu pilih hasilnya untuk langsung membuka bagian Panduan itu.',
+      'Di menu akun yang sama, pilih Ukuran huruf Biasa, Besar, atau Lebih besar, dan centang Kontras tinggi kalau teks abu-abu atau garis terasa samar.',
     ],
-    notes: ['Tema dan nama panggilan hanya tersimpan di browser ini dan tidak ikut cadangan.'],
+    notes: ['Tema, nama panggilan, ukuran huruf, dan kontras hanya tersimpan di browser ini dan tidak ikut cadangan.'],
   },
 ];
 
