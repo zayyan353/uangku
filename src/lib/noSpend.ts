@@ -47,12 +47,13 @@ export function parseStoredNoSpend(raw: string | null): NoSpendCategories {
   return validateNoSpend(value);
 }
 
-type NoSpendDayState = 'clear' | 'spent' | 'ahead';
+/** `before`: earlier than the first record in that currency (MW-268), so neither clear nor spent. */
+type NoSpendDayState = 'clear' | 'spent' | 'ahead' | 'before';
 export interface NoSpendMonth {
   days: { date: string; state: NoSpendDayState }[];
   /** Days so far this month with no counted expense. */
   clear: number;
-  /** Days so far, today included. */
+  /** Days so far that are counted, today included; days before the first record are left out. */
   elapsed: number;
   /** Clear days in a row ending on the last day counted. */
   streak: number;
@@ -74,11 +75,14 @@ export function noSpendMonth(data: SourceDocument, currency: Currency, month: st
   const end = `${month}-${String(length).padStart(2, '0')}`;
   const through = today < end ? today : end;
   const counted = new Set(categories);
+  // MW-268: days before the first record in this currency are not counted, so an empty or new ledger shows no run.
+  const first = firstRecordDate(data, currency);
   const categoriesOf = new Map(data.state.entries.map(entry => [entry.id, activeReceiptSplit(splits, entry)?.map(line => line.category) ?? [entry.category]]));
   const spending: Map<string, { entryIds: string[] }> = through >= from ? dailySpending(data, currency, from, through) : new Map();
   const days = Array.from({ length }, (_, index) => {
     const date = `${month}-${String(index + 1).padStart(2, '0')}`;
     if (date > through) return { date, state: 'ahead' as const };
+    if (first === null || date < first) return { date, state: 'before' as const };
     const ids = spending.get(date)?.entryIds ?? [];
     const spent = counted.size ? ids.some(id => (categoriesOf.get(id) ?? []).some(name => counted.has(name))) : ids.length > 0;
     return { date, state: spent ? 'spent' as const : 'clear' as const };
@@ -86,12 +90,21 @@ export function noSpendMonth(data: SourceDocument, currency: Currency, month: st
   let streak = 0, best = 0, run = 0;
   for (const day of days) {
     if (day.state === 'ahead') break;
+    if (day.state === 'before') continue;
     run = day.state === 'clear' ? run + 1 : 0;
     best = Math.max(best, run);
     streak = run;
   }
-  const past = days.filter(day => day.state !== 'ahead');
+  const past = days.filter(day => day.state === 'clear' || day.state === 'spent');
   return { days, clear: past.filter(day => day.state === 'clear').length, elapsed: past.length, streak, best };
+}
+
+/** The date of the earliest record in a wallet of `currency`, or null when there is none. */
+function firstRecordDate(data: SourceDocument, currency: Currency): string | null {
+  const wallets = new Set(data.state.wallets.filter(wallet => wallet.currency === currency).map(wallet => wallet.id));
+  let first: string | null = null;
+  for (const entry of data.state.entries) if (wallets.has(entry.walletId) && (first === null || entry.date < first)) first = entry.date;
+  return first;
 }
 
 /** MW-215b: how many months the card offers to look back on, this month included. */
@@ -104,9 +117,7 @@ export const NO_SPEND_MONTHS = 12;
  */
 export function noSpendMonthChoices(data: SourceDocument, currency: Currency, today: string): string[] {
   if (!isValidDate(today)) return [];
-  const wallets = new Set(data.state.wallets.filter(wallet => wallet.currency === currency).map(wallet => wallet.id));
-  let first: string | null = null;
-  for (const entry of data.state.entries) if (wallets.has(entry.walletId) && (first === null || entry.date < first)) first = entry.date;
+  const first = firstRecordDate(data, currency);
   const start = (first ?? today).slice(0, 7);
   const months: string[] = [];
   for (let month = today.slice(0, 7); months.length < NO_SPEND_MONTHS && month >= start;) {

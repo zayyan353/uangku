@@ -15,15 +15,22 @@ const data = {
 describe('MW-215a no-spend days', () => {
   it('counts every expense when no category is picked', () => {
     const month = noSpendMonth(data, 'IDR', '2026-12', '2026-12-06', []);
-    expect(month.days.map(day => day.state).slice(0, 7)).toEqual(['clear', 'spent', 'clear', 'spent', 'clear', 'clear', 'ahead']);
-    expect(month).toMatchObject({ clear: 4, elapsed: 6, streak: 2, best: 2 });
+    expect(month.days.map(day => day.state).slice(0, 7)).toEqual(['before', 'spent', 'clear', 'spent', 'clear', 'clear', 'ahead']);
+    expect(month).toMatchObject({ clear: 3, elapsed: 5, streak: 2, best: 2 });
     expect(month.days).toHaveLength(31);
   });
 
   it('counts only the picked categories', () => {
-    expect(noSpendMonth(data, 'IDR', '2026-12', '2026-12-06', ['Jajan'])).toMatchObject({ clear: 5, elapsed: 6, streak: 4, best: 4 });
-    expect(noSpendMonth(data, 'TRY', '2026-12', '2026-12-06', [])).toMatchObject({ clear: 6, streak: 6 });
-    expect(noSpendMonth(data, 'IDR', '2026-11', '2026-12-06', ['Jajan'])).toMatchObject({ clear: 30, elapsed: 30 });
+    expect(noSpendMonth(data, 'IDR', '2026-12', '2026-12-06', ['Jajan'])).toMatchObject({ clear: 4, elapsed: 5, streak: 4, best: 4 });
+    expect(noSpendMonth(data, 'IDR', '2026-11', '2026-12-06', ['Jajan'])).toMatchObject({ clear: 0, elapsed: 0, streak: 0, best: 0 });
+  });
+
+  it('MW-268: counts nothing before the first record, so an empty ledger has no run', () => {
+    const empty = noSpendMonth(data, 'TRY', '2026-12', '2026-12-06', []);
+    expect(empty).toMatchObject({ clear: 0, elapsed: 0, streak: 0, best: 0 });
+    expect(empty.days.slice(0, 7).map(day => day.state)).toEqual(['before', 'before', 'before', 'before', 'before', 'before', 'ahead']);
+    // A run that starts on the first record ends at a spent day as before.
+    expect(noSpendMonth(data, 'IDR', '2026-12', '2026-12-03', []).days.slice(0, 3).map(day => day.state)).toEqual(['before', 'spent', 'clear']);
   });
 
   it('stores nothing for an empty pick and refuses damaged text', () => {

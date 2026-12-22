@@ -2844,16 +2844,18 @@ def no_spend(case):
     assert stored() is None
     expect(count).to_have_attribute('data-clear', '12')
     # MW-215b: November can be looked at; only the 20th is spent, and nothing is stored for the choice.
+    # MW-268: the 20th is the first record, so the 1st to the 19th are not counted.
     months = card.get_by_label('Bulan hari tanpa jajan', exact=True)
     expect(months.locator('option')).to_have_text(['Desember 2026', 'November 2026'])
     before = page.evaluate('Object.keys(localStorage).sort()')
     months.select_option('2026-11')
-    expect(count).to_have_attribute('data-clear', '29')
-    expect(count).to_have_attribute('data-elapsed', '30')
+    expect(count).to_have_attribute('data-clear', '10')
+    expect(count).to_have_attribute('data-elapsed', '11')
     expect(card.locator('.no-spend-day[data-state="ahead"]')).to_have_count(0)
+    expect(card.locator('.no-spend-day[data-state="before"]')).to_have_count(19)
     expect(card.get_by_text('Berturut-turut di akhir bulan', exact=True)).to_be_visible()
     expect(card.get_by_test_id('no-spend-streak')).to_have_text('10 hari')
-    expect(card.get_by_test_id('no-spend-best')).to_have_text('19 hari')
+    expect(card.get_by_test_id('no-spend-best')).to_have_text('10 hari')
     months.select_option('2026-12')
     expect(count).to_have_attribute('data-clear', '12')
     assert page.evaluate('Object.keys(localStorage).sort()') == before, 'The month choice stored something'

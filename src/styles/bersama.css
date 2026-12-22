@@ -594,6 +594,7 @@ fieldset.fieldset-contents { display: contents; }
 .no-spend-day { display: grid; place-items: center; min-height: 30px; border-radius: var(--radius-xs); border: 1px solid var(--line); color: var(--text-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 .no-spend-day.is-clear { background: var(--success-surface); border-color: var(--success-border); color: var(--entry-income-text); font-weight: 600; }
 .no-spend-day.is-ahead { border-style: dashed; }
+.no-spend-day.is-before { border-color: transparent; }
 .no-spend-choices { display: flex; flex-wrap: wrap; gap: 6px 12px; border: 0; margin: 0; padding: 0; }
 .no-spend-choices legend { margin-bottom: 6px; }
 .no-spend-choice { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-size: var(--text-md); }

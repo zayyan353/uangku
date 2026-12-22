@@ -8888,3 +8888,14 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   memperbarui sendiri (MW-216b). Keduanya tetap terbuka di sini sampai ada
   server.
   *Tes:* tes Panduan yang ada (`guideSections.test.ts`).
+
+- [x] **MW-268 — Hari tanpa jajan mulai dari catatan pertama** (S)
+  Ditemukan saat periksa standar 5 (keadaan lain) di situs: catatan baru yang
+  masih kosong menampilkan "22 dari 22 hari tanpa jajan" dan rekor 22 hari,
+  padahal belum ada catatan sama sekali. Sekarang hari sebelum catatan
+  pertama di mata uang itu tidak dihitung (kotak tanpa garis, "sebelum
+  catatan pertama"), dan kalau belum ada catatan kartu menjelaskan bahwa
+  hitungan mulai dari catatan pertama. Panduan menjelaskan kotak baru itu.
+  *Tes:* `noSpend.test.ts` dan `NoSpendCard.test.tsx` (hari sebelum catatan
+  pertama, buku kosong); tes browser `no_spend` untuk November yang dimulai
+  tanggal 20.

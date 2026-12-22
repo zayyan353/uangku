@@ -8,7 +8,7 @@ import { useReceiptSplits } from '../hooks/useReceiptSplits';
 
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; today: string; categoryNames: readonly string[] }
 
-const STATE_WORDS = { clear: 'tanpa jajan', spent: 'ada jajan', ahead: 'belum lewat' } as const;
+const STATE_WORDS = { clear: 'tanpa jajan', spent: 'ada jajan', ahead: 'belum lewat', before: 'sebelum catatan pertama' } as const;
 
 /**
  * MW-215a “Hari tanpa jajan”: how many days this month had no expense in the categories the owner counts as jajan,
@@ -69,7 +69,8 @@ function NoSpendBody({ data, currency, today, categoryNames }: Omit<Props, 'demo
       <select className="select-input" aria-label="Bulan hari tanpa jajan" value={month} onChange={event => setPicked(event.target.value)}>
         {months.map(item => <option key={item} value={item}>{monthLabel(item)}</option>)}
       </select></label>}
-    {result.month && <>
+    {result.month && result.month.elapsed === 0 && <p className="field-help" data-testid="no-spend-empty">Hari tanpa jajan dihitung mulai dari catatan pertamamu di {currency}. Setelah ada catatan, hari-hari berikutnya muncul di sini.</p>}
+    {result.month && result.month.elapsed > 0 && <>
       <p className="no-spend-total">
         <strong data-testid="no-spend-count" data-clear={result.month.clear} data-elapsed={result.month.elapsed}>{result.month.clear} dari {result.month.elapsed} hari</strong>
         <span className="stat-foot">{monthLabel(month)} tanpa jajan {currency}</span>
