@@ -7583,7 +7583,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   - [ ] **b.** (S) Tombol untuk mencatat setoran ke rekening dana darurat
     sebagai transfer.
 
-- [ ] **MW-201 — Tren dengan pilihan rentang dan grafik**
+- [x] **MW-201 — Tren dengan pilihan rentang dan grafik**
   Permintaan pemilik 16 Desember 2026: “Tren 6 bulan” bisa dipilih setahun,
   6 bulan, 1 bulan, dan lainnya, dan tampil sebagai grafik.
   - [x] **a.** (S) Pilihan “Rentang” di kartu Tren: 1 bulan, 3 bulan,
@@ -7597,7 +7597,13 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Tes:* `src/lib/trendRange.test.ts`, `MonthlyTrendPanel.test.tsx`; kasus
     browser `monthly-trend-*` diperluas di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Garis selisih (pemasukan dikurangi pengeluaran) di grafik.
+  - [x] **b.** (S) Garis selisih (pemasukan dikurangi pengeluaran) di grafik.
+    Garis di bawah batang, diukur terhadap selisih terjauh dari nol; garis
+    putus-putus menandai nol. Tidak digambar untuk satu kategori, untuk satu
+    bulan saja, atau bila ada bulan yang melampaui batas hitung.
+    *Tes:* `src/lib/monthlyTrend.test.ts`, `MonthlyTrendPanel.test.tsx`; kasus
+    browser `monthly-trend-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
 - [ ] **MW-202 — Inflasi pribadi**
   Pilihan pemilik 16 Desember 2026 (ide 28, putaran kedua daftar ide):

@@ -89,6 +89,12 @@ describe('MW-131b monthly trend panel', () => {
     expect(html).toContain('Grafik pemasukan dan pengeluaran per bulan, Jan 2026 sampai Jun 2026.');
     expect(html).toContain('trend-col partial');
     expect(html).toContain('>Jan 26</span>');
+    // MW-201b: income minus spending as a line under the bars, against its largest distance from zero.
+    expect(html).toContain('data-testid="trend-difference"');
+    expect(html).toContain('data-values="750 0 0 0 0 -500"');
+    expect(html).toMatch(/points="8\.33,3\.00 25\.00,20\.00 [^"]* 91\.67,31\.33"/);
+    expect(html).toContain('Garis di bawahnya menunjukkan selisih pemasukan dikurangi pengeluaran.');
+    expect(html).toContain('Selisih (di atas garis putus-putus berarti pemasukan lebih besar)');
   });
 
   it('draws no bars and exposes no amounts while amounts are hidden', () => {
@@ -142,6 +148,7 @@ describe('MW-131b monthly trend panel', () => {
       expect(html).toContain('Jun 2026<small class="trend-partial">sampai 15 Jun 2026</small>');
       expect(html).toContain('Hanya pengeluaran “Makan” yang terkonfirmasi');
       expect(html).toContain('Panjang batang dibandingkan dengan bulan terbesar kategori ini.');
+      expect(html).not.toContain('trend-difference');
     });
 
     it('falls back to the totals for a category that has no spending in this window', () => {

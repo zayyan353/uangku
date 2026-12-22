@@ -1085,6 +1085,16 @@ def monthly_trend(case):
     # October: 200 income and 500 spending against May's 1000 income.
     assert tallest > 0 and abs(heights[0] / tallest - .2) <= .03 and abs(heights[1] / tallest - .5) <= .03, (heights, tallest)
     assert chart.evaluate('el => el.getBoundingClientRect().right <= innerWidth + 1'), 'Trend chart leaves the screen'
+    # MW-201b: income minus spending as a line under the bars.
+    difference = page.get_by_test_id('trend-difference')
+    expect(difference).to_be_visible()
+    chart_months = chart.evaluate("chart => [...chart.querySelectorAll('[data-chart-month]')].map(col => col.dataset.chartMonth)")
+    values = difference.get_attribute('data-values').split(' ')
+    assert len(values) == 6 and values[chart_months.index('2026-10')] == '-300', (chart_months, values)
+    box = difference.bounding_box()
+    assert box and box['width'] > 0 and box['height'] > 0, box
+    assert difference.evaluate('el => el.getBoundingClientRect().right <= innerWidth + 1'), 'Difference line leaves the screen'
+    expect(page.locator('.trend-legend')).to_contain_text('Selisih')
     range_choice = page.get_by_label('Rentang tren', exact=True)
     expect(range_choice).to_have_value('6')
     range_choice.select_option(label='1 tahun')
@@ -1097,6 +1107,7 @@ def monthly_trend(case):
     range_choice.select_option(label='1 bulan')
     expect(rows).to_have_count(1)
     expect(chart.locator('.trend-col')).to_have_count(1)
+    expect(difference).to_have_count(0)
     range_choice.select_option(label='Semua catatan')
     expect(toggle).to_contain_text('Tren semua catatan')
     range_choice.select_option(label='6 bulan')
