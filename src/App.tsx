@@ -96,6 +96,7 @@ import PersonalInflationCard from './components/PersonalInflationCard';
 import KakeiboCard from './components/KakeiboCard';
 import WeeklyBudgetCard from './components/WeeklyBudgetCard';
 import NoSpendCard from './components/NoSpendCard';
+import OwnDataFeaturesCard from './components/OwnDataFeaturesCard';
 import MonthlyTrendPanel from './components/MonthlyTrendPanel';
 import SavingsRateCard from './components/SavingsRateCard';
 import RecurringPanel from './components/RecurringPanel';
@@ -1582,27 +1583,27 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           <SavingsRateCard data={data} currency={currency} today={clockDay} />
           <RecurringPanel data={data} currency={currency} today={clockDay} demo={data.demo} />
           <UnusualSpendingCard data={data} currency={currency} today={clockDay} />
-          <NetWorthCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} postings={postingContext} />
-          <PortfolioCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
-          <CostPerUseCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
-          <WalletMinimumCard demo={data.demo} data={data} postings={postingContext} />
-          <PayPeriodCard demo={data.demo} data={data} currency={currency} today={clockDay} budgets={monthlyBudgets} totalLimit={totalLimit} />
-          <KakeiboCard demo={data.demo} data={data} currency={currency} month={month} postings={postingContext} />
-          <SavingTargetsCard demo={data.demo} data={data} currency={currency} today={clockDay} />
-          <WeeklyBudgetCard demo={data.demo} data={data} currency={currency} today={clockDay} />
-          <NoSpendCard demo={data.demo} data={data} currency={currency} today={clockDay} categoryNames={categoryPreferences.settings.names} />
-          <DebtsCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
-          <FriendSplitsCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} onRecord={recordSettlement} />
-          <SavingsGoalsCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} postings={postingContext} />
-          <SaveRulesCard demo={data.demo} data={data} today={clockDay} postings={postingContext} />
-          <Challenge52Card demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
+          {!data.demo && <NetWorthCard demo={false} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} postings={postingContext} />}
+          {!data.demo && <PortfolioCard demo={false} currency={currency} currencies={visibleCurrencies} today={clockDay} />}
+          {!data.demo && <CostPerUseCard demo={false} currency={currency} currencies={visibleCurrencies} today={clockDay} />}
+          {!data.demo && <WalletMinimumCard demo={false} data={data} postings={postingContext} />}
+          {!data.demo && <PayPeriodCard demo={false} data={data} currency={currency} today={clockDay} budgets={monthlyBudgets} totalLimit={totalLimit} />}
+          {!data.demo && <KakeiboCard demo={false} data={data} currency={currency} month={month} postings={postingContext} />}
+          {!data.demo && <SavingTargetsCard demo={false} data={data} currency={currency} today={clockDay} />}
+          {!data.demo && <WeeklyBudgetCard demo={false} data={data} currency={currency} today={clockDay} />}
+          {!data.demo && <NoSpendCard demo={false} data={data} currency={currency} today={clockDay} categoryNames={categoryPreferences.settings.names} />}
+          {!data.demo && <DebtsCard demo={false} currency={currency} currencies={visibleCurrencies} today={clockDay} />}
+          {!data.demo && <FriendSplitsCard demo={false} currency={currency} currencies={visibleCurrencies} today={clockDay} onRecord={recordSettlement} />}
+          {!data.demo && <SavingsGoalsCard demo={false} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} postings={postingContext} />}
+          {!data.demo && <SaveRulesCard demo={false} data={data} today={clockDay} postings={postingContext} />}
+          {!data.demo && <Challenge52Card demo={false} currency={currency} currencies={visibleCurrencies} today={clockDay} />}
           <RoundUpCard data={data} currency={currency} today={clockDay} />
-          <WorkHoursCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} />
+          {!data.demo && <WorkHoursCard demo={false} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} />}
           <DailyCostCard data={data} currency={currency} today={clockDay} />
-          <CreditCardsCard demo={data.demo} data={data} today={clockDay} postings={postingContext} />
-          <DueCalendarCard demo={data.demo} data={data} today={clockDay} />
-          <EventsCard demo={data.demo} data={data} today={clockDay} />
-          <MerchantWatchCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} />
+          {!data.demo && <CreditCardsCard demo={false} data={data} today={clockDay} postings={postingContext} />}
+          {!data.demo && <DueCalendarCard demo={false} data={data} today={clockDay} />}
+          {!data.demo && <EventsCard demo={false} data={data} today={clockDay} />}
+          {!data.demo && <MerchantWatchCard demo={false} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} />}
           <BalanceForecastCard data={data} currency={currency} today={clockDay} postings={postingContext} />
           <IncomeForecastCard data={data} currency={currency} today={clockDay} />
           <SpendingCalendar data={data} currency={currency} today={clockDay} onOpenMonth={targetMonth => {
@@ -1613,9 +1614,10 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           <TopMerchantsCard data={data} currency={currency} today={clockDay} />
           <WeeklyRecapCard data={data} currency={currency} today={clockDay} postings={postingContext} />
           <AgeOfMoneyCard data={data} currency={currency} today={clockDay} />
-          <EmergencyFundCard demo={data.demo} data={data} currency={currency} today={clockDay} postings={postingContext} />
+          {!data.demo && <EmergencyFundCard demo={false} data={data} currency={currency} today={clockDay} postings={postingContext} />}
           <FinancialIndependenceCard data={data} currency={currency} today={clockDay} postings={postingContext} />
-          <PersonalInflationCard demo={data.demo} data={data} currency={currency} today={clockDay} postings={postingContext} />
+          {!data.demo && <PersonalInflationCard demo={false} data={data} currency={currency} today={clockDay} postings={postingContext} />}
+          {data.demo && <OwnDataFeaturesCard />}
         </div>
         </>}
       </>}

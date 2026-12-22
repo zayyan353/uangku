@@ -141,7 +141,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .recap-ranks strong { white-space: nowrap; }
 .recap-controls { align-items: center; justify-content: space-between; }
 
-.age-of-money, .top-merchants-card, .fi-target, .kakeibo, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card, .portfolio-card, .save-rules, .challenge-card, .saving-targets, .weekly-budget-card, .cost-per-use-card, .no-spend-card, .due-calendar-card, .unusual-card, .daily-cost-card, .income-forecast-card, .wallet-minimum-card { margin-top: var(--block-gap); }
+.age-of-money, .top-merchants-card, .fi-target, .kakeibo, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card, .portfolio-card, .save-rules, .challenge-card, .saving-targets, .weekly-budget-card, .cost-per-use-card, .no-spend-card, .due-calendar-card, .unusual-card, .daily-cost-card, .income-forecast-card, .wallet-minimum-card, .own-data-card { margin-top: var(--block-gap); }
 .fi-investment { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 .fi-investment > .button, .fi-investment > .notice { margin-top: 8px; }
 .fi-investment-form { display: grid; gap: 8px; min-width: 0; }
@@ -667,3 +667,7 @@ fieldset.fieldset-contents { display: contents; }
 @media (max-width: 1000px) {
   .overview-cards { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* MW-261: in sample mode, one card names the features that open with the owner's own data. */
+.own-data-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.own-data-list li { padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--canvas); font-size: var(--text-sm); line-height: 1.4; }

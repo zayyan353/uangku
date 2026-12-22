@@ -8685,3 +8685,12 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   pemeriksaan tampilan per kartu.
   *Belum terbukti:* ukuran layar diemulasi di mesin browser Playwright di
   Linux, bukan iPad asli atau Safari asli.
+- [x] **MW-261 — Data contoh: satu kartu untuk fitur yang butuh data sendiri (siap jual T12)** (S)
+  Di data contoh, 21 kartu di Ringkasan (kekayaan bersih sampai inflasi
+  pribadi) dulu masing-masing hanya berkata bisa dipakai setelah memakai data
+  sendiri. Sekarang kartu itu tidak tampil di data contoh, dan satu kartu
+  "Terbuka setelah memakai data sendiri" menyebut nama semuanya. Dengan data
+  sendiri tidak ada yang berubah. Tidak ada kunci baru.
+  *Tes:* `src/components/OwnDataFeaturesCard.test.tsx`; kasus browser
+  `storage-gating` di `tests/ux_browser.py` memeriksa kartunya di data contoh.
+  *Belum terbukti:* tes browser hanya jalan di CI.

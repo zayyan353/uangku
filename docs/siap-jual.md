@@ -79,6 +79,16 @@ fungsi sekaligus, jadi pemeriksaan per fungsi sesudahnya tidak diulang.
 - [x] **T8.** Ringkasan punya satu elemen utama: kartu saldo lebih menonjol,
   kartu angka ringkas tidak lagi sama tinggi dan sama bentuk.
 - [x] **T9.** Spasi di luar kelipatan 4 dirapikan, file CSS per file.
+- [x] **T12.** Hasil cek tampilan 22 Desember 2026 (situs terbit, Chromium di
+  1440px dan 820px, terang dan gelap): di data contoh sekitar 20 kartu hanya
+  berkata "bisa ... setelah kamu memakai data sendiri". *Beres di MW-261:*
+  satu kartu "Terbuka setelah memakai data sendiri" menyebut semuanya.
+- [ ] **T13.** Di iPad tegak menu samping 205px memotong filter Transaksi dan
+  judul halaman. Pilihan pemilik 22 Desember 2026: "Ikon aja di samping".
+- [ ] **T14.** Sebaiknya: kartu tinggi dan pendek berpasangan meninggalkan
+  celah; judul kartu lebih kecil dari isinya dan "Belum cukup data" terlalu
+  besar; judul Rekap mingguan menempel ke grafik; "Tanpa pemasukan" tebal
+  berulang di Rasio tabungan.
 
 ## Tahap 2: data yang harus benar di semua fungsi
 

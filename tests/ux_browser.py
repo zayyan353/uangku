@@ -933,6 +933,11 @@ def storage_gating_case(browser, args, output, mobile):
         try:
             page.goto(args.url, wait_until='networkidle')
             expect(page.locator(banner)).to_be_visible()
+            if name == 'sample':
+                # MW-261: sample mode names the features that need the owner's own data in one card, not one card each.
+                expect(page.get_by_test_id('net-worth')).to_have_count(0)
+                if page.get_by_test_id('overview-cards').count():
+                    expect(page.get_by_test_id('own-data-features')).to_have_count(1)
             if not fill_storage(page, STORAGE_WARNING_CHARS + 100_000, f'{label}-{name}'):
                 continue
             page.reload(wait_until='networkidle')
