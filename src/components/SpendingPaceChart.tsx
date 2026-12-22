@@ -17,21 +17,26 @@ export function paceText(pace: SpendingPace, currency: Currency, hidden: boolean
  * MW-186a: a dashed line for the even pace from nothing to the overall limit, and a solid line for
  * what was really spent, day by day. In privacy mode only the sentence is shown, without amounts.
  */
-export default function SpendingPaceChart({ pace, currency }: { pace: SpendingPace; currency: Currency }) {
+/**
+ * MW-186b: with `category`, the same lines against that category's own budget, drawn smaller under its row.
+ */
+export default function SpendingPaceChart({ pace, currency, category }: { pace: SpendingPace; currency: Currency; category?: string }) {
   const { hidden } = usePrivacyAmounts();
   const top = Math.max(pace.limit, pace.spent);
   const x = (day: number) => (day / pace.days * CHART_W).toFixed(1);
   const y = (amount: number) => (CHART_H - amount / top * CHART_H).toFixed(1);
   const actual = [`0,${CHART_H}`, ...pace.cumulative.map((amount, index) => `${x(index + 1)},${y(amount)}`)].join(' ');
-  return <div className={`spending-pace pace-${pace.status}`} data-testid="spending-pace" data-status={pace.status} data-through={pace.through}>
+  const target = category ? `anggaran ${category}` : 'batas seluruh pengeluaran';
+  return <div className={`spending-pace pace-${pace.status}${category ? ' pace-category' : ''}`} data-testid={category ? 'category-pace' : 'spending-pace'}
+    data-category={category} data-status={pace.status} data-through={pace.through}>
     {!hidden && <figure className="fi-chart pace-chart">
       <svg viewBox={`0 0 ${CHART_W} ${CHART_H}`} preserveAspectRatio="none" role="img"
-        aria-label={`Laju belanja: garis putus-putus laju ideal sampai batas seluruh pengeluaran, garis penuh pengeluaran sebenarnya sampai tanggal ${pace.through}.`}>
+        aria-label={`Laju belanja${category ? ` ${category}` : ''}: garis putus-putus laju ideal sampai ${target}, garis penuh pengeluaran sebenarnya sampai tanggal ${pace.through}.`}>
         <line className="fi-chart-spending" x1={0} y1={CHART_H} x2={CHART_W} y2={y(pace.limit)} vectorEffect="non-scaling-stroke" />
         <polyline className="fi-chart-income" fill="none" points={actual} vectorEffect="non-scaling-stroke" />
       </svg>
-      <figcaption className="fi-chart-axis"><span>Tanggal 1</span><span>Tanggal {pace.days}</span></figcaption>
+      {!category && <figcaption className="fi-chart-axis"><span>Tanggal 1</span><span>Tanggal {pace.days}</span></figcaption>}
     </figure>}
-    <span className="category-budget-note" data-testid="spending-pace-text">{paceText(pace, currency, hidden)}</span>
+    <span className="category-budget-note" data-testid={category ? 'category-pace-text' : 'spending-pace-text'}>{paceText(pace, currency, hidden)}</span>
   </div>;
 }

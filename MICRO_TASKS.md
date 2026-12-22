@@ -7207,7 +7207,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     kasus browser `quick-entry-*` di `tests/ux_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
 
-- [ ] **MW-186 — Garis laju belanja dalam sebulan**
+- [x] **MW-186 — Garis laju belanja dalam sebulan**
   Permintaan pemilik 15 Desember 2026 (ide 7 dari daftar ide app keuangan
   lain): lihat sekilas apakah belanja bulan ini lebih cepat dari anggaran.
   - [x] **a.** (S–M) Di bawah “Batas seluruh pengeluaran” di Ringkasan
@@ -7225,7 +7225,14 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `src/components/SpendingPaceChart.test.tsx`, `cashflowReport.test.ts`;
     kasus browser `budget-total-*` di `tests/category_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Garis laju per kategori yang punya anggaran sendiri.
+  - [x] **b.** (S) Garis laju per kategori yang punya anggaran sendiri.
+    Grafik yang sama, lebih kecil, di bawah baris kategori yang punya anggaran
+    (anggaran berlanjut ikut dihitung). `buildCashflowReport` kini juga memberi
+    `categoryExpenseByDay`; baris struk terpecah dihitung di kategorinya
+    sendiri. Tidak ada data baru, jadi “Cadangkan semuanya” tidak berubah.
+    *Tes:* `cashflowReport.test.ts`, `SpendingPaceChart.test.tsx`; kasus browser
+    `budget-total-*` di `tests/category_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
 - [ ] **MW-198 — Ikon atau emoji per kategori**
   Permintaan pemilik 15 Desember 2026 (ide 20 dari daftar ide app keuangan

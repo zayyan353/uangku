@@ -447,6 +447,10 @@ fieldset.fieldset-contents { display: contents; }
 /* MW-186a: spending pace under the overall monthly limit. */
 .spending-pace { display: block; margin-top: 8px; }
 .spending-pace .pace-chart svg { height: 96px; }
+/* MW-186b: laju per kategori, lebih kecil di bawah barisnya */
+.spending-pace.pace-category { margin-top: 4px; }
+.spending-pace.pace-category .pace-chart { margin-bottom: 4px; }
+.spending-pace.pace-category .pace-chart svg { height: 48px; }
 .spending-pace.pace-ahead .category-budget-note { color: var(--danger-text, #a2473b); }
 
 /* MW-198a: ikon kategori */
