@@ -5,14 +5,15 @@ import { durationWords, fiScenario } from '../lib/fiScenario';
 import { monthLabel } from '../lib/historyView';
 import { useInvestmentValues } from '../hooks/useInvestmentValues';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import { choiceStorage, FI_SCENARIO_LIMITS, readFiScenario, writeFiScenario, type FiScenarioChoice } from '../lib/viewChoices';
 
 interface Props { demo: boolean; currency: Currency; today: string; monthlySpending: number }
 
-interface Choice { depositPct: number; returnBp: number; spendingPct: number; withdrawBp: number }
+type Choice = FiScenarioChoice;
 
 /**
- * MW-221a "Coba skenario": sliders under the financial-independence number. Nothing is saved; the sliders start
- * from the recorded investment value and return, and go back there with “Kembalikan”.
+ * MW-221a "Coba skenario": sliders under the financial-independence number. The sliders start from the recorded
+ * investment value and return; once moved they are remembered on this device (MW-254) until “Kembalikan”.
  * Money sliders move in percent of the monthly spending, so the page holds no amount while amounts are hidden.
  */
 export default function FiScenario({ demo, currency, today, monthlySpending }: Props) {
@@ -21,7 +22,8 @@ export default function FiScenario({ demo, currency, today, monthlySpending }: P
   const item = !demo && !investments.error && Object.hasOwn(investments.values, currency) ? investments.values[currency] : undefined;
   const start = item?.value ?? 0;
   const initial: Choice = { depositPct: 20, returnBp: Math.min(item?.returnBp ?? 300, 1_000), spendingPct: 100, withdrawBp: 400 };
-  const [choice, setChoice] = useState<Choice | null>(null);
+  const [choice, setChoiceState] = useState<Choice | null>(() => readFiScenario(choiceStorage()));
+  const setChoice = (next: Choice | null) => { setChoiceState(next); writeFiScenario(choiceStorage(), next); };
   const current = choice ?? initial;
   const deposit = Math.round(monthlySpending * current.depositPct / 100);
   const spending = Math.round(monthlySpending * current.spendingPct / 100);
@@ -35,14 +37,14 @@ export default function FiScenario({ demo, currency, today, monthlySpending }: P
   const month = result?.months ? monthLabel(addMonths(today.slice(0, 7), result.months)) : '';
   return <div className="fi-scenario" data-testid="fi-scenario">
     <h3 className="forecast-heading">Coba skenario</h3>
-    <p className="stat-foot">Geser untuk melihat kapan angka kebebasan finansial tercapai. {item ? 'Mulai dari nilai investasi yang kamu catat.' : 'Mulai dari nol karena belum ada nilai investasi yang dicatat.'} Tidak ada yang disimpan.</p>
-    <Slider label="Setoran per bulan" min={0} max={200} step={5} value={current.depositPct} onChange={set('depositPct')}
+    <p className="stat-foot">Geser untuk melihat kapan angka kebebasan finansial tercapai. {item ? 'Mulai dari nilai investasi yang kamu catat.' : 'Mulai dari nol karena belum ada nilai investasi yang dicatat.'} Geseranmu diingat di perangkat ini sampai kamu pilih “Kembalikan”.</p>
+    <Slider label="Setoran per bulan" {...FI_SCENARIO_LIMITS.depositPct} value={current.depositPct} onChange={set('depositPct')}
       text={<><PrivateAmount value={deposit} currency={currency} /> · {current.depositPct}% dari pengeluaran</>} valueText={money(deposit, current.depositPct)} testId="fi-scenario-deposit" amount={hidden ? undefined : deposit} />
-    <Slider label="Imbal hasil per tahun setelah inflasi" min={0} max={1_000} step={50} value={current.returnBp} onChange={set('returnBp')}
+    <Slider label="Imbal hasil per tahun setelah inflasi" {...FI_SCENARIO_LIMITS.returnBp} value={current.returnBp} onChange={set('returnBp')}
       text={percent(current.returnBp)} valueText={percent(current.returnBp)} testId="fi-scenario-return" />
-    <Slider label="Pengeluaran bulanan nanti" min={50} max={150} step={5} value={current.spendingPct} onChange={set('spendingPct')}
+    <Slider label="Pengeluaran bulanan nanti" {...FI_SCENARIO_LIMITS.spendingPct} value={current.spendingPct} onChange={set('spendingPct')}
       text={<><PrivateAmount value={spending} currency={currency} /> · {current.spendingPct}% dari sekarang</>} valueText={money(spending, current.spendingPct)} testId="fi-scenario-spending" amount={hidden ? undefined : spending} />
-    <Slider label="Ditarik per tahun" min={300} max={500} step={25} value={current.withdrawBp} onChange={set('withdrawBp')}
+    <Slider label="Ditarik per tahun" {...FI_SCENARIO_LIMITS.withdrawBp} value={current.withdrawBp} onChange={set('withdrawBp')}
       text={percent(current.withdrawBp)} valueText={percent(current.withdrawBp)} testId="fi-scenario-withdraw" />
     {result && <div className="fi-scenario-result" role="status">
       <p className="stat-foot">Angka kebebasan finansial di skenario ini: <strong data-testid="fi-scenario-target" data-amount={hidden ? undefined : result.target}><PrivateAmount value={result.target} currency={currency} /></strong></p>

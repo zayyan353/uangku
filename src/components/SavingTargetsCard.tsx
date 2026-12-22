@@ -5,8 +5,10 @@ import type { Currency } from '../lib/finance';
 import { monthLabel, previousMonth } from '../lib/historyView';
 import { putSavingTarget, removeSavingTarget, savingTargetProgress, SAVING_BASE_MONTHS, SAVING_PERCENT_MAX, SAVING_PERCENT_MIN,
   SAVING_TARGETS_MAX, type SavingTarget, type SavingTargetProgress } from '../lib/savingTargets';
+import type { ReceiptSplits } from '../lib/receiptSplits';
 import type { SourceDocument } from '../lib/sourceModel';
 import { useSavingTargets } from '../hooks/useSavingTargets';
+import { useReceiptSplits } from '../hooks/useReceiptSplits';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; today: string }
@@ -32,15 +34,15 @@ const STATE_TEXT: Record<SavingTargetProgress['state'], string> = {
 
 interface Model { earlier: Array<Array<[string, number]>>; current: Map<string, number>; categories: string[]; day: number; days: number }
 
-function readMonths(data: SourceDocument, currency: Currency, today: string): Model | null {
+function readMonths(data: SourceDocument, currency: Currency, today: string, splits?: ReceiptSplits): Model | null {
   const month = today.slice(0, 7);
-  const report = buildCashflowReport(data, { currency, month, today, period: 'month' });
+  const report = buildCashflowReport(data, { currency, month, today, period: 'month', splits });
   if (report.notStarted) return null;
   const earlier: Array<Array<[string, number]>> = [];
   let cursor: string | null = month;
   for (let step = 0; step < SAVING_BASE_MONTHS && cursor; step += 1) {
     cursor = previousMonth(cursor);
-    const past = cursor ? buildCashflowReport(data, { currency, month: cursor, today, period: 'month' }) : null;
+    const past = cursor ? buildCashflowReport(data, { currency, month: cursor, today, period: 'month', splits }) : null;
     if (!past || past.notStarted) break;
     earlier.push(past.categoryTotals);
   }
@@ -60,7 +62,9 @@ function TargetsBody({ data, currency, today }: Omit<Props, 'demo'>) {
   const [form, setForm] = useState<{ category: string; percent: string } | null>(null);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
-  const model = useMemo(() => { try { return readMonths(data, currency, today); } catch { return null; } }, [data, currency, today]);
+  // MW-253: receipt split lines count under their own categories, as on the main report.
+  const splits = useReceiptSplits().setting ?? undefined;
+  const model = useMemo(() => { try { return readMonths(data, currency, today, splits); } catch { return null; } }, [data, currency, today, splits]);
   const targets = store.targets.filter(item => item.currency === currency);
   const free = model ? model.categories.filter(name => !targets.some(item => item.category === name)) : [];
 
@@ -127,6 +131,7 @@ function TargetsBody({ data, currency, today }: Omit<Props, 'demo'>) {
         </li>;
       })}
     </ul>}
+    {model && targets.length > 0 && <p className="field-help" data-testid="saving-target-rounding">Batas = biasanya dikurangi persen potongannya. “Biasanya” dibulatkan ke atas dan batasnya ke bawah, jadi batas tidak pernah lebih longgar dari potongan yang kamu pilih.</p>}
     {form && <form className="fi-investment-form saving-target-form" onSubmit={submit} noValidate data-testid="saving-target-form">
       <label className="field"><span className="field-label">Kategori</span>
         <select className="field-input" aria-label="Kategori target hemat" value={form.category} disabled={pending} onChange={event => { setForm({ ...form, category: event.target.value }); setMessage(null); }}>

@@ -1,4 +1,5 @@
 import { isValidDate, type Currency, type Entry, type State } from './finance';
+import { activeReceiptSplit, type ReceiptSplits } from './receiptSplits';
 
 /**
  * MW-188a: events such as a trip or a wedding, kept as settings beside the ledger like the other side values
@@ -130,7 +131,7 @@ export interface EventSummary {
  * The expenses of one event: every expense dated from `from` to `to` and not after `today`, in every wallet.
  * Amounts are added per currency, never converted. A total beyond the safe integer range throws.
  */
-export function eventSummary(state: State, event: MoneyEvent, today: string): EventSummary {
+export function eventSummary(state: State, event: MoneyEvent, today: string, splits?: ReceiptSplits): EventSummary {
   const out = new Set(event.excluded);
   const last = event.to < today ? event.to : today;
   const currencies = new Map(state.wallets.map(wallet => [wallet.id, wallet.currency]));
@@ -144,10 +145,12 @@ export function eventSummary(state: State, event: MoneyEvent, today: string): Ev
     entries.push({ entry, currency, included });
     if (!included) continue;
     const sum = sums.get(currency) ?? { total: 0n, count: 0, categories: new Map() };
-    const name = entry.category.trim() || 'Tanpa kategori';
     sum.total += BigInt(entry.amount);
     sum.count += 1;
-    sum.categories.set(name, (sum.categories.get(name) ?? 0n) + BigInt(entry.amount));
+    // MW-253: a receipt split adds each line under its own category; the lines add up to the expense.
+    for (const part of activeReceiptSplit(splits, entry) ?? [{ category: entry.category.trim() || 'Tanpa kategori', amount: entry.amount }]) {
+      sum.categories.set(part.category, (sum.categories.get(part.category) ?? 0n) + BigInt(part.amount));
+    }
     sums.set(currency, sum);
   }
   const safe = (value: bigint) => {

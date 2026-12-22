@@ -64,11 +64,18 @@ fungsi sekaligus, jadi pemeriksaan per fungsi sesudahnya tidak diulang.
   agen 2 Desember 2026, sebelum keputusan pemilik "semuanya ke file
   cadangan"). *Beres di MW-252:* tanggalnya ikut "Cadangkan semuanya" dan
   pulihkan.
-- [ ] **D3.** Pecah struk dihitung di semua kartu yang memakai kategori.
-  Sekarang baru laporan utama, anggaran, dan bulan sama tahun lalu.
-- [ ] **D4.** Pilihan yang sekarang hilang saat halaman dibuka lagi ikut
-  disimpan dan dicadangkan: rentang rasio tabungan, geseran skenario
-  kebebasan finansial, dompet dan rentang grafik saldo.
+- [x] **D3.** Pecah struk dihitung di semua kartu yang memakai kategori.
+  Sekarang baru laporan utama, anggaran, dan bulan sama tahun lalu. *Beres di
+  MW-253:* periode gajian, target hemat, peringatan anggaran di formulir,
+  ringkasan untuk AI, refleksi bulanan, rekap mingguan, hari tanpa jajan,
+  aturan nabung per kategori, dan acara. Pengeluaran gak biasa dan inflasi
+  pribadi tetap membandingkan satu struk utuh, karena yang dibandingkan
+  harga per belanja, bukan jumlah per kategori.
+- [x] **D4.** Pilihan yang sekarang hilang saat halaman dibuka lagi ikut
+  disimpan: rentang rasio tabungan, geseran skenario kebebasan finansial,
+  dompet dan rentang grafik saldo. *Beres di MW-254:* tiap pilihan punya kunci
+  sendiri dan diingat di perangkat ini. Sama seperti tema dan rentang Tren,
+  pilihan tampilan ini tidak ikut ke file cadangan karena bukan data uang.
 
 ## Tahap 3: per fungsi
 
@@ -83,7 +90,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Dompet dan saldo awal | Periksa standar |
 | Cek saldo | D2 |
 | Grafik saldo per dompet | D4 |
-| Saldo minimum dompet | Kartunya hilang di mode sederhana; pertimbangkan tetap tampil karena isinya peringatan |
+| Saldo minimum dompet | ~~Kartunya hilang di mode sederhana~~ beres di MW-255: peringatannya tetap tampil di mode sederhana |
 | Beberapa mata uang | Periksa standar |
 
 ### Catat dan impor
@@ -101,9 +108,9 @@ standar di atas, termasuk melihat tampilannya di browser.
 
 | Fungsi | Sisa |
 |---|---|
-| Cari dan filter | Filter kategori hanya memuat kategori dari pengaturan, belum kategori lama yang masih dipakai catatan |
+| Cari dan filter | ~~Filter kategori hanya memuat kategori dari pengaturan~~ beres di MW-256: kategori lama yang masih dipakai catatan punya bagian sendiri |
 | Batalkan hapus atau ubah | Periksa standar |
-| Sub-kategori | Sub-kategori terhapus saat kategori diganti di formulir; beri tahu sebelum hilang |
+| Sub-kategori | ~~Sub-kategori terhapus diam-diam saat kategori diganti~~ beres di MW-257: formulir memberi tahu dan menawarkan membawanya |
 | Pecah struk | D3 |
 | Cek kerapian | Periksa standar |
 
@@ -115,7 +122,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Isi anggaran dari riwayat | MW-193b tombol yang sama di tab Anggaran |
 | Anggaran berlanjut | MW-192b sisa anggaran di formulir pengeluaran |
 | Anggaran mingguan | D1 |
-| Target hemat | Pembulatan ke bawah dijelaskan di kartu |
+| Target hemat | ~~Pembulatan ke bawah dijelaskan di kartu~~ beres di MW-258 |
 | Periode gajian | MW-189b pilihan bulan ikut periode gajian |
 | Pembagi gaji | MW-191b ikut periode gajian |
 | Pembagian 50/30/20 | MW-220b ikut periode gajian, D1 |
@@ -139,7 +146,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Bulan sama tahun lalu | Periksa standar |
 | Pengeluaran gak biasa | Periksa standar |
 | Biaya hidup per hari | Periksa standar |
-| Perkiraan pemasukan | Baru dari pemasukan rutin; sebut di kartu |
+| Perkiraan pemasukan | ~~Baru dari pemasukan rutin; sebut di kartu~~ beres di MW-259 |
 | Rasio tabungan | D4 |
 | Skenario kebebasan finansial | D4 (MW-159c simulasi Monte Carlo tidak dikerjakan) |
 | Inflasi pribadi | MW-202b isi otomatis imbal hasil setelah inflasi |
@@ -170,7 +177,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 
 | Fungsi | Sisa |
 |---|---|
-| Mode sederhana | Periksa apa saja yang disembunyikan (lihat saldo minimum) |
+| Mode sederhana | Periksa apa saja yang disembunyikan (saldo minimum beres di MW-255) |
 | Ukuran huruf dan kontras | Periksa standar di semua halaman |
 | Tampilan iPad | iPad tegak tetap satu kolom; periksa di iPad asli |
 | Tema, sapaan, privasi | Periksa standar |

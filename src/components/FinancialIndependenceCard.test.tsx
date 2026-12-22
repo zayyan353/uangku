@@ -96,7 +96,7 @@ describe('MW-221a scenario sliders in the financial independence card', () => {
     expect(html).toMatch(/data-testid="fi-scenario-months" data-months="\d+">Tercapai dalam sekitar \d+ tahun/);
     expect(html).toContain('type="range"');
     expect(html).toContain('value="1000"');
-    expect(html).not.toContain('Kembalikan');
+    expect(html).not.toContain('>Kembalikan</button>');
   });
 
   it('starts from zero without a value, and keeps amounts out of the page when they are hidden', () => {

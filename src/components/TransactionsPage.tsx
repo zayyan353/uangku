@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { CheckCircle2, ChevronLeft, ChevronRight, CircleHelp, History, Plus, Search } from 'lucide-react';
-import { formatDate, formatMoney, subcategoriesOf, type Currency, type Entry, type State } from '../lib/finance';
+import { formatDate, formatMoney, subcategoriesOf, unlistedCategoriesOf, type Currency, type Entry, type State } from '../lib/finance';
 import type { StoredData } from '../lib/storage';
 import { monthLabel, type HistoryIndex } from '../lib/historyView';
 import type { PostingContext } from '../lib/transferPostings';
@@ -66,6 +66,8 @@ export default function TransactionsPage({
   const { setQuery, setFilter, setReviewQueueOpen, setReviewReason, setHistoryWallet, setHistoryPeriod, setHistoryCategory, setHistorySubcategory, setHistorySort, setHistoryRange, setSelectedEntryIds, periodBeforeSearch } = store;
   // MW-233b: the sub-categories already used in the chosen category, for its own filter.
   const subcategoryOptions = useMemo(() => historyCategory === 'all' ? [] : subcategoriesOf(state.entries, historyCategory), [state.entries, historyCategory]);
+  // Older category names that records still carry stay filterable after they leave the settings.
+  const oldCategoryOptions = useMemo(() => unlistedCategoriesOf(state.entries, categoryNames), [state.entries, categoryNames]);
   function downloadHistoryCsv() {
     // Every row matching the current filters, not only the visible page.
     const presentation = createBankEntryPresentationLookup(data);
@@ -92,6 +94,7 @@ export default function TransactionsPage({
         onRangeChange={setHistoryRange}
         category={historyCategory}
         categoryOptions={categoryNames}
+        oldCategoryOptions={oldCategoryOptions}
         onCategoryChange={setHistoryCategory}
         subcategory={historySubcategory}
         subcategoryOptions={subcategoryOptions}

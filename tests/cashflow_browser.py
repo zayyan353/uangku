@@ -1519,7 +1519,7 @@ def fi_contributions(case):
 
 
 def fi_scenario(case):
-    """MW-221a: sliders under the financial-independence number; nothing is stored and the ledger never changes."""
+    """MW-221a: sliders under the financial-independence number; MW-254 remembers them until "Kembalikan", and the ledger never changes."""
     page = case.page
     card = page.get_by_role('region', name='Angka kebebasan finansial', exact=True)
     part = card.get_by_test_id('fi-scenario')
@@ -1554,6 +1554,11 @@ def fi_scenario(case):
         assert result['samples'] > 0, 'No visible contrast samples'
         assert not result['failures'], result['failures']
     part.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    saved = json.loads(page.evaluate('(key) => localStorage.getItem(key)', 'uangku:fi-scenario:v1'))
+    assert saved['depositPct'] == 100 and saved['withdrawBp'] == 500, saved
+    page.reload(wait_until='networkidle')
+    part.scroll_into_view_if_needed()
+    expect(target).to_have_attribute('data-amount', '4800000')
     part.get_by_role('button', name='Kembalikan', exact=True).click()
     expect(target).to_have_attribute('data-amount', '6000000')
     expect(months).to_contain_text('Belum tercapai dalam 50 tahun')
@@ -2725,7 +2730,7 @@ def due_calendar(case):
 
 
 def savings_rate(case):
-    """MW-219a: the share of each month's income left over, newest month first; nothing is stored."""
+    """MW-219a: the share of each month's income left over, newest month first; MW-254 remembers only the range."""
     page = case.page
     page.clock.set_system_time('2026-12-15T12:00:00Z')
     page.evaluate('window.dispatchEvent(new Event("focus"))')
@@ -2760,11 +2765,13 @@ def savings_rate(case):
     assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
     card.screenshot(path=str(case.args.output / f'{case.name}.png'))
-    assert keys() == before, keys()
+    assert keys() == sorted(before + ['uangku:savings-rate-range:v1']), keys()
+    assert page.evaluate('(key) => localStorage.getItem(key)', 'uangku:savings-rate-range:v1') == '12'
     case.assert_unchanged()
     page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
     page.reload(wait_until='networkidle')
     card.scroll_into_view_if_needed()
+    expect(card).to_have_attribute('data-range', '12')
     expect(november).to_contain_text('25%')
     assert 'Sisa' not in card.inner_text()
     page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
@@ -3037,7 +3044,7 @@ def cost_per_use(case):
 
 
 def wallet_balance_chart(case):
-    """MW-218a: one wallet's month-end balances as a line on the Dompet page; nothing is stored."""
+    """MW-218a: one wallet's month-end balances as a line on the Dompet page; MW-254 remembers the wallet and range."""
     page = case.page
     page.clock.set_system_time('2026-12-15T12:00:00Z')
     page.evaluate('window.dispatchEvent(new Event("focus"))')
@@ -3078,8 +3085,15 @@ def wallet_balance_chart(case):
     assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
     chart.screenshot(path=str(case.args.output / f'{case.name}.png'))
-    assert keys() == before, keys()
+    assert keys() == sorted(before + ['uangku:wallet-chart:v1']), keys()
+    assert json.loads(page.evaluate('(key) => localStorage.getItem(key)', 'uangku:wallet-chart:v1')) == {'walletId': 'ewallet', 'range': 12}
     case.assert_unchanged()
+    # The choice survives a reload; forgetting it brings back the first wallet and 6 months.
+    page.reload(wait_until='networkidle')
+    nav(page, 'Dompet')
+    expect(chart).to_have_attribute('data-wallet-id', 'ewallet')
+    expect(chart).to_have_attribute('data-range', '12')
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:wallet-chart:v1')
     # Hidden amounts keep only the direction.
     page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
     page.reload(wait_until='networkidle')
@@ -3980,6 +3994,27 @@ def subcategories(case):
         dialog.get_by_label('Sub-kategori', exact=True).fill(sub)
         dialog.get_by_role('button', name='Simpan transaksi', exact=True).click()
         expect(dialog).to_have_count(0)
+    # Polish: changing the category says that the sub-category was cleared, and going back brings it back.
+    page.get_by_role('button', name='Ubah Sub kopi', exact=True).click()
+    dialog = page.get_by_role('dialog')
+    dialog.get_by_label('Kategori', exact=True).select_option(label='Belanja')
+    notice = dialog.get_by_test_id('subcategory-dropped')
+    expect(notice).to_contain_text('Sub-kategori “Kopi” milik Makan & minum dilepas')
+    field = dialog.get_by_label('Sub-kategori', exact=True)
+    expect(field).to_have_value('')
+    dialog.get_by_label('Kategori', exact=True).select_option(label='Makan & minum')
+    expect(field).to_have_value('Kopi')
+    expect(notice).to_have_count(0)
+    dialog.get_by_label('Kategori', exact=True).select_option(label='Belanja')
+    notice.get_by_role('button', name='Pakai juga di Belanja', exact=True).click()
+    expect(field).to_have_value('Kopi')
+    expect(notice).to_have_count(0)
+    dialog.get_by_label('Kategori', exact=True).select_option(label='Makan & minum')
+    expect(notice).to_contain_text('milik Belanja')
+    field.fill('Kopi')
+    expect(notice).to_have_count(0)
+    dialog.get_by_role('button', name='Simpan transaksi', exact=True).click()
+    expect(dialog).to_have_count(0)
     rows = page.locator('.transactions-table tbody tr')
     expect(rows.filter(has_text='Sub kopi').locator('.transaction-note').first).to_have_text('Makan & minum › Kopi')
     stored = page.evaluate('(key)=>JSON.parse(localStorage.getItem(key))', FINANCE)

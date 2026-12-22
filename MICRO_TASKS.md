@@ -8454,3 +8454,59 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   `src/lib/persistence.test.ts` (pemulihan per kunci), dan
   `tests/full_backup_browser.py` (cadangan dan pulihkan di browser, CI).
   *Belum terbukti:* belum dicoba dengan file cadangan asli pemilik.
+- [x] **MW-253 — Pecahan struk dihitung di semua kartu kategori (siap jual D3)** (S)
+  Baris pecahan struk (MW-235a) sekarang dihitung di kategorinya sendiri juga
+  di periode gajian, target hemat, peringatan anggaran di formulir transaksi,
+  ringkasan untuk AI, refleksi bulanan (Kakeibo), rekap mingguan (struknya
+  tetap satu belanja), hari tanpa jajan (hari terhitung jajan kalau salah satu
+  barisnya di kategori jajan), aturan nabung per kategori (hanya baris di
+  kategori itu), dan acara. Pengeluaran gak biasa dan inflasi pribadi sengaja
+  tetap membandingkan struk utuh.
+  *Tes:* `src/lib/receiptSplitsCards.test.ts` (satu struk dua baris di tiap
+  perhitungan, dibandingkan tanpa pecahan).
+  *Belum terbukti:* kartu belum dilihat di browser dengan struk asli.
+- [x] **MW-254 Pilihan tampilan diingat (siap jual D4).** Rentang "Rasio
+  tabungan", geseran "Coba skenario", serta dompet dan rentang "Grafik saldo per
+  dompet" disimpan di perangkat ini, masing-masing di kuncinya sendiri
+  (`src/lib/viewChoices.ts`). Seperti tema dan rentang Tren, pilihan tampilan
+  tidak ikut ke file cadangan. Nilai yang rusak atau dompet yang sudah tidak ada
+  kembali ke bawaan kartu.
+  *Tes:* `src/lib/viewChoices.test.ts`.
+  *Belum terbukti:* belum dicoba buka ulang halaman di browser.
+- [x] **MW-255 — Peringatan saldo minimum di mode sederhana (siap jual tahap 3)** (S)
+  Mode sederhana menyembunyikan kartu "Saldo minimum dompet", padahal isinya
+  peringatan. Sekarang dompet yang di bawah atau mendekati minimumnya tetap
+  tampil di atas catatan mode sederhana, dengan tautan ke tampilan lengkap untuk
+  mengatur angkanya. Kalau semua aman, tidak ada yang tampil.
+  *Tes:* `src/components/WalletMinimumWarning.test.tsx`.
+  *Belum terbukti:* belum dilihat di browser.
+- [x] **MW-256 — Kategori lama tetap bisa disaring (siap jual tahap 3)** (S)
+  Filter kategori di Transaksi dulu hanya memuat kategori dari pengaturan, jadi
+  catatan lama dengan kategori yang sudah dihapus tidak bisa disaring. Sekarang
+  nama yang masih dipakai catatan tapi tidak ada di pengaturan muncul di bagian
+  "Tidak ada lagi di pengaturan" pada filter yang sama. Transfer dan
+  penyesuaian tidak dihitung karena filter kategori memang tidak memuatnya.
+  Tidak ada kunci baru.
+  *Tes:* `src/components/HistoryFilters.test.ts`.
+  *Belum terbukti:* belum dilihat di browser.
+- [x] **MW-257 — Sub-kategori tidak hilang diam-diam (siap jual tahap 3)** (S)
+  Mengganti kategori di formulir transaksi dulu langsung mengosongkan
+  sub-kategori tanpa kabar. Sekarang formulir menulis bahwa sub-kategori itu
+  dilepas, dengan tombol "Pakai juga di [kategori baru]". Kembali ke kategori
+  lama mengembalikan sub-kategorinya; mengetik sub-kategori baru menutup
+  pesannya. Yang tersimpan tetap hanya sub-kategori yang ada di kolom saat
+  Simpan. Tidak ada kunci baru.
+  *Tes:* kasus browser `subcategories` di `tests/cashflow_browser.py`.
+  *Belum terbukti:* tes browser hanya jalan di CI.
+- [x] **MW-258 — Pembulatan Target hemat dijelaskan (siap jual tahap 3)** (S)
+  Kartu "Target hemat" sekarang menulis sekali di bawah daftar targetnya bahwa
+  "Biasanya" dibulatkan ke atas dan batasnya ke bawah, jadi batas tidak pernah
+  lebih longgar dari potongan yang dipilih. Catatan Panduan ikut diperjelas.
+  Perhitungannya tidak berubah.
+  *Tes:* `src/components/SavingTargetsCard.test.tsx`.
+- [x] **MW-259 — Perkiraan pemasukan menyebut dasarnya (siap jual tahap 3)** (S)
+  Saat ada pemasukan yang tampak rutin, kartu "Perkiraan pemasukan bulan
+  depan" sekarang menulis bahwa angkanya hanya dari yang rutin, pemasukan
+  sekali-sekali seperti bonus atau kerja lepas tidak dihitung, dan rata-rata di
+  bawahnya memasukkan semuanya sebagai pembanding. Perhitungannya tidak berubah.
+  *Tes:* `src/components/IncomeForecastCard.test.tsx`.

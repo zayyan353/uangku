@@ -6,6 +6,7 @@ import type { SourceDocument } from '../lib/sourceModel';
 import type { PostingContext } from '../lib/transferPostings';
 import { useSaveRules } from '../hooks/useSaveRules';
 import { useSavingsGoals } from '../hooks/useSavingsGoals';
+import { useReceiptSplits } from '../hooks/useReceiptSplits';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 
@@ -37,6 +38,8 @@ function RuleList({ data, today, postings }: Omit<Props, 'demo'>) {
   const { hidden } = usePrivacyAmounts();
   const store = useSaveRules();
   const goalsStore = useSavingsGoals();
+  // MW-253: receipt split lines count under their own categories, as on the main report.
+  const splits = useReceiptSplits().setting ?? undefined;
   const [form, setForm] = useState<SaveRuleInput | null>(null);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
@@ -50,9 +53,9 @@ function RuleList({ data, today, postings }: Omit<Props, 'demo'>) {
   const rows = useMemo(() => store.rules.map(rule => {
     const goal = goals.find(item => item.id === rule.goalId);
     let progress: RuleProgress | null = null;
-    if (goal) { try { progress = ruleProgress(data, rule, goal.currency, today, postings); } catch { progress = null; } }
+    if (goal) { try { progress = ruleProgress(data, rule, goal.currency, today, postings, splits); } catch { progress = null; } }
     return { rule, goal, progress };
-  }), [store.rules, goals, data, today, postings]);
+  }), [store.rules, goals, data, today, postings, splits]);
   const error = store.error || goalsStore.error;
 
   async function run(work: () => Promise<void>, done: string, after?: () => void) {

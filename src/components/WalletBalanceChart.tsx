@@ -3,6 +3,7 @@ import { formatDate, formatMoney, type State, type Wallet } from '../lib/finance
 import type { PostingContext } from '../lib/transferPostings';
 import { BALANCE_RANGES, summarizeBalances, walletBalancePoints, type BalanceRange, type BalanceSummary } from '../lib/walletBalanceHistory';
 import { usePrivacyAmounts } from './PrivacyAmounts';
+import { choiceStorage, readWalletChart, writeWalletChart } from '../lib/viewChoices';
 
 const CHART_W = 320, CHART_H = 100;
 
@@ -20,12 +21,15 @@ export function balanceChangeText(summary: BalanceSummary, wallet: Wallet, today
 
 /**
  * MW-218a: one wallet's balance at the end of each month and today, as a line. The wallet and the range are
- * picked here and are not saved. In privacy mode only the direction is shown, without the line or amounts.
+ * picked here and remembered on this device (MW-254); a remembered wallet that is gone falls back to the first. In privacy mode only the direction is shown, without the line or amounts.
  */
 export default function WalletBalanceChart({ state, wallets, today, context }: { state: State; wallets: readonly Wallet[]; today: string; context?: PostingContext }) {
   const { hidden } = usePrivacyAmounts();
-  const [picked, setPicked] = useState('');
-  const [range, setRange] = useState<BalanceRange>(6);
+  const [saved, setSaved] = useState(() => readWalletChart(choiceStorage()));
+  const picked = saved.walletId, range = saved.range;
+  const remember = (next: { walletId: string; range: BalanceRange }) => { setSaved(next); writeWalletChart(choiceStorage(), next); };
+  const setPicked = (walletId: string) => remember({ walletId, range });
+  const setRange = (next: BalanceRange) => remember({ walletId: picked, range: next });
   const wallet = wallets.find(item => item.id === picked) ?? wallets[0];
   const points = useMemo(() => wallet ? walletBalancePoints(state, wallet.id, today, range, context) : [], [state, wallet, today, range, context]);
   if (!wallet) return null;

@@ -7,6 +7,7 @@ import { formatDate, type Currency } from './finance';
 import { monthLabel } from './historyView';
 import { merchantKey } from './merchantKey';
 import { formatMinorMoney } from './moneyFormatting';
+import type { ReceiptSplits } from './receiptSplits';
 import type { SourceDocument } from './sourceModel';
 import { dailySpending } from './spendingCalendar';
 
@@ -24,6 +25,8 @@ export interface AiSummaryQuery {
   today: string;
   /** Monthly limits for this currency, in minor units. */
   budgets?: Readonly<Record<string, number>>;
+  /** MW-253: receipt splits, so split lines count under their own categories as on the main report. */
+  splits?: ReceiptSplits;
 }
 
 function money(value: number, currency: Currency): string {
@@ -56,8 +59,8 @@ function merchantOf(description: string, amount: number): string {
  * confirmed income and spending only. No account or card numbers, notes, or names of people.
  */
 export function aiSummaryText(data: SourceDocument, query: AiSummaryQuery): string {
-  const { currency, month, today } = query;
-  const report = buildCashflowReport(data, { currency, month, today, period: 'month' });
+  const { currency, month, today, splits } = query;
+  const report = buildCashflowReport(data, { currency, month, today, period: 'month', splits });
   if (report.notStarted || report.periodStart === null) throw new RangeError('Bulan ringkasan belum dimulai.');
 
   const lines = [

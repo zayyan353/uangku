@@ -5,6 +5,7 @@ import { formatDate, type Currency } from '../lib/finance';
 import { daysUntil, payPeriodInput, payPeriodOf, type PayPeriodRange } from '../lib/payPeriod';
 import type { SourceDocument } from '../lib/sourceModel';
 import { usePayPeriod } from '../hooks/usePayPeriod';
+import { useReceiptSplits } from '../hooks/useReceiptSplits';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 
 interface Props {
@@ -35,6 +36,8 @@ export default function PayPeriodCard({ demo, ...props }: Props) {
 function PayPeriodBody({ data, currency, today, budgets, totalLimit }: Omit<Props, 'demo'>) {
   const { hidden } = usePrivacyAmounts();
   const store = usePayPeriod();
+  // MW-253: receipt split lines count under their own categories, as on the main report.
+  const splits = useReceiptSplits().setting ?? undefined;
   const [form, setForm] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
@@ -60,7 +63,7 @@ function PayPeriodBody({ data, currency, today, budgets, totalLimit }: Omit<Prop
   if (setting) {
     try {
       range = payPeriodOf(today, setting.startDay);
-      report = buildCashflowReport(data, { currency, month: range.month, today, period: 'month', startDay: setting.startDay });
+      report = buildCashflowReport(data, { currency, month: range.month, today, period: 'month', startDay: setting.startDay, splits });
     } catch (error) { problem = error instanceof Error ? error.message : 'Periode ini belum dapat dihitung.'; }
   }
   const shown = (value: number) => hidden ? undefined : value;

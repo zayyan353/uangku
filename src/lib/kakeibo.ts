@@ -1,4 +1,5 @@
 import { isValidDate, type Currency } from './finance';
+import { activeReceiptSplit, type ReceiptSplits } from './receiptSplits';
 import type { SourceDocument } from './sourceModel';
 import { createPostingDateIndex, entryPostings, type PostingContext } from './transferPostings';
 
@@ -153,10 +154,10 @@ export interface KakeiboReport {
 /**
  * The month's income and confirmed spending in `currency`, on the same basis as the month's summary: every
  * wallet of that currency, income postings in, expense postings and transfer fees out. Spending is split per
- * category and per group.
+ * category and per group. A receipt split counts each line under its own category (MW-253), as on the main report.
  */
 export function kakeiboReport(data: SourceDocument, currency: Currency, month: string, setting: KakeiboSetting | null,
-  context?: PostingContext): KakeiboReport {
+  context?: PostingContext, splits?: ReceiptSplits): KakeiboReport {
   if (!MONTH.test(month)) throw new RangeError('Bulan refleksi tidak valid.');
   const ids = new Set(data.state.wallets.filter(wallet => wallet.currency === currency).map(wallet => wallet.id));
   const index = createPostingDateIndex(context);
@@ -167,6 +168,8 @@ export function kakeiboReport(data: SourceDocument, currency: Currency, month: s
       if (entry.type === 'income' && posting.role === 'ordinary') income.push(posting.signedAmount);
       const fee = posting.role === 'fee';
       if (entry.type === 'expense' || fee) {
+        const lines = posting.role === 'ordinary' ? activeReceiptSplit(splits, entry) : null;
+        if (lines) { for (const line of lines) perCategory.set(line.category, [...perCategory.get(line.category) ?? [], line.amount]); continue; }
         const category = fee ? FEE_CATEGORY : entry.category?.trim() || UNCATEGORIZED;
         perCategory.set(category, [...perCategory.get(category) ?? [], -posting.signedAmount]);
       }

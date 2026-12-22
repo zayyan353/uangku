@@ -24,6 +24,7 @@ import { buildCashflowReport } from '../lib/cashflowReport';
 import { monthLabel } from '../lib/historyView';
 import Modal from './Modal';
 import { useUnloadWarning } from '../hooks/useUnloadWarning';
+import { useReceiptSplits } from '../hooks/useReceiptSplits';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, PrivateValue, maskedMoney, usePrivacyAmounts } from './PrivacyAmounts';
 import SourceDetails from './SourceDetails';
@@ -121,6 +122,8 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
     || (!existing && initialMode === 'adjustment' ? defaultDifferenceCategory(categoryChoices(categorySettings, '')) : 'Belum dikategorikan'));
   // MW-233b: free text, offered from the sub-categories already used in the chosen category.
   const [subcategory, setSubcategory] = useState(existing?.subcategory ?? '');
+  /** The sub-category that a change of category cleared, and the category it belonged to. */
+  const [droppedSubcategory, setDroppedSubcategory] = useState<{ name: string; from: string } | null>(null);
   // MW-181: null follows the wallet's kind (e-wallet counts as spending); a press makes the choice explicit.
   const [differenceChoice, setDifferenceChoice] = useState<DifferenceMode | null>(null);
   const [confirmed, setConfirmed] = useState(false);
@@ -182,16 +185,18 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   const budgetLimits = type === 'expense' && source && source.kind !== 'cash' && !balanceNeedsRecovery ? budgets?.[source.currency] : undefined;
   const budgetCurrency = source?.currency;
   const budgetMonth = isValidDate(date) ? date.slice(0, 7) : '';
+  // MW-253: receipt split lines count under their own categories, as on the main report.
+  const splits = useReceiptSplits().setting ?? undefined;
   const budgetTotals = useMemo(() => {
     if (!budgetLimits || !budgetCurrency || !budgetMonth || !Object.hasOwn(budgetLimits, category)) return null;
     try {
-      const report = buildCashflowReport(data, { currency: budgetCurrency, month: budgetMonth, today: balanceDay, period: 'month' });
+      const report = buildCashflowReport(data, { currency: budgetCurrency, month: budgetMonth, today: balanceDay, period: 'month', splits });
       return report.notStarted ? null : report.categoryTotals;
     } catch {
       // A monthly total outside the safe range cannot support a budget comparison.
       return null;
     }
-  }, [budgetLimits, budgetCurrency, budgetMonth, category, data, balanceDay]);
+  }, [budgetLimits, budgetCurrency, budgetMonth, category, data, balanceDay, splits]);
   const continueButton = useRef<HTMLButtonElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
 
@@ -256,7 +261,15 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   const subcategoryShown = (type === 'expense' || type === 'income') && !isUncategorized(category);
   const subcategoryOptions = useMemo(() => subcategoryShown ? subcategoriesOf(state.entries, category) : [], [subcategoryShown, state.entries, category]);
   /** Another category starts without a sub-category, since the old one belonged to the old category. */
-  function chooseCategory(name: string) { if (name !== category) setSubcategory(''); setCategory(name); }
+  function chooseCategory(name: string) {
+    if (name === category) return;
+    // A sub-category belongs to its category, so it is cleared, but not without a word: the notice below offers
+    // to keep it under the new category, and going back to the old category brings it back.
+    const typed = subcategory.trim();
+    if (typed) { setDroppedSubcategory({ name: typed, from: category }); setSubcategory(''); }
+    else if (droppedSubcategory?.from === name) { setSubcategory(droppedSubcategory.name); setDroppedSubcategory(null); }
+    setCategory(name);
+  }
   const countedDifference = lockedToday && differenceMode === 'counted' && !!adjustmentDifference;
   const balanceMatches = lockedToday && !!source && date === balanceDay && !isWalletArchived(data, walletId) && adjustmentDifference === 0 && !!onBalanceMatched;
   // A matching balance has nothing to record, but leaving can still discard a typed note.
@@ -327,7 +340,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
     if (fill.walletId) setWallet(fill.walletId);
     const currency = state.wallets.find(wallet => wallet.id === (fill.walletId || walletId))?.currency ?? template.currency;
     setAmount(fill.amount !== null ? moneyInput(fill.amount, currency) : '');
-    setCategory(fill.category || 'Belum dikategorikan'); setSubcategory(''); setNote(fill.note); setDate(fill.date);
+    setCategory(fill.category || 'Belum dikategorikan'); setSubcategory(''); setDroppedSubcategory(null); setNote(fill.note); setDate(fill.date);
     if (fill.type === 'transfer') {
       // MW-133c: a destination that is gone, or that is now the source, is left for the user to pick. No rate is filled.
       const from = fill.walletId || walletId;
@@ -352,7 +365,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
     setAmount(moneyInput(fill.amount, currency)); setFee(fill.fee ? moneyInput(fill.fee, currency) : '');
     setReceived(''); setRateInput({ text: '', inverse: false });
     setCategory(fill.category || 'Belum dikategorikan'); setNote(fill.note);
-    setSubcategory(fill.category === entry.category ? entry.subcategory ?? '' : '');
+    setSubcategory(fill.category === entry.category ? entry.subcategory ?? '' : ''); setDroppedSubcategory(null);
     setDate(fill.date); setSourceDate(fill.date); setDestinationDate(fill.date);
     setRepeatNotice({ date: entry.date, warnings: fill.warnings });
     requestAnimationFrame(() => amountRef.current?.focus());
@@ -574,7 +587,8 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
         {(type === 'expense' || type === 'income' || type === 'movement') && <label className="field full"><span className="field-label">Kategori <span className="optional">boleh nanti</span></span><select className="select-input" aria-label="Kategori" aria-describedby={budgetLeft ? 'transaction-budget-remaining' : undefined} value={category} onChange={e => chooseCategory(e.target.value)}>{categoryOrder.frequent.length === 0 ? categoryOrder.rest.map(c => <option key={c}>{c}</option>) : <>{categoryOrder.rest.filter(isUncategorized).map(c => <option key={c}>{c}</option>)}<optgroup label={`Sering dipakai untuk ${type === 'income' ? 'pemasukan' : type === 'movement' ? 'perpindahan dana' : 'pengeluaran'}`}>{categoryOrder.frequent.map(c => <option key={c}>{c}</option>)}</optgroup><optgroup label="Kategori lain">{categoryOrder.rest.filter(c => !isUncategorized(c)).map(c => <option key={c}>{c}</option>)}</optgroup></>}</select>{budgetLeft && budgetCurrency && <span className="field-help budget-remaining" id="transaction-budget-remaining" data-testid="budget-remaining">{hidden
           ? `Sisa anggaran ${category} ${budgetPeriod}: ${maskedMoney(budgetCurrency)}.`
           : <>{budgetLeft.remaining >= 0 ? `Sisa anggaran ${category} ${budgetPeriod}: ${formatMoney(budgetLeft.remaining, budgetCurrency)}.` : `Anggaran ${category} ${budgetPeriod} sudah lewat ${formatMoney(-budgetLeft.remaining, budgetCurrency)}.`}{budgetCounted ? ' Sudah termasuk transaksi ini.' : budgetLeft.after !== undefined && (budgetLeft.after >= 0 ? ` Setelah transaksi ini: sisa ${formatMoney(budgetLeft.after, budgetCurrency)}.` : ` Setelah transaksi ini: lewat ${formatMoney(-budgetLeft.after, budgetCurrency)}.`)}</>} Dari pengeluaran terkonfirmasi di semua rekening {budgetCurrency}.</span>}</label>}
-        {subcategoryShown && <label className="field full"><span className="field-label">Sub-kategori <span className="optional">opsional</span></span><input className="field-input" aria-label="Sub-kategori" maxLength={80} list="transaction-subcategories" value={subcategory} placeholder={`Contoh: rincian dari ${category}`} onChange={e => setSubcategory(e.target.value)} />{subcategoryOptions.length > 0 && <datalist id="transaction-subcategories">{subcategoryOptions.map(name => <option key={name} value={name} />)}</datalist>}</label>}
+        {droppedSubcategory && !subcategory.trim() && (type === 'expense' || type === 'income') && <p className="field full field-help subcategory-dropped" role="status" data-testid="subcategory-dropped">Sub-kategori “{droppedSubcategory.name}” milik {droppedSubcategory.from} dilepas karena kategorinya diganti.{subcategoryShown && <> <button type="button" className="text-link" onClick={() => { setSubcategory(droppedSubcategory.name); setDroppedSubcategory(null); }}>Pakai juga di {category}</button></>}</p>}
+        {subcategoryShown && <label className="field full"><span className="field-label">Sub-kategori <span className="optional">opsional</span></span><input className="field-input" aria-label="Sub-kategori" maxLength={80} list="transaction-subcategories" value={subcategory} placeholder={`Contoh: rincian dari ${category}`} onChange={e => { setSubcategory(e.target.value); setDroppedSubcategory(null); }} />{subcategoryOptions.length > 0 && <datalist id="transaction-subcategories">{subcategoryOptions.map(name => <option key={name} value={name} />)}</datalist>}</label>}
         <label className="field full"><span className="field-label">Keterangan <span className="optional">opsional</span></span><input className="field-input" maxLength={2000} value={note} placeholder="Contoh: makan siang, pembayaran tagihan…" onChange={e => setNote(e.target.value)} />{noteSuggestions.length > 0 && <span className="category-suggest" role="group" aria-label="Saran kategori dari keterangan"><Lightbulb size={16} aria-hidden="true" /> Saran kategori:{noteSuggestions.map(name => <button key={name} type="button" className="text-link" onClick={e => { e.preventDefault(); chooseCategory(name); }}>{name}</button>)}</span>}</label>
         {canTemplate && <div className="field full template-save">
           {templateName === null ? <button type="button" className="button secondary small" onClick={openTemplate}><BookmarkPlus size={16} /> Simpan sebagai template</button> : <div className="template-save-panel" aria-busy={templateSaving}>

@@ -27,6 +27,7 @@ describe('MW-232a saving targets card', () => {
     stored.targets = []; stored.error = ''; privacy.hidden = false;
     report.byMonth = { '2026-12': [], '2026-11': [['Makan', 30_000_000]], '2026-10': [], '2026-09': [] };
     expect(render()).toContain('Tambah target hemat');
+    expect(render()).not.toContain('saving-target-rounding');
     expect(render(true)).toContain('bisa diatur setelah kamu memakai data sendiri');
     expect(render(true)).not.toContain('Tambah target hemat');
   });
@@ -41,6 +42,7 @@ describe('MW-232a saving targets card', () => {
     expect(html).toContain('Lebih cepat dari jadwal');
     expect(html).toContain('data-testid="saving-target-usual" data-amount="30000000"');
     expect(html).toContain('data-testid="saving-target-left" data-amount="11000000"');
+    expect(html).toContain('data-testid="saving-target-rounding"');
     // Makan already has a target and is the only category, so there is nothing more to add.
     expect(html).not.toContain('Tambah target hemat');
   });

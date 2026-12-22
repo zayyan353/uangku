@@ -4,6 +4,7 @@ import { formatDate, formatMoney, type Currency } from '../lib/finance';
 import type { SourceDocument } from '../lib/sourceModel';
 import type { PostingContext } from '../lib/transferPostings';
 import { weeklyRecap, type RecapWeek } from '../lib/weeklyRecap';
+import { useReceiptSplits } from '../hooks/useReceiptSplits';
 
 interface Props { data: SourceDocument; currency: Currency; today: string; postings?: PostingContext }
 
@@ -40,10 +41,12 @@ function changeText(week: RecapWeek): string {
  */
 export default function WeeklyRecapCard({ data, currency, today, postings }: Props) {
   const { hidden } = usePrivacyAmounts();
+  // MW-253: receipt split lines count under their own categories, as on the main report.
+  const splits = useReceiptSplits().setting ?? undefined;
   const model = useMemo(() => {
-    try { return { weeks: weeklyRecap(data, currency, today, postings) }; }
+    try { return { weeks: weeklyRecap(data, currency, today, postings, splits) }; }
     catch (error) { return { error: error instanceof Error ? error.message : 'Rekap mingguan belum dapat dihitung.' }; }
-  }, [data, currency, today, postings]);
+  }, [data, currency, today, postings, splits]);
   const [picked, setPicked] = useState<string | null>(null);
   return <section className="panel weekly-recap" aria-labelledby="weekly-recap-title" data-testid="weekly-recap">
     <h2 className="stat-label" id="weekly-recap-title">Rekap mingguan · {currency}</h2>

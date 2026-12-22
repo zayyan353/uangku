@@ -3,6 +3,7 @@ import { formatDate, makeId } from '../lib/finance';
 import { applyEventInput, eventDays, eventInput, eventSummary, removeEvent, toggleEventEntry, type EventInput, type EventSummary, type MoneyEvent } from '../lib/events';
 import type { SourceDocument } from '../lib/sourceModel';
 import { useEvents } from '../hooks/useEvents';
+import { useReceiptSplits } from '../hooks/useReceiptSplits';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 
 interface Props { demo: boolean; data: SourceDocument; today: string }
@@ -26,6 +27,8 @@ type Form = { editing?: string; input: EventInput };
 function EventList({ data, today }: Omit<Props, 'demo'>) {
   const { hidden } = usePrivacyAmounts();
   const store = useEvents();
+  // MW-253: receipt split lines count under their own categories, as on the main report.
+  const splits = useReceiptSplits().setting ?? undefined;
   const [form, setForm] = useState<Form | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -65,7 +68,7 @@ function EventList({ data, today }: Omit<Props, 'demo'>) {
     {store.events.length > 0 && <ul className="goal-list" data-testid="event-list">{store.events.map((event, index) => {
       const name = label(event, index);
       let summary: EventSummary | null = null, problem = '';
-      try { summary = eventSummary(data.state, event, today); }
+      try { summary = eventSummary(data.state, event, today, splits); }
       catch (error) { problem = error instanceof Error ? error.message : 'Total acara ini belum dapat dihitung.'; }
       const days = eventDays(event);
       const listId = `event-entries-${event.id}`;

@@ -122,7 +122,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Garisnya menunjukkan saldo di akhir tiap bulan dan hari ini, dengan saldo terendah dan tertinggi di bawahnya.',
     ],
     notes: [
-      'Grafik hanya untuk dompet aktif di mata uang yang sedang dibuka. Pilihan dompet dan rentang tidak disimpan.',
+      'Grafik hanya untuk dompet aktif di mata uang yang sedang dibuka. Pilihan dompet dan rentang diingat di perangkat ini.',
       'Saat nominal disembunyikan, garis dan angka tidak tampil; yang tersisa hanya naik atau turun.',
     ],
   },
@@ -182,7 +182,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     steps: [
       'Pilih periode di atas: satu bulan atau “Seluruh catatan”.',
       'Cari keterangan, kategori, atau nominal di kolom pencarian.',
-      'Saring per dompet, jenis, atau kategori. Pilih beberapa baris untuk memberi kategori sekaligus.',
+      'Saring per dompet, jenis, atau kategori. Kategori yang sudah dihapus dari pengaturan tapi masih dipakai catatan lama ada di bagian “Tidak ada lagi di pengaturan” pada filter kategori. Pilih beberapa baris untuk memberi kategori sekaligus.',
       'Buka “Filter lanjutan” untuk menyaring nominal dari dan sampai, atau tanggal dari dan sampai. Rentang tanggal boleh melewati beberapa bulan.',
       'Klik judul transaksi untuk melihat rincian, mengubah, atau mencatatnya lagi.',
       'Salah hapus, salah ubah, atau salah kategori? Tekan “Urungkan” di pesan yang muncul sesudahnya. Transaksi dari mutasi bank tidak bisa diurungkan dengan cara ini.',
@@ -199,7 +199,8 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Pilih “Simpan pecahan”. Baris transaksinya lalu menulis “Dipecah” dengan kategori-kategorinya.',
     ],
     notes: [
-      'Catatan transaksinya sendiri tidak berubah. Laporan kategori dan anggaran di Ringkasan menghitung tiap baris di kategorinya.',
+      'Catatan transaksinya sendiri tidak berubah. Semua kartu yang memakai kategori menghitung tiap baris di kategorinya, dari laporan dan anggaran sampai refleksi bulanan, rekap mingguan, hari tanpa jajan, aturan nabung, dan acara.',
+      'Pengeluaran gak biasa dan inflasi pribadi tetap melihat struknya utuh, karena keduanya membandingkan harga satu belanja.',
       'Kalau nominal transaksinya diubah, pecahannya tidak dihitung lagi sampai diubah lewat “Ubah pecahan”. “Hapus pecahan” mengembalikan transaksi ke kategorinya.',
       'Pecahan struk ikut tersimpan di “Cadangkan semuanya” dan pulih bersama isi lainnya.',
     ],
@@ -216,7 +217,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Di Ringkasan, kategori yang punya sub-kategori menampilkan total tiap sub-kategori di bawahnya. File CSV dari Transaksi punya kolom Sub-kategori sendiri.',
     ],
     notes: [
-      'Sub-kategori boleh kosong. Kalau kategorinya diganti, sub-kategorinya ikut terhapus.',
+      'Sub-kategori boleh kosong. Kalau kategorinya diganti di formulir, sub-kategorinya dilepas dan formulir memberi tahu. Pilih “Pakai juga di …” untuk membawanya ke kategori baru, atau kembali ke kategori lama untuk mengembalikannya.',
       'Sub-kategori ikut tersimpan di “Cadangkan semuanya” dan pulih bersama transaksinya. File cadangan lama tetap bisa dipulihkan.',
     ],
   },
@@ -290,10 +291,10 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Pengeluaran gak biasa”: pengeluaran bulan ini yang setidaknya 3 kali nilai tengah kategori yang sama dalam 6 bulan sebelum bulan ini, setelah ada minimal 5 catatan di kategori itu. Hanya tanda; catatannya tidak diubah.',
       '“Biaya hidup per hari”: pengeluaran terkonfirmasi bulan ini dibagi jumlah hari sampai hari ini, dibandingkan dengan rata-rata per hari tiga bulan penuh terakhir yang ada pengeluarannya.',
       '“Perkiraan saldo akhir bulan”: saldo hari ini ditambah pola rutin yang belum lewat.',
-      '“Perkiraan pemasukan bulan depan”: pemasukan yang tampak rutin dihitung untuk bulan depan (yang mingguan dihitung berapa kali jatuhnya), beserta rata-rata pemasukan tiga bulan penuh terakhir. Kalau belum ada yang rutin, perkiraannya memakai rata-rata itu.',
+      '“Perkiraan pemasukan bulan depan”: pemasukan yang tampak rutin dihitung untuk bulan depan (yang mingguan dihitung berapa kali jatuhnya), beserta rata-rata pemasukan tiga bulan penuh terakhir sebagai pembanding. Pemasukan sekali-sekali seperti bonus tidak masuk perkiraan. Kalau belum ada yang rutin, perkiraannya memakai rata-rata itu.',
       '“Tren” dan “Kalender pengeluaran”: naik turunnya belanja dari bulan ke bulan dan dari hari ke hari. Di “Tren”, pilih “Rentang” 1 bulan, 3 bulan, 6 bulan, 1 tahun, 2 tahun, atau semua catatan; grafiknya ada di atas tabel, pilihan rentang diingat di perangkat ini, dan dari hari ke hari.',
       'Di bawah “Kalender pengeluaran” ada pola belanja: rata-rata per hari dalam seminggu (hari paling boros) dan per bagian bulan (tanggal 1–10, 11–20, 21 sampai akhir).',
-      '“Rasio tabungan”: berapa persen pemasukan tiap bulan yang tidak terpakai, untuk 6 atau 12 bulan, dengan rata-rata bulan yang sudah selesai. Persennya tetap tampil saat nominal disembunyikan, rupiahnya tidak.',
+      '“Rasio tabungan”: berapa persen pemasukan tiap bulan yang tidak terpakai, untuk 6 atau 12 bulan, dengan rata-rata bulan yang sudah selesai. Pilihan rentangnya diingat di perangkat ini. Persennya tetap tampil saat nominal disembunyikan, rupiahnya tidak.',
       '“Umur uang”: rata-rata waktu dari uang diterima sampai dipakai.',
       '“Angka kebebasan finansial”: perkiraan kasar, dan nilai investasimu bisa diisi di kartu itu. Pilih “Lihat kontribusi per bulan” untuk melihat berapa yang kamu sisihkan tiap bulan ke arah angka itu: pemasukan dikurangi biaya hidup, dan uang yang masuk kategori Investasi ikut dihitung sebagai disisihkan.',
       'Pada Desember dan Januari muncul rekap tahunan.',
@@ -343,7 +344,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
     notes: [
       'Skenario mulai dari nilai investasi yang kamu catat di kartu yang sama, atau dari nol kalau belum ada.',
-      'Setoran dan pengeluaran digeser dalam persen dari median pengeluaran bulananmu. Tidak ada yang disimpan.',
+      'Setoran dan pengeluaran digeser dalam persen dari median pengeluaran bulananmu. Geseranmu diingat di perangkat ini, tidak ikut ke file cadangan, sampai kamu pilih “Kembalikan”.',
       'Perkiraan kasar, bukan saran keuangan atau janji hasil investasi.',
     ],
   },
@@ -423,7 +424,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Pilih “Simpan target”. Kartu menunjukkan batas bulan ini, yang sudah terpakai, dan sisanya.',
     ],
     notes: [
-      '“Biasanya” adalah rata-rata pengeluaran kategori itu di 3 bulan sebelumnya. Batasnya angka itu dikurangi persen yang dipilih.',
+      '“Biasanya” adalah rata-rata pengeluaran kategori itu di 3 bulan sebelumnya, dibulatkan ke atas. Batasnya angka itu dikurangi persen yang dipilih, dibulatkan ke bawah, jadi batasnya tidak pernah lebih longgar dari potongannya.',
       '“Lebih cepat dari jadwal” muncul kalau pemakaian sudah melewati bagian batas untuk hari-hari yang sudah lewat di bulan ini.',
       'Anggaran tidak diubah dan tidak ada transaksi yang dibuat.',
     ],
@@ -781,7 +782,10 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Ringkasan tinggal menampilkan saldo, angka aman dibelanjakan, arus uang, kategori dengan anggarannya, dan transaksi terbaru.',
       'Mau lihat semuanya lagi? Pilih “Tampilkan semua kartu” di bawah Ringkasan, atau “Lengkap” di menu akun.',
     ],
-    notes: ['Kartu yang disembunyikan tidak dihapus. Datanya tetap ada dan tetap ikut “Cadangkan semuanya”, begitu juga pilihan modenya.'],
+    notes: [
+      'Kartu yang disembunyikan tidak dihapus. Datanya tetap ada dan tetap ikut “Cadangkan semuanya”, begitu juga pilihan modenya.',
+      'Peringatan “Saldo minimum dompet” tetap tampil di mode sederhana kalau ada dompet di bawah atau mendekati minimumnya. Mengatur angkanya tetap di tampilan lengkap.',
+    ],
   },
   {
     id: 'data-banyak',

@@ -1,6 +1,7 @@
 import { isValidDate, parseMoney, type Currency } from './finance';
 import { merchantKey } from './merchantKey';
 import type { SavingsGoal } from './savingsGoals';
+import { activeReceiptSplit, type ReceiptSplits } from './receiptSplits';
 import type { SourceDocument } from './sourceModel';
 import { createPostingDateIndex, entryPostings, type PostingContext } from './transferPostings';
 
@@ -143,26 +144,29 @@ export interface RuleProgress {
 }
 
 /** Spending per day of one category or place, in the goal's currency, from every wallet of that currency. */
-function matchingSpending(data: SourceDocument, rule: SaveRule, currency: Currency, context?: PostingContext): Array<{ date: string; amount: number }> {
+function matchingSpending(data: SourceDocument, rule: SaveRule, currency: Currency, context?: PostingContext, splits?: ReceiptSplits): Array<{ date: string; amount: number }> {
   const ids = new Set(data.state.wallets.filter(wallet => wallet.currency === currency).map(wallet => wallet.id));
   const index = createPostingDateIndex(context);
   const place = rule.match === 'place' ? merchantKey(rule.value) : '';
   const out: Array<{ date: string; amount: number }> = [];
   for (const entry of data.state.entries) {
     if (entry.type !== 'expense') continue;
-    if (rule.match === 'category' ? entry.category?.trim() !== rule.value : merchantKey(entry.note ?? '') !== place) continue;
+    // MW-253: for a category, a receipt split counts only its lines in that category.
+    const lines = rule.match === 'category' ? activeReceiptSplit(splits, entry)?.filter(line => line.category === rule.value) : undefined;
+    if (lines ? !lines.length : rule.match === 'category' ? entry.category?.trim() !== rule.value : merchantKey(entry.note ?? '') !== place) continue;
+    const lineAmount = lines?.reduce((sum, line) => sum + line.amount, 0);
     for (const posting of entryPostings(entry, index)) {
       if (posting.role !== 'ordinary' || posting.signedAmount >= 0 || posting.date === null || !ids.has(posting.walletId)) continue;
-      out.push({ date: posting.date, amount: -posting.signedAmount });
+      out.push({ date: posting.date, amount: lineAmount ?? -posting.signedAmount });
     }
   }
   return out;
 }
 
 /** What a rule has counted from the day after `markedThrough` up to `today`. */
-export function ruleProgress(data: SourceDocument, rule: SaveRule, currency: Currency, today: string, context?: PostingContext): RuleProgress {
+export function ruleProgress(data: SourceDocument, rule: SaveRule, currency: Currency, today: string, context?: PostingContext, splits?: ReceiptSplits): RuleProgress {
   if (!isValidDate(today)) throw new RangeError('Tanggal hari ini tidak valid.');
-  const spending = matchingSpending(data, rule, currency, context);
+  const spending = matchingSpending(data, rule, currency, context, splits);
   if (rule.kind === 'habit') {
     const count = spending.filter(item => item.date > rule.markedThrough && item.date <= today).length;
     const amount = count * rule.amount;
