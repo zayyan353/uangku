@@ -3810,7 +3810,8 @@ def kakeibo(case):
 
 
 def pay_period(case):
-    """MW-189a: the payday under its own key; the pay period's spending and limits never change ledger bytes."""
+    """MW-189a/b: the payday under its own key; the pay period's spending and limits, on its card and in the
+    category list, never change ledger bytes."""
     page = case.page
     page.evaluate('(value) => localStorage.setItem("uangku:budgets:v1", value)', compact({'TRY': {'Makan': 5_000}}))
     page.evaluate('(value) => localStorage.setItem("uangku:budget-total:v1", value)', compact({'TRY': 10_000}))
@@ -3849,6 +3850,12 @@ def pay_period(case):
     budget = card.get_by_test_id('pay-period-budget')
     expect(budget).to_have_attribute('data-over', 'true')
     expect(budget).to_contain_text('Makan: lewat')
+    # MW-189b: the category list and its limits on Ringkasan count the same pay period, and say so.
+    panel = page.locator('.category-panel')
+    expect(panel).to_contain_text('Periode gajian 25 Nov 2026–24 Des 2026')
+    expect(panel.get_by_test_id('category-total')).to_have_attribute('data-amount', '7000')
+    expect(panel.get_by_test_id('total-budget')).to_contain_text('Sisa')
+    expect(panel.get_by_test_id('spending-pace-text')).to_contain_text('sampai 15 Des 2026')
     area = card.bounding_box()
     assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'

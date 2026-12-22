@@ -7416,8 +7416,26 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `tests/cashflow_browser.py`, serta isian baru di
     `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (M) Pilihan bulan di Ringkasan, anggaran kategori, dan
+  - [x] **b.** (M) Pilihan bulan di Ringkasan, anggaran kategori, dan
     peringatan anggaran ikut periode gajian.
+    *Hasil:* dengan tanggal gajian, daftar kategori Ringkasan (tampilan bulanan,
+    semua rekening), batas seluruh pengeluaran, grafik laju belanja, peringatan
+    anggaran, sisa anggaran bulan lalu, kartu 50/30/20, dan usulan “Isi batas
+    anggaran dari riwayat” (juga di Kelola kategori) menghitung periode gajian
+    yang dinamai bulan yang dilihat; untuk bulan berjalan, periode yang memuat
+    hari ini, sama dengan kartu “Periode gajian”. Judul daftar kategori dan
+    peringatan menyebut rentangnya, dan grafik laju memakai tanggal, bukan
+    nomor hari. `spendingPaceBetween` ditambahkan; `spendingPace` memakainya
+    untuk bulan kalender dengan hasil yang sama. Tidak ada data baru yang
+    disimpan.
+    *Keputusan agen (mudah dibatalkan):* pilihan bulan sendiri, kartu arus uang,
+    dan halaman Transaksi tetap memakai bulan kalender, supaya angka arus
+    rekening cocok dengan mutasi bank.
+    *Tes:* `src/lib/spendingPace.test.ts` dan
+    `src/components/SpendingPaceChart.test.tsx` (MW-189b); kasus browser
+    `pay-period-*` di `tests/cashflow_browser.py` memeriksa daftar kategori.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **c.** (S) Sisa anggaran di formulir pengeluaran ikut periode gajian.
 
 - [x] **MW-190 — Bandingkan dengan bulan lalu sampai tanggal yang sama**
   Permintaan pemilik 15 Desember 2026 (ide 11 dari daftar ide app keuangan

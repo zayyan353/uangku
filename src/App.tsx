@@ -25,7 +25,7 @@ import { describeFailure, failureClause } from './lib/failureText';
 import { addressForPage, pageFromHash } from './lib/pageRoute';
 import { isQuickEntryHash, quickEntryFromHash, type QuickEntry } from './lib/quickEntry';
 import SpendingPaceChart from './components/SpendingPaceChart';
-import { spendingPace, type SpendingPace } from './lib/spendingPace';
+import { spendingPace, spendingPaceBetween, type SpendingPace } from './lib/spendingPace';
 import { staleStatements, walletFreshness } from './lib/walletFreshness';
 import { dialogHistory } from './lib/dialogHistory';
 import { monthOutsideView } from './lib/savedPeriod';
@@ -662,23 +662,45 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   }
   const openCategoryAutomation = () => { if (!mutationInFlight.current) setCategoryAutomation({ data, token: ledger.revisionToken }); };
   const categoryTools = <div className="category-toolbar"><button className="button secondary small" disabled={categoryPreferences.recovering} onClick={openCategoryManager}><Tags size={16} /> Kelola kategori</button><button className="button secondary small" aria-describedby="category-automation-help" disabled={ledger.pending || ledger.dirty || !ledger.supported || blocked || categoryPreferences.recovering} onClick={openCategoryAutomation}><CheckCheck size={16} /> Isi kategori otomatis</button><span className="field-help" id="category-automation-help">Kategori kosong & konfirmasi mutasi bank · semua periode</span>{categoryPreferences.error && <p className="notice warning">{categoryPreferences.error}</p>}</div>;
-  const categoryTotals = cashflowResult.report?.categoryTotals ?? [];
+  // MW-189b: with a payday set, budgets count the pay period named after the shown month, or for the current
+  // month the pay period today is in, as on the "Periode gajian" card. Without one, the calendar month.
+  const payStartDay = usePayPeriod().setting?.startDay ?? 1;
+  const budgetPay = useMemo(() => {
+    if (data.demo || payStartDay <= 1) return null;
+    const shown = cashflowPeriod === 'month' ? month : clockDay.slice(0, 7);
+    try {
+      const named = payPeriodRange(shown, payStartDay);
+      return shown === clockDay.slice(0, 7) && named.start > clockDay ? payPeriodOf(clockDay, payStartDay) : named;
+    } catch { return null; }
+  }, [data.demo, payStartDay, cashflowPeriod, month, clockDay]);
+  const payReport = useMemo<{ report?: CashflowReport; error?: string }>(() => {
+    if (page !== 'overview' || !budgetPay) return {};
+    try { return { report: buildCashflowReport(data, { currency, month: budgetPay.month, today: clockDay, period: 'month', startDay: payStartDay, splits: reportSplits }) }; }
+    catch (error) { return { error: error instanceof Error ? error.message : 'Laporan periode gajian belum dapat dihitung dengan tepat.' }; }
+  }, [page, budgetPay, data, currency, clockDay, payStartDay, reportSplits]);
+  // The category panel follows the pay period only where budgets are shown: the month view of all accounts.
+  const categoryResult = cashflowPeriod === 'month' && cashflowScope === 'all' && budgetPay ? payReport : cashflowResult;
+  const categoryTotals = categoryResult.report?.categoryTotals ?? [];
+  const categoryPace = (days: ReadonlyArray<readonly [string, number]>, limit: number) => categoryResult === payReport && budgetPay
+    ? spendingPaceBetween(days, budgetPay.start, budgetPay.end, clockDay, limit) : spendingPace(days, month, clockDay, limit);
   // MW-233c: each category's sub-categories, for the rows under it on Ringkasan.
   const subcategoryRows = useMemo(() => {
     const rows = new Map<string, Array<[string, number]>>();
-    for (const [category, name, amount] of cashflowResult.report?.subcategoryTotals ?? []) {
+    for (const [category, name, amount] of categoryResult.report?.subcategoryTotals ?? []) {
       const list = rows.get(category) ?? []; list.push([name, amount]); rows.set(category, list);
     }
     return rows;
-  }, [cashflowResult.report]);
-  const categoryExpenseTotal = cashflowResult.report?.categoryExpenseTotal ?? 0;
+  }, [categoryResult.report]);
+  const categoryExpenseTotal = categoryResult.report?.categoryExpenseTotal ?? 0;
   // Budgets are monthly limits across all wallets, so progress is shown only for that view.
   const monthlyBudgets = categoryPreferences.budgets[currency];
   const budgetsShown = cashflowPeriod === 'month' && cashflowScope === 'all';
   // MW-130d: one optional limit for all confirmed spending of the month, kept under its own key.
   const totalLimit = Object.hasOwn(categoryPreferences.totals, currency) ? categoryPreferences.totals[currency] : undefined;
   const budgetsHidden = !budgetsShown && ((!!monthlyBudgets && Object.keys(monthlyBudgets).length > 0) || totalLimit !== undefined);
-  const budgetMonth = cashflowPeriod === 'month' ? month : clockDay.slice(0, 7);
+  const budgetMonth = budgetPay?.month ?? (cashflowPeriod === 'month' ? month : clockDay.slice(0, 7));
+  const budgetStartDay = budgetPay ? payStartDay : undefined;
+  const budgetPeriodLabel = budgetPay ? `${formatDate(budgetPay.start)}–${formatDate(budgetPay.end)}` : monthLabel(budgetMonth);
   // MW-192a: with rollover on, last month's leftover adds to each category limit and its overspend takes off.
   const budgetRollover = useBudgetRollover();
   const rolloverOn = !data.demo && budgetRollover.rollover.includes(currency);
@@ -687,25 +709,21 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     if (page !== 'overview' || !rolloverOn || !monthlyBudgets) return null;
     try {
       const before = previousMonth(budgetMonth);
-      const report = before ? buildCashflowReport(data, { currency, month: before, today: clockDay, period: 'month', splits: reportSplits }) : null;
+      const report = before ? buildCashflowReport(data, { currency, month: before, today: clockDay, period: 'month', startDay: budgetStartDay, splits: reportSplits }) : null;
       return report && !report.notStarted ? rollBudgetLimits(monthlyBudgets, report.categoryTotals) : null;
     } catch { return null; }
-  }, [page, rolloverOn, monthlyBudgets, budgetMonth, data, currency, clockDay, reportSplits]);
+  }, [page, rolloverOn, monthlyBudgets, budgetMonth, budgetStartDay, data, currency, clockDay, reportSplits]);
   const activeBudgets = rolledBudgets?.limits ?? monthlyBudgets;
-  // MW-220b: with a payday set, the 50/30/20 card reads the pay period named after the shown month, or for the
-  // current month the pay period today is in, as on the "Periode gajian" card.
-  const payStartDay = usePayPeriod().setting?.startDay ?? 1;
-  const needsWantsPeriod = useMemo(() => {
-    if (page !== 'overview' || data.demo || !budgetsShown || payStartDay <= 1) return null;
-    try {
-      const named = payPeriodRange(month, payStartDay);
-      const range = month === clockDay.slice(0, 7) && named.start > clockDay ? payPeriodOf(clockDay, payStartDay) : named;
-      const report = buildCashflowReport(data, { currency, month: range.month, today: clockDay, period: 'month', startDay: payStartDay, splits: reportSplits });
-      return report.notStarted ? null : { start: range.start, end: range.end, income: report.incomeTotal, totals: report.categoryTotals };
-    } catch { return null; }
-  }, [page, data, budgetsShown, payStartDay, month, clockDay, currency, reportSplits]);
+  // MW-220b: with a payday set, the 50/30/20 card reads the pay period, as on the "Periode gajian" card.
+  const needsWantsPeriod = budgetsShown && budgetPay && payReport.report && !payReport.report.notStarted
+    ? { start: budgetPay.start, end: budgetPay.end, income: payReport.report.incomeTotal, totals: payReport.report.categoryTotals } : null;
   // MW-193a: suggested limits from the three months before the shown one, and from last month alone.
   // MW-193b: the same suggestion fills the Anggaran tab of Kelola kategori, for whichever currency it shows.
+  function lastPeriodLabel(before: string): string {
+    if (!budgetStartDay) return `Pengeluaran ${monthLabel(before)}`;
+    const range = payPeriodRange(before, budgetStartDay);
+    return `Pengeluaran periode gajian ${formatDate(range.start)}–${formatDate(range.end)}`;
+  }
   function budgetSuggestionsFor(currency: Currency): BudgetSuggestions | null {
     if (data.demo) return null;
     try {
@@ -713,7 +731,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       let cursor: string | null = budgetMonth;
       for (let step = 0; step < 3 && cursor; step += 1) {
         cursor = previousMonth(cursor);
-        const report = cursor ? buildCashflowReport(data, { currency, month: cursor, today: clockDay, period: 'month', splits: reportSplits }) : null;
+        const report = cursor ? buildCashflowReport(data, { currency, month: cursor, today: clockDay, period: 'month', startDay: budgetStartDay, splits: reportSplits }) : null;
         if (!report || report.notStarted) break;
         months.push(report.categoryTotals);
       }
@@ -722,13 +740,13 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       if (!Object.keys(average).length) return null;
       return {
         average: { label: months.length === 3 ? 'Rata-rata 3 bulan terakhir' : `Rata-rata ${months.length} bulan terakhir`, limits: average },
-        lastMonth: { label: `Pengeluaran ${monthLabel(previousMonth(budgetMonth)!)}`, limits: suggestBudgets(months.slice(0, 1), currency) },
+        lastMonth: { label: lastPeriodLabel(previousMonth(budgetMonth)!), limits: suggestBudgets(months.slice(0, 1), currency) },
       };
     } catch { return null; }
   }
-  // budgetSuggestionsFor reads data, budgetMonth, clockDay and reportSplits; only Ringkasan computes it (MW-193c).
+  // budgetSuggestionsFor reads data, budgetMonth, budgetStartDay, clockDay and reportSplits; only Ringkasan computes it (MW-193c).
   const budgetSuggestions = useMemo(() => page === 'overview' && budgetsShown ? budgetSuggestionsFor(currency) : null,
-    [page, budgetsShown, currency, data, budgetMonth, clockDay, reportSplits]);
+    [page, budgetsShown, currency, data, budgetMonth, budgetStartDay, clockDay, reportSplits]);
   async function applyBudgetSuggestion(limits: Record<string, number>) {
     await categoryPreferences.save(categoryPreferences.settings, categoryPreferences.raw,
       { budgets: applySuggestedBudgets(categoryPreferences.budgets, currency, limits), expectedRaw: categoryPreferences.budgetsRaw });
@@ -741,14 +759,14 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const budgetWarning = useMemo(() => {
     if (!canShowBudgetWarning || (!monthlyBudgets && totalLimit === undefined)) return null;
     try {
-      const report = budgetsShown ? cashflowResult.report : buildCashflowReport(data, { currency, month: budgetMonth, today: clockDay, period: 'month', splits: reportSplits });
+      const report = budgetPay ? payReport.report : budgetsShown ? cashflowResult.report : buildCashflowReport(data, { currency, month: budgetMonth, today: clockDay, period: 'month', splits: reportSplits });
       if (!report || report.notStarted) return null;
       return budgetAlert(report.categoryTotals, activeBudgets, report.categoryExpenseTotal, totalLimit, budgetMonth, clockDay);
     } catch {
       // A monthly total outside the safe range cannot support a budget comparison.
       return null;
     }
-  }, [canShowBudgetWarning, monthlyBudgets, activeBudgets, totalLimit, budgetsShown, cashflowResult.report, data, currency, budgetMonth, clockDay, reportSplits]);
+  }, [canShowBudgetWarning, monthlyBudgets, activeBudgets, totalLimit, budgetPay, payReport.report, budgetsShown, cashflowResult.report, data, currency, budgetMonth, clockDay, reportSplits]);
   const [allCategoriesShown, setAllCategoriesShown] = useState(false);
   // The category panel folds like the two cashflow panels; open by default, and the choice lasts while the app stays open.
   const [categoryPanelOpen, setCategoryPanelOpen] = useState(true);
@@ -1322,7 +1340,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         <span className="demo-banner-icon"><AlertTriangle size={18} /></span>
         <div className="demo-banner-copy">
           <strong>{budgetWarning.name === undefined ? 'Batas seluruh pengeluaran' : `Anggaran ${budgetWarning.name}`} {budgetWarning.status === 'over' ? 'melewati batas' : budgetWarning.spent === budgetWarning.limit ? 'habis' : 'hampir habis'}.</strong>
-          <span>{monthLabel(budgetMonth)} · semua rekening {currency}. Pengeluaran terkonfirmasi {displayMoney(budgetWarning.spent, currency)} dari {displayMoney(budgetWarning.limit, currency)}.{budgetWarning.others > 0 && (budgetWarning.name === undefined ? ` Ada ${budgetWarning.others} anggaran kategori yang juga mencapai 80% atau lebih.` : ` Ada ${budgetWarning.others} ${budgetWarning.withTotal ? 'batas' : 'kategori'} lain yang juga mencapai 80% atau lebih.`)}</span>
+          <span>{budgetPay ? `Periode gajian ${budgetPeriodLabel}` : budgetPeriodLabel} · semua rekening {currency}. Pengeluaran terkonfirmasi {displayMoney(budgetWarning.spent, currency)} dari {displayMoney(budgetWarning.limit, currency)}.{budgetWarning.others > 0 && (budgetWarning.name === undefined ? ` Ada ${budgetWarning.others} anggaran kategori yang juga mencapai 80% atau lebih.` : ` Ada ${budgetWarning.others} ${budgetWarning.withTotal ? 'batas' : 'kategori'} lain yang juga mencapai 80% atau lebih.`)}</span>
         </div>
         <button className="button ghost small" onClick={closeReminder}>Nanti saja</button>
       </div>}
@@ -1566,7 +1584,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
               onClick={() => openWallet('new')}
             >
               <Plus size={16} /> Tambah dompet</button>}</section>
-          <section className="panel category-panel"><div className="category-panel-head"><FoldHeader mark="category" title="Kategori pengeluaran terkonfirmasi" description={`${cashflowPeriod === 'all' ? 'Seluruh catatan hingga hari ini' : reportMonth} · cakupan rekening yang dipilih.`} summary={categoryFoldSummary(cashflowResult.report, currency, displayMoney)} open={categoryPanelOpen} controls="category-panel-body" onToggle={() => setCategoryPanelOpen(open => !open)} /><button type="button" className="category-heading-icon" aria-label="Kelola kategori" title="Kelola kategori dan anggaran" disabled={categoryPreferences.recovering} onClick={openCategoryManager}><Tags size={18} /></button></div><div className="fold-body" id="category-panel-body" hidden={!categoryPanelOpen}>{!cashflowResult.report
+          <section className="panel category-panel"><div className="category-panel-head"><FoldHeader mark="category" title="Kategori pengeluaran terkonfirmasi" description={`${cashflowPeriod === 'all' ? 'Seluruh catatan hingga hari ini' : categoryResult === payReport ? `Periode gajian ${budgetPeriodLabel}` : reportMonth} · cakupan rekening yang dipilih.`} summary={categoryFoldSummary(categoryResult.report, currency, displayMoney)} open={categoryPanelOpen} controls="category-panel-body" onToggle={() => setCategoryPanelOpen(open => !open)} /><button type="button" className="category-heading-icon" aria-label="Kelola kategori" title="Kelola kategori dan anggaran" disabled={categoryPreferences.recovering} onClick={openCategoryManager}><Tags size={18} /></button></div><div className="fold-body" id="category-panel-body" hidden={!categoryPanelOpen}>{!categoryResult.report
             ? <p className="field-help">Total pengeluaran belum dapat dihitung.</p>
             : categoryRows.rows.length || shownTotalLimit !== undefined ? <div className="category-list"><p className="category-total" data-testid="category-total" data-amount={hidden ? undefined : categoryExpenseTotal}><span>Total pengeluaran · {categoryTotals.length} kategori</span><strong><PrivateAmount value={categoryExpenseTotal} currency={currency} /></strong></p>{shownTotalLimit !== undefined && (() => {
             // MW-130d: all confirmed spending of the month against the one overall limit.
@@ -1575,7 +1593,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             const status = over ? `Lewat ${displayMoney(categoryExpenseTotal - shownTotalLimit, currency)} dari batas` : `Sisa ${displayMoney(shownTotalLimit - categoryExpenseTotal, currency)}`;
             // MW-186a: the month's spending day by day against an even pace to the same limit.
             let pace: SpendingPace | null = null;
-            try { pace = spendingPace(cashflowResult.report!.expenseByDay, month, clockDay, shownTotalLimit); } catch { pace = null; }
+            try { pace = categoryPace(categoryResult.report!.expenseByDay, shownTotalLimit); } catch { pace = null; }
             return <div className={`total-budget${over ? ' over-budget' : ''}`} data-testid="total-budget"><div className="category-labels"><span className="category-name">Batas seluruh pengeluaran</span><strong className="category-value">{used}</strong></div>{!hidden && <div className="category-track" role="progressbar" aria-label="Batas seluruh pengeluaran" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(width)} aria-valuetext={`${used}. ${status}`}><span className="category-fill" style={{ width: `${width}%` }} /></div>}<span className="category-budget-note">{status}</span>{pace && <SpendingPaceChart pace={pace} currency={currency} />}</div>;
           })()}{categoryRows.rows.map(row => {
             const color = COLORS[categoryColorIndex(row.name, categoryPreferences.settings.names, COLORS.length)], limit = row.limit;
@@ -1587,8 +1605,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             return <div className={`category-row${limit !== undefined ? ' budgeted' : ''}${row.over ? ' over-budget' : ''}`} key={row.name}><div className="category-labels"><button type="button" className="category-name category-open" title={`Lihat transaksi ${row.name}`} onClick={() => openCategoryHistory(row.name)}><span className="category-dot" style={{ background: color }} />{categoryEmojis.has(row.name) && <span className="category-emoji" aria-hidden="true">{categoryEmojis.get(row.name)}</span>}{row.name}<ChevronRight size={16} aria-hidden="true" /></button><strong className="category-value">{used}</strong></div>{!hidden && <div className="category-track" {...(limit !== undefined ? { role: 'progressbar', 'aria-label': `Anggaran ${row.name}`, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(width), 'aria-valuetext': `${used}. ${status}` } : {})}><span className="category-fill" style={{ width: `${width}%`, ...(row.over ? {} : { background: color }) }} /></div>}{status && <span className="category-budget-note">{status}</span>}{limit !== undefined && limit > 0 && (() => {
               // MW-186b: the same pace line against this category's own budget.
               let pace: SpendingPace | null = null;
-              const days = cashflowResult.report!.categoryExpenseByDay.filter(([name]) => name === row.name).map(([, day, amount]): [string, number] => [day, amount]);
-              try { pace = spendingPace(days, month, clockDay, limit); } catch { pace = null; }
+              const days = categoryResult.report!.categoryExpenseByDay.filter(([name]) => name === row.name).map(([, day, amount]): [string, number] => [day, amount]);
+              try { pace = categoryPace(days, limit); } catch { pace = null; }
               return pace && <SpendingPaceChart pace={pace} currency={currency} category={row.name} />;
             })()}<SubcategoryTotals category={row.name} rows={subcategoryRows.get(row.name) ?? []} spent={row.spent} currency={currency} /></div>;
           })}{(categoryRows.hidden > 0 || allCategoriesShown) && <button type="button" className="text-link category-more" data-testid="category-more" aria-expanded={allCategoriesShown} onClick={() => setAllCategoriesShown(shown => !shown)}>{allCategoriesShown ? 'Tampilkan lebih sedikit' : `+${categoryRows.hidden} kategori lainnya`}</button>}</div> : <div className="empty-state compact"><Leaf size={28} /><p>Belum ada pengeluaran terkonfirmasi dalam cakupan ini.</p></div>}{budgetsShown && !data.demo && !!monthlyBudgets && Object.keys(monthlyBudgets).length > 0 && <BudgetRolloverToggle currency={currency} on={rolloverOn} error={budgetRollover.error} onChange={on => budgetRollover.save(setBudgetRollover(budgetRollover.rollover, currency, on))} />}{budgetSuggestions && !categoryPreferences.budgetsError && !categoryPreferences.error && !categoryPreferences.recovering && !isUnreadableCategorySettings(categoryPreferences.raw) && <BudgetSuggest currency={currency} current={monthlyBudgets} average={budgetSuggestions.average} lastMonth={budgetSuggestions.lastMonth} onApply={applyBudgetSuggestion} />}{budgetsHidden && <p className="field-help category-budget-hint">Anggaran bulanan tampil saat periode bulanan dan semua rekening dipilih.</p>}{cashflowResult.report && <p className="category-legend">Hanya kategori pengeluaran terkonfirmasi. Semua debit rekening tetap dihitung pada arus di atas.</p>}</div></section></div>

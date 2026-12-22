@@ -624,6 +624,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
     notes: [
       'Kartu menampilkan rentang periode sekarang, berapa hari lagi gajian berikutnya, pengeluaran terkonfirmasi di periode itu, dan sisa anggaran bulanan yang dihitung untuk periode itu.',
+      'Daftar kategori dan anggarannya di Ringkasan, grafik laju belanja, peringatan anggaran, sisa anggaran bulan lalu, dan usulan “Isi batas anggaran dari riwayat” ikut periode gajian juga. Judul daftar kategori menyebut rentangnya. Kartu arus uang dan halaman Transaksi tetap memakai bulan kalender.',
       'Isi 1 untuk kembali ke bulan biasa. Tanggal gajian ikut “Cadangkan semuanya”.',
     ],
   },

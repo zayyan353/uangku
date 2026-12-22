@@ -6,7 +6,10 @@ import { isValidDate } from './finance';
  * actual line adds up what was spent each day, through today (or the whole month once it is past).
  */
 export interface SpendingPace {
-  /** Days in the month. */
+  /** First and last date the pace covers: the calendar month, or a pay period (MW-189b). */
+  start: string;
+  end: string;
+  /** Days from start to end. */
   days: number;
   /** Days the actual line covers: today's day of the month, or all days for a past month. */
   through: number;
@@ -34,16 +37,25 @@ function daysIn(month: string): number {
  */
 export function spendingPace(expenseByDay: ReadonlyArray<readonly [string, number]>, month: string, today: string, limit: number): SpendingPace | null {
   if (!/^\d{4}-\d{2}$/.test(month) || !isValidDate(`${month}-01`) || !isValidDate(today)) throw new RangeError('Bulan atau tanggal laju belanja tidak valid.');
+  return spendingPaceBetween(expenseByDay, `${month}-01`, `${month}-${String(daysIn(month)).padStart(2, '0')}`, today, limit);
+}
+
+/**
+ * MW-189b: the same pace for any run of days from `start` to `end`, such as a pay period. Day numbers in
+ * the result count from `start`, so 1 is the first day of the period. Null before `start`.
+ */
+export function spendingPaceBetween(expenseByDay: ReadonlyArray<readonly [string, number]>, start: string, end: string, today: string, limit: number): SpendingPace | null {
+  if (!isValidDate(start) || !isValidDate(end) || end < start || !isValidDate(today)) throw new RangeError('Bulan atau tanggal laju belanja tidak valid.');
   if (!Number.isSafeInteger(limit) || limit <= 0) throw new RangeError('Batas laju belanja harus nominal positif.');
-  const current = today.slice(0, 7);
-  if (month > current) return null;
-  const days = daysIn(month);
-  const through = month < current ? days : Number(today.slice(8, 10));
+  if (today < start) return null;
+  const dayIndex = (date: string) => Math.round((Date.parse(`${date}T12:00:00Z`) - Date.parse(`${start}T12:00:00Z`)) / 86_400_000);
+  const days = dayIndex(end) + 1;
+  const through = today > end ? days : dayIndex(today) + 1;
   const perDay = new Array<number>(days).fill(0);
   for (const [day, amount] of expenseByDay) {
-    if (day.slice(0, 7) !== month) continue;
+    if (day < start || day > end) continue;
     if (!Number.isSafeInteger(amount) || amount < 0) throw new RangeError('Pengeluaran laju belanja tidak valid.');
-    perDay[Number(day.slice(8, 10)) - 1] += amount;
+    perDay[dayIndex(day)] += amount;
   }
   const cumulative: number[] = [];
   let spent = 0;
@@ -56,5 +68,5 @@ export function spendingPace(expenseByDay: ReadonlyArray<readonly [string, numbe
   const difference = spent - ideal;
   const margin = limit / 20;
   const status = difference > margin ? 'ahead' : difference < -margin ? 'behind' : 'on';
-  return { days, through, cumulative, limit, spent, ideal, difference, status };
+  return { start, end, days, through, cumulative, limit, spent, ideal, difference, status };
 }
