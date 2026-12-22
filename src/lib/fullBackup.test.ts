@@ -31,6 +31,7 @@ import { serializeNeedsWants } from './needsWants';
 import { serializeWalletMinimums } from './walletMinimum';
 import { serializeBalanceChecks } from './balanceChecks';
 import { serializeSubscriptionMarks } from './subscriptionMarks';
+import { serializeValueHistory, type ValueHistoryEntry } from './valueHistory';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -1011,6 +1012,31 @@ describe('MW-187b: subscription marks in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, subscriptionMarks: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian tanda langganan di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-184b: value history in full backups', () => {
+  // Sample data only.
+  const valueHistory: ValueHistoryEntry[] = [{ currency: 'IDR', month: '2026-12', date: '2026-12-22', investments: 2000000, assets: 500000, portfolio: 120000, portfolioCost: 100000, debts: 300000 }];
+
+  it('writes the history last, in its stored text, and reads it back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { valueHistory });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'valueHistory']);
+    expect(text).toContain(`"valueHistory":${serializeValueHistory(valueHistory)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.valueHistory).toEqual(valueHistory);
+    expect(fullBackupExtraLabels(restored)).toEqual(['riwayat nilai']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { valueHistory: [] })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the history is damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [{ currency: 'IDR' }], [{ ...valueHistory[0], extra: 1 }], [valueHistory[0], valueHistory[0]], [{ ...valueHistory[0], date: '2026-11-30' }], [{ ...valueHistory[0], debts: -1 }]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, valueHistory: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian riwayat nilai di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });

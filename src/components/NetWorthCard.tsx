@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { applyAssetInput, assetInput, removeAsset, type AssetInput, type ManualAsset } from '../lib/assets';
 import { formatDate, makeId, type Currency } from '../lib/finance';
 import { netWorth, type NetWorthRow } from '../lib/netWorth';
@@ -8,6 +8,9 @@ import { useAssets } from '../hooks/useAssets';
 import { useDebts } from '../hooks/useDebts';
 import { useInvestmentValues } from '../hooks/useInvestmentValues';
 import { usePortfolio } from '../hooks/usePortfolio';
+import { useValueHistory } from '../hooks/useValueHistory';
+import { netWorthHistory, valueSnapshot, withSnapshot } from '../lib/valueHistory';
+import ValueHistoryList from './ValueHistoryList';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 
@@ -44,6 +47,20 @@ function NetWorthBody({ data, currency, currencies, today, postings }: Omit<Prop
     catch (error) { return { rows: [], problem: error instanceof Error ? error.message : 'Kekayaan bersih belum dapat dihitung.' }; }
   }, [data.state, today, postings, investments.values, store.assets, debts.debts, portfolio.holdings, unreadable.length]);
   const choices = currencies.length ? currencies : [currency];
+  // MW-184b: today's values outside the ledger are written into the monthly history once they differ from what it holds.
+  const history = useValueHistory();
+  const [historyProblem, setHistoryProblem] = useState('');
+  const recording = useRef(false);
+  useEffect(() => {
+    if (recording.current || history.error || unreadable.length || result.problem || !result.rows.length) return;
+    let next;
+    try { next = withSnapshot(history.entries, valueSnapshot(result.rows, portfolio.holdings, today)); }
+    catch (error) { setHistoryProblem(error instanceof Error ? error.message : 'Riwayat nilai belum dapat dicatat.'); return; }
+    if (!next) return;
+    recording.current = true;
+    history.save(next).then(() => setHistoryProblem(''), (error: unknown) => setHistoryProblem(error instanceof Error ? error.message : 'Riwayat nilai belum tersimpan.'))
+      .finally(() => { recording.current = false; });
+  }, [history, unreadable.length, result, portfolio.holdings, today]);
 
   async function persist(next: ManualAsset[], done: string) {
     if (pending) return;
@@ -91,7 +108,9 @@ function NetWorthBody({ data, currency, currencies, today, postings }: Omit<Prop
         {row.debts > 0 && <div><dt>− Sisa utang dan cicilan</dt><dd data-testid="net-worth-debts" data-amount={shown(row.debts)}><PrivateAmount value={row.debts} currency={row.currency} /></dd></div>}
       </dl>
       {row.wallets === null && <p className="stat-foot">Ada dompet {row.currency} yang saldonya hari ini belum diketahui karena cek saldo berlaku sesudah tanggal ini.</p>}
+      <NetWorthMonths data={data} entries={history.entries} currency={row.currency} today={today} postings={postings} />
     </div>)}
+    {(history.error || historyProblem) && <p className="notice warning" role="alert" data-testid="net-worth-history-problem">{history.error || historyProblem}</p>}
     <h3 className="forecast-heading">Aset lain</h3>
     {store.assets.length === 0 && !form && <p className="stat-foot">Catat yang kamu punya di luar dompet, misalnya emas atau kripto, dengan perkiraan nilainya sekarang. Nilai investasi diisi di “Angka kebebasan finansial”, beli dan jual kripto atau reksa dana bisa dicatat di “Portofolio”, utang di “Utang dan cicilan”.</p>}
     {store.assets.length > 0 && <ul className="goal-list" data-testid="asset-list">{store.assets.map((asset, index) => {
@@ -110,6 +129,22 @@ function NetWorthBody({ data, currency, currencies, today, postings }: Omit<Prop
       : !store.error && <button type="button" className="button secondary small" disabled={pending} onClick={() => open()}>Tambah aset lain</button>}
     {message && <p className={`notice ${message.ok ? 'success' : 'warning'}`} role={message.ok ? 'status' : 'alert'} data-testid="assets-message">{message.text}</p>}
   </div>;
+}
+
+/** MW-184b: net worth at each month end since the history began; wallets from the ledger, the rest from the history. */
+function NetWorthMonths({ data, entries, currency, today, postings }: { data: SourceDocument; entries: Parameters<typeof netWorthHistory>[1]; currency: Currency; today: string; postings?: PostingContext }) {
+  const points = useMemo(() => {
+    try { return netWorthHistory(data.state, entries, currency, today, postings); } catch { return []; }
+  }, [data.state, entries, currency, today, postings]);
+  if (!points.length) return null;
+  const first = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${points[0].month}-01T00:00:00Z`));
+  return <>
+    <h3 className="forecast-heading">Per bulan</h3>
+    <ValueHistoryList rows={points.map(point => ({ month: point.month, amount: point.total }))} currency={currency} testId="net-worth-history" title={`Kekayaan bersih per bulan · ${currency}`} />
+    <p className="stat-foot" data-testid="net-worth-history-note">{points.length === 1
+      ? `Riwayatnya mulai dicatat ${first}. Tiap bulan nambah satu baris.`
+      : `Dicatat sejak ${first}. Saldo dompet dihitung dari catatanmu di akhir bulan; investasi, aset, portofolio, dan utang memakai nilai yang tercatat di bulan itu, atau bulan sebelumnya kalau tidak berubah.`}</p>
+  </>;
 }
 
 function AssetForm({ form, choices, pending, onChange, onSubmit, onCancel, onRemove }: {

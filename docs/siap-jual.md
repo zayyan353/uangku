@@ -208,7 +208,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Hitungan pembulatan | MW-197b catat sebagai transfer |
 | Harga dalam jam kerja | MW-199b perkiraan gaji sebagai pemasukan |
 | Dana darurat | ~~MW-200b catat setoran langsung~~ beres: tombol “Catat setoran” |
-| Kekayaan bersih | MW-184b grafik per bulan |
+| Kekayaan bersih | ~~MW-184b grafik per bulan~~ beres: “Per bulan” dari riwayat nilai |
 | Portofolio | MW-203b grafik nilai dari waktu ke waktu |
 | Harga per pakai | MW-214b isi dari transaksi pembelian |
 | Hari tanpa jajan | ~~MW-215b pilih bulan lain~~ beres, D1 |

@@ -33,6 +33,7 @@ import { NEEDS_WANTS_KEY, parseStoredNeedsWants, serializeNeedsWants } from './n
 import { BALANCE_CHECKS_KEY, parseStoredBalanceChecks, serializeBalanceChecks } from './balanceChecks';
 import { WALLET_MINIMUM_KEY, parseStoredWalletMinimums, serializeWalletMinimums } from './walletMinimum';
 import { SUBSCRIPTION_MARKS_KEY, parseStoredSubscriptionMarks, serializeSubscriptionMarks } from './subscriptionMarks';
+import { VALUE_HISTORY_KEY, parseStoredValueHistory, serializeValueHistory } from './valueHistory';
 import { parseStoredTemplates, serializeTemplates, TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 import { BASE_CLAIM_MS, LEDGER_LOCK, CATEGORY_LOCK, RESTORE_JOURNAL, baseClaimName, recoverProfile, restorePending, withProfileLocks, writeRestoredProfile } from './fullRestoreStorage';
 import { recordBackup } from './backupReminder';
@@ -407,6 +408,7 @@ export class LedgerPersistenceController {
     let nextMinimums: string | null | undefined;
     let nextBalanceChecks: string | null | undefined;
     let nextSubscriptionMarks: string | null | undefined;
+    let nextValueHistory: string | null | undefined;
     try {
       if (categories.totalBudgets) nextTotals = serializeTotalBudgets(categories.totalBudgets);
       if (categories.referenceRates) nextRates = serializeReferenceRates(categories.referenceRates);
@@ -438,6 +440,7 @@ export class LedgerPersistenceController {
       if (categories.walletMinimums) nextMinimums = serializeWalletMinimums(categories.walletMinimums);
       if (categories.balanceChecks) nextBalanceChecks = serializeBalanceChecks(categories.balanceChecks);
       if (categories.subscriptionMarks) nextSubscriptionMarks = serializeSubscriptionMarks(categories.subscriptionMarks);
+      if (categories.valueHistory) nextValueHistory = serializeValueHistory(categories.valueHistory);
     } catch (error) { this.update({ error: error instanceof Error ? error.message : 'Isian pada cadangan tidak valid.' }); return false; }
     const unsavedSections: string[] = [];
     const expectedSettings = categories.expectedRaw;
@@ -492,6 +495,7 @@ export class LedgerPersistenceController {
             { key: WALLET_MINIMUM_KEY, label: 'saldo minimum dompet', next: nextMinimums },
             { key: BALANCE_CHECKS_KEY, label: 'tanggal cek saldo', next: nextBalanceChecks },
             { key: SUBSCRIPTION_MARKS_KEY, label: 'tanda langganan', next: nextSubscriptionMarks },
+            { key: VALUE_HISTORY_KEY, label: 'riwayat nilai', next: nextValueHistory },
           ];
           const sections = listed.map(section => ({ ...section, raw: locks.claim && section.next !== undefined ? storage.getItem(section.key) : undefined }));
           const bases = [{ key: CATEGORY_SETTINGS_KEY, raw: expectedSettings, message: profileChangedMessage }];
@@ -578,6 +582,7 @@ export class LedgerPersistenceController {
       const minimums = storage.getItem(WALLET_MINIMUM_KEY);
       const balanceChecks = storage.getItem(BALANCE_CHECKS_KEY);
       const subscriptionMarks = storage.getItem(SUBSCRIPTION_MARKS_KEY);
+      const valueHistory = storage.getItem(VALUE_HISTORY_KEY);
       const serialize = () => {
         // MW-174: an unreadable stored value refuses the backup, as an unreadable budget does, rather than leaving it out unseen.
         let extras: FullBackupExtras;
@@ -593,7 +598,7 @@ export class LedgerPersistenceController {
             officialInflation: parseStoredOfficialInflation(inflation),
             portfolio: parseStoredPortfolio(portfolio), ...(kakeibo ? { kakeibo } : {}), saveRules: parseStoredSaveRules(saveRules), ...(challenge52 ? { challenge52 } : {}), savingTargets: parseStoredSavingTargets(targets), weeklyBudgets: parseStoredWeeklyBudgets(weekly), ...(viewMode ? { viewMode } : {}), costPerUse: parseStoredUseItems(costPerUse), ...(receiptSplits ? { receiptSplits } : {}), noSpend: parseStoredNoSpend(noSpend), needsWants: parseStoredNeedsWants(needsWants),
             walletMinimums: parseStoredWalletMinimums(minimums), balanceChecks: parseStoredBalanceChecks(balanceChecks),
-            subscriptionMarks: parseStoredSubscriptionMarks(subscriptionMarks) };
+            subscriptionMarks: parseStoredSubscriptionMarks(subscriptionMarks), valueHistory: parseStoredValueHistory(valueHistory) };
         } catch (error) {
           throw new Error(`Cadangan lengkap belum dapat dibuat. ${error instanceof Error ? error.message : 'Isian tersimpan tidak dapat dibaca.'} Nilai itu tidak ditimpa. Sementara itu, “Cadangkan transaksi saja” tetap bisa dipakai.`);
         }
@@ -637,6 +642,7 @@ export class LedgerPersistenceController {
         { key: WALLET_MINIMUM_KEY, raw: minimums, message },
         { key: BALANCE_CHECKS_KEY, raw: balanceChecks, message },
         { key: SUBSCRIPTION_MARKS_KEY, raw: subscriptionMarks, message },
+        { key: VALUE_HISTORY_KEY, raw: valueHistory, message },
       ], serialize);
     };
     if (!locks) return exportCurrent();

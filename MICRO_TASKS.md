@@ -7155,7 +7155,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `credit-cards-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
 
-- [ ] **MW-184 — Kekayaan bersih**
+- [x] **MW-184 — Kekayaan bersih**
   Permintaan pemilik 15 Desember 2026 (ide 5 dari daftar ide app keuangan
   lain): satu angka kekayaan bersih dari semua saldo, nilai investasi, dan
   aset lain dikurangi utang, dengan grafik bulanan.
@@ -7178,8 +7178,28 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     browser `net-worth-*` di `tests/cashflow_browser.py`, serta isian baru di
     `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (M) Grafik kekayaan bersih per bulan: saldo akhir bulan dari
+  - [x] **b.** (M) Grafik kekayaan bersih per bulan: saldo akhir bulan dari
     buku besar, ditambah catatan bulanan nilai investasi dan aset lain.
+    Riwayat nilai baru di kunci sendiri `uangku:value-history:v1` (paling
+    banyak 1.200 baris, 128 KiB): satu baris per mata uang per bulan berisi
+    nilai investasi, aset lain, portofolio (nilai dan modal), dan sisa utang
+    yang tampil hari itu, dengan tanggalnya. Kartu menulis baris bulan ini
+    hanya kalau angkanya berubah; bulan baru yang sama dengan bulan sebelumnya
+    tidak ditulis (dibawa). Mata uang yang hanya punya saldo dompet tidak
+    memulai riwayat, karena saldo dompet dihitung dari buku besar. Kartu
+    menampilkan “Per bulan” 12 bulan terakhir sejak riwayat dimulai, dengan
+    batang dan jumlah; mode privasi menyembunyikan jumlahnya. Riwayat ikut
+    “Cadangkan semuanya” dan pemulihannya; catatan di bagian Panduan
+    “Kekayaan bersih”.
+    *Keputusan pemilik 22 Desember 2026:* “Simpan riwayatnya” (format simpan
+    baru ini atas pilihan pemilik); “Semuanya ke file cadangan”.
+    *Keputusan agen (mudah dibatalkan):* grafik dimulai dari bulan pertama
+    yang tercatat, tidak menebak bulan sebelumnya; satu baris per bulan.
+    *Tes:* `src/lib/valueHistory.test.ts`, `NetWorthCard.test.tsx`,
+    `fullBackup.test.ts`, `persistence.test.ts`; isian baru di
+    `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI; belum dicoba di
+    iPhone, iPad, atau Safari asli.
 
 - [x] **MW-185 — Catat cepat dari iPhone**
   Permintaan pemilik 15 Desember 2026 (ide 6 dari daftar ide app keuangan

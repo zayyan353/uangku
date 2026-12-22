@@ -32,6 +32,7 @@ import { NEEDS_WANTS_LIMIT, serializeNeedsWants, validateNeedsWants, type NeedsW
 import { BALANCE_CHECKS_LIMIT, serializeBalanceChecks, validateBalanceChecks, type BalanceChecks } from './balanceChecks';
 import { WALLET_MINIMUM_LIMIT, serializeWalletMinimums, validateWalletMinimums, type WalletMinimum } from './walletMinimum';
 import { SUBSCRIPTION_MARKS_LIMIT, serializeSubscriptionMarks, validateSubscriptionMarks, type SubscriptionMark } from './subscriptionMarks';
+import { VALUE_HISTORY_LIMIT, serializeValueHistory, validateValueHistory, type ValueHistoryEntry } from './valueHistory';
 import { NewerVersionError, rejectNewerVersion } from './newerVersion';
 import { sourceKeys } from './sourceModel';
 import { MAX_RESTORE_BYTES, serializeBackup, readLedgerEnvelope, type StoredData } from './storage';
@@ -42,7 +43,7 @@ const FULL_BACKUP_FIELDS = ['app', 'version', 'ledger', 'categorySettings'] as c
 // templates stay byte-identical to earlier backups.
 // MW-174: the overall spending limit, the reference rates and the investment values follow the same rule.
 // MW-178c: so does the debt list, and MW-182a the savings goals.
-const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'categoryIcons', 'events', 'payPeriod', 'budgetRollover', 'merchantWatches', 'friendSplits', 'workHours', 'emergencyFund', 'officialInflation', 'portfolio', 'kakeibo', 'saveRules', 'challenge52', 'savingTargets', 'weeklyBudgets', 'viewMode', 'costPerUse', 'receiptSplits', 'noSpend', 'needsWants', 'walletMinimums', 'balanceChecks', 'subscriptionMarks'] as const;
+const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'categoryIcons', 'events', 'payPeriod', 'budgetRollover', 'merchantWatches', 'friendSplits', 'workHours', 'emergencyFund', 'officialInflation', 'portfolio', 'kakeibo', 'saveRules', 'challenge52', 'savingTargets', 'weeklyBudgets', 'viewMode', 'costPerUse', 'receiptSplits', 'noSpend', 'needsWants', 'walletMinimums', 'balanceChecks', 'subscriptionMarks', 'valueHistory'] as const;
 
 /**
  * MW-174: values kept under their own keys beside the ledger. Each is undefined when the file has no such section
@@ -80,6 +81,7 @@ export interface FullBackupExtras {
   walletMinimums?: WalletMinimum[];
   balanceChecks?: BalanceChecks;
   subscriptionMarks?: SubscriptionMark[];
+  valueHistory?: ValueHistoryEntry[];
 }
 
 export type RestoreFile =
@@ -125,6 +127,7 @@ export function fullBackupExtraLabels(file: FullBackupExtras): string[] {
     ...(file.walletMinimums ? ['saldo minimum dompet'] : []),
     ...(file.balanceChecks ? ['tanggal cek saldo'] : []),
     ...(file.subscriptionMarks ? ['tanda langganan'] : []),
+    ...(file.valueHistory ? ['riwayat nilai'] : []),
   ];
 }
 
@@ -168,7 +171,8 @@ export function serializeFullBackup(ledger: StoredData, categorySettings: Catego
     + section('needsWants', serializeNeedsWants(extras.needsWants ?? []))
     + section('walletMinimums', serializeWalletMinimums(extras.walletMinimums ?? []))
     + section('balanceChecks', serializeBalanceChecks(extras.balanceChecks ?? {}))
-    + section('subscriptionMarks', serializeSubscriptionMarks(extras.subscriptionMarks ?? []));
+    + section('subscriptionMarks', serializeSubscriptionMarks(extras.subscriptionMarks ?? []))
+    + section('valueHistory', serializeValueHistory(extras.valueHistory ?? []));
   // Embed the existing financial wire JSON directly, including its codec version.
   return `{"app":"${FULL_BACKUP_APP}","version":1,"ledger":${serializeBackup(ledger)},"categorySettings":${JSON.stringify(settings)}${budgetSection}${templateSection}${extraSections}}`;
 }
@@ -283,5 +287,7 @@ export function parseRestoreFile(text: string): RestoreFile {
   if (balanceChecks) extras.balanceChecks = balanceChecks;
   const subscriptionMarks = extra('subscriptionMarks', SUBSCRIPTION_MARKS_LIMIT, 'tanda langganan', validateSubscriptionMarks);
   if (subscriptionMarks) extras.subscriptionMarks = subscriptionMarks;
+  const valueHistory = extra('valueHistory', VALUE_HISTORY_LIMIT, 'riwayat nilai', validateValueHistory);
+  if (valueHistory) extras.valueHistory = valueHistory;
   return { kind: 'full', ledger: readLedgerEnvelope(full.ledger), categorySettings, ...(budgets ? { budgets } : {}), ...(templates ? { templates } : {}), ...extras };
 }

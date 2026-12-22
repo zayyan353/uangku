@@ -523,6 +523,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Nilai investasi diambil dari kartu “Angka kebebasan finansial”, sisa utang dari “Utang dan cicilan”.',
       'Nilai aset lain adalah perkiraanmu sendiri; Uangku tidak mengambil harga dari mana pun.',
       'Mata uang yang berbeda tidak dijumlahkan.',
+      'Di bawah kartu ada “Per bulan”: kekayaan bersih tiap akhir bulan. Riwayatnya mulai dicatat sejak kamu punya investasi, aset, portofolio, atau utang tercatat, dan ikut “Cadangkan semuanya”.',
     ],
   },
   {

@@ -11,6 +11,7 @@ const ALLOWED: Record<string, number> = {
   'components/WeeklyRecapCard.tsx': 1, // tinggi bilah rekap mingguan
   'components/SpendingCalendar.tsx': 1, // panjang bilah pola hari boros
   'components/WeeklyBudgetCard.tsx': 1, // panjang bilah anggaran mingguan
+  'components/ValueHistoryList.tsx': 1, // panjang batang riwayat kekayaan bersih dan portofolio (MW-184b)
 };
 
 function sources(dir: URL, prefix = ''): string[] {
