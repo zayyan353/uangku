@@ -74,6 +74,16 @@ describe('MW-159b investment value in the financial independence card', () => {
   });
 });
 
+describe('MW-230a contributions per month', () => {
+  it('stays folded and computes nothing until asked', () => {
+    stored.values = {}; stored.error = ''; privacy.hidden = false;
+    const html = render();
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('Lihat kontribusi per bulan');
+    expect(html).not.toContain('fi-contribution-row');
+  });
+});
+
 describe('MW-221a scenario sliders in the financial independence card', () => {
   it('starts from the recorded value and return and says when the number is reached', () => {
     // Median 100 a month → target 30.000; 10.000 at 10%, plus 20 a month.

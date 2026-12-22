@@ -12,6 +12,8 @@ import { typeLabels } from '../lib/entryTypeLabels';
 import { PrivateAmount, PrivateValue, usePrivacyAmounts } from './PrivacyAmounts';
 import { useCategoryIcons } from '../hooks/useCategoryIcons';
 import { categoryIconMap } from '../lib/categoryIcons';
+import { useReceiptSplits } from '../hooks/useReceiptSplits';
+import { activeReceiptSplit } from '../lib/receiptSplits';
 
 /** Icons for the built-in expense categories; a renamed or personal category keeps the plain arrow. */
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
@@ -37,6 +39,7 @@ export default function TransactionTable({ entries, state, data, onEdit, onDetai
   const { hidden } = usePrivacyAmounts();
   const categoryIcons = useCategoryIcons().icons;
   const emojis = useMemo(() => categoryIconMap(categoryIcons), [categoryIcons]);
+  const splits = useReceiptSplits().setting;
   const readOnlyEntryIds = useMemo(() => archivedReadOnlyEntryIds(data), [data]);
   // Taken out of `data` so the cache key is exactly what the lookup reads; React Compiler rejects a narrower key than the closure.
   const { metadata } = data;
@@ -59,10 +62,14 @@ export default function TransactionTable({ entries, state, data, onEdit, onDetai
     const rowLabel = hidden ? `${privateTitle} · ${wallet.name} · ${formatDate(entry.date)}` : entry.note || typeLabels[entry.type];
     const review = entryReviewStatus(entry);
     const knownCategory = review.category ? '' : entry.category;
-    let subtitle = entry.category || typeLabels[entry.type];
+    // MW-233b: a sub-category follows its category, as in "Makan › Kopi".
+    let subtitle = entry.category ? entry.subcategory ? `${entry.category} › ${entry.subcategory}` : entry.category : typeLabels[entry.type];
     if (quickCategory) subtitle = review.type ? knownCategory : typeLabels[entry.type];
     else if (entry.type === 'transfer') subtitle = `${wallet.name} → ${destination?.name}`;
     else if (review.type) subtitle = [knownCategory, 'Jenis belum dikonfirmasi'].filter(Boolean).join(' · ');
+    // MW-235a: a split receipt names its lines' categories; the transaction keeps its own category.
+    const split = quickCategory ? null : activeReceiptSplit(splits, entry);
+    if (split) subtitle = `Dipecah: ${[...new Set(split.map(line => line.category))].join(', ')}`;
     const archived = isCashLinkedEntry(state, entry) || readOnlyEntryIds.has(entry.id);
     const Icon = entry.type === 'transfer' ? ArrowLeftRight : entry.type === 'adjustment' ? SlidersHorizontal : positive ? ArrowDownLeft : CATEGORY_ICONS[entry.category] ?? ArrowUpRight;
     // MW-198a: the owner's own emoji for the category, where one is set, in place of the arrow or built-in icon.

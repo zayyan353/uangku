@@ -3,6 +3,8 @@ import { FoldHeader } from './CashflowOverview';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import { balanceForecast, DAILY_SPENDING_DAYS, type BalanceForecast } from '../lib/balanceForecast';
 import { formatDate, type Currency } from '../lib/finance';
+import { monthLabel } from '../lib/historyView';
+import { PROJECTION_MONTHS, yearEndProjection, type YearEndProjection } from '../lib/yearEndProjection';
 import type { SourceDocument } from '../lib/sourceModel';
 import type { PostingContext } from '../lib/transferPostings';
 
@@ -60,12 +62,47 @@ function DailySpendingView({ forecast, currency }: { forecast: BalanceForecast; 
   </div>;
 }
 
+/** MW-212a: a straight line from today's balance with the average of the last finished months. */
+export function YearEndView({ projection, currency, yearsAhead, onYears }: { projection: YearEndProjection; currency: Currency; yearsAhead: 0 | 1; onYears: (value: 0 | 1) => void }) {
+  const { hidden } = usePrivacyAmounts();
+  const shown = (value: number) => hidden ? undefined : value;
+  const { balance, averageNet, projected, months, target } = projection;
+  const year = Number(target.slice(0, 4));
+  const label = useId();
+  return <div className="forecast-year" data-testid="year-end">
+    <h3 className="forecast-heading"><span className="forecast-badge">Tebakan</span> Proyeksi saldo akhir tahun</h3>
+    <label className="field-help forecast-year-pick" htmlFor={label}>Sampai
+      <select id={label} className="field-input" aria-label="Proyeksi sampai" value={yearsAhead} onChange={event => onYears(event.target.value === '1' ? 1 : 0)}>
+        <option value={0}>Akhir tahun ini ({year - yearsAhead})</option>
+        <option value={1}>Akhir tahun depan ({year - yearsAhead + 1})</option>
+      </select>
+    </label>
+    {averageNet === null
+      ? <p className="field-help" data-testid="year-end-none">Belum ada bulan {currency} yang sudah selesai dengan pemasukan atau pengeluaran, jadi rata-rata per bulan belum bisa dihitung.</p>
+      : <>
+        <dl className="forecast-steps">
+          <div><dt>Saldo hari ini</dt><dd data-testid="year-end-balance" data-amount={balance === null ? undefined : shown(balance)}>{balance === null ? 'Belum dapat dipastikan' : <PrivateAmount value={balance} currency={currency} />}</dd></div>
+          <div><dt>{averageNet < 0 ? '−' : '+'} Rata-rata sisa per bulan × {projection.monthsLeft.toLocaleString('id-ID', { maximumFractionDigits: 1 })} bulan lagi</dt><dd data-testid="year-end-average" data-amount={shown(averageNet)}><PrivateAmount value={Math.abs(averageNet)} currency={currency} /> per bulan</dd></div>
+          <div><dt>Saldo {formatDate(target)}</dt><dd data-testid="year-end-total" data-amount={projected === null ? undefined : shown(projected)}><strong>{projected === null ? 'Belum dapat diperkirakan' : <PrivateAmount value={projected} currency={currency} />}</strong></dd></div>
+        </dl>
+        <p className="field-help forecast-daily-caption">Garis lurus, bukan janji: rata-rata pemasukan dikurangi pengeluaran {months.length === 1 ? `bulan ${monthLabel(months[0])}` : `${months.length} bulan terakhir yang sudah selesai (${monthLabel(months[0])}–${monthLabel(months[months.length - 1])})`}, maksimal {PROJECTION_MONTHS} bulan, dianggap terus sama sampai {formatDate(target)}. Kenaikan gaji, cicilan baru, atau belanja besar sekali jalan bisa mengubahnya.</p>
+      </>}
+  </div>;
+}
+
 function ForecastBody({ data, currency, today, postings }: Props) {
+  const [yearsAhead, setYearsAhead] = useState<0 | 1>(0);
   const result = useMemo(() => {
     try { return { forecast: balanceForecast(data, currency, today, postings) }; }
     catch (error) { return { error: error instanceof Error ? error.message : 'Perkiraan saldo belum dapat dihitung.' }; }
   }, [data, currency, today, postings]);
-  return result.forecast ? <BalanceForecastView forecast={result.forecast} currency={currency} today={today} /> : <p className="notice warning" role="alert">{result.error}</p>;
+  const projection = useMemo(() => {
+    try { return yearEndProjection(data, currency, today, yearsAhead, postings); } catch { return null; }
+  }, [data, currency, today, yearsAhead, postings]);
+  return result.forecast ? <>
+    <BalanceForecastView forecast={result.forecast} currency={currency} today={today} />
+    {projection && <YearEndView projection={projection} currency={currency} yearsAhead={yearsAhead} onYears={setYearsAhead} />}
+  </> : <p className="notice warning" role="alert">{result.error}</p>;
 }
 
 /** Folded until asked for: the history is only searched while the card is open. */
@@ -73,7 +110,7 @@ export default function BalanceForecastCard(props: Props) {
   const [open, setOpen] = useState(false);
   const controls = useId();
   return <section className="panel forecast-panel">
-    <FoldHeader mark="forecast" title="Perkiraan saldo akhir bulan" description={`Saldo hari ini ditambah pola rutin yang belum lewat · semua rekening ${props.currency}`}
+    <FoldHeader mark="forecast" title="Perkiraan saldo akhir bulan" description={`Saldo hari ini ditambah pola rutin yang belum lewat, plus proyeksi akhir tahun · semua rekening ${props.currency}`}
       open={open} controls={controls} onToggle={() => setOpen(value => !value)} />
     <div id={controls} hidden={!open}>{open && <ForecastBody {...props} />}</div>
   </section>;

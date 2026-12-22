@@ -1,5 +1,5 @@
-import { useMemo, useState, type FormEvent } from 'react';
-import { FI_MIN_MONTHS, financialIndependenceTarget } from '../lib/financialIndependence';
+import { useId, useMemo, useState, type FormEvent } from 'react';
+import { FI_MIN_MONTHS, fiContributions, financialIndependenceTarget } from '../lib/financialIndependence';
 import { formatDate, type Currency } from '../lib/finance';
 import { monthLabel } from '../lib/historyView';
 import { applyInvestmentInput, crossoverProjection, investmentInput, type CrossoverProjection, type InvestmentValue } from '../lib/investmentValues';
@@ -27,11 +27,44 @@ export default function FinancialIndependenceCard({ data, currency, today }: { d
       ? <p className="stat-foot" data-testid="fi-target-basis" data-amount={hidden ? undefined : result.monthlyMedian}>Median pengeluaran bulanan <PrivateAmount value={result.monthlyMedian} currency={currency} /> dari {months.length} bulan penuh ({range}) × 12 ÷ 4%.</p>
       : result && <p className="stat-foot" data-testid="fi-target-basis">Butuh catatan minimal {FI_MIN_MONTHS} bulan penuh di rekening {currency}{months.length ? `; baru ${months.length} bulan` : ''}.</p>}
     <p className="stat-foot">Kira-kira modal yang cukup menutup pengeluaran rutinmu bila setiap tahun ditarik 4% darinya. Hanya pengeluaran terkonfirmasi di rekening dan e-wallet {currency}; kategori Investasi tidak dihitung sebagai biaya hidup. Patokan kasar, bukan saran keuangan.</p>
+    {result?.months.length ? <ContributionPart data={data} currency={currency} today={today} /> : null}
     {data.demo
       ? <p className="stat-foot fi-investment-demo">Nilai investasi bisa dicatat setelah kamu memakai data sendiri.</p>
       : <InvestmentPart key={currency} currency={currency} today={today} monthlySpending={result?.monthlyMedian ?? null} />}
     {result?.monthlyMedian != null && result.monthlyMedian > 0 && <FiScenario key={currency} demo={data.demo} currency={currency} today={today} monthlySpending={result.monthlyMedian} />}
   </section>;
+}
+
+const percent = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2, minimumFractionDigits: 0 });
+
+/** MW-230a: what each counted month put toward the number above: income minus living spending. Folded until asked. */
+function ContributionPart({ data, currency, today }: { data: SourceDocument; currency: Currency; today: string }) {
+  const { hidden } = usePrivacyAmounts();
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const result = useMemo(() => {
+    if (!open) return null;
+    try { return { value: fiContributions(data, currency, today) }; }
+    catch (error) { return { error: error instanceof Error ? error.message : 'Kontribusi belum dapat dihitung.' }; }
+  }, [open, data, currency, today]);
+  return <div className="fi-contributions" data-testid="fi-contributions">
+    <button type="button" className="text-link" aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>
+      {open ? 'Sembunyikan kontribusi per bulan' : 'Lihat kontribusi per bulan'}</button>
+    <div id={id} hidden={!open}>{result && (result.value ? <>
+      <p className="stat-foot" data-testid="fi-contributions-total" data-amount={hidden ? undefined : result.value.total} data-average={hidden || result.value.average === null ? undefined : result.value.average}>
+        {`Total ${result.value.rows.length} bulan `}<PrivateAmount value={result.value.total} currency={currency} />{', rata-rata '}<PrivateAmount value={result.value.average ?? 0} currency={currency} />{' per bulan. Kontribusi = pemasukan dikurangi biaya hidup; uang yang masuk kategori Investasi ikut dihitung sebagai disisihkan.'}
+      </p>
+      <ul className="routine-list fi-contribution-list">{result.value.rows.map(row =>
+        <li key={row.month} className={row.saved < 0 ? 'is-negative' : undefined} data-testid="fi-contribution-row" data-month={row.month}
+          data-amount={hidden ? undefined : row.saved} data-share={hidden || row.shareBp === null ? undefined : row.shareBp}>
+          <span className="routine-name"><strong>{monthLabel(row.month)}</strong>
+            <span>{'Pemasukan '}<PrivateAmount value={row.income} currency={currency} />{' · biaya hidup '}<PrivateAmount value={row.living} currency={currency} />
+              {row.invested > 0 && <>{' · investasi '}<PrivateAmount value={row.invested} currency={currency} /></>}</span></span>
+          <span className="fi-contribution-value"><strong>{row.saved < 0 ? 'Minus ' : ''}<PrivateAmount value={Math.abs(row.saved)} currency={currency} /></strong>
+            {!hidden && row.shareBp !== null && <small>{`${percent.format(row.shareBp / 100)}% dari target`}</small>}</span>
+        </li>)}</ul>
+    </> : <p className="notice warning" role="alert">{result.error}</p>)}</div>
+  </div>;
 }
 
 /** The owner's own estimate, kept apart from the ledger; nothing here records or changes an entry. */
