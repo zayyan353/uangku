@@ -90,7 +90,7 @@ html[data-theme="dark"] .checkbox-row.invalid { color: #f0a394; }
 /* Kerangka 3.13.1: aturan bank terlipat di Isi kategori otomatis */
 .automation-rules { margin: 10px 0 14px; }
 .automation-rules summary { cursor: pointer; font-size: var(--text-md); font-weight: 600; color: var(--muted); min-height: 32px; display: flex; align-items: center; gap: 6px; }
-.automation-rules summary::before { content: '›'; display: inline-block; transition: transform .15s; }
+.automation-rules summary::before { content: '›'; display: inline-block; transition: transform var(--motion-quick) var(--ease); }
 .automation-rules[open] summary::before { transform: rotate(90deg); }
 .automation-rules summary::-webkit-details-marker { display: none; }
 .automation-rules p { margin: 4px 0 0; }

@@ -31,7 +31,7 @@
   .text-link:hover:not(:disabled) { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
   /* Transisi warna navigasi hanya saat kursor masuk: perpindahan halaman tetap seketika,
    jadi teks tidak pernah terbaca di tengah transisi (kontras tetap terukur benar). */
-  .nav-item:not(.active):hover { transition: background-color .16s, color .16s, transform .16s; }
+  .nav-item:not(.active):hover { transition: background-color var(--motion-quick) var(--ease), color var(--motion-quick) var(--ease), transform var(--motion-quick) var(--ease); }
 }
 :is(.button, .icon-button, .tab-group > button, .segmented-control button):active:not(:disabled) { filter: brightness(.94); }
 

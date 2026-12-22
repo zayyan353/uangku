@@ -121,7 +121,7 @@
 .fold-desc { color: var(--text-muted); font-size: var(--text-md); font-weight: 400; margin-top: 5px; line-height: 1.5; }
 .fold-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; padding: 0 0 18px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--radius-sm); }
 .fold-toggle[aria-expanded="false"] { padding-bottom: 0; }
-.fold-chevron { flex: none; color: var(--text-muted); transition: transform .18s ease; }
+.fold-chevron { flex: none; color: var(--text-muted); transition: transform var(--motion-quick) var(--ease); }
 .fold-toggle[aria-expanded="true"] .fold-chevron { transform: rotate(180deg); }
 .fold-body[hidden] { display: none; }
 .cashflow-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
@@ -227,7 +227,7 @@
 
 /* MW-24: satu gaya tab (mata uang, Aktif/Arsip, format impor) */
 .tab-group { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; width: fit-content; max-width: 100%; padding: 4px; border-radius: var(--radius-lg); background: var(--control-track, #eef2e6); }
-.tab-group > button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 8px 14px; border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--text-muted); font-size: var(--text-md); font-weight: 600; line-height: 1.3; cursor: pointer; transition: background .15s, color .15s; }
+.tab-group > button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 8px 14px; border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--text-muted); font-size: var(--text-md); font-weight: 600; line-height: 1.3; cursor: pointer; }
 .tab-group > button:hover:not(:disabled):not(.active) { background: var(--control-hover, #f8faf3); color: var(--control-text, #2e4a34); }
 .tab-group > button.active { background: var(--control-selected-surface, var(--surface)); border-color: var(--control-outline, #dfe6d9); color: var(--control-selected-text, #2e4a34); box-shadow: 0 1px 4px #2036190f; }
 .tab-group > button:disabled { opacity: .55; cursor: not-allowed; }

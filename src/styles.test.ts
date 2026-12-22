@@ -118,6 +118,19 @@ describe('styles.css', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('times every transition and animation with the motion tokens (MW-242)', () => {
+    let rest = css;
+    for (let at = css.indexOf('prefers-reduced-motion'); at !== -1; at = css.indexOf('prefers-reduced-motion', at + 1)) rest = rest.replace(blockAt(at), '');
+    const declarations = [...rest.matchAll(/(?<![-\w])(transition|animation):\s*([^;}]+)/g)].map(match => `${match[1]}: ${match[2].trim()}`);
+    expect(declarations.length).toBeGreaterThan(10);
+    const offenders = declarations.filter(declaration => {
+      const value = declaration.slice(declaration.indexOf(':') + 1);
+      if (value.trim() === 'none') return false;
+      return value.split(',').some(part => /\ball\b/.test(part) || /\d+m?s\b/.test(part) || !part.includes('var(--motion-') || !part.includes('var(--ease)'));
+    });
+    expect(offenders).toEqual([]);
+  });
+
   it('uses only the 400, 500, 600 and 700 font weights', () => {
     const weights = [...css.matchAll(/font-weight:\s*([^;}]+)/g)].map(match => match[1].trim());
     expect(weights.length).toBeGreaterThan(0);

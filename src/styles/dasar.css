@@ -15,6 +15,11 @@
   --muted: #52634f;
   --line: #e9ece5;
   --radius: 22px;
+  /* MW-242: gerak. Satu kurva dan dua durasi untuk semua transisi dan animasi
+     (panduan desain bagian 12). Semuanya mati di prefers-reduced-motion. */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-quick: .16s;
+  --motion-panel: .2s;
   /* MW-66: skala bersama. Radius: kartu dan panel memakai --radius. */
   --radius-2xs: 4px;
   --radius-xs: 6px;
@@ -44,7 +49,7 @@ body { margin: 0; min-width: 320px; }
 button, input, select, textarea { font: inherit; }
 button, input, select, textarea, a { -webkit-tap-highlight-color: transparent; }
 button:disabled { cursor: not-allowed; opacity: .46; }
-button { cursor: pointer; transition: background-color .16s, border-color .16s, color .16s, transform .16s; }
+button { cursor: pointer; transition: background-color var(--motion-quick) var(--ease), border-color var(--motion-quick) var(--ease), color var(--motion-quick) var(--ease), transform var(--motion-quick) var(--ease); }
 a { color: inherit; }
 svg { flex-shrink: 0; vertical-align: middle; }
 button svg { width: 18px; height: 18px; }
@@ -268,8 +273,8 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .notice.success { color: var(--success-text); border-color: var(--success-border); background: var(--success-tint, #f2f8e9); }
 .notice.warning { color: var(--warning-text); border-color: var(--warning-border); background: var(--warning-surface); }
 
-.modal-backdrop { position: fixed; inset: 0; background: var(--backdrop, #112c2180); backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center; z-index: var(--z-modal); padding: 24px; animation: fade-in .08s ease-out; }
-.modal { width: min(100%, 520px); max-height: calc(100dvh - 48px); border-radius: var(--radius); background: var(--surface); box-shadow: var(--modal-shadow, 0 24px 100px #09231635); display: flex; flex-direction: column; overflow: hidden; animation: rise-in .1s ease-out; }
+.modal-backdrop { position: fixed; inset: 0; background: var(--backdrop, #112c2180); backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center; z-index: var(--z-modal); padding: 24px; animation: fade-in var(--motion-panel) var(--ease); }
+.modal { width: min(100%, 520px); max-height: calc(100dvh - 48px); border-radius: var(--radius); background: var(--surface); box-shadow: var(--modal-shadow, 0 24px 100px #09231635); display: flex; flex-direction: column; overflow: hidden; animation: rise-in var(--motion-panel) var(--ease); }
 .modal-header { display: flex; align-items: center; justify-content: space-between; gap: 13px; padding: 24px 28px 20px; border-bottom: 1px solid var(--divider, #eef1e7); }
 .modal-header h2 { color: var(--text-emphasis, var(--text-accent)); font-size: 19px; letter-spacing: -.5px; font-weight: 600; margin: 0; }
 .modal-header p { font-size: var(--text-md); color: var(--text-muted); line-height: 1.7; margin: 6px 0 0; }
@@ -319,7 +324,7 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .rate-preview p { margin: 0; }
 .checkbox-row { display: flex; align-items: flex-start; gap: 9px; color: var(--text-muted); font-size: var(--text-md); line-height: 1.8; margin: 14px 0; }
 input[type=checkbox] { accent-color: #5f823f; width: 15px; height: 15px; cursor: pointer; flex-shrink: 0; margin: 2px 0 0; }
-.toast { border: var(--toast-border, none); position: fixed; bottom: 27px; left: calc(50% + var(--sidebar-width) / 2); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; background: var(--toast-surface, var(--forest)); color: var(--toast-text, #f3f8eb); border-radius: var(--radius-lg); padding: 15px 20px; box-shadow: 0 8px 35px #102d2426; font-size: var(--text-base); z-index: var(--z-toast); max-width: min(90vw, 540px); line-height: 1.65; animation: fade-in .2s ease-out; }
+.toast { border: var(--toast-border, none); position: fixed; bottom: 27px; left: calc(50% + var(--sidebar-width) / 2); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; background: var(--toast-surface, var(--forest)); color: var(--toast-text, #f3f8eb); border-radius: var(--radius-lg); padding: 15px 20px; box-shadow: 0 8px 35px #102d2426; font-size: var(--text-base); z-index: var(--z-toast); max-width: min(90vw, 540px); line-height: 1.65; animation: fade-in var(--motion-panel) var(--ease); }
 .toast svg { width: 18px; height: 18px; flex-shrink: 0; }
 .mobile-nav { display: none; }
 .screen-reader-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
