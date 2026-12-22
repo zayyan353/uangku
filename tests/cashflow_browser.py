@@ -1090,7 +1090,8 @@ def monthly_trend(case):
     expect(difference).to_be_visible()
     chart_months = chart.evaluate("chart => [...chart.querySelectorAll('[data-chart-month]')].map(col => col.dataset.chartMonth)")
     values = difference.get_attribute('data-values').split(' ')
-    assert len(values) == 6 and values[chart_months.index('2026-10')] == '-300', (chart_months, values)
+    # In minor units like the table's data-amount: October is 20.000 in minus 50.000 out.
+    assert len(values) == 6 and values[chart_months.index('2026-10')] == '-30000', (chart_months, values)
     box = difference.bounding_box()
     assert box and box['width'] > 0 and box['height'] > 0, box
     assert difference.evaluate('el => el.getBoundingClientRect().right <= innerWidth + 1'), 'Difference line leaves the screen'
@@ -1180,10 +1181,11 @@ def recurring_panel(case):
     expect(panel.get_by_test_id('recurring-mark-help')).to_be_visible()
     expect(panel.get_by_test_id('recurring-split')).to_have_count(0)
     music = panel.get_by_role('checkbox', name='Tandai langganan musik sintetis sebagai langganan', exact=True)
+    # The box follows the stored mark, which is saved a moment after the click, so wait for it rather than use check().
     if mobile:
         music.tap()
     else:
-        music.check()
+        music.click()
     expect(music).to_be_checked()
     expect(panel.get_by_test_id('recurring-subscriptions')).to_have_attribute('data-amount', '60000')
     expect(panel.get_by_test_id('recurring-subscriptions')).to_contain_text('(1 tagihan)')
@@ -1196,7 +1198,7 @@ def recurring_panel(case):
     if mobile:
         music.tap()
     else:
-        music.uncheck()
+        music.click()
     expect(music).not_to_be_checked()
     expect(panel.get_by_test_id('recurring-split')).to_have_count(0)
     assert page.evaluate("() => localStorage.getItem('uangku:subscription-marks:v1')") is None, 'Unmarking left a stored mark'
@@ -2297,8 +2299,10 @@ def budget_rollover(case):
     expect(box).not_to_be_checked()
     # Off: the set limits alone. 200 of 1.000 for food.
     expect(food).to_have_attribute('aria-valuenow', '20')
-    expect(panel.locator('.category-budget-note')).to_have_count(2)
-    assert not any('bulan lalu' in text for text in panel.locator('.category-budget-note').all_inner_texts())
+    # MW-186b's pace lines share the note style, so count only the limit notes.
+    notes = panel.locator('.category-budget-note:not([data-testid])')
+    expect(notes).to_have_count(2)
+    assert not any('bulan lalu' in text for text in notes.all_inner_texts())
     box.check()
     expect(toggle.get_by_test_id('budget-rollover-message')).to_contain_text('sekarang ikut dihitung')
     assert json.loads(stored()) == ['TRY']
