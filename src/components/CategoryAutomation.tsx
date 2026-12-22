@@ -62,7 +62,7 @@ export default function CategoryAutomation({ data, settingsRaw, settingsError, o
     {ruleBlocked && <div className="notice warning">{ruleBlocked}</div>}
     {ruleNotice && <div className="notice success" role="status">{ruleNotice}</div>}
     {error && <div className="notice error" role="alert"><FailureText text={error} /></div>}
-    {!rows.length ? <div className="empty-state compact" data-testid="automation-empty"><CheckCheck size={26} /><p>Belum ada kategori yang disarankan oleh aturan atau riwayat transaksi. Tambahkan kata atau frasa merchant lewat Kelola kategori bila ada yang ingin diisi otomatis.</p></div> : <>
+    {!rows.length ? <div className="empty-state compact" data-testid="automation-empty"><CheckCheck size={28} /><p>Belum ada kategori yang disarankan oleh aturan atau riwayat transaksi. Tambahkan kata atau frasa merchant lewat Kelola kategori bila ada yang ingin diisi otomatis.</p></div> : <>
       <div className="category-automation-list">{rows.slice((page - 1) * 50, page * 50).map((row, index) => {
         const wallet = wallets.get(row.entry.walletId);
         const view = presentation(row.entry);

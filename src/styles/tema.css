@@ -165,7 +165,7 @@ body { background: var(--canvas); }
   padding-left: 12px;
 }
 .theme-picker-icon { display: inline-grid; place-items: center; pointer-events: none; }
-.theme-picker-icon svg { width: 18px; height: 18px; }
+.theme-picker-icon svg { width: var(--icon-md); height: var(--icon-md); }
 .theme-picker select {
   color: var(--text);
   background: transparent;

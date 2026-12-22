@@ -157,7 +157,7 @@ export default function GenericImportMapper({ wallet, entries, disabled = false,
     </select></label>;
   }
   return <section className="panel generic-import" aria-label="Pemetaan impor umum">
-    <div className="panel-header"><div><h2>Impor CSV / Excel umum</h2><p>Pilih kolom file dan periksa nominal sebelum menyimpan.</p></div><FileSpreadsheet size={24} /></div>
+    <div className="panel-header"><div><h2>Impor CSV / Excel umum</h2><p>Pilih kolom file dan periksa nominal sebelum menyimpan.</p></div><FileSpreadsheet size={28} /></div>
     {folded && <div className="notice generic-import-folded" data-testid="mapping-folded"><span><strong>{hidden ? 'File mutasi' : filename}</strong> sudah dibaca dengan pemetaan ini. Pratinjaunya ada di bawah.</span><button type="button" className="button secondary small" disabled={controlsDisabled} onClick={() => setReopened(true)}>Ubah pemetaan</button></div>}
     <div hidden={folded}>
     <p className="field-help generic-import-intro">File harus berisi satu rekening dan satu mata uang, dengan <strong>saldo setelah setiap transaksi</strong>. Saldo yang tidak tersedia tidak akan dibuat-buat. File dibaca di browser dan tidak dikirim ke server.{onSavePlain && ' File tanpa kolom saldo tetap bisa disimpan sebagai catatan biasa: pilih filenya, lalu centang “File ini tidak punya kolom saldo”.'}</p>

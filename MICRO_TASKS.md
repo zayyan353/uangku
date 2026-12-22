@@ -8377,3 +8377,23 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `src/screenText.test.ts` (baru) menolak tanda pisah panjang di dalam
   teks dan judul `h1` sampai `h6` yang diakhiri titik (gagal pada kode sebelum
   MW ini); `tests/category_browser.py` ikut teks baru.
+
+- [x] **MW-248 — Ukuran ikon dan satu ketebalan garis (siap jual T7)** (S)
+  Permintaan pemilik 22 Desember 2026 (tahap merapikan dengan panduan desain,
+  bagian 7).
+  *Selesai:* `dasar.css` punya `--icon-sm` (16px), `--icon-md` (18px), dan
+  `--icon-lg` (28px). Semua aturan ukuran ikon di CSS memakai token itu
+  (sebelumnya 12 sampai 37px di 40-an aturan): 16 di teks, tombol, dan baris;
+  18 di menu samping, navigasi bawah HP, kotak ikon (dompet, kartu angka,
+  pengingat), dan ikon pembuka catatan; 28 untuk keadaan kosong, area tarik
+  file, dan ikon file impor. Ketebalan garis yang ditimpa sendiri (1,3 sampai
+  1,8 di delapan tempat) dibuang, jadi semua ikon memakai ketebalan bawaan
+  lucide. Angka `size` di komponen disamakan dengan ukuran yang benar-benar
+  tampil (84 tempat).
+  *Keputusan agen (mudah dibatalkan):* ikon plus di tombol catat bulat di HP
+  tetap 24px karena tombol itu 52px dan aksi utama; logo dan grafik tidak
+  dihitung sebagai ikon.
+  *Tes:* `src/icons.test.ts` (baru) menolak ukuran ikon CSS di luar ketiga
+  token, ketebalan garis yang ditimpa, dan `size` selain 16, 18, atau 28 di
+  komponen (gagal pada kode sebelum MW ini).
+  *Belum terbukti:* tampilan belum dilihat di HP asli.

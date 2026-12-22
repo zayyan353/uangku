@@ -45,7 +45,7 @@ fungsi sekaligus, jadi pemeriksaan per fungsi sesudahnya tidak diulang.
 - [x] **T5.** Bayangan: dua tingkat netral, hanya untuk yang melayang.
 - [x] **T6.** Teks layar: tanda pisah panjang di kalimat dan titik di judul
   pendek dibuang.
-- [ ] **T7.** Ukuran ikon: 16 di teks dan tombol, 18 di menu, satu ketebalan.
+- [x] **T7.** Ukuran ikon: 16 di teks dan tombol, 18 di menu, satu ketebalan.
 - [ ] **T8.** Ringkasan punya satu elemen utama: kartu saldo lebih menonjol,
   kartu angka ringkas tidak lagi sama tinggi dan sama bentuk.
 - [ ] **T9.** Spasi di luar kelipatan 4 dirapikan, file CSS per file.

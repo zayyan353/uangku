@@ -20,7 +20,7 @@ th input.selection-checkbox { vertical-align: middle; margin-right: 8px; }
 .transaction-cell.selectable > .selection-checkbox { align-self: center; }
 .transactions-table tbody tr:has(input.selection-checkbox:checked) { background: var(--row-selected, #f7faef); }
 .transfer-suggestion { display: flex; flex-direction: column; align-items: stretch; gap: 9px; grid-column: 1 / -1; padding: 14px; margin: 0 0 18px; border: 1px solid var(--tint-border, #dce7d2); border-radius: var(--radius-lg); background: var(--tint-surface, #f3f8eb); color: var(--text-muted); font-size: var(--text-md); line-height: 1.7; }
-.transfer-suggestion > svg { width: 19px; height: 19px; color: var(--text-muted); margin-top: 2px; }
+.transfer-suggestion > svg { width: var(--icon-md); height: var(--icon-md); color: var(--text-muted); margin-top: 2px; }
 .transfer-suggestion > div { flex: 1; min-width: 0; }
 .transfer-suggestion strong { display: block; color: var(--text-emphasis, var(--text-muted)); font-size: var(--text-base); font-weight: 600; }
 .transfer-suggestion p { margin: 0; overflow-wrap: anywhere; }
@@ -125,7 +125,7 @@ th input.selection-checkbox { vertical-align: middle; margin-right: 8px; }
   .pending-banner .text-link, .pending-banner .button { margin-left: 28px; }
   .mobile-nav { position: fixed; z-index: var(--z-nav); left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--nav-surface, #fcfff8f5); border-top: 1px solid var(--nav-border, #e1e8d6); backdrop-filter: blur(15px); padding: 9px 8px calc(10px + env(safe-area-inset-bottom)); }
   .mobile-nav button { display: flex; align-items: center; flex-direction: column; justify-content: center; gap: 5px; border: none; background: transparent; padding: 5px; color: var(--text-muted); font-size: var(--text-xs); border-radius: var(--radius-md); transition: transform var(--motion-quick) var(--ease); }
-  .mobile-nav button svg { width: 20px; height: 20px; stroke-width: 1.7; }
+  .mobile-nav button svg { width: var(--icon-md); height: var(--icon-md); }
   .mobile-nav button.active { color: var(--control-selected-text, #496c34); background: var(--nav-active-surface, #edf4e1); font-weight: 600; }
   .toast { bottom: 90px; left: 50%; width: max-content; max-width: calc(100vw - 35px); font-size: var(--text-md); padding: 13px 16px; }
   .modal-backdrop { padding: 15px; }
@@ -187,7 +187,7 @@ th input.selection-checkbox { vertical-align: middle; margin-right: 8px; }
   .currency-toolbar .currency-label { display: none; }
   .currency-toolbar .date-pill { margin-left: auto; padding: 0 8px; gap: 5px; min-height: 44px; }
   .currency-toolbar .date-pill input { width: 128px; max-width: 128px; font-size: var(--text-sm); min-height: 42px; }
-  .currency-toolbar .date-pill > svg { width: 12px; height: 12px; }
+  .currency-toolbar .date-pill > svg { width: var(--icon-sm); height: var(--icon-sm); }
   .currency-code { font-size: var(--text-sm); }
   .page-subtitle { font-size: var(--text-base); }
   .greeting-leaf { font-size: 26px; }
@@ -199,7 +199,7 @@ th input.selection-checkbox { vertical-align: middle; margin-right: 8px; }
   .stat-label { font-size: var(--text-sm); }
   .stat-foot { font-size: var(--text-xs); }
   .stat-icon { width: 33px; height: 33px; margin-bottom: 13px; }
-  .stat-icon svg { width: 17px; height: 17px; }
+  .stat-icon svg { width: var(--icon-md); height: var(--icon-md); }
   .stat-value { font-size: 22px; }
   .panel-header h2 { font-size: var(--text-lg); }
   .panel-header p { font-size: var(--text-sm); }
@@ -226,7 +226,7 @@ th input.selection-checkbox { vertical-align: middle; margin-right: 8px; }
   .transactions-table:not(.import-table) td.actions-column { padding-left: 0; padding-right: 0; }
   .transactions-table:not(.import-table) .transaction-cell { min-width: 0; gap: 7px; }
   .transactions-table:not(.import-table) .transaction-icon { width: 27px; height: 27px; border-radius: var(--radius-sm); }
-  .transactions-table:not(.import-table) .transaction-icon svg { width: 13px; height: 13px; }
+  .transactions-table:not(.import-table) .transaction-icon svg { width: var(--icon-sm); height: var(--icon-sm); }
   .transactions-table:not(.import-table) .transaction-note { max-width: 100%; font-size: var(--text-xs); }
   .transactions-table:not(.import-table) .transaction-mobile-meta { display: block; font-size: var(--text-xs); color: var(--text-muted); line-height: 1.6; margin-top: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .transactions-table:not(.import-table) .amount-cell strong { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: var(--text-md); letter-spacing: 0; }

@@ -1168,9 +1168,9 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   }
   // A ledger without a single entry gets a way in instead of panels of Rp 0.
   const startGuide = !data.demo && activeState.entries.length === 0 ? <section className="panel start-guide" data-testid="start-guide" aria-labelledby="start-guide-title"><div className="panel-header"><div><h2 id="start-guide-title">Mulai dari sini</h2><p>Hitungan saldo dan rincian arus muncul setelah ada catatan pertama.</p></div></div><ol className="start-steps">
-    <li><span className="start-step-text"><strong>Isi saldo awal dompet</strong><span>Tulis saldo yang ada sekarang supaya angka berikutnya berangkat dari titik yang benar.</span></span><button className="button secondary small" onClick={() => navigate('wallets')}>Buka Dompet <ArrowRight size={15} /></button></li>
-    <li><span className="start-step-text"><strong>Catat transaksi pertama</strong><span>Satu catatan kecil sudah cukup untuk memulai.</span></span><button className="button secondary small" onClick={() => openTx('expense')}><Plus size={15} /> Catat sekarang</button></li>
-    <li><span className="start-step-text"><strong>Atau impor mutasi rekening</strong><span>Biar file dari bank yang mengisi catatannya.</span></span><button className="button secondary small" onClick={() => navigate('import')}>Buka Impor mutasi <ArrowRight size={15} /></button></li>
+    <li><span className="start-step-text"><strong>Isi saldo awal dompet</strong><span>Tulis saldo yang ada sekarang supaya angka berikutnya berangkat dari titik yang benar.</span></span><button className="button secondary small" onClick={() => navigate('wallets')}>Buka Dompet <ArrowRight size={16} /></button></li>
+    <li><span className="start-step-text"><strong>Catat transaksi pertama</strong><span>Satu catatan kecil sudah cukup untuk memulai.</span></span><button className="button secondary small" onClick={() => openTx('expense')}><Plus size={16} /> Catat sekarang</button></li>
+    <li><span className="start-step-text"><strong>Atau impor mutasi rekening</strong><span>Biar file dari bank yang mengisi catatannya.</span></span><button className="button secondary small" onClick={() => navigate('import')}>Buka Impor mutasi <ArrowRight size={16} /></button></li>
   </ol><p className="field-help guide-hint">Mau tahu fitur lain? <button type="button" className="text-link" onClick={() => navigate('guide')}>Baca panduan</button></p></section> : undefined;
   /** From a category row on Ringkasan: the same wallet and period, searched by the category's name. */
   function openCategoryHistory(name: string) {
@@ -1180,8 +1180,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     if (categoryPreferences.settings.names.includes(name)) historyStore.setHistoryCategory(name); else historyStore.setQuery(name);
   }
   /** Review nudge and latest entries; on phones they follow the cashflow cards instead of closing the page. */
-  const overviewRecent = <>{pendingCount > 0 && <button className="pending-banner" onClick={() => openHistory('all', 'all', 'review')}><span className="pending-icon"><CircleHelp size={20} /></span><span className="pending-banner-copy"><strong>{pendingCount} catatan bisa dirapikan nanti</strong><span>{[pendingReview.type > 0 && `${pendingReview.type} jenis perlu dicek`, pendingReview.category > 0 && `${pendingReview.category} kategori belum diisi`].filter(Boolean).map(reason => `${reason}. `).join('').replace(/\. (?=\d)/g, ' · ')}Saldo sudah tercatat.</span></span><span className="pending-cta">Cek catatan <ArrowRight size={16} /></span></button>}
-    {!startGuide && <section className="panel transactions-panel"><div className="panel-header"><div><h2>Transaksi terbaru</h2><p>{dashboardWallet?.name ?? `Semua dompet ${currency}`} · {cashflowPeriod === 'all' ? 'Semua periode' : reportMonth}</p></div><button className="text-link" onClick={() => openHistory(cashflowScope, cashflowPeriod)}>Semua transaksi <ArrowRight size={15} /></button></div><TransactionTable entries={recentEntries.slice(0, 5)} state={state} data={data} onEdit={editEntry} onDetail={setAmountDetail} /></section>}</>;
+  const overviewRecent = <>{pendingCount > 0 && <button className="pending-banner" onClick={() => openHistory('all', 'all', 'review')}><span className="pending-icon"><CircleHelp size={18} /></span><span className="pending-banner-copy"><strong>{pendingCount} catatan bisa dirapikan nanti</strong><span>{[pendingReview.type > 0 && `${pendingReview.type} jenis perlu dicek`, pendingReview.category > 0 && `${pendingReview.category} kategori belum diisi`].filter(Boolean).map(reason => `${reason}. `).join('').replace(/\. (?=\d)/g, ' · ')}Saldo sudah tercatat.</span></span><span className="pending-cta">Cek catatan <ArrowRight size={16} /></span></button>}
+    {!startGuide && <section className="panel transactions-panel"><div className="panel-header"><div><h2>Transaksi terbaru</h2><p>{dashboardWallet?.name ?? `Semua dompet ${currency}`} · {cashflowPeriod === 'all' ? 'Semua periode' : reportMonth}</p></div><button className="text-link" onClick={() => openHistory(cashflowScope, cashflowPeriod)}>Semua transaksi <ArrowRight size={16} /></button></div><TransactionTable entries={recentEntries.slice(0, 5)} state={state} data={data} onEdit={editEntry} onDetail={setAmountDetail} /></section>}</>;
   // On a phone the Ringkasan reads top-down in the order things depend on each other:
   // currency, balance, scope and period, money in and out. Banners and the month field follow that order.
   // The untouched sample is not "unsaved work"; a demo the user has added to and stored keeps its real status.
@@ -1201,7 +1201,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     if (page === 'transactions') { historyStore.periodBeforeSearch.current = null; historyStore.setHistoryPeriod(next); }
     if (value !== 'all') setMonth(value);
   }
-  const monthControl = page !== 'wallets' && page !== 'import' && page !== 'guide' ? <div className="month-stepper" role="group" aria-label="Periode laporan"><button type="button" className="icon-button" aria-label="Bulan sebelumnya" disabled={periodAll} onClick={() => setMonth(priorMonth(month))}><ChevronLeft size={16} /></button><label className="date-pill"><History size={15} aria-hidden="true" /><select aria-label={page === 'transactions' ? 'Periode transaksi' : 'Bulan laporan'} value={periodAll ? 'all' : month} onChange={e => choosePeriod(e.target.value)}><option value="all">Seluruh catatan</option>{monthChoices.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label><button type="button" className="icon-button" aria-label="Bulan berikutnya" disabled={periodAll} onClick={() => setMonth(nextMonth(month))}><ChevronRight size={16} /></button></div> : null;
+  const monthControl = page !== 'wallets' && page !== 'import' && page !== 'guide' ? <div className="month-stepper" role="group" aria-label="Periode laporan"><button type="button" className="icon-button" aria-label="Bulan sebelumnya" disabled={periodAll} onClick={() => setMonth(priorMonth(month))}><ChevronLeft size={16} /></button><label className="date-pill"><History size={16} aria-hidden="true" /><select aria-label={page === 'transactions' ? 'Periode transaksi' : 'Bulan laporan'} value={periodAll ? 'all' : month} onChange={e => choosePeriod(e.target.value)}><option value="all">Seluruh catatan</option>{monthChoices.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label><button type="button" className="icon-button" aria-label="Bulan berikutnya" disabled={periodAll} onClick={() => setMonth(nextMonth(month))}><ChevronRight size={16} /></button></div> : null;
   const versionNotice = showBuildUpdate && <div className={data.demo ? undefined : 'backup-reminder'} role="status" data-testid="build-update">
     <strong>Versi baru tersedia.</strong>{' '}
     <button className={data.demo ? 'text-link' : 'button ghost small'} onClick={() => {
@@ -1215,7 +1215,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         data-testid="storage-warning"
       >
         <span className="demo-banner-icon">
-          <AlertTriangle size={20} />
+          <AlertTriangle size={18} />
         </span>
         <div className="demo-banner-copy">
           <strong>Ruang penyimpanan browser terpakai {storageUsage.percent}%.</strong>
@@ -1237,7 +1237,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         data-reason={reminderReason}
       >
         <span className="demo-banner-icon">
-          <Download size={20} />
+          <Download size={18} />
         </span>
         <div className="demo-banner-copy">
           <strong>{reminderReason === 'never' ? 'Belum ada cadangan lengkap.' : 'Sudah lebih dari 7 hari sejak cadangan terakhir.'}</strong>
@@ -1254,7 +1254,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       </div>}
       {staleWallets.length > 0 && (
         <div className="backup-reminder statement-reminder" role="status" data-testid="statement-reminder" data-wallets={staleWallets.length}>
-          <span className="demo-banner-icon"><History size={20} /></span>
+          <span className="demo-banner-icon"><History size={18} /></span>
           <div className="demo-banner-copy">
             <strong>{staleWallets.length === 1
               ? `Mutasi ${staleWallets[0].name} baru tersimpan sampai ${formatDate(staleWallets[0].through)}.`
@@ -1269,7 +1269,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       )}
       {!data.demo && versionNotice}
       {budgetWarning && <div className="backup-reminder" role="status" data-testid="budget-warning">
-        <span className="demo-banner-icon"><AlertTriangle size={20} /></span>
+        <span className="demo-banner-icon"><AlertTriangle size={18} /></span>
         <div className="demo-banner-copy">
           <strong>{budgetWarning.name === undefined ? 'Batas seluruh pengeluaran' : `Anggaran ${budgetWarning.name}`} {budgetWarning.status === 'over' ? 'melewati batas' : budgetWarning.spent === budgetWarning.limit ? 'habis' : 'hampir habis'}.</strong>
           <span>{monthLabel(budgetMonth)} · semua rekening {currency}. Pengeluaran terkonfirmasi {displayMoney(budgetWarning.spent, currency)} dari {displayMoney(budgetWarning.limit, currency)}.{budgetWarning.others > 0 && (budgetWarning.name === undefined ? ` Ada ${budgetWarning.others} anggaran kategori yang juga mencapai 80% atau lebih.` : ` Ada ${budgetWarning.others} ${budgetWarning.withTotal ? 'batas' : 'kategori'} lain yang juga mencapai 80% atau lebih.`)}</span>
@@ -1277,7 +1277,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         <button className="button ghost small" onClick={closeReminder}>Nanti saja</button>
       </div>}
       {data.demo && <div className="demo-banner">
-        <span className="demo-banner-icon"><Sparkles size={20} /></span>
+        <span className="demo-banner-icon"><Sparkles size={18} /></span>
         <div className="demo-banner-copy">
           <strong>Kenalan dulu pakai data contoh.</strong>
           <span className={blocked ? 'demo-banner-alert' : page === 'import' ? 'demo-banner-import' : 'demo-banner-detail'}>{blocked ? 'Penyimpanan perlu dipulihkan. Yang tampil adalah contoh sementara.' : page === 'import' ? 'Mulai dengan data sendiri sebelum mengimpor mutasi asli.' : 'Transaksi yang kamu tambahkan di sini bisa dibawa saat mulai memakai data sendiri.'}</span>
@@ -1289,13 +1289,13 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       </div>}
   </>;
   const notification = toast && <div className={`toast${toast.error ? ' error' : toast.inTransactionForm ? ' transaction-receipt' : ''}`} role={toast.error ? 'alert' : 'status'}>
-    {toast.error ? <AlertTriangle size={19} /> : <CheckCircle2 size={19} />}
+    {toast.error ? <AlertTriangle size={18} /> : <CheckCircle2 size={18} />}
     <span>{toast.text}{toast.detail && <details key={`${toast.text}\n${toast.detail}`} className="toast-detail">
       <summary>Detail teknis</summary><span>{toast.detail}</span>
     </details>}</span>
     {toast.action && <button type="button" className="toast-action" onClick={() => { const run = toast.action!.run; setToast(null); run(); }}>{toast.action.label}</button>}
     {toast.undo && <button type="button" className="toast-action" onClick={() => { const run = toast.undo!; setToast(null); run(); }}>Urungkan</button>}
-    <button type="button" aria-label="Tutup pemberitahuan" onClick={dismissToast}><X size={15} /></button>
+    <button type="button" aria-label="Tutup pemberitahuan" onClick={dismissToast}><X size={16} /></button>
   </div>;
   const conflictInForm = ledger.status === 'conflict' && !!(txModal || walletModal || categoryAutomation || currencyManager);
   function confirmReload() {
@@ -1323,7 +1323,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   </div>;
   // MW-104: shown on every page until acknowledged; the set-aside text stays in the browser.
   const journalSetAside = ledger.setAsideJournals > 0 && <div className="backup-reminder" role="status" data-testid="restore-journal-set-aside">
-    <span className="demo-banner-icon"><AlertTriangle size={20} /></span>
+    <span className="demo-banner-icon"><AlertTriangle size={18} /></span>
     <div className="demo-banner-copy">
       <strong>Catatan pemulihan yang tidak terbaca telah disisihkan.</strong>
       <span>Data tersimpan tidak diubah. Pengaturan kategori mungkin berasal dari pemulihan yang terputus: periksa lewat Kelola kategori, atau pulihkan lagi dari cadangan lengkap.</span>
@@ -1338,7 +1338,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           <span className="breadcrumb-root">Ruang pribadi</span>
           <ChevronRight
             className="breadcrumb-separator"
-            size={13}
+            size={16}
             aria-hidden="true"
           />
           <strong>{page === 'guide' ? GUIDE_LABEL : NAVIGATION.find(n => n.page === page)?.label}</strong>
@@ -1438,7 +1438,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
                 className="button secondary"
                 onClick={() => openTx('transfer')}
               >
-                <ArrowLeftRight size={17} /> Pindah uang</button>
+                <ArrowLeftRight size={16} /> Pindah uang</button>
               <button
                 className="button primary"
                 onClick={() => openTx('expense')}
@@ -1472,7 +1472,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
               <button
                 className="text-link"
                 onClick={() => navigate('wallets')}
-              >Lihat semua <ArrowRight size={15} />
+              >Lihat semua <ArrowRight size={16} />
               </button>
             </div>
             <div className="wallet-list">{overviewWallets.map(w => {
@@ -1498,7 +1498,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
               </div>;
             })}{!availableCurrencyWallets.length &&
               <div className="empty-state compact">
-                <WalletIcon size={25} />
+                <WalletIcon size={28} />
                 <p>Belum ada dompet aktif {currency}.</p>
                 <button
                   className="text-link"
@@ -1509,7 +1509,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
               className="text-link wallet-panel-more"
               data-testid="overview-more-wallets"
               onClick={() => navigate('wallets')}
-            >+{availableCurrencyWallets.length - overviewWallets.length} dompet lainnya <ArrowRight size={15} />
+            >+{availableCurrencyWallets.length - overviewWallets.length} dompet lainnya <ArrowRight size={16} />
             </button>}{availableCurrencyWallets.length > 0 &&
             <button
               className="wallet-panel-add"
@@ -1534,8 +1534,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             const carry = limit !== undefined && rolledBudgets && Object.hasOwn(rolledBudgets.carry, row.name) ? rolledBudgets.carry[row.name] : 0;
             const carried = carry > 0 ? ` · termasuk sisa bulan lalu ${displayMoney(carry, currency)}` : carry < 0 ? ` · sudah dipotong lewat bulan lalu ${displayMoney(-carry, currency)}` : '';
             const status = limit === undefined ? '' : (row.over ? `Lewat ${displayMoney(-(row.remaining ?? 0), currency)} dari anggaran` : `Sisa ${displayMoney(row.remaining ?? 0, currency)}`) + carried;
-            return <div className={`category-row${limit !== undefined ? ' budgeted' : ''}${row.over ? ' over-budget' : ''}`} key={row.name}><div className="category-labels"><button type="button" className="category-name category-open" title={`Lihat transaksi ${row.name}`} onClick={() => openCategoryHistory(row.name)}><span className="category-dot" style={{ background: color }} />{categoryEmojis.has(row.name) && <span className="category-emoji" aria-hidden="true">{categoryEmojis.get(row.name)}</span>}{row.name}<ChevronRight size={13} aria-hidden="true" /></button><strong className="category-value">{used}</strong></div>{!hidden && <div className="category-track" {...(limit !== undefined ? { role: 'progressbar', 'aria-label': `Anggaran ${row.name}`, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(width), 'aria-valuetext': `${used}. ${status}` } : {})}><span className="category-fill" style={{ width: `${width}%`, ...(row.over ? {} : { background: color }) }} /></div>}{status && <span className="category-budget-note">{status}</span>}<SubcategoryTotals category={row.name} rows={subcategoryRows.get(row.name) ?? []} spent={row.spent} currency={currency} /></div>;
-          })}{(categoryRows.hidden > 0 || allCategoriesShown) && <button type="button" className="text-link category-more" data-testid="category-more" aria-expanded={allCategoriesShown} onClick={() => setAllCategoriesShown(shown => !shown)}>{allCategoriesShown ? 'Tampilkan lebih sedikit' : `+${categoryRows.hidden} kategori lainnya`}</button>}</div> : <div className="empty-state compact"><Leaf size={27} /><p>Belum ada pengeluaran terkonfirmasi dalam cakupan ini.</p></div>}{budgetsShown && !data.demo && !!monthlyBudgets && Object.keys(monthlyBudgets).length > 0 && <BudgetRolloverToggle currency={currency} on={rolloverOn} error={budgetRollover.error} onChange={on => budgetRollover.save(setBudgetRollover(budgetRollover.rollover, currency, on))} />}{budgetSuggestions && !categoryPreferences.budgetsError && !categoryPreferences.error && !categoryPreferences.recovering && !isUnreadableCategorySettings(categoryPreferences.raw) && <BudgetSuggest currency={currency} current={monthlyBudgets} average={budgetSuggestions.average} lastMonth={budgetSuggestions.lastMonth} onApply={applyBudgetSuggestion} />}{budgetsHidden && <p className="field-help category-budget-hint">Anggaran bulanan tampil saat periode bulanan dan semua rekening dipilih.</p>}{cashflowResult.report && <p className="category-legend">Hanya kategori pengeluaran terkonfirmasi. Semua debit rekening tetap dihitung pada arus di atas.</p>}</div></section></div>
+            return <div className={`category-row${limit !== undefined ? ' budgeted' : ''}${row.over ? ' over-budget' : ''}`} key={row.name}><div className="category-labels"><button type="button" className="category-name category-open" title={`Lihat transaksi ${row.name}`} onClick={() => openCategoryHistory(row.name)}><span className="category-dot" style={{ background: color }} />{categoryEmojis.has(row.name) && <span className="category-emoji" aria-hidden="true">{categoryEmojis.get(row.name)}</span>}{row.name}<ChevronRight size={16} aria-hidden="true" /></button><strong className="category-value">{used}</strong></div>{!hidden && <div className="category-track" {...(limit !== undefined ? { role: 'progressbar', 'aria-label': `Anggaran ${row.name}`, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(width), 'aria-valuetext': `${used}. ${status}` } : {})}><span className="category-fill" style={{ width: `${width}%`, ...(row.over ? {} : { background: color }) }} /></div>}{status && <span className="category-budget-note">{status}</span>}<SubcategoryTotals category={row.name} rows={subcategoryRows.get(row.name) ?? []} spent={row.spent} currency={currency} /></div>;
+          })}{(categoryRows.hidden > 0 || allCategoriesShown) && <button type="button" className="text-link category-more" data-testid="category-more" aria-expanded={allCategoriesShown} onClick={() => setAllCategoriesShown(shown => !shown)}>{allCategoriesShown ? 'Tampilkan lebih sedikit' : `+${categoryRows.hidden} kategori lainnya`}</button>}</div> : <div className="empty-state compact"><Leaf size={28} /><p>Belum ada pengeluaran terkonfirmasi dalam cakupan ini.</p></div>}{budgetsShown && !data.demo && !!monthlyBudgets && Object.keys(monthlyBudgets).length > 0 && <BudgetRolloverToggle currency={currency} on={rolloverOn} error={budgetRollover.error} onChange={on => budgetRollover.save(setBudgetRollover(budgetRollover.rollover, currency, on))} />}{budgetSuggestions && !categoryPreferences.budgetsError && !categoryPreferences.error && !categoryPreferences.recovering && !isUnreadableCategorySettings(categoryPreferences.raw) && <BudgetSuggest currency={currency} current={monthlyBudgets} average={budgetSuggestions.average} lastMonth={budgetSuggestions.lastMonth} onApply={applyBudgetSuggestion} />}{budgetsHidden && <p className="field-help category-budget-hint">Anggaran bulanan tampil saat periode bulanan dan semua rekening dipilih.</p>}{cashflowResult.report && <p className="category-legend">Hanya kategori pengeluaran terkonfirmasi. Semua debit rekening tetap dihitung pada arus di atas.</p>}</div></section></div>
         {!mobileOverview && overviewRecent}
         {shownOverviewMode === 'sederhana' ? <SimpleOverviewNote onShowAll={() => changeOverviewMode('lengkap')} /> : <>
         <div className="overview-cards" data-testid="overview-cards">

@@ -79,7 +79,7 @@ export default function TransactionsPage({
     downloadText(`\ufeff${historyCsv(rows)}`, `uangku-riwayat-${scope}-${deviceDay()}.csv`, 'text/csv;charset=utf-8');
     notify(`${allTransactions.length} transaksi diunduh sebagai CSV.`);
   }
-  return <section className="panel transactions-panel">{tools}{isReviewQueue && <div className="review-scope"><CircleHelp size={19} /><div><strong>Perlu dirapikan · <span data-testid="review-total" data-count={pendingCount}>{pendingCount}</span> catatan</strong><p>Semua mata uang dan semua periode. <span hidden={!pendingReview.type}><span data-testid="review-types" data-count={pendingReview.type}>{pendingReview.type}</span> jenis perlu dicek{pendingReview.category > 0 ? ' · ' : '. '}</span><span hidden={!pendingReview.category}><span data-testid="review-categories" data-count={pendingReview.category}>{pendingReview.category}</span> kategori belum diisi. </span>Saldo sudah tercatat.</p></div><button className="button secondary small review-back" onClick={onReset}><ChevronLeft size={15} /> Semua transaksi</button></div>}{!isReviewQueue && <TidyCheck state={activeState} today={today} postingContext={postingContext} readOnlyEntryIds={readOnlyEntryIds} onEdit={onEdit} />}<HistoryFilters isReviewQueue={isReviewQueue} query={query} onQueryChange={value => {
+  return <section className="panel transactions-panel">{tools}{isReviewQueue && <div className="review-scope"><CircleHelp size={18} /><div><strong>Perlu dirapikan · <span data-testid="review-total" data-count={pendingCount}>{pendingCount}</span> catatan</strong><p>Semua mata uang dan semua periode. <span hidden={!pendingReview.type}><span data-testid="review-types" data-count={pendingReview.type}>{pendingReview.type}</span> jenis perlu dicek{pendingReview.category > 0 ? ' · ' : '. '}</span><span hidden={!pendingReview.category}><span data-testid="review-categories" data-count={pendingReview.category}>{pendingReview.category}</span> kategori belum diisi. </span>Saldo sudah tercatat.</p></div><button className="button secondary small review-back" onClick={onReset}><ChevronLeft size={16} /> Semua transaksi</button></div>}{!isReviewQueue && <TidyCheck state={activeState} today={today} postingContext={postingContext} readOnlyEntryIds={readOnlyEntryIds} onEdit={onEdit} />}<HistoryFilters isReviewQueue={isReviewQueue} query={query} onQueryChange={value => {
         setQuery(value);
         if (value.trim() && !query.trim() && historyPeriod === 'month') { periodBeforeSearch.current = historyPeriod; setHistoryPeriod('all'); }
         else if (!value.trim() && periodBeforeSearch.current) { setHistoryPeriod(periodBeforeSearch.current); periodBeforeSearch.current = null; }
@@ -139,9 +139,9 @@ export default function TransactionsPage({
         groupByDate={historySort === 'newest' || historySort === 'oldest'}
         quickCategory={isReviewQueue ? { names: categoryNames, apply: onQuickCategory } : undefined}
         empty={isReviewQueue && pendingCount === 0
-        ? <div className="empty-state" data-testid="review-empty"><CheckCircle2 size={30} /><h3>Semua sudah rapi</h3><p>Tidak ada catatan yang perlu dicek atau diisi kategorinya.</p><div className="empty-actions"><button className="button secondary small" onClick={onReset}>Kembali ke semua transaksi</button></div></div>
+        ? <div className="empty-state" data-testid="review-empty"><CheckCircle2 size={28} /><h3>Semua sudah rapi</h3><p>Tidak ada catatan yang perlu dicek atau diisi kategorinya.</p><div className="empty-actions"><button className="button secondary small" onClick={onReset}>Kembali ke semua transaksi</button></div></div>
         : historyFiltered || matchesElsewhere.length > 0
-        ? <div className="empty-state" data-testid="history-empty-filtered"><Search size={30} /><h3>Tidak ada yang cocok</h3><p>Tidak ada transaksi untuk filter atau pencarian ini.</p><div className="empty-actions">
+        ? <div className="empty-state" data-testid="history-empty-filtered"><Search size={28} /><h3>Tidak ada yang cocok</h3><p>Tidak ada transaksi untuk filter atau pencarian ini.</p><div className="empty-actions">
           {matchesElsewhere.map(({ currency: code, count }) => <button key={code} type="button" className="button secondary small" onClick={() => onCurrencyChange(code)}>
             {count} hasil di {code === 'TRY' ? 'TL' : code}
           </button>)}
@@ -150,7 +150,7 @@ export default function TransactionsPage({
           className="empty-state"
           data-testid="history-empty"
         >
-          <History size={30} />
+          <History size={28} />
           <h3>Belum ada transaksi di sini</h3>
           <p>Mulai dari satu catatan kecil, atau impor mutasi rekeningmu.</p>
           <div className="empty-actions">
@@ -158,7 +158,7 @@ export default function TransactionsPage({
               className="button primary small"
               onClick={onRecord}
             >
-              <Plus size={15} /> Catat transaksi pertama</button>
+              <Plus size={16} /> Catat transaksi pertama</button>
             <button
               className="button secondary small"
               onClick={onImport}
