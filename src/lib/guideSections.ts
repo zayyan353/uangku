@@ -217,7 +217,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Di Ringkasan, kategori yang punya sub-kategori menampilkan total tiap sub-kategori di bawahnya. File CSV dari Transaksi punya kolom Sub-kategori sendiri.',
     ],
     notes: [
-      'Sub-kategori boleh kosong. Kalau kategorinya diganti, sub-kategorinya ikut terhapus.',
+      'Sub-kategori boleh kosong. Kalau kategorinya diganti di formulir, sub-kategorinya dilepas dan formulir memberi tahu. Pilih “Pakai juga di …” untuk membawanya ke kategori baru, atau kembali ke kategori lama untuk mengembalikannya.',
       'Sub-kategori ikut tersimpan di “Cadangkan semuanya” dan pulih bersama transaksinya. File cadangan lama tetap bisa dipulihkan.',
     ],
   },

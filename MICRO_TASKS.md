@@ -8489,3 +8489,12 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   Tidak ada kunci baru.
   *Tes:* `src/components/HistoryFilters.test.ts`.
   *Belum terbukti:* belum dilihat di browser.
+- [x] **MW-257 — Sub-kategori tidak hilang diam-diam (siap jual tahap 3)** (S)
+  Mengganti kategori di formulir transaksi dulu langsung mengosongkan
+  sub-kategori tanpa kabar. Sekarang formulir menulis bahwa sub-kategori itu
+  dilepas, dengan tombol "Pakai juga di [kategori baru]". Kembali ke kategori
+  lama mengembalikan sub-kategorinya; mengetik sub-kategori baru menutup
+  pesannya. Yang tersimpan tetap hanya sub-kategori yang ada di kolom saat
+  Simpan. Tidak ada kunci baru.
+  *Tes:* kasus browser `subcategories` di `tests/cashflow_browser.py`.
+  *Belum terbukti:* tes browser hanya jalan di CI.

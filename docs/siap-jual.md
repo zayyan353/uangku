@@ -110,7 +110,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 |---|---|
 | Cari dan filter | ~~Filter kategori hanya memuat kategori dari pengaturan~~ beres di MW-256: kategori lama yang masih dipakai catatan punya bagian sendiri |
 | Batalkan hapus atau ubah | Periksa standar |
-| Sub-kategori | Sub-kategori terhapus saat kategori diganti di formulir; beri tahu sebelum hilang |
+| Sub-kategori | ~~Sub-kategori terhapus diam-diam saat kategori diganti~~ beres di MW-257: formulir memberi tahu dan menawarkan membawanya |
 | Pecah struk | D3 |
 | Cek kerapian | Periksa standar |
 
