@@ -1,6 +1,7 @@
 import { UNCATEGORIZED } from './categorySettings';
 import { isValidDate, type Currency } from './finance';
 import { merchantKey } from './merchantKey';
+import { activeReceiptSplit, type ReceiptLine, type ReceiptSplits } from './receiptSplits';
 import type { SourceDocument } from './sourceModel';
 import { createPostingDateIndex, entryPostings, isExpensePosting, type PostingContext } from './transferPostings';
 
@@ -15,7 +16,7 @@ export const RECAP_WEEKS = 12;
 const DAY_MS = 86_400_000;
 const TRANSFER_FEE = 'Biaya transfer';
 
-interface RecapItem { entryId: string; date: string; amount: number; category: string; note: string; place: string }
+interface RecapItem { entryId: string; date: string; amount: number; category: string; note: string; place: string; lines?: readonly ReceiptLine[] }
 
 export interface RecapWeek {
   /** Monday, YYYY-MM-DD. */
@@ -53,7 +54,7 @@ function add(total: number, amount: number): number {
 }
 
 /** Twelve weeks, oldest first, the last one holding `today`. Throws on an invalid date. */
-export function weeklyRecap(data: SourceDocument, currency: Currency, today: string, context?: PostingContext): RecapWeek[] {
+export function weeklyRecap(data: SourceDocument, currency: Currency, today: string, context?: PostingContext, splits?: ReceiptSplits): RecapWeek[] {
   if (!isValidDate(today)) throw new RangeError('Tanggal rekap mingguan tidak valid.');
   // One week more than shown, so the first shown week has its week before too.
   const firstStart = addDays(weekStart(today), -7 * RECAP_WEEKS);
@@ -72,6 +73,9 @@ export function weeklyRecap(data: SourceDocument, currency: Currency, today: str
         note: entry.type === 'transfer' ? '' : entry.note, place: entry.type === 'transfer' ? '' : merchantKey(entry.note),
       };
       item.amount = add(item.amount, -posting.signedAmount);
+      // MW-253: a receipt split counts each line under its own category; the purchase itself stays one item.
+      const lines = posting.role === 'ordinary' ? activeReceiptSplit(splits, entry) : null;
+      if (lines) item.lines = lines;
       items.set(key, item);
     }
   }
@@ -101,7 +105,9 @@ export function weeklyRecap(data: SourceDocument, currency: Currency, today: str
     const places = new Map<string, { name: string; date: string; count: number; amount: number; entries: Set<string> }>();
     let biggest: RecapItem | null = null;
     for (const item of weekItems) {
-      categories.set(item.category, add(categories.get(item.category) ?? 0, item.amount));
+      let rest = item.amount;
+      for (const line of item.lines ?? []) { categories.set(line.category, add(categories.get(line.category) ?? 0, line.amount)); rest = add(rest, -line.amount); }
+      if (rest) categories.set(item.category, add(categories.get(item.category) ?? 0, rest));
       if (!biggest || item.amount > biggest.amount || (item.amount === biggest.amount && item.date > biggest.date)) biggest = item;
       if (!item.place) continue;
       const place = places.get(item.place) ?? { name: item.note, date: item.date, count: 0, amount: 0, entries: new Set<string>() };

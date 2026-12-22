@@ -8454,3 +8454,14 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   `src/lib/persistence.test.ts` (pemulihan per kunci), dan
   `tests/full_backup_browser.py` (cadangan dan pulihkan di browser, CI).
   *Belum terbukti:* belum dicoba dengan file cadangan asli pemilik.
+- [x] **MW-253 — Pecahan struk dihitung di semua kartu kategori (siap jual D3)** (S)
+  Baris pecahan struk (MW-235a) sekarang dihitung di kategorinya sendiri juga
+  di periode gajian, target hemat, peringatan anggaran di formulir transaksi,
+  ringkasan untuk AI, refleksi bulanan (Kakeibo), rekap mingguan (struknya
+  tetap satu belanja), hari tanpa jajan (hari terhitung jajan kalau salah satu
+  barisnya di kategori jajan), aturan nabung per kategori (hanya baris di
+  kategori itu), dan acara. Pengeluaran gak biasa dan inflasi pribadi sengaja
+  tetap membandingkan struk utuh.
+  *Tes:* `src/lib/receiptSplitsCards.test.ts` (satu struk dua baris di tiap
+  perhitungan, dibandingkan tanpa pecahan).
+  *Belum terbukti:* kartu belum dilihat di browser dengan struk asli.

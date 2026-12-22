@@ -64,8 +64,13 @@ fungsi sekaligus, jadi pemeriksaan per fungsi sesudahnya tidak diulang.
   agen 2 Desember 2026, sebelum keputusan pemilik "semuanya ke file
   cadangan"). *Beres di MW-252:* tanggalnya ikut "Cadangkan semuanya" dan
   pulihkan.
-- [ ] **D3.** Pecah struk dihitung di semua kartu yang memakai kategori.
-  Sekarang baru laporan utama, anggaran, dan bulan sama tahun lalu.
+- [x] **D3.** Pecah struk dihitung di semua kartu yang memakai kategori.
+  Sekarang baru laporan utama, anggaran, dan bulan sama tahun lalu. *Beres di
+  MW-253:* periode gajian, target hemat, peringatan anggaran di formulir,
+  ringkasan untuk AI, refleksi bulanan, rekap mingguan, hari tanpa jajan,
+  aturan nabung per kategori, dan acara. Pengeluaran gak biasa dan inflasi
+  pribadi tetap membandingkan satu struk utuh, karena yang dibandingkan
+  harga per belanja, bukan jumlah per kategori.
 - [ ] **D4.** Pilihan yang sekarang hilang saat halaman dibuka lagi ikut
   disimpan dan dicadangkan: rentang rasio tabungan, geseran skenario
   kebebasan finansial, dompet dan rentang grafik saldo.

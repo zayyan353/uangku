@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { aiSummaryText } from '../lib/aiSummaryText';
+import { useReceiptSplits } from '../hooks/useReceiptSplits';
 import type { Currency } from '../lib/finance';
 import type { SourceDocument } from '../lib/sourceModel';
 import Modal from './Modal';
@@ -23,13 +24,14 @@ export default function AiSummaryExport({ data, currency, month, today, budgets 
   data: SourceDocument; currency: Currency; month: string; today: string; budgets?: Readonly<Record<string, number>>;
 }) {
   const { hidden } = usePrivacyAmounts();
+  const splits = useReceiptSplits().setting ?? undefined;
   const [preview, setPreview] = useState<Preview | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [error, setError] = useState('');
   function open() {
     setRevealed(false);
     try {
-      setPreview({ text: aiSummaryText(data, { currency, month, today, budgets }), status: 'ready' });
+      setPreview({ text: aiSummaryText(data, { currency, month, today, budgets, splits }), status: 'ready' });
       setError('');
     } catch (problem) {
       setPreview(null);

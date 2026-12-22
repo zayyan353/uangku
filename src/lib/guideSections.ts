@@ -199,7 +199,8 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Pilih “Simpan pecahan”. Baris transaksinya lalu menulis “Dipecah” dengan kategori-kategorinya.',
     ],
     notes: [
-      'Catatan transaksinya sendiri tidak berubah. Laporan kategori dan anggaran di Ringkasan menghitung tiap baris di kategorinya.',
+      'Catatan transaksinya sendiri tidak berubah. Semua kartu yang memakai kategori menghitung tiap baris di kategorinya, dari laporan dan anggaran sampai refleksi bulanan, rekap mingguan, hari tanpa jajan, aturan nabung, dan acara.',
+      'Pengeluaran gak biasa dan inflasi pribadi tetap melihat struknya utuh, karena keduanya membandingkan harga satu belanja.',
       'Kalau nominal transaksinya diubah, pecahannya tidak dihitung lagi sampai diubah lewat “Ubah pecahan”. “Hapus pecahan” mengembalikan transaksi ke kategorinya.',
       'Pecahan struk ikut tersimpan di “Cadangkan semuanya” dan pulih bersama isi lainnya.',
     ],

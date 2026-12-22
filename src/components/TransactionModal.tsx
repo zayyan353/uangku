@@ -24,6 +24,7 @@ import { buildCashflowReport } from '../lib/cashflowReport';
 import { monthLabel } from '../lib/historyView';
 import Modal from './Modal';
 import { useUnloadWarning } from '../hooks/useUnloadWarning';
+import { useReceiptSplits } from '../hooks/useReceiptSplits';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, PrivateValue, maskedMoney, usePrivacyAmounts } from './PrivacyAmounts';
 import SourceDetails from './SourceDetails';
@@ -182,16 +183,18 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   const budgetLimits = type === 'expense' && source && source.kind !== 'cash' && !balanceNeedsRecovery ? budgets?.[source.currency] : undefined;
   const budgetCurrency = source?.currency;
   const budgetMonth = isValidDate(date) ? date.slice(0, 7) : '';
+  // MW-253: receipt split lines count under their own categories, as on the main report.
+  const splits = useReceiptSplits().setting ?? undefined;
   const budgetTotals = useMemo(() => {
     if (!budgetLimits || !budgetCurrency || !budgetMonth || !Object.hasOwn(budgetLimits, category)) return null;
     try {
-      const report = buildCashflowReport(data, { currency: budgetCurrency, month: budgetMonth, today: balanceDay, period: 'month' });
+      const report = buildCashflowReport(data, { currency: budgetCurrency, month: budgetMonth, today: balanceDay, period: 'month', splits });
       return report.notStarted ? null : report.categoryTotals;
     } catch {
       // A monthly total outside the safe range cannot support a budget comparison.
       return null;
     }
-  }, [budgetLimits, budgetCurrency, budgetMonth, category, data, balanceDay]);
+  }, [budgetLimits, budgetCurrency, budgetMonth, category, data, balanceDay, splits]);
   const continueButton = useRef<HTMLButtonElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
 

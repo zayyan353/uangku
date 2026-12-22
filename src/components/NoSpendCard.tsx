@@ -4,6 +4,7 @@ import { monthLabel } from '../lib/historyView';
 import { noSpendMonth } from '../lib/noSpend';
 import type { SourceDocument } from '../lib/sourceModel';
 import { useNoSpend } from '../hooks/useNoSpend';
+import { useReceiptSplits } from '../hooks/useReceiptSplits';
 
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; today: string; categoryNames: readonly string[] }
 
@@ -28,10 +29,12 @@ function NoSpendBody({ data, currency, today, categoryNames }: Omit<Props, 'demo
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const month = today.slice(0, 7);
+  // MW-253: receipt split lines count under their own categories, as on the main report.
+  const splits = useReceiptSplits().setting ?? undefined;
   const result = useMemo(() => {
-    try { return { month: noSpendMonth(data, currency, month, today, store.categories), problem: '' }; }
+    try { return { month: noSpendMonth(data, currency, month, today, store.categories, splits), problem: '' }; }
     catch (error) { return { month: null, problem: error instanceof Error ? error.message : 'Hari tanpa jajan belum dapat dihitung.' }; }
-  }, [data, currency, month, today, store.categories]);
+  }, [data, currency, month, today, store.categories, splits]);
   // Picked names first, then the rest of the category list, so a name no longer in the list can still be unticked.
   const choices = useMemo(() => [...new Set([...store.categories, ...categoryNames])], [store.categories, categoryNames]);
 

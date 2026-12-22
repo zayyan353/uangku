@@ -8,6 +8,7 @@ import {
 import type { SourceDocument } from '../lib/sourceModel';
 import type { PostingContext } from '../lib/transferPostings';
 import { useKakeibo } from '../hooks/useKakeibo';
+import { useReceiptSplits } from '../hooks/useReceiptSplits';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; month: string; postings?: PostingContext }
@@ -37,10 +38,12 @@ function KakeiboBody({ data, currency, month, postings }: Omit<Props, 'demo'>) {
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const setting = store.setting;
+  // MW-253: receipt split lines count under their own categories, as on the main report.
+  const splits = useReceiptSplits().setting ?? undefined;
   const model = useMemo(() => {
-    try { return { report: kakeiboReport(data, currency, month, setting, postings) }; }
+    try { return { report: kakeiboReport(data, currency, month, setting, postings, splits) }; }
     catch (error) { return { error: error instanceof Error ? error.message : 'Refleksi bulanan belum dapat dihitung.' }; }
-  }, [data, currency, month, setting, postings]);
+  }, [data, currency, month, setting, postings, splits]);
   const answer = kakeiboMonth(setting, month, currency);
   const last = kakeiboMonth(setting, previousMonthOf(month), currency);
   const label = monthLabel(month);

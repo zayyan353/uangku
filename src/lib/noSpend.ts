@@ -1,4 +1,5 @@
 import { isValidDate, type Currency } from './finance';
+import { activeReceiptSplit, type ReceiptSplits } from './receiptSplits';
 import type { SourceDocument } from './sourceModel';
 import { dailySpending } from './spendingCalendar';
 
@@ -61,9 +62,11 @@ export interface NoSpendMonth {
 
 /**
  * The no-spend days of `month` (YYYY-MM) in one currency, up to `today`. A day is spent when a bank or e-wallet
- * expense in one of `categories` is dated that day, or any expense at all when `categories` is empty.
+ * expense in one of `categories` is dated that day, or any expense at all when `categories` is empty. A receipt split
+ * counts when one of its lines is in those categories (MW-253).
  */
-export function noSpendMonth(data: SourceDocument, currency: Currency, month: string, today: string, categories: readonly string[]): NoSpendMonth {
+export function noSpendMonth(data: SourceDocument, currency: Currency, month: string, today: string, categories: readonly string[],
+  splits?: ReceiptSplits): NoSpendMonth {
   const from = `${month}-01`;
   if (!/^\d{4}-\d{2}$/.test(month) || !isValidDate(from) || !isValidDate(today)) throw new RangeError('Bulan hari tanpa jajan tidak valid.');
   const [year, number] = month.split('-').map(Number);
@@ -71,13 +74,13 @@ export function noSpendMonth(data: SourceDocument, currency: Currency, month: st
   const end = `${month}-${String(length).padStart(2, '0')}`;
   const through = today < end ? today : end;
   const counted = new Set(categories);
-  const categoryOf = new Map(data.state.entries.map(entry => [entry.id, entry.category]));
+  const categoriesOf = new Map(data.state.entries.map(entry => [entry.id, activeReceiptSplit(splits, entry)?.map(line => line.category) ?? [entry.category]]));
   const spending: Map<string, { entryIds: string[] }> = through >= from ? dailySpending(data, currency, from, through) : new Map();
   const days = Array.from({ length }, (_, index) => {
     const date = `${month}-${String(index + 1).padStart(2, '0')}`;
     if (date > through) return { date, state: 'ahead' as const };
     const ids = spending.get(date)?.entryIds ?? [];
-    const spent = counted.size ? ids.some(id => counted.has(categoryOf.get(id) ?? '')) : ids.length > 0;
+    const spent = counted.size ? ids.some(id => (categoriesOf.get(id) ?? []).some(name => counted.has(name))) : ids.length > 0;
     return { date, state: spent ? 'spent' as const : 'clear' as const };
   });
   let streak = 0, best = 0, run = 0;
