@@ -1,0 +1,40 @@
+import { describe, expect, it, vi } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import type { SourceDocument } from '../lib/sourceModel';
+
+const stored = vi.hoisted(() => ({ categories: [] as string[], error: '' }));
+vi.mock('../hooks/useNoSpend', () => ({ useNoSpend: () => ({ categories: stored.categories, raw: null, error: stored.error, save: vi.fn() }) }));
+const { default: NoSpendCard } = await import('./NoSpendCard');
+
+// Sample data only.
+const data = {
+  app: 'uangku', version: 1, demo: false,
+  state: { version: 1, wallets: [{ id: 'bank', name: 'Bank contoh', currency: 'IDR', kind: 'bank', openingBalance: 0 }], entries: [
+    { id: 'e1', date: '2026-12-02', type: 'expense', walletId: 'bank', amount: 10_000, category: 'Jajan', note: '' },
+  ] },
+} as unknown as SourceDocument;
+const render = (demo = false) => renderToStaticMarkup(<NoSpendCard demo={demo} data={data} currency="IDR" today="2026-12-03" categoryNames={['Jajan', 'Belanja']} />);
+
+describe('MW-215a no-spend card', () => {
+  it('shows the count, the run and one square per day', () => {
+    stored.categories = []; stored.error = '';
+    const html = render();
+    expect(html).toContain('data-testid="no-spend-count" data-clear="2" data-elapsed="3"');
+    expect(html).toContain('2 dari 3 hari');
+    expect(html).toContain('Desember 2026');
+    expect(html).toContain('data-testid="no-spend-streak">1 hari');
+    expect((html.match(/class="no-spend-day /g) ?? []).length).toBe(31);
+    expect(html).toContain('aria-label="2 Des 2026: ada jajan"');
+    expect(html).toContain('Dihitung jajan: semua pengeluaran');
+    expect(render(true)).toContain('setelah kamu memakai data sendiri');
+  });
+
+  it('names the picked categories and locks when the pick is unreadable', () => {
+    stored.categories = ['Belanja']; stored.error = '';
+    expect(render()).toContain('data-clear="3"');
+    expect(render()).toContain('Dihitung jajan: Belanja.');
+    stored.error = 'Pilihan hari tanpa jajan tersimpan tidak dapat dibaca.';
+    expect(render()).toContain('role="alert"');
+    expect(render()).not.toContain('Pilih yang dihitung jajan');
+  });
+});

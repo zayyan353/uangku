@@ -47,10 +47,11 @@ import { useBalanceChecks } from './hooks/useBalanceChecks';
 import { balanceCheckedOn } from './lib/balanceChecks';
 import RecoveryImportView from './components/RecoveryImportView';
 import { preferredWallet, readPreferences, writePreferences } from './lib/preferences';
-import { createHistoryIndex, monthLabel, previousMonth, sameDayLastMonth, type HistoryPeriod } from './lib/historyView';
+import { createHistoryIndex, monthLabel, previousMonth, sameDayLastMonth, sameDayLastYear, sameMonthLastYear, type HistoryPeriod } from './lib/historyView';
 import { useRecentEntries, validHistoryWalletId } from './hooks/useHistoryView';
 import { createHistoryStore, useHistoryValue } from './hooks/historyStore';
 import TransactionsPage from './components/TransactionsPage';
+import { SubcategoryTotals } from './components/SubcategoryTotals';
 import { createPostingDateIndex, entryPostings } from './lib/transferPostings';
 import { applySourcedEntryEdit, applySourcedBulkCategory, deleteSourcedEntry, saveTransferEntry } from './lib/sourceCommands';
 import { executeTransferCommand } from './lib/transferCommands';
@@ -59,23 +60,49 @@ import YearRecap from './components/YearRecap';
 import AiSummaryExport from './components/AiSummaryExport';
 import AgeOfMoneyCard from './components/AgeOfMoneyCard';
 import FinancialIndependenceCard from './components/FinancialIndependenceCard';
+import EmergencyFundCard from './components/EmergencyFundCard';
 import DebtsCard from './components/DebtsCard';
 import SafeToSpendCard from './components/SafeToSpendCard';
 import PaySplitCard from './components/PaySplitCard';
 import UpcomingStrip from './components/UpcomingStrip';
 import SavingsGoalsCard from './components/SavingsGoalsCard';
+import SaveRulesCard from './components/SaveRulesCard';
+import Challenge52Card from './components/Challenge52Card';
+import SavingTargetsCard from './components/SavingTargetsCard';
+import SimpleOverviewNote from './components/SimpleOverviewNote';
+import { useViewMode } from './hooks/useViewMode';
+import { overviewMode, type OverviewMode } from './lib/viewMode';
+import ReceiptSplitDialog from './components/ReceiptSplitDialog';
+import { useReceiptSplits } from './hooks/useReceiptSplits';
+import { activeReceiptSplit, staleReceiptSplit, withReceiptSplit } from './lib/receiptSplits';
 import CategoryIconsCard from './components/CategoryIconsCard';
 import { useCategoryIcons } from './hooks/useCategoryIcons';
 import { categoryIconMap } from './lib/categoryIcons';
+import DailyCostCard from './components/DailyCostCard';
 import RoundUpCard from './components/RoundUpCard';
+import WorkHoursCard from './components/WorkHoursCard';
+import UnusualSpendingCard from './components/UnusualSpendingCard';
 import CreditCardsCard from './components/CreditCardsCard';
+import DueCalendarCard from './components/DueCalendarCard';
 import NetWorthCard from './components/NetWorthCard';
+import PortfolioCard from './components/PortfolioCard';
+import CostPerUseCard from './components/CostPerUseCard';
 import EventsCard from './components/EventsCard';
 import PayPeriodCard from './components/PayPeriodCard';
+import MerchantWatchCard from './components/MerchantWatchCard';
+import FriendSplitsCard from './components/FriendSplitsCard';
+import PersonalInflationCard from './components/PersonalInflationCard';
+import KakeiboCard from './components/KakeiboCard';
+import WeeklyBudgetCard from './components/WeeklyBudgetCard';
+import NoSpendCard from './components/NoSpendCard';
 import MonthlyTrendPanel from './components/MonthlyTrendPanel';
+import SavingsRateCard from './components/SavingsRateCard';
 import RecurringPanel from './components/RecurringPanel';
 import BalanceForecastCard from './components/BalanceForecastCard';
+import IncomeForecastCard from './components/IncomeForecastCard';
 import SpendingCalendar from './components/SpendingCalendar';
+import TopMerchantsCard from './components/TopMerchantsCard';
+import WeeklyRecapCard from './components/WeeklyRecapCard';
 import { isYearRecapVisible } from './lib/yearRecap';
 import { buildCashflowReport, type CashflowReport } from './lib/cashflowReport';
 import CurrencyBalances from './components/CurrencyBalances';
@@ -88,10 +115,12 @@ import { archiveWallet, restoreWallet, createWallet, editWallet, deleteUnusedWal
 import { PrivacyNotice } from './components/PrivacyNotice';
 import { AccountMenu, AppSidebar, GUIDE_LABEL, MobileFooter, MobileNav, NAVIGATION, type Page } from './components/AppNavigation';
 import GuidePage, { GuideIntro } from './components/GuidePage';
+import { GuideSearchButton } from './components/GuideSearch';
 import TransactionTable from './components/TransactionTable';
 import AmountDetailModal from './components/AmountDetailModal';
 import WalletsPage, { WalletSymbol, kindLabel } from './components/WalletsPage';
 import WalletBalanceChart from './components/WalletBalanceChart';
+import NeedsWantsCard from './components/NeedsWantsCard';
 import { persistenceNotice, requestPersistentStorage, type PersistenceStatus } from './lib/storagePersistence';
 import { LAST_BACKUP_KEY, REMINDER_DISMISSED_KEY, backupReminderReason, dismissReminder, lastBackupLabel, ledgerFingerprint, readLastBackup, readReminderDismissed, recordBackup } from './lib/backupReminder';
 import { autoBackupNotice } from './lib/autoBackupFile';
@@ -198,7 +227,13 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     window.scrollTo(0, page === 'transactions' ? historyScrollY.current : 0);
   }, [page]);
   const [amountDetail, setAmountDetail] = useState<Entry | null>(null);
+  /** MW-235a: the expense whose receipt is being split. */
+  const [splitEntry, setSplitEntry] = useState<Entry | null>(null);
+  const receiptSplits = useReceiptSplits();
+  // MW-235a: the main report and the budgets count each line of a split receipt in its own category.
+  const reportSplits = receiptSplits.setting ?? undefined;
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [guideJump, setGuideJump] = useState<{ id: string } | undefined>();
   const [persistence, setPersistence] = useState<PersistenceStatus>('not-requested');
   const persistenceRequested = useRef(false);
   useEffect(() => {
@@ -225,7 +260,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const [confirmReason, setConfirmReason] = useState('');
   const [confirmBankAnnotations, setConfirmBankAnnotations] = useState(false);
   useEffect(() => { setConfirmReason(''); setConfirmBankAnnotations(false); }, [confirm]);
-  const [toast, setToast] = useState<{ text: string; error: boolean; inTransactionForm?: boolean; detail?: string; action?: { label: string; run: () => void } } | null>(null);
+  const [toast, setToast] = useState<{ text: string; error: boolean; inTransactionForm?: boolean; detail?: string; action?: { label: string; run: () => void }; undo?: () => void } | null>(null);
   const dismissPreviousSuccess = useCallback(() => setToast(current => current?.error ? current : null), []);
   const dismissToast = useCallback(() => {
     // Removing the focused receipt button must leave the keyboard in the open form.
@@ -249,11 +284,11 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const postingContext = useMemo(() => createPostingDateIndex(data.metadata), [data.metadata]);
   const undatedWallets = useMemo(() => new Set(state.entries.flatMap(entry => entryPostings(entry, postingContext).filter(posting => posting.date === null).map(posting => posting.walletId))), [state, postingContext]);
   /** `action` puts one button in the toast, for a success the user may want to follow. */
-  const notify = (text: string, action?: { label: string; run: () => void }) => setToast({ text, error: false, ...(action ? { action } : {}) });
+  const notify = (text: string, action?: { label: string; run: () => void }, undo?: () => void) => setToast({ text, error: false, ...(action ? { action } : {}), ...(undo ? { undo } : {}) });
   /** A failure stays on screen until it is closed; it is not styled or timed like a success. */
   const notifyError = (text: string, detail?: string) => { const shown = detail === undefined ? describeFailure(text) : { message: text, detail }; setToast({ text: shown.message, error: true, ...(shown.detail ? { detail: shown.detail } : {}) }); };
   // A toast that offers an action stays longer, so there is time to reach its button.
-  useEffect(() => { if (toast && !toast.error) { const id = setTimeout(dismissToast, toast.action ? 10000 : 5500); return () => clearTimeout(id); } }, [toast, dismissToast]);
+  useEffect(() => { if (toast && !toast.error) { const id = setTimeout(dismissToast, toast.action || toast.undo ? 10000 : 5500); return () => clearTimeout(id); } }, [toast, dismissToast]);
   useEffect(() => { writePreferences({ ...preferences, currency }); }, [preferences, currency]);
   useEffect(() => { setAmountDetail(null); }, [state]);
   async function persistCandidate(next: StoredData, options?: CandidateOptions & { replaceLedger?: boolean }): Promise<boolean> {
@@ -475,9 +510,9 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   useEffect(() => { if (cashflowScope !== cashflowWallet) setCashflowWallet('all'); }, [cashflowScope, cashflowWallet]);
   const cashflowResult = useMemo<{ report?: CashflowReport; error?: string }>(() => {
     if (page !== 'overview') return {};
-    try { return { report: buildCashflowReport(data, { currency, month, today: clockDay, period: cashflowPeriod, walletId: cashflowScope === 'all' ? undefined : cashflowScope }) }; }
+    try { return { report: buildCashflowReport(data, { currency, month, today: clockDay, period: cashflowPeriod, walletId: cashflowScope === 'all' ? undefined : cashflowScope, splits: reportSplits }) }; }
     catch (error) { return { error: error instanceof Error ? error.message : 'Laporan arus rekening belum dapat dihitung dengan tepat.' }; }
-  }, [data, currency, month, clockDay, cashflowPeriod, cashflowScope, page]);
+  }, [data, currency, month, clockDay, cashflowPeriod, cashflowScope, page, reportSplits]);
   // Last month's totals for the same scope, shown under the two cards as a point of comparison.
   // MW-190a: while this month is still running, last month is cut at the same day.
   const previousFlow = useMemo(() => {
@@ -485,7 +520,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     if (page !== 'overview' || cashflowPeriod !== 'month' || !before || !current || current.notStarted) return undefined;
     const through = sameDayLastMonth(month, clockDay);
     try {
-      const report = buildCashflowReport(data, { currency, month: before, today: through ?? clockDay, period: 'month', walletId: cashflowScope === 'all' ? undefined : cashflowScope });
+      const report = buildCashflowReport(data, { currency, month: before, today: through ?? clockDay, period: 'month', walletId: cashflowScope === 'all' ? undefined : cashflowScope, splits: reportSplits });
       if (!report.inflow && !report.outflow) return undefined;
       return {
         label: through ? `1–${formatDate(through)}` : monthLabel(before), partial: through !== null,
@@ -493,7 +528,18 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         income: report.incomeTotal, expense: report.categoryExpenseTotal,
       };
     } catch { return undefined; }
-  }, [data, currency, month, clockDay, cashflowPeriod, cashflowScope, page, cashflowResult.report]);
+  }, [data, currency, month, clockDay, cashflowPeriod, cashflowScope, page, cashflowResult.report, reportSplits]);
+  // MW-223a: the same month a year earlier, for the same scope; cut at the same day while this month runs.
+  const lastYearFlow = useMemo(() => {
+    const before = sameMonthLastYear(month), current = cashflowResult.report;
+    if (page !== 'overview' || cashflowPeriod !== 'month' || !before || !current || current.notStarted) return undefined;
+    const through = sameDayLastYear(month, clockDay);
+    try {
+      const report = buildCashflowReport(data, { currency, month: before, today: through ?? clockDay, period: 'month', walletId: cashflowScope === 'all' ? undefined : cashflowScope, splits: reportSplits });
+      if (!report.incomeTotal && !report.categoryExpenseTotal) return undefined;
+      return { label: through ? `1–${formatDate(through)}` : monthLabel(before), partial: through !== null, income: report.incomeTotal, expense: report.categoryExpenseTotal };
+    } catch { return undefined; }
+  }, [data, currency, month, clockDay, cashflowPeriod, cashflowScope, page, cashflowResult.report, reportSplits]);
   // Read only on the wallets page: it walks every record once.
   const walletFreshnessRows = useMemo(() => {
     if (page !== 'wallets' || ledger.dirty || blocked) return null;
@@ -535,8 +581,10 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     try {
       if (selectedEntries.some(entry => isCashLinkedEntry(state, entry) || readOnlyEntryIds.has(entry.id))) throw Error('Histori cash lama atau dompet arsip bersifat baca saja. Pulihkan dompet bank/e-wallet untuk mengubahnya.');
       const next = applySourcedBulkCategory(data, selectedEntries.map(e => e.id), category, confirmUnreviewed);
-      if (!await saveDocument(next)) return;
-      notify(`${selectedEntries.length} transaksi dirapikan.${confirmUnreviewed ? ' Jenis yang dipilih sudah dikonfirmasi.' : ' Jenis yang belum dicek tetap ditandai.'}`);
+      const before = data, stored: { token?: string } = {};
+      if (!await saveDocument(next, undefined, stored)) return;
+      const undo = plainEntries(selectedEntries.map(e => e.id)) ? () => void undoEdit(before, stored.token ?? serializeBackup(next), 'Perubahan kategori') : undefined;
+      notify(`${selectedEntries.length} transaksi dirapikan.${confirmUnreviewed ? ' Jenis yang dipilih sudah dikonfirmasi.' : ' Jenis yang belum dicek tetap ditandai.'}`, undefined, undo);
       clearSelection();
     } catch (err) { notifyError(err instanceof Error ? err.message : 'Transaksi belum bisa dirapikan.'); }
   }
@@ -545,8 +593,9 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     if (mutationInFlight.current) return;
     try {
       if (isCashLinkedEntry(state, entry) || readOnlyEntryIds.has(entry.id)) throw Error('Histori cash lama atau dompet arsip bersifat baca saja. Pulihkan dompet bank/e-wallet untuk mengubahnya.');
-      if (!await saveDocument(applySourcedBulkCategory(data, [entry.id], category, false))) return;
-      notify(`Kategori ${category} disimpan.`);
+      const before = data, next = applySourcedBulkCategory(data, [entry.id], category, false), stored: { token?: string } = {};
+      if (!await saveDocument(next, undefined, stored)) return;
+      notify(`Kategori ${category} disimpan.`, undefined, plainEntries([entry.id]) ? () => void undoEdit(before, stored.token ?? serializeBackup(next), 'Perubahan kategori') : undefined);
     } catch (err) { notifyError(err instanceof Error ? err.message : 'Kategori belum bisa disimpan.'); }
   }
   function openCategoryManager() {
@@ -599,6 +648,14 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const openCategoryAutomation = () => { if (!mutationInFlight.current) setCategoryAutomation({ data, token: ledger.revisionToken }); };
   const categoryTools = <div className="category-toolbar"><button className="button secondary small" disabled={categoryPreferences.recovering} onClick={openCategoryManager}><Tags size={16} /> Kelola kategori</button><button className="button secondary small" aria-describedby="category-automation-help" disabled={ledger.pending || ledger.dirty || !ledger.supported || blocked || categoryPreferences.recovering} onClick={openCategoryAutomation}><CheckCheck size={16} /> Isi kategori otomatis</button><span className="field-help" id="category-automation-help">Kategori kosong & konfirmasi mutasi bank · semua periode</span>{categoryPreferences.error && <p className="notice warning">{categoryPreferences.error}</p>}</div>;
   const categoryTotals = cashflowResult.report?.categoryTotals ?? [];
+  // MW-233c: each category's sub-categories, for the rows under it on Ringkasan.
+  const subcategoryRows = useMemo(() => {
+    const rows = new Map<string, Array<[string, number]>>();
+    for (const [category, name, amount] of cashflowResult.report?.subcategoryTotals ?? []) {
+      const list = rows.get(category) ?? []; list.push([name, amount]); rows.set(category, list);
+    }
+    return rows;
+  }, [cashflowResult.report]);
   const categoryExpenseTotal = cashflowResult.report?.categoryExpenseTotal ?? 0;
   // Budgets are monthly limits across all wallets, so progress is shown only for that view.
   const monthlyBudgets = categoryPreferences.budgets[currency];
@@ -615,10 +672,10 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     if (page !== 'overview' || !rolloverOn || !monthlyBudgets) return null;
     try {
       const before = previousMonth(budgetMonth);
-      const report = before ? buildCashflowReport(data, { currency, month: before, today: clockDay, period: 'month' }) : null;
+      const report = before ? buildCashflowReport(data, { currency, month: before, today: clockDay, period: 'month', splits: reportSplits }) : null;
       return report && !report.notStarted ? rollBudgetLimits(monthlyBudgets, report.categoryTotals) : null;
     } catch { return null; }
-  }, [page, rolloverOn, monthlyBudgets, budgetMonth, data, currency, clockDay]);
+  }, [page, rolloverOn, monthlyBudgets, budgetMonth, data, currency, clockDay, reportSplits]);
   const activeBudgets = rolledBudgets?.limits ?? monthlyBudgets;
   // MW-193a: suggested limits from the three months before the shown one, and from last month alone.
   const budgetSuggestions = useMemo(() => {
@@ -628,7 +685,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       let cursor: string | null = budgetMonth;
       for (let step = 0; step < 3 && cursor; step += 1) {
         cursor = previousMonth(cursor);
-        const report = cursor ? buildCashflowReport(data, { currency, month: cursor, today: clockDay, period: 'month' }) : null;
+        const report = cursor ? buildCashflowReport(data, { currency, month: cursor, today: clockDay, period: 'month', splits: reportSplits }) : null;
         if (!report || report.notStarted) break;
         months.push(report.categoryTotals);
       }
@@ -640,7 +697,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         lastMonth: { label: `Pengeluaran ${monthLabel(previousMonth(budgetMonth)!)}`, limits: suggestBudgets(months.slice(0, 1), currency) },
       };
     } catch { return null; }
-  }, [page, data, budgetsShown, budgetMonth, currency, clockDay]);
+  }, [page, data, budgetsShown, budgetMonth, currency, clockDay, reportSplits]);
   async function applyBudgetSuggestion(limits: Record<string, number>) {
     await categoryPreferences.save(categoryPreferences.settings, categoryPreferences.raw,
       { budgets: applySuggestedBudgets(categoryPreferences.budgets, currency, limits), expectedRaw: categoryPreferences.budgetsRaw });
@@ -653,14 +710,14 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const budgetWarning = useMemo(() => {
     if (!canShowBudgetWarning || (!monthlyBudgets && totalLimit === undefined)) return null;
     try {
-      const report = budgetsShown ? cashflowResult.report : buildCashflowReport(data, { currency, month: budgetMonth, today: clockDay, period: 'month' });
+      const report = budgetsShown ? cashflowResult.report : buildCashflowReport(data, { currency, month: budgetMonth, today: clockDay, period: 'month', splits: reportSplits });
       if (!report || report.notStarted) return null;
       return budgetAlert(report.categoryTotals, activeBudgets, report.categoryExpenseTotal, totalLimit, budgetMonth, clockDay);
     } catch {
       // A monthly total outside the safe range cannot support a budget comparison.
       return null;
     }
-  }, [canShowBudgetWarning, monthlyBudgets, activeBudgets, totalLimit, budgetsShown, cashflowResult.report, data, currency, budgetMonth, clockDay]);
+  }, [canShowBudgetWarning, monthlyBudgets, activeBudgets, totalLimit, budgetsShown, cashflowResult.report, data, currency, budgetMonth, clockDay, reportSplits]);
   const [allCategoriesShown, setAllCategoriesShown] = useState(false);
   // The category panel folds like the two cashflow panels; open by default, and the choice lasts while the app stays open.
   const [categoryPanelOpen, setCategoryPanelOpen] = useState(true);
@@ -677,6 +734,13 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     if (!writeNickname(value) && !nicknameUnsaved.current) { nicknameUnsaved.current = true; notify('Nama panggilan berlaku untuk sesi ini. Browser belum bisa menyimpannya.'); }
   }
   const avatarInitial = nicknameInitial(sanitizeNickname(nickname));
+  // MW-234a: Ringkasan shows every card (“Lengkap”, the default) or only the core ones (“Sederhana”).
+  const viewMode = useViewMode();
+  const shownOverviewMode = overviewMode(viewMode.setting);
+  function changeOverviewMode(next: OverviewMode) {
+    if (next === shownOverviewMode) return;
+    viewMode.save({ overview: next }).catch((error: unknown) => notifyError(error instanceof Error ? error.message : 'Mode tampilan belum tersimpan.'));
+  }
   const shownTotalLimit = budgetsShown ? totalLimit : undefined;
   const categoryRows = categoryBudgetRows(categoryTotals, budgetsShown ? activeBudgets : undefined, allCategoriesShown ? Infinity : undefined);
   function startOwn() {
@@ -830,9 +894,14 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       focusListStatus.current = !!txModal?.existing;
       setTxModal(null);
       const checkedWallet = options?.balanceCheck ? state.wallets.find(w => w.id === entry.walletId)?.name : undefined;
+      // MW-209a: an edit of a row without bank data can be taken back from the same message. The form lists the row it
+      // replaces; a second id means a pending row was paired into a transfer, which is not offered back.
+      const before = data, savedToken = editorBaseToken.current;
+      const undo = txModal?.existing && !options?.balanceCheck && removeIds.length <= 1 && !entry.sourceKey && plainEntries([...removeIds, entry.id])
+        ? () => void undoEdit(before, savedToken, 'Perubahan transaksi') : undefined;
       notify(checkedWallet ? `Saldo ${checkedWallet} sudah sesuai. Selisihnya dicatat sebagai ${entry.type === 'expense' ? 'pengeluaran' : entry.type === 'income' ? 'pemasukan' : 'penyesuaian'}.`
         : entry.type === 'transfer' ? `Transfer tersimpan${where}. Kedua saldo sudah diperbarui.` : went ? `Tersimpan${where}.` : 'Transaksi tersimpan.',
-        went ? { label: 'Lihat', run: () => showSavedMonth(went, shownCurrency, entry.id) } : undefined);
+        went ? { label: 'Lihat', run: () => showSavedMonth(went, shownCurrency, entry.id) } : undefined, undo);
     }
     return true;
   }
@@ -885,17 +954,30 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     } });
   }
   /** MW-126b: writes back the document from before a deletion, only while the stored record is still the one that deletion left. */
-  async function undoDelete(before: StoredData, deleted: string) {
+  function undoDelete(before: StoredData, deleted: string) {
+    return undoSave(before, deleted, { busy: 'Transaksi belum dikembalikan karena penyimpanan lain masih berjalan. Catat ulang transaksinya bila masih diperlukan.',
+      saved: 'Transaksi dikembalikan.', changed: 'Catatan sudah berubah sejak transaksi itu dihapus, jadi penghapusannya tidak diurungkan. Catat ulang transaksinya bila masih diperlukan.',
+      failed: 'Transaksi belum dikembalikan.' });
+  }
+  /** MW-209a: the same for an edit or a category change; the transaction goes back to how it was before that save. */
+  function undoEdit(before: StoredData, saved: string, what: string) {
+    return undoSave(before, saved, { busy: `${what} belum dibatalkan karena penyimpanan lain masih berjalan.`, saved: `${what} dibatalkan.`,
+      changed: `Catatan sudah berubah lagi sejak itu, jadi ${what.toLocaleLowerCase('id-ID')} tidak dibatalkan. Ubah transaksinya langsung bila perlu.`,
+      failed: `${what} belum dibatalkan.` });
+  }
+  async function undoSave(before: StoredData, replacedBy: string, words: { busy: string; saved: string; changed: string; failed: string }) {
     // The button is gone once pressed, so a press that cannot be carried out still gets an answer.
-    if (mutationInFlight.current) { notifyError('Transaksi belum dikembalikan karena penyimpanan lain masih berjalan. Catat ulang transaksinya bila masih diperlukan.', ''); return; }
+    if (mutationInFlight.current) { notifyError(words.busy, ''); return; }
     mutationInFlight.current = true;
     try {
-      const result = await ledger.restorePrevious(before, deleted);
-      if (result.status === 'saved') notify('Transaksi dikembalikan.');
-      else if (result.status === 'changed') notifyError('Catatan sudah berubah sejak transaksi itu dihapus, jadi penghapusannya tidak diurungkan. Catat ulang transaksinya bila masih diperlukan.', '');
-      else if (result.status === 'failed') notifyError(`Transaksi belum dikembalikan. ${describeFailure(result.message).message}`, '');
+      const result = await ledger.restorePrevious(before, replacedBy);
+      if (result.status === 'saved') notify(words.saved);
+      else if (result.status === 'changed') notifyError(words.changed, '');
+      else if (result.status === 'failed') notifyError(`${words.failed} ${describeFailure(result.message).message}`, '');
     } finally { mutationInFlight.current = false; }
   }
+  /** MW-209a: a save can be taken back only when no row in it carries bank data, whose records keep their own history. */
+  const plainEntries = (ids: readonly string[]) => ids.every(id => !data.metadata?.links.some(link => link.entryId === id) && !data.state.entries.find(row => row.id === id)?.sourceKey);
   function unpairTransfer(entry: Entry) {
     if (mutationInFlight.current || isCashLinkedEntry(state, entry) || readOnlyEntryIds.has(entry.id)) return;
     const token = editorBaseToken.current;
@@ -947,7 +1029,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       const backupFirst = { label: 'Cadangkan dulu', primary: backupForward, run: () => { if (blocked || data.demo) backupCurrent(); else void backupAll(); } };
       if (backup.kind === 'full') {
         const settings = backup.categorySettings;
-        const { totalBudgets, referenceRates, investmentValues, debts, savingsGoals, creditCards, assets, categoryIcons, events, payPeriod, budgetRollover } = backup, extras = fullBackupExtraLabels(backup);
+        const { totalBudgets, referenceRates, investmentValues, debts, savingsGoals, creditCards, assets, categoryIcons, events, payPeriod, budgetRollover, merchantWatches, friendSplits, workHours, emergencyFund, officialInflation, portfolio, kakeibo, saveRules, challenge52, savingTargets, weeklyBudgets, viewMode, costPerUse, receiptSplits: restoredReceiptSplits, noSpend, needsWants } = backup, extras = fullBackupExtraLabels(backup);
         setConfirm({
           title: 'Pulihkan cadangan lengkap?',
           text: `${counts}, ${settings.names.length} kategori, dan ${settings.rules.length} aturan dari file akan menggantikan catatan dan pengaturan kategori di browser ini.${extras.length ? ` ${listWords(extras).replace(/^./, first => first.toUpperCase())} dari file juga menggantikan isian di browser ini.` : ''} Cadangkan isi saat ini dulu jika masih diperlukan.`,
@@ -955,7 +1037,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           action: async () => {
             const saved = await persistCandidate(restored, {
               ...options, restoreCategories: { settings, expectedRaw: categoryPreferences.raw, ...(backup.budgets ? { budgets: backup.budgets } : {}), ...(backup.templates ? { templates: backup.templates } : {}),
-                ...(totalBudgets ? { totalBudgets } : {}), ...(referenceRates ? { referenceRates } : {}), ...(investmentValues ? { investmentValues } : {}), ...(debts ? { debts } : {}), ...(savingsGoals ? { savingsGoals } : {}), ...(creditCards ? { creditCards } : {}), ...(assets ? { assets } : {}), ...(categoryIcons ? { categoryIcons } : {}), ...(events ? { events } : {}), ...(payPeriod ? { payPeriod } : {}), ...(budgetRollover ? { budgetRollover } : {}) },
+                ...(totalBudgets ? { totalBudgets } : {}), ...(referenceRates ? { referenceRates } : {}), ...(investmentValues ? { investmentValues } : {}), ...(debts ? { debts } : {}), ...(savingsGoals ? { savingsGoals } : {}), ...(creditCards ? { creditCards } : {}), ...(assets ? { assets } : {}), ...(categoryIcons ? { categoryIcons } : {}), ...(events ? { events } : {}), ...(payPeriod ? { payPeriod } : {}), ...(budgetRollover ? { budgetRollover } : {}), ...(merchantWatches ? { merchantWatches } : {}), ...(friendSplits ? { friendSplits } : {}), ...(workHours ? { workHours } : {}), ...(emergencyFund ? { emergencyFund } : {}), ...(officialInflation ? { officialInflation } : {}), ...(portfolio ? { portfolio } : {}), ...(kakeibo ? { kakeibo } : {}), ...(saveRules ? { saveRules } : {}), ...(challenge52 ? { challenge52 } : {}), ...(savingTargets ? { savingTargets } : {}), ...(weeklyBudgets ? { weeklyBudgets } : {}), ...(viewMode ? { viewMode } : {}), ...(costPerUse ? { costPerUse } : {}), ...(restoredReceiptSplits ? { receiptSplits: restoredReceiptSplits } : {}), ...(noSpend ? { noSpend } : {}), ...(needsWants ? { needsWants } : {}) },
             });
             if (saved) {
               setLastBackup(readLastBackup());
@@ -1211,6 +1293,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       <summary>Detail teknis</summary><span>{toast.detail}</span>
     </details>}</span>
     {toast.action && <button type="button" className="toast-action" onClick={() => { const run = toast.action!.run; setToast(null); run(); }}>{toast.action.label}</button>}
+    {toast.undo && <button type="button" className="toast-action" onClick={() => { const run = toast.undo!; setToast(null); run(); }}>Urungkan</button>}
     <button type="button" aria-label="Tutup pemberitahuan" onClick={dismissToast}><X size={15} /></button>
   </div>;
   const conflictInForm = ledger.status === 'conflict' && !!(txModal || walletModal || categoryAutomation || currencyManager);
@@ -1260,6 +1343,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           <strong>{page === 'guide' ? GUIDE_LABEL : NAVIGATION.find(n => n.page === page)?.label}</strong>
         </div>
         <div className="topbar-tools">
+          {page !== 'guide' && <GuideSearchButton onOpenGuide={() => { setGuideJump(undefined); navigate('guide'); }}
+            onOpenSection={id => { setGuideJump({ id }); navigate('guide'); }} />}
           <ThemePicker onNotice={notify} />
           <PrivacyToggle onNotice={notify} />{ledger.dirty || storageError || blocked ? <span
             className="save-pill problem"
@@ -1300,6 +1385,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             nickname={nickname}
             initial={avatarInitial}
             onNicknameChange={changeNickname}
+            overviewMode={shownOverviewMode}
+            onOverviewModeChange={changeOverviewMode}
             lastBackupText={lastBackupText}
             onBackupAll={() => void backupAll()}
             onShareBackup={canShareBackup ? () => void shareBackupAll() : undefined}
@@ -1364,12 +1451,13 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       {page !== 'import' && page !== 'guide' && !isReviewQueue && <div className="currency-toolbar"><div className="currency-tabs tab-group" role="group" aria-label="Mata uang">{shownCurrencyTabs.map(c => <button key={c.code} className={`currency-tab ${currency === c.code ? 'active' : ''}`} onClick={() => setCurrency(c.code)} aria-label={`${c.code === 'TRY' ? 'TL' : c.code} ${c.label}`} aria-pressed={currency === c.code}>{currencyFlag(c.code) && <span className="currency-flag" aria-hidden="true">{currencyFlag(c.code)}</span>}<span className="currency-code">{c.code === 'TRY' ? 'TL' : c.code}</span><span className="currency-label">{c.label}{!visibleCurrencies.includes(c.code) ? ' · riwayat' : ''}</span></button>)}</div>{!phoneOverview && currencyManageButton}{!phoneOverview && monthControl}</div>}
       {phoneOverview && balanceCard}
       {page === 'overview' && <>
-        <CashflowOverview {...cashflowResult} previous={previousFlow} startGuide={startGuide} monthControl={phoneOverview ? <>{currencyManageButton}{monthControl}</> : undefined} afterCards={<>{phoneOverview && banners}{currencyBalances}</>} balanceCard={!mobileOverview && balanceCard} currency={currency} month={month} period={cashflowPeriod} walletId={cashflowScope} wallets={currencyWallets} archivedWalletIds={new Set(archivedCurrencyWallets.map(wallet => wallet.id))} onPeriodChange={setCashflowPeriod} onWalletChange={setCashflowWallet} exportActions={<AiSummaryExport data={data} currency={currency} month={month} today={clockDay} budgets={monthlyBudgets} />} />
+        <CashflowOverview {...cashflowResult} previous={previousFlow} lastYear={lastYearFlow} startGuide={startGuide} monthControl={phoneOverview ? <>{currencyManageButton}{monthControl}</> : undefined} afterCards={<>{phoneOverview && banners}{currencyBalances}</>} balanceCard={!mobileOverview && balanceCard} currency={currency} month={month} period={cashflowPeriod} walletId={cashflowScope} wallets={currencyWallets} archivedWalletIds={new Set(archivedCurrencyWallets.map(wallet => wallet.id))} onPeriodChange={setCashflowPeriod} onWalletChange={setCashflowWallet} exportActions={<AiSummaryExport data={data} currency={currency} month={month} today={clockDay} budgets={monthlyBudgets} />} />
         <UpcomingStrip demo={data.demo} data={data} currency={currency} today={clockDay} templates={transactionTemplates.templates} postings={postingContext} />
         <div className="overview-cards" data-testid="overview-cards-top">
           <SafeToSpendCard demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} postings={postingContext} />
           <PaySplitCard demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} />
         </div>
+        {budgetsShown && cashflowResult.report && !cashflowResult.report.notStarted && <NeedsWantsCard demo={data.demo} currency={currency} income={cashflowResult.report.incomeTotal} totals={categoryTotals} />}
         {isYearRecapVisible(clockDay) && <YearRecap data={data} currency={currency} today={clockDay} />}
         {mobileOverview && overviewRecent}
         <MonthlyRoutines demo={data.demo} routines={routines} today={clockDay} onRecord={template => openTx(template.type, undefined, template)} />
@@ -1445,29 +1533,51 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             const carry = limit !== undefined && rolledBudgets && Object.hasOwn(rolledBudgets.carry, row.name) ? rolledBudgets.carry[row.name] : 0;
             const carried = carry > 0 ? ` · termasuk sisa bulan lalu ${displayMoney(carry, currency)}` : carry < 0 ? ` · sudah dipotong lewat bulan lalu ${displayMoney(-carry, currency)}` : '';
             const status = limit === undefined ? '' : (row.over ? `Lewat ${displayMoney(-(row.remaining ?? 0), currency)} dari anggaran` : `Sisa ${displayMoney(row.remaining ?? 0, currency)}`) + carried;
-            return <div className={`category-row${limit !== undefined ? ' budgeted' : ''}${row.over ? ' over-budget' : ''}`} key={row.name}><div className="category-labels"><button type="button" className="category-name category-open" title={`Lihat transaksi ${row.name}`} onClick={() => openCategoryHistory(row.name)}><span className="category-dot" style={{ background: color }} />{categoryEmojis.has(row.name) && <span className="category-emoji" aria-hidden="true">{categoryEmojis.get(row.name)}</span>}{row.name}<ChevronRight size={13} aria-hidden="true" /></button><strong className="category-value">{used}</strong></div>{!hidden && <div className="category-track" {...(limit !== undefined ? { role: 'progressbar', 'aria-label': `Anggaran ${row.name}`, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(width), 'aria-valuetext': `${used}. ${status}` } : {})}><span className="category-fill" style={{ width: `${width}%`, ...(row.over ? {} : { background: color }) }} /></div>}{status && <span className="category-budget-note">{status}</span>}</div>;
+            return <div className={`category-row${limit !== undefined ? ' budgeted' : ''}${row.over ? ' over-budget' : ''}`} key={row.name}><div className="category-labels"><button type="button" className="category-name category-open" title={`Lihat transaksi ${row.name}`} onClick={() => openCategoryHistory(row.name)}><span className="category-dot" style={{ background: color }} />{categoryEmojis.has(row.name) && <span className="category-emoji" aria-hidden="true">{categoryEmojis.get(row.name)}</span>}{row.name}<ChevronRight size={13} aria-hidden="true" /></button><strong className="category-value">{used}</strong></div>{!hidden && <div className="category-track" {...(limit !== undefined ? { role: 'progressbar', 'aria-label': `Anggaran ${row.name}`, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(width), 'aria-valuetext': `${used}. ${status}` } : {})}><span className="category-fill" style={{ width: `${width}%`, ...(row.over ? {} : { background: color }) }} /></div>}{status && <span className="category-budget-note">{status}</span>}<SubcategoryTotals category={row.name} rows={subcategoryRows.get(row.name) ?? []} spent={row.spent} currency={currency} /></div>;
           })}{(categoryRows.hidden > 0 || allCategoriesShown) && <button type="button" className="text-link category-more" data-testid="category-more" aria-expanded={allCategoriesShown} onClick={() => setAllCategoriesShown(shown => !shown)}>{allCategoriesShown ? 'Tampilkan lebih sedikit' : `+${categoryRows.hidden} kategori lainnya`}</button>}</div> : <div className="empty-state compact"><Leaf size={27} /><p>Belum ada pengeluaran terkonfirmasi dalam cakupan ini.</p></div>}{budgetsShown && !data.demo && !!monthlyBudgets && Object.keys(monthlyBudgets).length > 0 && <BudgetRolloverToggle currency={currency} on={rolloverOn} error={budgetRollover.error} onChange={on => budgetRollover.save(setBudgetRollover(budgetRollover.rollover, currency, on))} />}{budgetSuggestions && !categoryPreferences.budgetsError && !categoryPreferences.error && !categoryPreferences.recovering && !isUnreadableCategorySettings(categoryPreferences.raw) && <BudgetSuggest currency={currency} current={monthlyBudgets} average={budgetSuggestions.average} lastMonth={budgetSuggestions.lastMonth} onApply={applyBudgetSuggestion} />}{budgetsHidden && <p className="field-help category-budget-hint">Anggaran bulanan tampil saat periode bulanan dan semua rekening dipilih.</p>}{cashflowResult.report && <p className="category-legend">Hanya kategori pengeluaran terkonfirmasi. Semua debit rekening tetap dihitung pada arus di atas.</p>}</div></section></div>
         {!mobileOverview && overviewRecent}
+        {shownOverviewMode === 'sederhana' ? <SimpleOverviewNote onShowAll={() => changeOverviewMode('lengkap')} /> : <>
         <div className="overview-cards" data-testid="overview-cards">
           <CategoryIconsCard names={categoryPreferences.settings.names} />
           <MonthlyTrendPanel data={data} currency={currency} today={clockDay} />
+          <SavingsRateCard data={data} currency={currency} today={clockDay} />
           <RecurringPanel data={data} currency={currency} today={clockDay} />
+          <UnusualSpendingCard data={data} currency={currency} today={clockDay} />
           <NetWorthCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} postings={postingContext} />
+          <PortfolioCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
+          <CostPerUseCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
           <PayPeriodCard demo={data.demo} data={data} currency={currency} today={clockDay} budgets={monthlyBudgets} totalLimit={totalLimit} />
+          <KakeiboCard demo={data.demo} data={data} currency={currency} month={month} postings={postingContext} />
+          <SavingTargetsCard demo={data.demo} data={data} currency={currency} today={clockDay} />
+          <WeeklyBudgetCard demo={data.demo} data={data} currency={currency} today={clockDay} />
+          <NoSpendCard demo={data.demo} data={data} currency={currency} today={clockDay} categoryNames={categoryPreferences.settings.names} />
           <DebtsCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
+          <FriendSplitsCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
           <SavingsGoalsCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} postings={postingContext} />
+          <SaveRulesCard demo={data.demo} data={data} today={clockDay} postings={postingContext} />
+          <Challenge52Card demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
           <RoundUpCard data={data} currency={currency} today={clockDay} />
+          <WorkHoursCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} />
+          <DailyCostCard data={data} currency={currency} today={clockDay} />
           <CreditCardsCard demo={data.demo} data={data} today={clockDay} postings={postingContext} />
+          <DueCalendarCard demo={data.demo} data={data} today={clockDay} />
           <EventsCard demo={data.demo} data={data} today={clockDay} />
+          <MerchantWatchCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} />
           <BalanceForecastCard data={data} currency={currency} today={clockDay} postings={postingContext} />
+          <IncomeForecastCard data={data} currency={currency} today={clockDay} />
           <SpendingCalendar data={data} currency={currency} today={clockDay} onOpenMonth={targetMonth => {
             if (mutationInFlight.current) return;
             openHistory('all', 'month');
             setMonth(targetMonth);
           }} />
+          <TopMerchantsCard data={data} currency={currency} today={clockDay} />
+          <WeeklyRecapCard data={data} currency={currency} today={clockDay} postings={postingContext} />
           <AgeOfMoneyCard data={data} currency={currency} today={clockDay} />
+          <EmergencyFundCard demo={data.demo} data={data} currency={currency} today={clockDay} postings={postingContext} />
           <FinancialIndependenceCard data={data} currency={currency} today={clockDay} />
+          <PersonalInflationCard demo={data.demo} data={data} currency={currency} today={clockDay} postings={postingContext} />
         </div>
+        </>}
       </>}
       {page === 'wallets' && currencyBalances}
       {page === 'wallets' && walletView === 'active' && transferPairs.length > 0 && <div className="notice transfer-pairs-notice" data-testid="transfer-pairs-notice"><span>Ada {transferPairs.length} pasangan catatan yang mungkin cuma pindah antar dompetmu sendiri. Kalau digabung jadi transfer, tidak dihitung pemasukan atau pengeluaran.</span><button type="button" className="button secondary small" onClick={() => setPairFinderOpen(true)}>Periksa</button></div>}
@@ -1478,6 +1588,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         data={data}
         activeState={activeState}
         historyIndex={historyIndex}
+        today={clockDay}
         postingContext={postingContext}
         currency={currency}
         month={month}
@@ -1498,7 +1609,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         onImport={() => navigate('import')}
       />}
       {page === 'import' && <>{categoryPreferences.error && <p className="notice warning">{categoryPreferences.error}</p>}<RecoveryImportView data={data} key={data.demo ? 'demo' : 'own'} state={state} demo={data.demo} onStart={startOwn} onImport={importState} onBackup={lastBackup?.fingerprint === currentFingerprint ? undefined : backupAll} notify={notify} disabled={ledger.pending || ledger.dirty || !ledger.supported || blocked} preferredCurrency={currency} onAddWallet={(requested) => { if (requested) setCurrency(requested); openWallet('new'); }} onOpenReview={() => openHistory('all', 'all', 'review')} onOpenCategoryAutomation={categoryPreferences.recovering ? undefined : openCategoryAutomation} onOpenHistory={walletId => { const target = state.wallets.find(item => item.id === walletId); if (target) setCurrency(target.currency); openHistory(target ? walletId : 'all', 'all'); }} /><StatementReview data={data} onCommit={saveDocument} disabled={ledger.pending || ledger.dirty || !ledger.supported || blocked} /></>}
-      {page === 'guide' && <GuidePage onOpen={navigate} />}
+      {page === 'guide' && <GuidePage onOpen={navigate} jumpTo={guideJump} />}
       <MobileFooter onBackupAll={data.demo || blocked ? undefined : () => void backupAll()} />
       </div>
     </main>
@@ -1557,7 +1668,17 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       onDelete={txModal.existing ? () => { if (mutationInFlight.current) return; const entry = txModal.existing!; const token = editorBaseToken.current; setTxModal(null); deleteEntry(entry, token); } : undefined}
     />}
     {amountDetail && <AmountDetailModal entry={amountDetail} state={state} data={data} onClose={() => setAmountDetail(null)} onEdit={isCashLinkedEntry(state, amountDetail) || readOnlyEntryIds.has(amountDetail.id) ? undefined : () => { const entry = amountDetail; setAmountDetail(null); editEntry(entry); }}
-      onRepeat={canRepeatEntry(amountDetail, availableWallets) ? () => { const entry = amountDetail; setAmountDetail(null); openTx(entry.type as TxMode, entry.walletId, undefined, entry); } : undefined} />}
+      onRepeat={canRepeatEntry(amountDetail, availableWallets) ? () => { const entry = amountDetail; setAmountDetail(null); openTx(entry.type as TxMode, entry.walletId, undefined, entry); } : undefined}
+      split={activeReceiptSplit(receiptSplits.setting, amountDetail)} staleSplit={staleReceiptSplit(receiptSplits.setting, amountDetail)}
+      onSplit={amountDetail.type !== 'expense' || data.demo || isCashLinkedEntry(state, amountDetail) || readOnlyEntryIds.has(amountDetail.id) ? undefined : () => { const entry = amountDetail; setAmountDetail(null); setSplitEntry(entry); }} />}
+    {splitEntry && <ReceiptSplitDialog entry={splitEntry} currency={state.wallets.find(wallet => wallet.id === splitEntry.walletId)?.currency ?? currency}
+      categoryNames={categoryPreferences.settings.names.filter(name => name !== 'Belum dikategorikan')} lines={receiptSplits.setting?.get(splitEntry.id) ?? null}
+      onClose={() => setSplitEntry(null)}
+      onSave={async lines => {
+        await receiptSplits.save(withReceiptSplit(receiptSplits.setting, splitEntry.id, lines));
+        setSplitEntry(null);
+        notify(lines ? `Struk dipecah ke ${lines.length} kategori. Catatan transaksinya tidak berubah.` : 'Pecahan struk dihapus. Transaksi dihitung di kategorinya lagi.');
+      }} />}
     {currencyManager && <CurrencyManager data={currencyManager.data} disabled={ledger.pending || ledger.dirty || blocked || !ledger.supported} onSave={saveCurrencyList} onView={code => { resumeWalletForm.current = false; setCurrency(code); setCurrencyManager(null); navigate('overview'); }} onClose={() => { if (!mutationInFlight.current) setCurrencyManager(null); }} />}
     {categoryManager && <CategoryManager newerVersion={categoryPreferences.newerVersion} unreadableRaw={categoryManager.unreadableRaw} usage={categoryUsageNow} settings={categoryManager.settings} budgets={categoryManager.budgets} budgetsError={categoryManager.budgetsError} totals={categoryManager.totals} totalsError={categoryManager.totalsError} currencies={visibleCurrencies} currency={currency} notice={categoryPreferences.error || (categoryPreferences.packAdded || categoryPreferences.packUpdated ? `${categoryPreferences.packAdded} kata kunci tambahan aktif dan ${categoryPreferences.packUpdated} pemetaan bawaan disesuaikan. Kategori dan aturan pribadi dipertahankan.` : undefined)} onSave={saveCategorySettings} onClose={() => setCategoryManager(null)} />}
     {categoryAutomation && <CategoryAutomation data={categoryAutomation.data} settingsRaw={categoryPreferences.raw} settingsError={categoryPreferences.error} onSaveSettings={categoryPreferences.save} disabled={ledger.dirty || blocked || !ledger.supported} onApply={applyAutomaticCategories} onClose={() => { if (!mutationInFlight.current) setCategoryAutomation(null); }} />}

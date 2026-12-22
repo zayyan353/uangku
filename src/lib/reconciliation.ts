@@ -1,4 +1,4 @@
-import { createPostingDateIndex, entryPostings, walletBalanceAt, type Entry } from './finance';
+import { createPostingDateIndex, subcategoryPart, entryPostings, walletBalanceAt, type Entry } from './finance';
 import { serializeSourceWire } from './sourceCodec';
 import { validateSourceDocument, type SourceDocument, type SourceStatement } from './sourceModel';
 import { manualSourceCandidates } from './sourceCommands';
@@ -120,9 +120,9 @@ export function prepareStatementCompletion(data: SourceDocument,statementId: str
     let id=`complete:${sourceId}`;for(let suffix=1;ids.has(id);suffix++)id=`complete:${sourceId}:${suffix}`;
     const saved=annotations.get(sourceId),chosen=saved?.confirmedType??'unreviewed';
     const type=chosen==='income'&&fact.signedAmount<0||chosen==='expense'&&fact.signedAmount>0?'unreviewed':chosen;
-    const entry:Entry={id,date:fact.postedOn,type,walletId:fact.walletId,amount:type==='unreviewed'||type==='movement'?fact.signedAmount:Math.abs(fact.signedAmount),category:saved?.category??'Belum dikategorikan',note:saved?.note??fact.description,sourceKey:fact.fingerprint,importBatch:saved?.importBatch??`completion:${statement.id}`};
+    const entry:Entry={id,date:fact.postedOn,type,walletId:fact.walletId,amount:type==='unreviewed'||type==='movement'?fact.signedAmount:Math.abs(fact.signedAmount),category:saved?.category??'Belum dikategorikan',note:saved?.note??fact.description,sourceKey:fact.fingerprint,importBatch:saved?.importBatch??`completion:${statement.id}`,...subcategoryPart(type,saved?.subcategory)};
     next.state.entries.push(entry);m.links.push({entryId:id,source:sourceId});m.creationOrigins.push({entryId:id,origin:'bank'});claims.add(sourceId);ids.add(id);aliases.add(fact.fingerprint);dispositions.delete(sourceId);
-    annotations.set(sourceId,{sourceId,category:entry.category,note:entry.note,confirmedType:entry.type as 'income'|'expense'|'unreviewed'|'movement',importBatch:entry.importBatch});
+    annotations.set(sourceId,{sourceId,category:entry.category,note:entry.note,confirmedType:entry.type as 'income'|'expense'|'unreviewed'|'movement',importBatch:entry.importBatch,...subcategoryPart(entry.type,entry.subcategory)});
   }
   m.dispositions=[...dispositions.values()];m.annotations=[...annotations.values()];
   m.completions=[...(m.completions??[]).filter(row=>row.statementId!==statement.id),{statementId:statement.id,baselineId:baseline!.id,sourceIds:statement.rowIds.filter(id=>claims.has(id)),at:decision.at}];

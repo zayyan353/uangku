@@ -4,6 +4,8 @@ import { createPostingDateIndex, entryPostings, type PostingContext } from './tr
 
 export const HISTORY_PAGE_SIZE = 50;
 export type HistoryPeriod = 'month' | 'all';
+/** MW-208a: the Transaksi range as typed: amounts in the shown currency, days as YYYY-MM-DD; empty when unused. */
+export interface HistoryRange { min: string; max: string; from: string; to: string }
 export interface HistoryQuery {
   currency: Currency;
   month: string;
@@ -14,10 +16,18 @@ export interface HistoryQuery {
   walletId?: string;
   /** Exact category name; "Belum dikategorikan" also matches an empty category. Transfers and adjustments never match. */
   category?: string;
+  /** MW-233b: with a category, one sub-category name, or '' for rows of that category without one. */
+  subcategory?: string;
   /** The title a row shows on screen, which can be derived from the bank's wording instead of the stored note.
    *  Asked only for rows a search has not matched otherwise, so it costs nothing without a search. */
   shownText?: (entry: Entry) => string;
   reviewReason?: ReviewReason;
+  /** Smallest and largest amount in minor units, read in the viewed currency. Both ends count. */
+  minAmount?: number;
+  maxAmount?: number;
+  /** First and last day, YYYY-MM-DD, both counted. Either one replaces the month, so the range can span months. */
+  from?: string;
+  to?: string;
   reviewExcludedWalletIds?: ReadonlySet<string>;
   reviewExcludedEntryIds?: ReadonlySet<string>;
 }
@@ -27,6 +37,8 @@ interface HistoryRow {
   text: string;
   /** Digits of the entry's amounts, for a search typed as a number. */
   amounts: string[];
+  /** The amount the entry moves in each currency it touches, always positive. */
+  currencyAmounts: Partial<Record<Currency, number>>;
   currencies: Currency[];
   dates: Partial<Record<Currency, string[]>>;
   undatedCurrencies: ReadonlySet<Currency>;
@@ -62,8 +74,11 @@ export function createHistoryIndex(state: State, context?: PostingContext): Hist
     for (const currency of currencies) dates[currency] = [...new Set(dates[currency] ?? [])].sort();
     for (const id of Object.keys(walletDates)) walletDates[id] = [...new Set(walletDates[id])].sort();
     const allDates = [...new Set(Object.values(dates).flat())].sort();
-    return { entry, ordinal, currencies, dates, allDates, undatedCurrencies, walletDates, undatedWalletIds, amounts: [entry.amount, entry.toAmount, entry.fee].flatMap(value => value ? [String(Math.abs(value)).replace(/\D/g, '')] : []),
-      text: `${entry.note} ${entry.category} ${source?.name ?? ''} ${destination?.name ?? ''}`.toLocaleLowerCase('id-ID') };
+    const currencyAmounts: Partial<Record<Currency, number>> = {};
+    if (destination) currencyAmounts[destination.currency] = Math.abs(entry.toAmount ?? entry.amount);
+    if (source) currencyAmounts[source.currency] = Math.abs(entry.amount);
+    return { entry, ordinal, currencies, currencyAmounts, dates, allDates, undatedCurrencies, walletDates, undatedWalletIds, amounts: [entry.amount, entry.toAmount, entry.fee].flatMap(value => value ? [String(Math.abs(value)).replace(/\D/g, '')] : []),
+      text: `${entry.note} ${entry.category} ${entry.subcategory ?? ''} ${source?.name ?? ''} ${destination?.name ?? ''}`.toLocaleLowerCase('id-ID') };
   });
   rows.sort((a, b) => (b.allDates.at(-1) ?? '').localeCompare(a.allDates.at(-1) ?? '') || b.ordinal - a.ordinal);
   const rowsByCurrency = new Map<Currency, HistoryRow[]>();
@@ -101,12 +116,20 @@ export function queryHistory(index: HistoryIndex, options: HistoryQuery): Entry[
     if (options.reviewQueue && (options.reviewExcludedWalletIds?.has(row.entry.walletId) || !!row.entry.toWalletId && options.reviewExcludedWalletIds?.has(row.entry.toWalletId))) return false;
     // Unknown dates remain findable as explicitly undated records. This does
     // not assign their financial postings to the selected calendar month.
-    if (!options.reviewQueue && options.period === 'month'
+    if (options.minAmount !== undefined || options.maxAmount !== undefined) {
+      const amount = row.currencyAmounts[options.currency];
+      if (amount === undefined || options.minAmount !== undefined && amount < options.minAmount || options.maxAmount !== undefined && amount > options.maxAmount) return false;
+    }
+    const ranged = !options.reviewQueue && (!!options.from || !!options.to);
+    if (ranged && !(options.walletId ? row.walletDates[options.walletId] : row.dates[options.currency])
+      ?.some(date => (!options.from || date >= options.from) && (!options.to || date <= options.to))) return false;
+    if (!ranged && !options.reviewQueue && options.period === 'month'
       && !(options.walletId ? row.walletDates[options.walletId] : row.dates[options.currency])?.some(date => date.startsWith(options.month))
       && !(options.walletId ? row.undatedWalletIds.has(options.walletId) : row.undatedCurrencies.has(options.currency))) return false;
     if (needle && !row.text.includes(needle) && !(amountNeedle && row.amounts.some(amount => amount.startsWith(amountNeedle)))
       && !(options.shownText && index.searchTitle(row.entry, options.shownText).includes(needle))) return false;
     if (options.category && (row.entry.type === 'transfer' || row.entry.type === 'adjustment' || (row.entry.category.trim() || 'Belum dikategorikan') !== options.category)) return false;
+    if (options.category && options.subcategory !== undefined && (row.entry.subcategory ?? '') !== options.subcategory) return false;
     if ((options.reviewQueue || options.type === 'pending') && !needsEntryReview(row.entry, options.reviewReason)) return false;
     return options.type === 'all' || options.type === 'pending' || row.entry.type === options.type;
   });
@@ -120,7 +143,8 @@ export function otherCurrencyMatches(index: HistoryIndex, options: HistoryQuery)
   const matches: { currency: Currency; count: number }[] = [];
   for (const currency of index.rowsByCurrency.keys()) {
     if (currency === options.currency) continue;
-    const count = queryHistory(index, { ...options, currency, walletId: undefined }).length;
+    // An amount range is typed in the shown currency, so it means nothing in another one.
+    const count = queryHistory(index, { ...options, currency, walletId: undefined, minAmount: undefined, maxAmount: undefined }).length;
     if (count) matches.push({ currency, count });
   }
   return matches;
@@ -179,4 +203,32 @@ export function previousMonth(month: string): string | null {
   if (!match) return null;
   const year = Number(match[1]), index = Number(match[2]);
   return index === 1 ? `${String(year - 1).padStart(4, '0')}-12` : `${match[1]}-${String(index - 1).padStart(2, '0')}`;
+}
+
+/** MW-223a: the same month a year earlier, or null for text that is not a month (or a year before 0001). */
+export function sameMonthLastYear(month: string): string | null {
+  const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(month);
+  if (!match || match[1] === '0000') return null;
+  return `${String(Number(match[1]) - 1).padStart(4, '0')}-${match[2]}`;
+}
+
+/**
+ * MW-223a: like {@link sameDayLastMonth}, a year back. While this month runs, the same month last year is cut
+ * at the same day; null when the month is over, not started, or the day reaches that month's end.
+ */
+export function sameDayLastYear(month: string, today: string): string | null {
+  const before = sameMonthLastYear(month);
+  const match = /^(\d{4}-\d{2})-(\d{2})$/.exec(today);
+  if (!before || !match || match[1] !== month) return null;
+  const day = Number(match[2]);
+  const [year, index] = before.split('-').map(Number);
+  if (day >= new Date(Date.UTC(year, index, 0)).getUTCDate()) return null;
+  return `${before}-${String(day).padStart(2, '0')}`;
+}
+
+/** MW-223a: how spending moved against the same period last year, in whole percent; empty without spending then. */
+export function spendingChangeText(now: number, before: number): string {
+  if (!(before > 0) || !Number.isFinite(now)) return '';
+  const percent = Math.round((now - before) / before * 100);
+  return percent === 0 ? ' · pengeluaran sama dengan tahun lalu' : ` · pengeluaran ${percent > 0 ? 'naik' : 'turun'} ${Math.abs(percent)}% dari tahun lalu`;
 }

@@ -244,6 +244,19 @@ def manual_delete_after_metadata(browser,out):
         assert sorted(e['type']for e in full['state']['entries'])==['adjustment','expense','transfer']
         assert len(full['metadata']['creationOrigins'])==3
         makan=page.get_by_role('button',name='Ubah Makan sintetis MW-87',exact=True)
+        # MW-209a: an edit of a row without bank data is offered back the same way.
+        stored_before=raw()
+        nav(page,'Transaksi');page.get_by_label('Periode transaksi',exact=True).select_option('all')
+        makan.click()
+        dialog().get_by_label('Nominal',exact=True).fill('30')
+        dialog().get_by_role('button',name='Simpan transaksi',exact=True).click();expect(dialog()).to_have_count(0)
+        expect(undo).to_be_visible()
+        wait_doc(page,lambda d:any(e['note']=='Makan sintetis MW-87' and abs(e['amount'])==3000 for e in d['state']['entries']))
+        assert raw()!=stored_before
+        undo.click()
+        expect(page.locator('.toast')).to_have_text('Perubahan transaksi dibatalkan.')
+        expect(page.get_by_test_id('save-status')).to_contain_text('Tersimpan di browser')
+        assert raw()==stored_before and stored_document(page)==full
         # Urungkan puts the stored text back byte for byte, and the row is on screen again.
         stored_before=raw()
         remove('Makan sintetis MW-87',2)

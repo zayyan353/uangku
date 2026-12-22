@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Entry } from './finance';
 import { buildCashflowReport } from './cashflowReport';
-import { buildSpendingCalendar, dailySpending } from './spendingCalendar';
+import { buildSpendingCalendar, dailySpending, spendingCalendarYears, summarizeSpendingCalendar, spendingPattern, type CalendarDay } from './spendingCalendar';
 import { SOURCE_POLICY, type SourceDocument } from './sourceModel';
 import { deviceDay } from './today';
 
@@ -82,5 +82,54 @@ describe('53 week spending calendar', () => {
     expect(() => dailySpending(source(), 'IDR', '2026-02-30', end)).toThrow(RangeError);
     expect(() => dailySpending(source(), 'IDR', end, '2026-10-30')).toThrow(RangeError);
     expect(() => buildSpendingCalendar(source(), 'IDR', 'bad date')).toThrow(RangeError);
+  });
+});
+
+describe('MW-228a: a whole calendar year', () => {
+  it('covers 1 January to 31 December for a past year and stops today for this year', () => {
+    const data = source(entry('old', 500, { date: '2025-03-04' }), entry('new', 200, { date: '2026-01-01' }), entry('late', 100, { date: '2025-12-31' }));
+    const past = buildSpendingCalendar(data, 'IDR', end, 2025);
+    expect([past[0].date, past.at(-1)?.date, past.length]).toEqual(['2025-01-01', '2025-12-31', 365]);
+    expect(past.filter(day => day.total).map(day => [day.date, day.level])).toEqual([['2025-03-04', 3], ['2025-12-31', 1]]);
+    const current = buildSpendingCalendar(data, 'IDR', end, 2026);
+    expect([current[0].date, current.at(-1)?.date, current.length]).toEqual(['2026-01-01', end, 304]);
+    expect(buildSpendingCalendar(source(), 'IDR', '2024-12-31', 2024)).toHaveLength(366);
+    expect(() => buildSpendingCalendar(data, 'IDR', end, 2027)).toThrow(RangeError);
+    expect(() => buildSpendingCalendar(data, 'IDR', end, 2026.5)).toThrow(RangeError);
+  });
+
+  it('offers years from the oldest expense in this currency, newest first and ten at most, leaving cash and income out', () => {
+    const data = source(entry('old', 500, { date: '2023-03-04' }), entry('cash', 1, { walletId: 'cash', date: '2019-01-01' }),
+      entry('income', 1, { type: 'income', date: '2018-01-01' }), entry('usd', 1, { walletId: 'usd', date: '2017-01-01' }));
+    expect(spendingCalendarYears(data, 'IDR', end)).toEqual([2026, 2025, 2024, 2023]);
+    expect(spendingCalendarYears(data, 'USD', end)).toHaveLength(10);
+    expect(spendingCalendarYears(source(), 'IDR', end)).toEqual([2026]);
+  });
+
+  it('sums the days shown and names the biggest one, the earliest on a tie', () => {
+    const data = source(entry('a', 300, { date: '2026-10-02' }), entry('b', 300, { date: '2026-10-05' }), entry('c', 100, { date: '2026-10-09' }));
+    const days = buildSpendingCalendar(data, 'IDR', end, 2026);
+    const summary = summarizeSpendingCalendar(days);
+    expect([summary.total, summary.spendingDays, summary.quietDays, summary.busiest?.date]).toEqual([700, 3, 301, '2026-10-02']);
+    expect(summarizeSpendingCalendar(buildSpendingCalendar(source(), 'IDR', end)).busiest).toBeNull();
+  });
+});
+
+describe('MW-211a: spending pattern', () => {
+  const day = (date: string, total: number): CalendarDay => ({ date, total, entryIds: total ? ['x'] : [], level: total ? 2 : 0 });
+
+  it('averages each weekday over its own days and finds the costliest one', () => {
+    // 2026-12-05 and 2026-12-12 are Saturdays, 2026-12-07 a Monday.
+    const pattern = spendingPattern([day('2026-12-05', 9000), day('2026-12-06', 0), day('2026-12-07', 1000), day('2026-12-12', 3000), day('2026-12-21', 600)]);
+    expect(pattern.weekdays.map(row => row.label)).toEqual(['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu']);
+    expect(pattern.weekdays[5]).toMatchObject({ total: 12000, days: 2, average: 6000 });
+    expect(pattern.weekdays[0]).toMatchObject({ total: 1600, days: 2, average: 800 });
+    expect(pattern.weekdays[6]).toMatchObject({ total: 0, days: 1, average: 0 });
+    expect(pattern.topWeekday?.label).toBe('Sabtu');
+    expect(pattern.monthParts.map(row => [row.key, row.total, row.days])).toEqual([['awal', 10000, 3], ['tengah', 3000, 1], ['akhir', 600, 1]]);
+  });
+
+  it('names no weekday when nothing was spent', () => {
+    expect(spendingPattern([day('2026-12-05', 0)]).topWeekday).toBeNull();
   });
 });
