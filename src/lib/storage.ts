@@ -8,8 +8,8 @@ export const MAX_BACKUP_BYTES = 8 * 1024 * 1024;
 /** Raw legacy pretty JSON has a separate bounded parsing budget. */
 export const MAX_RESTORE_BYTES = 32 * 1024 * 1024;
 
-import { sourceDocumentUsesMovement, sourceDocumentUsesCurrencyFeatures, sourceKeys, validateSourceDocument, type SourceDocument } from './sourceModel';
-import { decodeSourceText, decodeSourceWire, MULTICURRENCY_SOURCE_CODEC, prepareSourceBackup } from './sourceCodec';
+import { sourceDocumentUsesMovement, sourceDocumentUsesCurrencyFeatures, sourceDocumentUsesSubcategories, sourceKeys, validateSourceDocument, type SourceDocument } from './sourceModel';
+import { decodeSourceText, decodeSourceWire, SUBCATEGORY_SOURCE_CODEC, prepareSourceBackup } from './sourceCodec';
 import { NewerVersionError, rejectNewerVersion } from './newerVersion';
 import { utf8Bytes } from './jsonBudget';
 export type StoredData = SourceDocument;
@@ -63,10 +63,11 @@ export function prepareBackup(value: unknown): {data:StoredData;raw:string} {
   if(version===3)return prepareBackup(decodePlainMovement(value));
   if(value&&typeof value==='object'&&Object.hasOwn(value,'metadata'))return prepareSourceBackup(value);
   const data=validateSourceDocument(value);
-  if (sourceDocumentUsesCurrencyFeatures(data)) return prepareSourceBackup({ ...data, metadata: { policy: 'unverified-unless-linked', facts: [], links: [], statements: [] } });
+  // MW-233a: sub-categories, like extra currencies, only travel in the source codec, so older Uangku versions refuse them as newer.
+  if (sourceDocumentUsesCurrencyFeatures(data) || sourceDocumentUsesSubcategories(data)) return prepareSourceBackup({ ...data, metadata: { policy: 'unverified-unless-linked', facts: [], links: [], statements: [] } });
   return{data,raw:plainLedgerText(data)};
 }
-/** The stored text of a validated ledger without metadata or currency features. */
+/** The stored text of a validated ledger without metadata, currency features or sub-categories. */
 function plainLedgerText(data: StoredData): string {
   return JSON.stringify(sourceDocumentUsesMovement(data)?{...data,version:3}:data);
 }
@@ -75,14 +76,14 @@ function decodePlainMovement(value: unknown): StoredData {
   // Closed schema validation happens before projecting the internal version.
   const source = sourceKeys(value,['app','version','demo','state'],['app','version','demo','state'],'cadangan versi 3');
   if (source.version !== 3) throw new Error('Versi cadangan perpindahan belum didukung.');
-  return validateSourceDocument({...source,version:1},{allowExtendedCurrencies:false,allowGenericFacts:false,allowCurrencyConfiguration:false});
+  return validateSourceDocument({...source,version:1},{allowExtendedCurrencies:false,allowGenericFacts:false,allowCurrencyConfiguration:false,allowSubcategories:false});
 }
 /** Untrusted persisted/exported input: old formats never imply movement support. */
 export function validateBackup(value: unknown): StoredData {
   const version=value&&typeof value==='object'?Object.getOwnPropertyDescriptor(value,'version')?.value:undefined;
   if (version === 2) return decodeSourceWire(value);
   if (version === 3) return decodePlainMovement(value);
-  const data = validateSourceDocument(value,{allowMovement:false,allowWalletArchives:false,allowExtendedCurrencies:false,allowGenericFacts:false,allowCurrencyConfiguration:false});
+  const data = validateSourceDocument(value,{allowMovement:false,allowWalletArchives:false,allowExtendedCurrencies:false,allowGenericFacts:false,allowCurrencyConfiguration:false,allowSubcategories:false});
   if (data.metadata) return prepareSourceBackup(data).data;
   return data;
 }
@@ -92,7 +93,7 @@ function assertLedgerVersion(value: unknown): void {
     rejectNewerVersion(value.version, 3);
     if (value.version === 2 && 'codec' in value && typeof value.codec === 'string') {
       const version = /^table-tuples-v([1-9]\d*)$/.exec(value.codec);
-      if (version) rejectNewerVersion(Number(version[1]), Number(MULTICURRENCY_SOURCE_CODEC.split('-v')[1]));
+      if (version) rejectNewerVersion(Number(version[1]), Number(SUBCATEGORY_SOURCE_CODEC.split('-v')[1]));
     }
     if ((value.version === 1 || value.version === 3) && 'state' in value) {
       const state = value.state;
@@ -117,7 +118,7 @@ export function readLedgerText(text: string): { data: StoredData; exact: boolean
   const version = value && typeof value === 'object' ? Object.getOwnPropertyDescriptor(value, 'version')?.value : undefined;
   if (version === 2) return decodeSourceText(value, text);
   const data = validateBackup(value);
-  return { data, exact: !data.metadata && !sourceDocumentUsesCurrencyFeatures(data) && plainLedgerText(data) === text };
+  return { data, exact: !data.metadata && !sourceDocumentUsesCurrencyFeatures(data) && !sourceDocumentUsesSubcategories(data) && plainLedgerText(data) === text };
 }
 
 function rawByteLength(raw: string): number {

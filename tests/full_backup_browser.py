@@ -35,6 +35,31 @@ EXTRAS = {
     'uangku:pay-period:v1': ('payPeriod', {'startDay': 25}),
     # MW-192a: the budget rollover setting (sample data only).
     'uangku:budget-rollover:v1': ('budgetRollover', ['TRY']),
+    # MW-195a: the watched places (sample data only).
+    'uangku:merchant-watch:v1': ('merchantWatches', [{'id': 'm1', 'name': 'Kantin sintetis', 'keyword': 'kantin', 'currency': 'TRY', 'limit': 30_000}]),
+    # MW-196a: the shared bills (sample data only).
+    'uangku:friend-splits:v1': ('friendSplits', [{'id': 'b1', 'title': 'Makan sintetis', 'date': '2026-12-10', 'currency': 'TRY', 'total': 3_000, 'payer': '', 'shares': [{'name': '', 'amount': 1_500, 'settled': False}, {'name': 'Teman sintetis', 'amount': 1_500, 'settled': False}]}]),
+    # MW-199a: the hourly wage and hours worked (sample data only).
+    'uangku:work-hours:v1': ('workHours', {'currency': 'TRY', 'wage': 5000, 'months': [{'month': '2026-12', 'minutes': 5190}]}),
+    # MW-200a: the emergency fund target (sample data only).
+    'uangku:emergency-fund:v1': ('emergencyFund', {'TRY': {'months': 6, 'wallets': ['bank']}}),
+    # MW-202a: the official inflation rates (sample data only).
+    'uangku:official-inflation:v1': ('officialInflation', {'TRY': 3110}),
+    'uangku:portfolio:v1': ('portfolio', [{'id': 'c1', 'name': 'Koin sintetis', 'currency': 'TRY', 'price': 15_000, 'priceAsOf': '2026-12-10', 'trades': [{'id': 't1', 'date': '2026-12-01', 'side': 'buy', 'units': 100_000_000, 'amount': 12_000}]}]),
+    # MW-205a: the monthly reflection (sample data only).
+    'uangku:kakeibo:v1': ('kakeibo', {'months': [{'month': '2026-11', 'currency': 'TRY', 'saveGoal': 50000, 'improve': 'Masak sintetis'}], 'groups': [{'category': 'Makan', 'group': 'kebutuhan'}]}),
+    'uangku:save-rules:v1': ('saveRules', [{'id': 'r1', 'kind': 'habit', 'goalId': 'g1', 'match': 'category', 'value': 'Kopi', 'amount': 1_000, 'markedThrough': '2026-12-01'}]),
+    'uangku:challenge-52:v1': ('challenge52', {'currency': 'TRY', 'unit': 1_000, 'start': '2026-11-30', 'done': 2}),
+    'uangku:saving-targets:v1': ('savingTargets', [{'currency': 'TRY', 'category': 'Makan', 'percent': 20}]),
+    # MW-213a: the weekly budgets (sample data only).
+    'uangku:weekly-budget:v1': ('weeklyBudgets', {'TRY': 50_000}),
+    # MW-234a: the Ringkasan view mode.
+    'uangku:view-mode:v1': ('viewMode', {'overview': 'sederhana'}),
+    # MW-214a: the cost-per-use items (sample data only).
+    'uangku:cost-per-use:v1': ('costPerUse', [{'id': 'laptop', 'name': 'Laptop sintetis', 'currency': 'TRY', 'price': 3_000_000, 'bought': '2026-10-01', 'uses': 12}]),
+    'uangku:receipt-splits:v1': ('receiptSplits', {'synthetic-split': [{'category': 'Makan', 'amount': 3_000}, {'category': 'Belanja', 'amount': 1_000}]}),
+    # MW-215a: the no-spend categories (sample data only).
+    'uangku:no-spend:v1': ('noSpend', ['Jajan sintetis']),
     # MW-220a: the 50/30/20 marks (sample data only).
     'uangku:needs-wants:v1': ('needsWants', [{'name': 'Belanja', 'kind': 'need'}]),
 }
@@ -187,7 +212,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
         for count, label in [(2, 'dompet'), (2, 'transaksi'), (3, 'kategori'), (2, 'aturan')]:
             expect(dialog).to_contain_text(re.compile(rf'\b{count}\s+{label}\b'))
         expect(dialog).to_contain_text('menggantikan')
-        expect(dialog).to_contain_text('Batas seluruh pengeluaran, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, anggaran berlanjut, dan pembagian 50/30/20 dari file juga menggantikan isian di browser ini.')
+        expect(dialog).to_contain_text('Batas seluruh pengeluaran, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, mode tampilan, harga per pakai, pecahan struk, hari tanpa jajan, dan pembagian 50/30/20 dari file juga menggantikan isian di browser ini.')
         # The fixture's nine hand-typed records are not in the file, so the backup is put forward.
         expect_comparison(dialog, (9, 31), (2, 15), 9, 'Pulihkan semuanya')
         assert raw_pair(destination) == dest_before, 'Preview committed data'
@@ -247,7 +272,7 @@ def round_trip(destination, url, width, *, route=None, verify=None):
     refusal = 'Data ini dibuat oleh Uangku versi lebih baru. Muat ulang halaman.'
     for name, value in [
             ('newer-file.json', {**full, 'version': 2}),
-            ('newer-codec.json', {'app': 'uangku', 'version': 2, 'codec': 'table-tuples-v7'}),
+            ('newer-codec.json', {'app': 'uangku', 'version': 2, 'codec': 'table-tuples-v8'}),
             ('newer-keywords.json', {**full, 'categorySettings': {**full['categorySettings'], 'keywordPackVersion': 999}})]:
         pick_backup(destination, f'synthetic-{name}', json.dumps(value).encode())
         toast = destination.locator('.toast.error')
@@ -263,7 +288,11 @@ def round_trip(destination, url, width, *, route=None, verify=None):
                         ('assets', [{'id': 'a1'}]), ('categoryIcons', [{'name': 'Belanja'}]),
                         ('events', [{'id': 'trip', 'name': 'Trip', 'from': '2026-10-10', 'to': '2026-10-01', 'excluded': []}]),
                         ('payPeriod', {'startDay': 1}),
-                        ('budgetRollover', ['XXX']), ('needsWants', [{'name': 'Belanja', 'kind': 'lain'}])]:
+                        ('budgetRollover', ['XXX']), ('merchantWatches', [{'id': 'm1'}]), ('friendSplits', [{'id': 'b1'}]),
+                        ('workHours', {'currency': 'TRY', 'wage': 0, 'months': []}),
+                        ('emergencyFund', {'TRY': {'months': 0, 'wallets': []}}), ('officialInflation', {'TRY': 1.5}), ('portfolio', {}),
+                        ('kakeibo', {}), ('saveRules', [{'id': 'r1'}]), ('challenge52', {'currency': 'TRY', 'unit': 1_000, 'start': '2026-12-01', 'done': 0}), ('savingTargets', [{'currency': 'TRY', 'category': 'Makan', 'percent': 0}]),
+                        ('weeklyBudgets', {'TRY': 0}), ('viewMode', {'overview': 'mini'}), ('costPerUse', [{'id': 'laptop'}]), ('receiptSplits', {'synthetic-split': [{'category': 'Makan', 'amount': 1}]}), ('noSpend', ['Jajan', 'Jajan']), ('needsWants', [{'name': 'Belanja', 'kind': 'lain'}])]:
         close_toast(destination)
         pick_backup(destination, f'synthetic-bad-{name}.json', json.dumps({**full, name: value}).encode())
         toast = destination.locator('.toast.error')

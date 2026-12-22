@@ -9,18 +9,23 @@ export interface HistoryCsvRow {
   wallet: string;
   type: string;
   category: string;
+  /** MW-233c: empty when the row has none. */
+  subcategory: string;
   /** Signed amount in minor units: negative leaves the wallet, positive enters it. */
   amountMinor: number;
   currency: Currency;
   note: string;
 }
 
-export const HISTORY_CSV_HEADER = ['Tanggal', 'Dompet', 'Jenis', 'Kategori', 'Nominal', 'Mata uang', 'Keterangan'];
+export const HISTORY_CSV_HEADER = ['Tanggal', 'Dompet', 'Jenis', 'Kategori', 'Sub-kategori', 'Nominal', 'Mata uang', 'Keterangan'];
 
 interface HistoryCsvOptions {
   currency?: Currency;
   walletId?: string;
   month?: string;
+  /** MW-208a: the list's date range, both days counted; used in place of month. */
+  from?: string;
+  to?: string;
   postingContext?: PostingContext;
   title: (entry: Entry) => string;
 }
@@ -37,10 +42,11 @@ export function historyCsvRows(entries: readonly Entry[], wallets: readonly Wall
       if (options.currency && wallet.currency !== options.currency) continue;
       if (options.walletId && wallet.id !== options.walletId) continue;
       if (options.month && posting.date && !posting.date.startsWith(options.month)) continue;
+      if (options.from && posting.date && posting.date < options.from || options.to && posting.date && posting.date > options.to) continue;
       // The sending wallet pays the transfer fee together with the principal.
       const amountMinor = posting.role === 'source' ? entrySignedAmount(entry) : posting.signedAmount;
       rows.push({ date: posting.date ?? '', wallet: wallet.name, type: typeLabels[entry.type], category: entry.category,
-        amountMinor, currency: wallet.currency, note });
+        subcategory: entry.subcategory ?? '', amountMinor, currency: wallet.currency, note });
     }
   }
   return rows;
@@ -78,6 +84,7 @@ export function historyCsv(rows: readonly HistoryCsvRow[]): string {
       escapeCsvText(row.wallet),
       escapeCsvText(row.type),
       escapeCsvText(row.category),
+      escapeCsvText(row.subcategory),
       formatMinorPlain(row.amountMinor, row.currency),
       escapeCsvText(row.currency),
       escapeCsvText(row.note),
