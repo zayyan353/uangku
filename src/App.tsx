@@ -1454,8 +1454,10 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       {page === 'overview' && <>
         <CashflowOverview {...cashflowResult} previous={previousFlow} lastYear={lastYearFlow} startGuide={startGuide} monthControl={phoneOverview ? <>{currencyManageButton}{monthControl}</> : undefined} afterCards={<>{phoneOverview && banners}{currencyBalances}</>} balanceCard={!mobileOverview && balanceCard} currency={currency} month={month} period={cashflowPeriod} walletId={cashflowScope} wallets={currencyWallets} archivedWalletIds={new Set(archivedCurrencyWallets.map(wallet => wallet.id))} onPeriodChange={setCashflowPeriod} onWalletChange={setCashflowWallet} exportActions={<AiSummaryExport data={data} currency={currency} month={month} today={clockDay} budgets={monthlyBudgets} />} />
         <UpcomingStrip demo={data.demo} data={data} currency={currency} today={clockDay} templates={transactionTemplates.templates} postings={postingContext} />
-        <SafeToSpendCard demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} postings={postingContext} />
-        <PaySplitCard demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} />
+        <div className="overview-cards" data-testid="overview-cards-top">
+          <SafeToSpendCard demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} postings={postingContext} />
+          <PaySplitCard demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} />
+        </div>
         {budgetsShown && cashflowResult.report && !cashflowResult.report.notStarted && <NeedsWantsCard demo={data.demo} currency={currency} income={cashflowResult.report.incomeTotal} totals={categoryTotals} />}
         {isYearRecapVisible(clockDay) && <YearRecap data={data} currency={currency} today={clockDay} />}
         {mobileOverview && overviewRecent}
@@ -1536,45 +1538,47 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           })}{(categoryRows.hidden > 0 || allCategoriesShown) && <button type="button" className="text-link category-more" data-testid="category-more" aria-expanded={allCategoriesShown} onClick={() => setAllCategoriesShown(shown => !shown)}>{allCategoriesShown ? 'Tampilkan lebih sedikit' : `+${categoryRows.hidden} kategori lainnya`}</button>}</div> : <div className="empty-state compact"><Leaf size={27} /><p>Belum ada pengeluaran terkonfirmasi dalam cakupan ini.</p></div>}{budgetsShown && !data.demo && !!monthlyBudgets && Object.keys(monthlyBudgets).length > 0 && <BudgetRolloverToggle currency={currency} on={rolloverOn} error={budgetRollover.error} onChange={on => budgetRollover.save(setBudgetRollover(budgetRollover.rollover, currency, on))} />}{budgetSuggestions && !categoryPreferences.budgetsError && !categoryPreferences.error && !categoryPreferences.recovering && !isUnreadableCategorySettings(categoryPreferences.raw) && <BudgetSuggest currency={currency} current={monthlyBudgets} average={budgetSuggestions.average} lastMonth={budgetSuggestions.lastMonth} onApply={applyBudgetSuggestion} />}{budgetsHidden && <p className="field-help category-budget-hint">Anggaran bulanan tampil saat periode bulanan dan semua rekening dipilih.</p>}{cashflowResult.report && <p className="category-legend">Hanya kategori pengeluaran terkonfirmasi. Semua debit rekening tetap dihitung pada arus di atas.</p>}</div></section></div>
         {!mobileOverview && overviewRecent}
         {shownOverviewMode === 'sederhana' ? <SimpleOverviewNote onShowAll={() => changeOverviewMode('lengkap')} /> : <>
-        <CategoryIconsCard names={categoryPreferences.settings.names} />
-        <MonthlyTrendPanel data={data} currency={currency} today={clockDay} />
-        <SavingsRateCard data={data} currency={currency} today={clockDay} />
-        <RecurringPanel data={data} currency={currency} today={clockDay} />
-        <UnusualSpendingCard data={data} currency={currency} today={clockDay} />
-        <NetWorthCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} postings={postingContext} />
-        <PortfolioCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
-        <CostPerUseCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
-        <WalletMinimumCard demo={data.demo} data={data} postings={postingContext} />
-        <PayPeriodCard demo={data.demo} data={data} currency={currency} today={clockDay} budgets={monthlyBudgets} totalLimit={totalLimit} />
-        <KakeiboCard demo={data.demo} data={data} currency={currency} month={month} postings={postingContext} />
-        <SavingTargetsCard demo={data.demo} data={data} currency={currency} today={clockDay} />
-        <WeeklyBudgetCard demo={data.demo} data={data} currency={currency} today={clockDay} />
-        <NoSpendCard demo={data.demo} data={data} currency={currency} today={clockDay} categoryNames={categoryPreferences.settings.names} />
-        <DebtsCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
-        <FriendSplitsCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
-        <SavingsGoalsCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} postings={postingContext} />
-        <SaveRulesCard demo={data.demo} data={data} today={clockDay} postings={postingContext} />
-        <Challenge52Card demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
-        <RoundUpCard data={data} currency={currency} today={clockDay} />
-        <WorkHoursCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} />
-        <DailyCostCard data={data} currency={currency} today={clockDay} />
-        <CreditCardsCard demo={data.demo} data={data} today={clockDay} postings={postingContext} />
-        <DueCalendarCard demo={data.demo} data={data} today={clockDay} />
-        <EventsCard demo={data.demo} data={data} today={clockDay} />
-        <MerchantWatchCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} />
-        <BalanceForecastCard data={data} currency={currency} today={clockDay} postings={postingContext} />
-        <IncomeForecastCard data={data} currency={currency} today={clockDay} />
-        <SpendingCalendar data={data} currency={currency} today={clockDay} onOpenMonth={targetMonth => {
-          if (mutationInFlight.current) return;
-          openHistory('all', 'month');
-          setMonth(targetMonth);
-        }} />
-        <TopMerchantsCard data={data} currency={currency} today={clockDay} />
-        <WeeklyRecapCard data={data} currency={currency} today={clockDay} postings={postingContext} />
-        <AgeOfMoneyCard data={data} currency={currency} today={clockDay} />
-        <EmergencyFundCard demo={data.demo} data={data} currency={currency} today={clockDay} postings={postingContext} />
-        <FinancialIndependenceCard data={data} currency={currency} today={clockDay} />
-        <PersonalInflationCard demo={data.demo} data={data} currency={currency} today={clockDay} postings={postingContext} />
+        <div className="overview-cards" data-testid="overview-cards">
+          <CategoryIconsCard names={categoryPreferences.settings.names} />
+          <MonthlyTrendPanel data={data} currency={currency} today={clockDay} />
+          <SavingsRateCard data={data} currency={currency} today={clockDay} />
+          <RecurringPanel data={data} currency={currency} today={clockDay} />
+          <UnusualSpendingCard data={data} currency={currency} today={clockDay} />
+          <NetWorthCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} postings={postingContext} />
+          <PortfolioCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
+          <CostPerUseCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
+          <WalletMinimumCard demo={data.demo} data={data} postings={postingContext} />
+          <PayPeriodCard demo={data.demo} data={data} currency={currency} today={clockDay} budgets={monthlyBudgets} totalLimit={totalLimit} />
+          <KakeiboCard demo={data.demo} data={data} currency={currency} month={month} postings={postingContext} />
+          <SavingTargetsCard demo={data.demo} data={data} currency={currency} today={clockDay} />
+          <WeeklyBudgetCard demo={data.demo} data={data} currency={currency} today={clockDay} />
+          <NoSpendCard demo={data.demo} data={data} currency={currency} today={clockDay} categoryNames={categoryPreferences.settings.names} />
+          <DebtsCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
+          <FriendSplitsCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
+          <SavingsGoalsCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} postings={postingContext} />
+          <SaveRulesCard demo={data.demo} data={data} today={clockDay} postings={postingContext} />
+          <Challenge52Card demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
+          <RoundUpCard data={data} currency={currency} today={clockDay} />
+          <WorkHoursCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} />
+          <DailyCostCard data={data} currency={currency} today={clockDay} />
+          <CreditCardsCard demo={data.demo} data={data} today={clockDay} postings={postingContext} />
+          <DueCalendarCard demo={data.demo} data={data} today={clockDay} />
+          <EventsCard demo={data.demo} data={data} today={clockDay} />
+          <MerchantWatchCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} />
+          <BalanceForecastCard data={data} currency={currency} today={clockDay} postings={postingContext} />
+          <IncomeForecastCard data={data} currency={currency} today={clockDay} />
+          <SpendingCalendar data={data} currency={currency} today={clockDay} onOpenMonth={targetMonth => {
+            if (mutationInFlight.current) return;
+            openHistory('all', 'month');
+            setMonth(targetMonth);
+          }} />
+          <TopMerchantsCard data={data} currency={currency} today={clockDay} />
+          <WeeklyRecapCard data={data} currency={currency} today={clockDay} postings={postingContext} />
+          <AgeOfMoneyCard data={data} currency={currency} today={clockDay} />
+          <EmergencyFundCard demo={data.demo} data={data} currency={currency} today={clockDay} postings={postingContext} />
+          <FinancialIndependenceCard data={data} currency={currency} today={clockDay} />
+          <PersonalInflationCard demo={data.demo} data={data} currency={currency} today={clockDay} postings={postingContext} />
+        </div>
         </>}
       </>}
       {page === 'wallets' && currencyBalances}

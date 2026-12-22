@@ -793,7 +793,10 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Butuh bantuan di halaman mana saja? Pilih tombol kaca pembesar di bagian atas, ketik topiknya, lalu pilih hasilnya untuk langsung membuka bagian Panduan itu.',
       'Di menu akun yang sama, pilih Ukuran huruf Biasa, Besar, atau Lebih besar, dan centang Kontras tinggi kalau teks abu-abu atau garis terasa samar.',
     ],
-    notes: ['Tema, nama panggilan, ukuran huruf, dan kontras hanya tersimpan di browser ini dan tidak ikut cadangan.'],
+    notes: [
+      'Tema, nama panggilan, ukuran huruf, dan kontras hanya tersimpan di browser ini dan tidak ikut cadangan.',
+      'Di iPad mendatar dan layar komputer, kartu di Ringkasan berjajar dua kolom; grafik, tren, dan kalender tetap selebar halaman. Di iPad tegak dan HP, kartu tersusun satu kolom.',
+    ],
   },
 ];
 
