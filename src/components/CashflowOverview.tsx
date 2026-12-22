@@ -15,7 +15,6 @@ interface Props {
   walletId: string;
   wallets: Wallet[];
   archivedWalletIds?: ReadonlySet<string>;
-  onPeriodChange: (period: 'month' | 'all') => void;
   onWalletChange: (walletId: string) => void;
   balanceCard: ReactNode;
   /** Shown in place of the two calculation panels while the ledger has no entries at all. */
@@ -77,7 +76,7 @@ export function CashflowBalance({ report, currency, month, period, scope, mobile
   </section>;
 }
 
-export default function CashflowOverview({ report, error, currency, month, period, walletId, wallets, archivedWalletIds, onPeriodChange, onWalletChange, balanceCard, startGuide, monthControl, afterCards, previous, lastYear, exportActions }: Props) {
+export default function CashflowOverview({ report, error, currency, month, period, walletId, wallets, archivedWalletIds, onWalletChange, balanceCard, startGuide, monthControl, afterCards, previous, lastYear, exportActions }: Props) {
   'use memo';
   const { hidden } = usePrivacyAmounts();
   const displayMoney = (value: number) => hidden ? maskedMoney(currency) : formatMoney(value, currency);
@@ -111,7 +110,6 @@ export default function CashflowOverview({ report, error, currency, month, perio
   return <div className="cashflow-overview">
     <div className="cashflow-controls">
       <label><span className="field-label">Dompet</span><select className="select-input" aria-label="Dompet" value={walletId} onChange={event => onWalletChange(event.target.value)}><option value="all">Semua dompet {currency}</option>{wallets.map(wallet => <option key={wallet.id} value={wallet.id}>{wallet.name}{archivedWalletIds?.has(wallet.id) ? ' (arsip)' : ''}</option>)}</select></label>
-      <label><span className="field-label">Periode</span><select className="select-input" aria-label="Periode arus rekening" value={period} onChange={event => onPeriodChange(event.target.value as 'month' | 'all')}><option value="month">{monthLabel(month)}</option><option value="all">Seluruh catatan</option></select></label>
       <div className="cashflow-period-row"><p className="cashflow-period" data-testid="cashflow-period">{caption}</p>{monthControl}</div>
     </div>
     {archiveNote && <p className="cashflow-explanation" data-testid="cashflow-archive-note">{archiveNote}</p>}

@@ -108,6 +108,7 @@ class Case:
     def __init__(self, browser, args, name, *, data=None, width=1440,
                  height=None, theme='light', currency='TRY'):
         self.args, self.name, self.width = args, name, width
+        self.month_before_all = None
         self.errors, self.byte_checks, self.semantic_checks = [], 0, 0
         self.contrasts = []
         self.data = copy.deepcopy(data if data is not None else ordinary_fixture())
@@ -135,7 +136,7 @@ class Case:
         self.page.goto(args.url, wait_until='networkidle')
         nav(self.page, 'Ringkasan')
         expect(self.page.get_by_label('Dompet', exact=True)).to_be_visible()
-        expect(self.page.get_by_label('Periode arus rekening', exact=True)).to_have_value('month')
+        expect(self.page.get_by_label('Bulan laporan', exact=True)).not_to_have_value('all')
         self.assert_unchanged()
 
     def assert_unchanged(self):
@@ -193,7 +194,15 @@ class Case:
         self.assert_unchanged()
 
     def period(self, value):
-        self.page.get_by_label('Periode arus rekening', exact=True).select_option(value)
+        # MW-270: the month picker is the one period control ('all' = Seluruh catatan).
+        pick = self.page.get_by_label('Bulan laporan', exact=True)
+        current = pick.input_value()
+        if value == 'all':
+            if current != 'all':
+                self.month_before_all = current
+            pick.select_option('all')
+        elif current == 'all':
+            pick.select_option(self.month_before_all)
         self.assert_unchanged()
 
 
@@ -742,7 +751,7 @@ def source_read_and_backup(case):
 def visual(case):
     pending_and_adjustment(case)
     page = case.page
-    for selector in ['Dompet', 'Periode arus rekening']:
+    for selector in ['Dompet', 'Bulan laporan']:
         node = page.get_by_label(selector, exact=True)
         node.scroll_into_view_if_needed()
         box = node.bounding_box()
