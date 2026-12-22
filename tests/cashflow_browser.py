@@ -2307,6 +2307,11 @@ def budget_rollover(case):
     panel.screenshot(path=str(case.args.output / f'{case.name}.png'))
     case.assert_unchanged()
     # MW-192b: the expense form uses the same carried limits: 1.300 - 200 for food, 500 - 150 for transport.
+    # The form offers only the categories in the settings, and this fixture's are not among the defaults.
+    page.evaluate('(value) => localStorage.setItem("uangku:categories:v1", value)',
+                  compact({'version': 1, 'names': ['Belum dikategorikan', 'Makan', 'Transport'], 'rules': [], 'keywordPackVersion': 7}))
+    page.reload(wait_until='networkidle')
+    expect(food).to_have_attribute('aria-valuenow', '15')
     page.get_by_role('button', name='Catat transaksi', exact=True).first.click()
     dialog = page.get_by_role('dialog')
     left = dialog.get_by_test_id('budget-remaining')
