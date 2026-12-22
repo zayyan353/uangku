@@ -19,8 +19,9 @@ describe('MW-215a no-spend card', () => {
   it('shows the count, the run and one square per day', () => {
     stored.categories = []; stored.error = '';
     const html = render();
-    expect(html).toContain('data-testid="no-spend-count" data-clear="2" data-elapsed="3"');
-    expect(html).toContain('2 dari 3 hari');
+    expect(html).toContain('data-testid="no-spend-count" data-clear="1" data-elapsed="2"');
+    expect(html).toContain('1 dari 2 hari');
+    expect(html).toContain('aria-label="1 Des 2026: sebelum catatan pertama"');
     expect(html).toContain('Desember 2026');
     expect(html).toContain('data-testid="no-spend-streak">1 hari');
     expect((html.match(/class="no-spend-day /g) ?? []).length).toBe(31);
@@ -29,9 +30,19 @@ describe('MW-215a no-spend card', () => {
     expect(render(true)).toContain('setelah kamu memakai data sendiri');
   });
 
+  it('MW-268: an empty ledger shows where counting starts instead of a run', () => {
+    stored.categories = []; stored.error = '';
+    const empty = { ...data, state: { ...data.state, entries: [] } } as unknown as SourceDocument;
+    const html = renderToStaticMarkup(<NoSpendCard demo={false} data={empty} currency="IDR" today="2026-12-03" categoryNames={['Jajan']} />);
+    expect(html).toContain('data-testid="no-spend-empty"');
+    expect(html).toContain('dihitung mulai dari catatan pertamamu di IDR');
+    expect(html).not.toContain('data-testid="no-spend-count"');
+    expect(html).not.toContain('no-spend-days');
+  });
+
   it('names the picked categories and locks when the pick is unreadable', () => {
     stored.categories = ['Belanja']; stored.error = '';
-    expect(render()).toContain('data-clear="3"');
+    expect(render()).toContain('data-clear="2"');
     expect(render()).toContain('Dihitung jajan: Belanja.');
     stored.error = 'Pilihan hari tanpa jajan tersimpan tidak dapat dibaca.';
     expect(render()).toContain('role="alert"');
