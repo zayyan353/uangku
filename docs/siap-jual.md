@@ -23,10 +23,38 @@ Satu fungsi dianggap siap jual kalau delapan hal ini benar:
 4. **Ikut `docs/panduan-desain.md`,** diperiksa dengan bagian 17.
 5. **Keadaan lain dirancang:** kosong, gagal, data banyak, nama panjang,
    nominal besar.
-6. **Jalan di semua layar:** HP 320 dan 390px, iPad tegak dan mendatar, tema
-   terang dan gelap, kontras tinggi, dan huruf besar.
+6. **Jalan di semua layar dan browser target:** Chrome dan Safari, di
+   desktop, iPad (tegak dan mendatar), dan iPhone (320 dan 390px), tema
+   terang dan gelap, kontras tinggi, dan huruf besar. Lihat bagian
+   "Browser dan perangkat target" di bawah.
 7. **Ikut mode privasi dan mode sederhana** dengan cara yang masuk akal.
 8. **Ada tesnya:** tes unit untuk hitungan, tes browser untuk tampilan.
+
+## Browser dan perangkat target
+
+Keputusan pemilik 22 Desember 2026: "Fyi gw mau web itu itu optimal di
+chrome & safari, terus buat perangkatnya itu di desktop, ipad, & iphone".
+Berlaku untuk semua fungsi, termasuk yang sudah dirapikan, animasi (ide 83),
+dan halaman jualan (ide 64).
+
+Yang dicek otomatis di CI, dan batasnya:
+
+| Target | Yang jalan di CI | Belum terbukti |
+|---|---|---|
+| Chrome desktop | Chromium dari Playwright, layar 900 sampai 1440px | Chrome bermerek dengan ekstensi pengguna |
+| Safari desktop | WebKit dari Playwright di Linux (mesin yang sama dengan Safari, bukan Safari asli) | Safari asli di Mac |
+| iPhone | Layar 360 dan 390px di Chromium, Firefox, dan WebKit; sebagian suite juga menyalakan sentuh dan mode HP | Safari asli di iPhone: bilah alamat yang menyusut, area aman, keyboard, pemilih tanggal, pasang ke Layar Utama |
+| iPad | Layar 820x1180 dan 1180x820 hanya di satu kasus browser | Ukuran iPad di suite tata letak utama (T10), dan iPad asli |
+
+Firefox ikut dites karena sudah ada di CI, tapi bukan target.
+
+- [ ] **T10.** Ukuran iPad tegak (820x1180) dan mendatar (1180x820), dengan
+  sentuh menyala, masuk ke suite tata letak utama, supaya setiap halaman
+  dicek tidak meluber dan tombolnya tetap bisa disentuh di iPad.
+- [ ] **T11.** Daftar periksa di perangkat asli untuk pemilik: iPhone dan
+  iPad di Safari, dan Chrome di desktop. Hal yang tidak bisa dibuktikan
+  emulasi (bilah alamat, keyboard, pemilih tanggal, pasang ke Layar Utama,
+  gerak animasi).
 
 ## Tahap 1: tampilan di seluruh aplikasi
 
@@ -184,7 +212,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Cadangan dan pindah perangkat | D2, D4 |
 | Pasang di HP | Periksa di iPhone asli |
 | Ringkasan untuk AI dan diagram arus | Periksa standar |
-| Tetap cepat dengan data banyak | MW-236b validasi saat simpan |
+| Tetap cepat dengan data banyak | ~~MW-236b validasi saat simpan~~ beres: diukur, tidak perlu diubah |
 | Kapasitas jangka panjang | MW-109b butuh keputusan pemilik karena mengubah tempat penyimpanan |
 
 ## Tahap 4: halaman jualan

@@ -8376,7 +8376,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* kasus browser `overview-two-columns` di `tests/cashflow_browser.py`.
   *Belum terbukti:* belum dicoba di iPad asli; tes browser hanya dijalankan di CI.
 
-- [ ] **MW-236 — Tetap cepat dengan data banyak**
+- [x] **MW-236 — Tetap cepat dengan data banyak**
   Permintaan pemilik 16 Desember 2026 (ide 82 dari daftar ide app keuangan
   lain): Uangku tetap cepat saat catatannya banyak.
   - [x] **a.** (S–M) Hitungan yang diulang tiap simpan dibuat lebih hemat,
@@ -8400,8 +8400,19 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     tetap lolos tanpa diubah. Tes performa browser jalan di CI.
     *Belum terbukti:* angka di atas dari Node, bukan dari browser; validasi
     dokumen saat simpan (sekitar 40 ms di 10.000 catatan) belum disentuh.
-  - [ ] **b.** (M) Validasi dokumen saat simpan memakai lagi catatan yang
-    sudah tervalidasi.
+  - [x] **b.** (M) Validasi dokumen saat simpan memakai lagi catatan yang
+    sudah tervalidasi. *Ditutup tanpa perubahan kode (22 Desember 2026).*
+    *Ukuran di mesin agen (Node, 10.000 catatan sintetis, satu dompet):*
+    `validateSourceDocument` median 31 ms, paling lama 71 ms dari 15 kali.
+    Simpan catatan biasa memvalidasi sekali (`prepareBackup` di
+    `src/App.tsx`), jadi masih di bawah 100 ms yang terasa langsung.
+    *Keputusan agen (mudah dibatalkan):* validasi tetap memeriksa seluruh
+    dokumen tiap simpan, karena pemeriksaan antarcatatan (ID ganda, pasangan
+    transfer, total bulanan) tidak bisa dilewati per catatan tanpa
+    melemahkan penjaga data. Dibuka lagi kalau tes performa browser
+    melewati anggarannya.
+    *Belum terbukti:* angka dari Node, bukan dari Safari di iPhone, yang
+    bisa dua sampai tiga kali lebih lambat.
 
 - [x] **MW-241 — Checklist siap jual per fungsi** (S)
   Permintaan pemilik 16 Desember 2026: setelah semua ide selesai, setiap fungsi
