@@ -7511,7 +7511,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     browser `budget-rollover-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
 
-- [ ] **MW-193 — Isi anggaran dari riwayat**
+- [x] **MW-193 — Isi anggaran dari riwayat**
   Permintaan pemilik 15 Desember 2026 (ide 14 dari daftar ide app keuangan
   lain): satu tombol untuk mengisi batas anggaran dari rata-rata 3 bulan
   terakhir, atau menyalin bulan lalu.
@@ -7532,8 +7532,19 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Tes:* `src/lib/budgetSuggest.test.ts`, `src/components/BudgetSuggest.test.tsx`;
     kasus browser `budget-suggest-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Tombol yang sama di tab Anggaran pada Kelola kategori,
+  - [x] **b.** (S) Tombol yang sama di tab Anggaran pada Kelola kategori,
     mengisi kolom tanpa langsung menyimpan.
+    *Hasil:* tab Anggaran mendapat “Isi dari riwayat” dengan tombol
+    “Rata-rata 3 bulan” dan “Bulan lalu” (mati bila tidak ada usulan) di atas
+    “Tambah anggaran”. Angkanya sama dengan usulan di Ringkasan, dihitung
+    hanya saat Kelola kategori terbuka, dan hanya mengisi kolom kategori yang
+    ada. Tidak ada yang tersimpan sampai “Simpan pengaturan”; menutup tanpa
+    menyimpan tetap memakai penjaga “Buang perubahan”. Pekerjaan kategori
+    otomatis sedang tidak punya PR terbuka, jadi pengelola kategori aman
+    disentuh. Panduan Anggaran mendapat catatan.
+    *Tes:* `src/components/CategoryManager.test.tsx` (MW-193b); kasus browser
+    `budget-suggest-*` di `tests/cashflow_browser.py` membuka tab Anggaran.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
   - [x] **c.** (S) Usulan anggaran (a) dan sisa anggaran bulan lalu
     (MW-192a) dihitung hanya saat Ringkasan terbuka. Sebelumnya keduanya
     membaca beberapa bulan penuh setiap kali catatan berubah di halaman mana

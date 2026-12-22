@@ -36,7 +36,7 @@ import { useBuildUpdate } from './hooks/useBuildUpdate';
 import { useBudgetRollover } from './hooks/useBudgetRollover';
 import { rollBudgetLimits, setBudgetRollover } from './lib/budgetRollover';
 import BudgetRolloverToggle from './components/BudgetRolloverToggle';
-import { applySuggestedBudgets, suggestBudgets } from './lib/budgetSuggest';
+import { applySuggestedBudgets, suggestBudgets, type BudgetSuggestions } from './lib/budgetSuggest';
 import BudgetSuggest from './components/BudgetSuggest';
 import { useLedgerStorage } from './hooks/useLedgerStorage';
 import { useTransactionTemplates } from './hooks/useTransactionTemplates';
@@ -705,8 +705,9 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     } catch { return null; }
   }, [page, data, budgetsShown, payStartDay, month, clockDay, currency, reportSplits]);
   // MW-193a: suggested limits from the three months before the shown one, and from last month alone.
-  const budgetSuggestions = useMemo(() => {
-    if (page !== 'overview' || data.demo || !budgetsShown) return null;
+  // MW-193b: the same suggestion fills the Anggaran tab of Kelola kategori, for whichever currency it shows.
+  function budgetSuggestionsFor(currency: Currency): BudgetSuggestions | null {
+    if (data.demo) return null;
     try {
       const months: Array<ReadonlyArray<readonly [string, number]>> = [];
       let cursor: string | null = budgetMonth;
@@ -724,7 +725,10 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         lastMonth: { label: `Pengeluaran ${monthLabel(previousMonth(budgetMonth)!)}`, limits: suggestBudgets(months.slice(0, 1), currency) },
       };
     } catch { return null; }
-  }, [page, data, budgetsShown, budgetMonth, currency, clockDay, reportSplits]);
+  }
+  // budgetSuggestionsFor reads data, budgetMonth, clockDay and reportSplits; only Ringkasan computes it (MW-193c).
+  const budgetSuggestions = useMemo(() => page === 'overview' && budgetsShown ? budgetSuggestionsFor(currency) : null,
+    [page, budgetsShown, currency, data, budgetMonth, clockDay, reportSplits]);
   async function applyBudgetSuggestion(limits: Record<string, number>) {
     await categoryPreferences.save(categoryPreferences.settings, categoryPreferences.raw,
       { budgets: applySuggestedBudgets(categoryPreferences.budgets, currency, limits), expectedRaw: categoryPreferences.budgetsRaw });
@@ -1735,7 +1739,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         notify(lines ? `Struk dipecah ke ${lines.length} kategori. Catatan transaksinya tidak berubah.` : 'Pecahan struk dihapus. Transaksi dihitung di kategorinya lagi.');
       }} />}
     {currencyManager && <CurrencyManager data={currencyManager.data} disabled={ledger.pending || ledger.dirty || blocked || !ledger.supported} onSave={saveCurrencyList} onView={code => { resumeWalletForm.current = false; setCurrency(code); setCurrencyManager(null); navigate('overview'); }} onClose={() => { if (!mutationInFlight.current) setCurrencyManager(null); }} />}
-    {categoryManager && <CategoryManager newerVersion={categoryPreferences.newerVersion} unreadableRaw={categoryManager.unreadableRaw} usage={categoryUsageNow} settings={categoryManager.settings} budgets={categoryManager.budgets} budgetsError={categoryManager.budgetsError} totals={categoryManager.totals} totalsError={categoryManager.totalsError} currencies={visibleCurrencies} currency={currency} notice={categoryPreferences.error || (categoryPreferences.packAdded || categoryPreferences.packUpdated ? `${categoryPreferences.packAdded} kata kunci tambahan aktif dan ${categoryPreferences.packUpdated} pemetaan bawaan disesuaikan. Kategori dan aturan pribadi dipertahankan.` : undefined)} onSave={saveCategorySettings} onClose={() => setCategoryManager(null)} />}
+    {categoryManager && <CategoryManager newerVersion={categoryPreferences.newerVersion} unreadableRaw={categoryManager.unreadableRaw} usage={categoryUsageNow} settings={categoryManager.settings} budgets={categoryManager.budgets} budgetsError={categoryManager.budgetsError} totals={categoryManager.totals} totalsError={categoryManager.totalsError} currencies={visibleCurrencies} currency={currency} suggestBudgets={budgetSuggestionsFor} notice={categoryPreferences.error || (categoryPreferences.packAdded || categoryPreferences.packUpdated ? `${categoryPreferences.packAdded} kata kunci tambahan aktif dan ${categoryPreferences.packUpdated} pemetaan bawaan disesuaikan. Kategori dan aturan pribadi dipertahankan.` : undefined)} onSave={saveCategorySettings} onClose={() => setCategoryManager(null)} />}
     {categoryAutomation && <CategoryAutomation data={categoryAutomation.data} settingsRaw={categoryPreferences.raw} settingsError={categoryPreferences.error} onSaveSettings={categoryPreferences.save} disabled={ledger.dirty || blocked || !ledger.supported} onApply={applyAutomaticCategories} onClose={() => { if (!mutationInFlight.current) setCategoryAutomation(null); }} />}
     </ModalConflictContext.Provider>
     {cashArchiveOpen && <CashArchive data={data} onClose={() => setCashArchiveOpen(false)} />}

@@ -166,7 +166,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Fungsi | Sisa |
 |---|---|
 | Anggaran bulanan | Periksa standar |
-| Isi anggaran dari riwayat | MW-193b tombol yang sama di tab Anggaran |
+| Isi anggaran dari riwayat | ~~MW-193b tombol yang sama di tab Anggaran~~ beres |
 | Anggaran berlanjut | ~~MW-192b sisa anggaran di formulir pengeluaran~~ beres |
 | Anggaran mingguan | D1 |
 | Target hemat | ~~Pembulatan ke bawah dijelaskan di kartu~~ beres di MW-258 |

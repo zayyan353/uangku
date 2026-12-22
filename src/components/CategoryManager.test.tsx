@@ -53,3 +53,24 @@ describe('MW-102a CategoryManager with unreadable stored settings', () => {
     expect(saveButton(html)).not.toContain('disabled');
   });
 });
+
+describe('MW-193b fill limits from history in the budget tab', () => {
+  const suggestions = { average: { label: 'Rata-rata 3 bulan terakhir', limits: { Makan: 1_240_000 } }, lastMonth: { label: 'Pengeluaran November 2026', limits: {} } };
+  const manager = (suggest?: () => typeof suggestions | null, budgetsError = '') => renderToStaticMarkup(<CategoryManager
+    settings={{ ...defaultCategorySettings(), rules: [] }} currency="IDR" currencies={['IDR']} budgetsError={budgetsError} suggestBudgets={suggest}
+    onSave={async () => true} onClose={() => undefined} />);
+  const group = (html: string) => /<div class="category-budget-history"[\s\S]*?<\/span><\/div>/.exec(html)?.[0] ?? '';
+
+  it('offers both bases and turns off one with no spending', () => {
+    const html = group(manager(() => suggestions));
+    expect(html).toContain('data-testid="manager-budget-suggest"');
+    expect(html).toMatch(/<button type="button" class="button secondary small">Rata-rata 3 bulan<\/button>/);
+    expect(html).toMatch(/<button type="button" class="button secondary small" disabled="">Bulan lalu<\/button>/);
+    expect(html).toContain('Belum disimpan sampai kamu klik Simpan pengaturan.');
+  });
+  it('offers nothing without earlier spending, without the source, or while the limits are unreadable', () => {
+    expect(group(manager(() => null))).toBe('');
+    expect(group(manager())).toBe('');
+    expect(group(manager(() => suggestions, 'Anggaran tersimpan tidak dapat dibaca.'))).toBe('');
+  });
+});

@@ -2368,7 +2368,7 @@ def budget_rollover(case):
 
 
 def budget_suggest(case):
-    """MW-193a: category limits filled from the three months' average or from last month; ledger bytes never change."""
+    """MW-193a/b: category limits filled from the three months' average or from last month, on Ringkasan and in Kelola kategori; ledger bytes never change."""
     page = case.page
     page.clock.set_system_time('2026-12-15T12:00:00Z')
     page.evaluate('window.dispatchEvent(new Event("focus"))')
@@ -2408,6 +2408,25 @@ def budget_suggest(case):
     expect(rows.nth(0)).to_contain_text('jadi')
     suggest.get_by_role('button', name='Pakai batas ini', exact=True).click()
     expect(message).to_contain_text('(Pengeluaran November 2026)')
+    assert json.loads(stored()) == {'TRY': {'Makan': 90_000, 'Transport': 9_000}}, stored()
+    case.assert_unchanged()
+    # MW-193b: the Anggaran tab of Kelola kategori fills its fields from the same average without saving.
+    nav(page, 'Transaksi')
+    page.get_by_role('button', name='Kelola kategori', exact=True).click()
+    dialog = page.get_by_role('dialog', name='Kelola kategori', exact=True)
+    dialog.get_by_role('tab', name=re.compile('^Anggaran')).click()
+    fill = dialog.get_by_test_id('manager-budget-suggest')
+    makan = dialog.get_by_label('Anggaran Makan (TRY)', exact=True)
+    expect(makan).to_have_value('900')
+    fill.get_by_role('button', name='Rata-rata 3 bulan', exact=True).click()
+    expect(makan).to_have_value('600')
+    expect(dialog.get_by_label('Anggaran Transport (TRY)', exact=True)).to_have_value('30')
+    assert json.loads(stored()) == {'TRY': {'Makan': 90_000, 'Transport': 9_000}}, stored()
+    area = fill.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    dialog.get_by_role('button', name='Tutup', exact=True).click()
+    page.get_by_test_id('discard-guard').get_by_role('button', name='Buang perubahan', exact=True).click()
+    expect(dialog).to_have_count(0)
     assert json.loads(stored()) == {'TRY': {'Makan': 90_000, 'Transport': 9_000}}, stored()
     case.assert_unchanged()
 
