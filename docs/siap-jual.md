@@ -83,8 +83,9 @@ fungsi sekaligus, jadi pemeriksaan per fungsi sesudahnya tidak diulang.
   1440px dan 820px, terang dan gelap): di data contoh sekitar 20 kartu hanya
   berkata "bisa ... setelah kamu memakai data sendiri". *Beres di MW-261:*
   satu kartu "Terbuka setelah memakai data sendiri" menyebut semuanya.
-- [ ] **T13.** Di iPad tegak menu samping 205px memotong filter Transaksi dan
+- [x] **T13.** Di iPad tegak menu samping 205px memotong filter Transaksi dan
   judul halaman. Pilihan pemilik 22 Desember 2026: "Ikon aja di samping".
+  *Beres di MW-262:* antara 761px dan 1000px menu jadi deret ikon 76px.
 - [ ] **T14.** Sebaiknya: kartu tinggi dan pendek berpasangan meninggalkan
   celah; judul kartu lebih kecil dari isinya dan "Belum cukup data" terlalu
   besar; judul Rekap mingguan menempel ke grafik; "Tanpa pemasukan" tebal

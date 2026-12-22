@@ -8694,3 +8694,14 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `src/components/OwnDataFeaturesCard.test.tsx`; kasus browser
   `storage-gating` di `tests/ux_browser.py` memeriksa kartunya di data contoh.
   *Belum terbukti:* tes browser hanya jalan di CI.
+- [x] **MW-262 — Menu ikon di iPad tegak (siap jual T13)** (S)
+  Pilihan pemilik 22 Desember 2026: "Ikon aja di samping". Antara 761px dan
+  1000px (iPad tegak) menu samping sekarang selebar 76px dan hanya berisi ikon;
+  nama tiap menu tetap dibaca pembaca layar, jumlah catatan yang perlu
+  dirapikan jadi lencana kecil di ikon Transaksi. Tip, tombol cadangan, dan
+  nama ruang disembunyikan di lebar ini; cadangkan dan pulihkan tetap ada di
+  menu akun di kanan atas. Di atas 1000px menu lengkap seperti dulu, di bawah
+  761px tetap bar bawah. Aturannya di `src/styles/menu-ikon.css`.
+  *Tes:* `tests/tablet_browser.py` memeriksa menu ikon 80px atau kurang dan
+  halaman minimal 700px di iPad tegak, menu lengkap di iPad mendatar.
+  *Belum terbukti:* ukuran layar diemulasi di Playwright, bukan iPad asli.

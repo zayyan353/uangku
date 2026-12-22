@@ -84,6 +84,15 @@ def run_size(browser, output, label, width, height, theme):
         nav = page.locator('.sidebar')
         expect(nav).to_be_visible()
         expect(page.locator('.mobile-nav')).to_be_hidden()
+        shell = page.evaluate("() => ({ rail: document.querySelector('.sidebar').getBoundingClientRect().width,"
+                              " main: document.querySelector('.main-content').getBoundingClientRect().width })")
+        if width <= 1000:
+            # MW-262: at iPad portrait the sidebar is a rail of icons, so pages keep their width; each button keeps
+            # its name for screen readers, which the clicks below use.
+            assert shell['rail'] <= 80 and shell['main'] >= 700, (label, shell)
+            expect(nav.locator('.brand-copy')).to_be_hidden()
+        else:
+            assert shell['rail'] > 150, (label, shell)
         for name in PAGES:
             nav.get_by_role('button', name=re.compile('^' + re.escape(name))).first.click()
             expect(page.locator('h1.page-title')).to_be_visible()

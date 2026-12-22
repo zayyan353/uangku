@@ -1,0 +1,15 @@
+/* MW-262: di iPad tegak dan lebar tengah lain (761-1000px), menu samping menjadi deret ikon supaya halaman tetap
+   lebar. Pilihan pemilik 22 Desember 2026: "Ikon aja di samping". Nama tiap menu tetap dibaca pembaca layar. */
+@media (min-width: 761px) and (max-width: 1000px) {
+  :root { --sidebar-width: 76px; }
+  .sidebar { padding: 24px 12px 16px; align-items: center; }
+  .brand { padding: 0; margin-bottom: 32px; justify-content: center; }
+  .brand-copy, .nav-caption, .nav-chevron, .sidebar-tip, .backup-tools, .sidebar-user > div, .sidebar-user > svg { display: none; }
+  .sidebar nav { width: 100%; align-items: center; }
+  .sidebar .nav-item { position: relative; justify-content: center; width: 48px; height: 48px; padding: 0; }
+  .sidebar .nav-item > span:not(.nav-count) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .sidebar .nav-count { position: absolute; top: 0; right: 0; min-width: 20px; padding: 0 4px; background: var(--lime); color: var(--forest); font-size: var(--text-xs); line-height: 18px; }
+  .sidebar .nav-item.active .nav-count { background: var(--forest); color: var(--lime); }
+  .sidebar .nav-guide { margin-top: 8px; padding: 0; border-radius: var(--radius-lg); }
+  .sidebar-user { justify-content: center; padding: 16px 0 0; border-top: 0; }
+}
