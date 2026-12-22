@@ -32,6 +32,8 @@ import { WEEKLY_BUDGET_KEY } from './weeklyBudget';
 import { VIEW_MODE_KEY } from './viewMode';
 import { COST_PER_USE_KEY } from './costPerUse';
 import { NO_SPEND_KEY } from './noSpend';
+import { NEEDS_WANTS_KEY } from './needsWants';
+import { WALLET_MINIMUM_KEY } from './walletMinimum';
 import { parseRestoreFile } from './fullBackup';
 import { TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 
@@ -1076,6 +1078,10 @@ describe('coordinated full restore', () => {
     { key: RECEIPT_SPLITS_KEY, section: { receiptSplits: new Map([['e1', [{ category: 'Makan', amount: 2 }, { category: 'Belanja', amount: 1 }]]]) }, replacement: { receiptSplits: new Map([['e1', [{ category: 'Makan', amount: 1 }, { category: 'Belanja', amount: 2 }]]]) } },
     // MW-215a: and the no-spend categories.
     { key: NO_SPEND_KEY, section: { noSpend: ['Jajan contoh'] }, replacement: { noSpend: [] } },
+    // MW-220a: and the 50/30/20 marks.
+    { key: NEEDS_WANTS_KEY, section: { needsWants: [{ name: 'Makan & minum', kind: 'need' as const }] }, replacement: { needsWants: [] } },
+    // MW-227a: and the wallet minimums.
+    { key: WALLET_MINIMUM_KEY, section: { walletMinimums: [{ walletId: 'bank', minimum: 5000 }] }, replacement: { walletMinimums: [] } },
   ])('MW-164c: stale $key after a restore changed that section alone', ({ key, section, replacement }) => {
     async function setup() {
       const origin = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after });

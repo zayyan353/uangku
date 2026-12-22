@@ -8024,6 +8024,193 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
   - [ ] **b.** (S) Pilih bulan lain untuk melihat hari tanpa jajan bulan lalu.
 
+- [ ] **MW-216 — Jatuh tempo tagihan ke Kalender iPhone**
+  Permintaan pemilik 16 Desember 2026 (ide 48 dari daftar ide app keuangan
+  lain): tanggal jatuh tempo masuk ke Kalender iPhone.
+  - [x] **a.** (S) Kartu “Jatuh tempo ke kalender” di Ringkasan, sesudah
+    kartu kredit. Menyusun sisa cicilan dari “Utang dan cicilan” (mulai hari
+    ini) dan tanggal jatuh tempo tiap kartu kredit 12 bulan ke depan, lalu
+    “Unduh untuk Kalender iPhone” mengunduh satu file iCalendar (.ics): acara
+    seharian dengan pengingat jam 09.00 sehari sebelumnya dan UID tetap.
+    Nominal cicilan tidak ikut saat nominal disembunyikan. Tidak ada kunci
+    baru; file dibuat di perangkat dan tidak dikirim ke mana pun. Panduan
+    mendapat bagian “Jatuh tempo ke Kalender iPhone”.
+    *Keputusan agen (mudah dibatalkan):* tagihan kartu kredit tanpa nominal
+    karena jumlahnya baru diketahui saat cetak tagihan; cicilan yang sudah
+    lewat tidak ikut.
+    *Tes:* `src/lib/dueCalendar.test.ts`, `src/components/DueCalendarCard.test.tsx`;
+    kasus browser `due-calendar-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI; belum dicoba di
+    iPhone sungguhan.
+  - [ ] **b.** (S) Langganan kalender (URL) supaya perubahan ikut sendiri,
+    bila nanti ada server.
+
+- [ ] **MW-217 — Ukuran huruf dan kontras**
+  Permintaan pemilik 16 Desember 2026 (ide 51 dari daftar ide app keuangan
+  lain): teks bisa dibesarkan dan dibuat lebih tegas.
+  - [x] **a.** (S) Menu akun mendapat “Ukuran huruf” (Biasa, Besar, Lebih
+    besar) dan “Kontras tinggi”. Pilihan disimpan di kunci sendiri
+    `uangku:readability:v1` dan dipasang sebagai `data-text-size` dan
+    `data-contrast` di `<html>`; skrip kecil di `index.html` memasangnya
+    sebelum React supaya tidak berkedip. Ukuran besar mengganti token
+    `--text-xs` sampai `--text-xl`; kontras tinggi membuat teks pendamping
+    memakai warna teks utama dan menggelapkan garis serta tepi kontrol (versi
+    tema gelap dibuat lebih terang). Panduan bagian “Tampilan dan sapaan”
+    diperbarui.
+    *Keputusan agen (mudah dibatalkan):* sama seperti tema, ini pilihan
+    perangkat sehingga tidak ikut “Cadangkan semuanya”; ukuran yang ditulis
+    langsung dalam px (judul dan angka besar) tidak ikut membesar.
+    *Tes:* `src/lib/readability.test.ts`,
+    `src/components/ReadabilitySettings.test.tsx`; kasus browser
+    `readability-*` di `tests/theme_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+
+- [ ] **MW-219 — Rasio tabungan per bulan**
+  Permintaan pemilik 16 Desember 2026 (ide 57 dari daftar ide app keuangan
+  lain): terlihat berapa persen pemasukan tiap bulan yang ditabung.
+  - [x] **a.** (S) Kartu “Rasio tabungan” di Ringkasan, sesudah Tren
+    bulanan: tiap bulan (6 atau 12 bulan, terbaru di atas) menampilkan persen
+    pemasukan yang tidak terpakai dengan batang kecil, lalu rata-rata
+    tertimbang bulan yang sudah selesai. Angkanya dari `buildMonthlyTrend`,
+    jadi sama dengan Tren bulanan; bulan tanpa pemasukan ditulis “Tanpa
+    pemasukan”, bulan yang belanjanya melewati pemasukan ditulis “Minus”.
+    Tidak ada kunci baru. Panduan bagian “Kartu di Ringkasan” mendapat
+    catatannya.
+    *Keputusan agen (mudah dibatalkan):* persen tetap tampil saat nominal
+    disembunyikan karena tidak menunjukkan jumlah uang; rupiah di bawahnya
+    disembunyikan. Belum ada target persen.
+    *Tes:* `src/lib/savingsRate.test.ts`, `src/components/SavingsRateCard.test.tsx`;
+    kasus browser `savings-rate-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+
+- [ ] **MW-220 — Pembagian 50/30/20**
+  Permintaan pemilik 16 Desember 2026 (ide 58 dari daftar ide app keuangan
+  lain): pengeluaran bulan ini dibandingkan dengan aturan 50% kebutuhan, 30%
+  keinginan, dan 20% ditabung.
+  - [x] **a.** (S–M) Ringkasan (periode bulanan, semua rekening) mendapat
+    kartu “Pembagian 50/30/20”: pemasukan terkonfirmasi bulan ini, lalu
+    kebutuhan, keinginan, dan yang ditabung (pemasukan dikurangi semua
+    pengeluaran terkonfirmasi) masing-masing sebagai persen pemasukan, meter,
+    dan selisih dari targetnya. Tiap kategori pengeluaran bulan ini dipilih
+    Kebutuhan atau Keinginan di “Pilih kebutuhan dan keinginan”; yang belum
+    dipilih disebut terpisah. Pilihan disimpan di `uangku:needs-wants:v1`, di
+    luar ledger dan pengaturan kategori, dan ikut “Cadangkan semuanya” serta
+    pemulihannya sebagai bagian `needsWants` (keputusan pemilik “Semuanya ke
+    file cadangan”). Saat nominal disembunyikan, persen tetap tampil tetapi
+    angka tidak. Panduan mendapat bagian “Pembagian 50/30/20”.
+    *Keputusan agen (mudah dibatalkan):* pilihan berlaku untuk semua bulan dan
+    mata uang; kategori yang diganti namanya perlu dipilih lagi; daftar pilihan
+    terbuka sendiri bila belum ada kategori yang dipilih saat kartu dibuka,
+    dan tetap terbuka selama kategori dipilih.
+    *Tes:* `src/lib/needsWants.test.ts`,
+    `src/components/NeedsWantsCard.test.tsx`, bagian MW-220a di
+    `src/lib/fullBackup.test.ts` dan `src/lib/persistence.test.ts`; kasus
+    browser `needs-wants-*` di `tests/cashflow_browser.py`, serta isi cadangan
+    di `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+  - [ ] **b.** (S) Ikut periode gajian MW-189 bila tanggal gajian diatur.
+
+- [ ] **MW-221 — Skenario kebebasan finansial**
+  Permintaan pemilik 16 Desember 2026 (ide 59 dari daftar ide app keuangan
+  lain): skenario financial freedom yang bisa digeser.
+  - [x] **a.** (S) Kartu “Angka kebebasan finansial” mendapat “Coba
+    skenario”: empat penggeser untuk setoran per bulan (0–200% dari median
+    pengeluaran bulanan), imbal hasil per tahun setelah inflasi (0–10%),
+    pengeluaran bulanan nanti (50–150%), dan persen yang ditarik per tahun
+    (3–5%). Hasilnya angka kebebasan finansial di skenario itu dan perkiraan
+    kapan tercapai (sampai 50 tahun), dimulai dari nilai investasi yang
+    dicatat atau dari nol. Tidak ada yang disimpan dan tidak ada kunci baru;
+    “Kembalikan” memulai lagi. Penggeser uang bergerak dalam persen, jadi saat
+    nominal disembunyikan tidak ada angka di halaman. Panduan mendapat bagian
+    “Skenario kebebasan finansial”.
+    *Keputusan agen (mudah dibatalkan):* setoran awal 20% dari pengeluaran
+    bulanan; nilai tumbuh tiap bulan dan setoran masuk tiap akhir bulan;
+    pilihan penggeser tidak disimpan.
+    *Tes:* `src/lib/fiScenario.test.ts`, bagian MW-221a di
+    `src/components/FinancialIndependenceCard.test.tsx`; kasus browser
+    `fi-scenario-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+
+- [x] **MW-223a — Bulan yang sama, tahun ini lawan tahun lalu** (S)
+  Ide 68 dari daftar ide (dipilih pemilik 16 Desember 2026). Baris pemasukan
+  dan pengeluaran di Ringkasan mendapat baris pembanding bulan yang sama tahun
+  lalu untuk cakupan dompet yang sama: pemasukan, pengeluaran, selisih, dan
+  pengeluaran naik atau turun berapa persen. Selama bulan berjalan, tahun lalu
+  dipotong di tanggal yang sama (`sameDayLastYear`), seperti pembanding bulan
+  lalu (MW-190a). Baris tidak muncul untuk periode "Semua" atau kalau tahun
+  lalu tidak ada pemasukan maupun pengeluaran terkonfirmasi. Saat nominal
+  disembunyikan, angka dan persennya tidak tampil. Tidak ada kunci baru.
+  Panduan "Kartu di Ringkasan" mendapat satu catatan.
+  *Tes:* `src/lib/historyView.test.ts`; kasus browser `last-year-purpose-*` di
+  `tests/cashflow_browser.py`.
+  *Belum terbukti:* tes browser hanya dijalankan di CI.
+
+- [x] **MW-224a — Tanda pengeluaran yang gak biasa** (S)
+  Ide 69 dari daftar ide (dipilih pemilik 16 Desember 2026). Kartu
+  "Pengeluaran gak biasa" di Ringkasan mendaftar pengeluaran terkonfirmasi
+  bulan ini (sampai hari ini) yang setidaknya 3 kali nilai tengah kategori yang
+  sama dalam 180 hari sebelum bulan ini, setelah ada minimal 5 catatan di
+  kategori itu. Paling banyak 5, yang bedanya paling besar dulu; sisanya
+  dihitung. Tiap baris: kategori, tanggal dan keterangan, nominal, dan "sekitar
+  N× biasanya (nilai tengah)". Saat nominal disembunyikan, nominal, keterangan,
+  dan kelipatannya tidak tampil. Catatan tidak diubah; tidak ada kunci baru.
+  Panduan "Kartu di Ringkasan" mendapat satu catatan.
+  *Keputusan agen (mudah dibatalkan):* patokan dibaca dari sebelum bulan ini,
+  supaya beberapa belanja besar di bulan yang sama tidak menaikkan patokan
+  satu sama lain; ambang 3× dan minimal 5 catatan.
+  *Tes:* `src/lib/unusualSpending.test.ts`,
+  `src/components/UnusualSpendingCard.test.tsx`; kasus browser `unusual-*` di
+  `tests/cashflow_browser.py`.
+  *Belum terbukti:* tes browser hanya dijalankan di CI.
+
+- [x] **MW-225a — Biaya hidup per hari** (S)
+  Ide 70 dari daftar ide (dipilih pemilik 16 Desember 2026). Kartu "Biaya hidup
+  per hari" di Ringkasan: pengeluaran terkonfirmasi bulan ini sampai hari ini
+  dibagi jumlah harinya, totalnya, lalu rata-rata per hari dari tiga bulan penuh
+  terakhir yang ada pengeluarannya (paling jauh setahun) dan bulan ini berapa
+  persen lebih tinggi atau rendah. Saat nominal disembunyikan, nominal dan
+  persennya tidak tampil. Tidak ada kunci baru. Panduan "Kartu di Ringkasan"
+  mendapat satu catatan.
+  *Keputusan agen (mudah dibatalkan):* bulan kosong dilewati supaya rata-rata
+  tidak turun karena bulan yang belum dicatat; biaya transfer tidak ikut.
+  *Tes:* `src/lib/dailyCost.test.ts`, `src/components/DailyCostCard.test.tsx`;
+  kasus browser `daily-cost-*` di `tests/cashflow_browser.py`.
+  *Belum terbukti:* tes browser hanya dijalankan di CI.
+
+- [x] **MW-226a — Perkiraan pemasukan bulan depan** (S)
+  Ide 71 dari daftar ide (dipilih pemilik 16 Desember 2026). Kartu "Perkiraan
+  pemasukan bulan depan" di Ringkasan: pemasukan yang tampak rutin (dari pola
+  "Kelihatannya rutin") dihitung untuk bulan depan, yang mingguan sebanyak
+  jatuhnya di bulan itu, beserta rata-rata pemasukan terkonfirmasi tiga bulan
+  penuh terakhir yang ada pemasukannya (paling jauh setahun). Kalau belum ada
+  yang rutin, perkiraannya memakai rata-rata itu. Saat nominal disembunyikan,
+  atribut nominal tidak ditulis. Tidak ada kunci baru. Panduan "Kartu di
+  Ringkasan" mendapat satu catatan.
+  *Keputusan agen (mudah dibatalkan):* bila ada yang rutin, perkiraan hanya
+  dari yang rutin supaya tidak menebak pemasukan sekali-sekali; rata-ratanya
+  tetap ditampilkan sebagai pembanding.
+  *Tes:* `src/lib/incomeForecast.test.ts`,
+  `src/components/IncomeForecastCard.test.tsx`; kasus browser
+  `income-forecast-*` di `tests/cashflow_browser.py`.
+  *Belum terbukti:* tes browser hanya dijalankan di CI.
+- [x] **MW-227a — Peringatan saldo minimum per dompet (ide 74).** Kartu
+    “Saldo minimum dompet” di Ringkasan menyimpan satu saldo minimum per
+    dompet di kunci sendiri `uangku:wallet-minimum:v1` (paling banyak 50,
+    batas 4 KiB, tidak pernah ditimpa bila isinya tidak terbaca). Saldo
+    dibaca dengan `walletBalance`, sama seperti kartu dompet; baris yang di
+    bawah minimum tampil paling atas dengan peringatan, lalu yang tinggal
+    10% atau kurang di atas minimum, lalu yang aman. Saat nominal
+    disembunyikan, selisih tidak tampil di atribut. Isinya ikut “Cadangkan
+    semuanya” dan pemulihannya. Panduan mendapat bagian “Saldo minimum
+    dompet”.
+    *Keputusan agen (mudah dibatalkan):* batas “hampir” 10% dari minimum.
+    *Tes:* `src/lib/walletMinimum.test.ts`,
+    `src/components/WalletMinimumCard.test.tsx`, `fullBackup.test.ts`,
+    `persistence.test.ts`; kasus browser `wallet-minimum-*` di
+    `tests/cashflow_browser.py` serta `full_backup_browser.py` dan
+    `ux_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
+
 - [ ] **MW-236 — Tetap cepat dengan data banyak**
   Permintaan pemilik 16 Desember 2026 (ide 82 dari daftar ide app keuangan
   lain): Uangku tetap cepat saat catatannya banyak.

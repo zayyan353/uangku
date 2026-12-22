@@ -283,12 +283,17 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
     notes: [
       'Angka bulan lalu di bawah kartu arus adalah pembanding. Selama bulan ini masih berjalan, bulan lalu dihitung sampai tanggal yang sama (tanggal 15 dibandingkan dengan tanggal 1–15 bulan lalu); setelah bulan selesai, dibandingkan dengan sebulan penuh.',
+      'Di bawah pemasukan dan pengeluaran ada juga bulan yang sama tahun lalu, dengan pengeluaran naik atau turun berapa persen. Selama bulan ini masih berjalan, tahun lalu juga dihitung sampai tanggal yang sama. Baris ini muncul kalau tahun lalu ada pemasukan atau pengeluaran terkonfirmasi.',
       '“Akan datang”: tagihan rutin, cicilan, dan tagihan kartu kredit yang jatuh tempo dalam 14 hari ke depan, plus yang sudah terlambat. Geser ke samping kalau daftarnya panjang.',
       '“Aman dibelanjakan hari ini”: saldo rekening dan e-wallet dikurangi rutin dan cicilan yang belum dibayar bulan ini, dibagi sisa hari.',
       '“Kelihatannya rutin”: tagihan dan pemasukan yang tampak berulang dari riwayat. Tiap tagihan dan langganan diberi perkiraan biaya setahun beserta totalnya, dan ditandai “Harga naik” bila tagihan terbarunya lebih mahal dari yang sebelumnya.',
+      '“Pengeluaran gak biasa”: pengeluaran bulan ini yang setidaknya 3 kali nilai tengah kategori yang sama dalam 6 bulan sebelum bulan ini, setelah ada minimal 5 catatan di kategori itu. Hanya tanda; catatannya tidak diubah.',
+      '“Biaya hidup per hari”: pengeluaran terkonfirmasi bulan ini dibagi jumlah hari sampai hari ini, dibandingkan dengan rata-rata per hari tiga bulan penuh terakhir yang ada pengeluarannya.',
       '“Perkiraan saldo akhir bulan”: saldo hari ini ditambah pola rutin yang belum lewat.',
+      '“Perkiraan pemasukan bulan depan”: pemasukan yang tampak rutin dihitung untuk bulan depan (yang mingguan dihitung berapa kali jatuhnya), beserta rata-rata pemasukan tiga bulan penuh terakhir. Kalau belum ada yang rutin, perkiraannya memakai rata-rata itu.',
       '“Tren” dan “Kalender pengeluaran”: naik turunnya belanja dari bulan ke bulan dan dari hari ke hari. Di “Tren”, pilih “Rentang” 1 bulan, 3 bulan, 6 bulan, 1 tahun, 2 tahun, atau semua catatan; grafiknya ada di atas tabel, pilihan rentang diingat di perangkat ini, dan dari hari ke hari.',
       'Di bawah “Kalender pengeluaran” ada pola belanja: rata-rata per hari dalam seminggu (hari paling boros) dan per bagian bulan (tanggal 1–10, 11–20, 21 sampai akhir).',
+      '“Rasio tabungan”: berapa persen pemasukan tiap bulan yang tidak terpakai, untuk 6 atau 12 bulan, dengan rata-rata bulan yang sudah selesai. Persennya tetap tampil saat nominal disembunyikan, rupiahnya tidak.',
       '“Umur uang”: rata-rata waktu dari uang diterima sampai dipakai.',
       '“Angka kebebasan finansial”: perkiraan kasar, dan nilai investasimu bisa diisi di kartu itu. Pilih “Lihat kontribusi per bulan” untuk melihat berapa yang kamu sisihkan tiap bulan ke arah angka itu: pemasukan dikurangi biaya hidup, dan uang yang masuk kategori Investasi ikut dihitung sebagai disisihkan.',
       'Pada Desember dan Januari muncul rekap tahunan.',
@@ -324,6 +329,22 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Selama minggu ini masih berjalan, pembandingnya minggu lalu sampai hari yang sama.',
       'Yang dihitung sama dengan kalender pengeluaran: belanja dan biaya transfer dari rekening dan e-wallet, tanpa dompet tunai.',
       'Kartu ini hanya membaca catatanmu, jadi tidak ada yang disimpan dan cadangan tidak berubah.',
+    ],
+  },
+  {
+    id: 'skenario-kebebasan',
+    title: 'Skenario kebebasan finansial',
+    summary: 'Geser setoran, imbal hasil, pengeluaran, dan persen yang ditarik untuk melihat kapan angka kebebasan finansial tercapai.',
+    open: 'overview',
+    steps: [
+      'Buka kartu “Angka kebebasan finansial” di Ringkasan dan cari bagian “Coba skenario”.',
+      'Geser “Setoran per bulan”, “Imbal hasil per tahun setelah inflasi”, “Pengeluaran bulanan nanti”, dan “Ditarik per tahun”.',
+      'Baca angka di skenario itu dan perkiraan kapan tercapai. Pilih “Kembalikan” untuk mulai lagi.',
+    ],
+    notes: [
+      'Skenario mulai dari nilai investasi yang kamu catat di kartu yang sama, atau dari nol kalau belum ada.',
+      'Setoran dan pengeluaran digeser dalam persen dari median pengeluaran bulananmu. Tidak ada yang disimpan.',
+      'Perkiraan kasar, bukan saran keuangan atau janji hasil investasi.',
     ],
   },
   {
@@ -550,6 +571,22 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'kalender-jatuh-tempo',
+    title: 'Jatuh tempo ke Kalender iPhone',
+    summary: 'Masukkan semua tanggal cicilan dan tagihan kartu kredit ke Kalender iPhone sekaligus.',
+    open: 'overview',
+    steps: [
+      'Isi dulu cicilan di “Utang dan cicilan” dan tanggal jatuh tempo di “Kartu kredit”.',
+      'Di kartu “Jatuh tempo ke kalender” di Ringkasan, pilih “Unduh untuk Kalender iPhone”.',
+      'Buka file .ics yang terunduh di iPhone, lalu pilih “Tambahkan semua”.',
+    ],
+    notes: [
+      'Tiap tanggal jadi acara seharian dengan pengingat jam 09.00 sehari sebelumnya.',
+      'Yang ikut: sisa cicilan mulai hari ini dan tagihan kartu kredit 12 bulan ke depan. Nominal tidak ikut selama nominal disembunyikan.',
+      'Kalau cicilan berubah, unduh lagi. Acara lama di kalender tidak terhapus sendiri.',
+    ],
+  },
+  {
     id: 'acara',
     title: 'Acara dan trip',
     summary: 'Kumpulkan pengeluaran satu acara, misalnya trip Bali, dan lihat totalnya per kategori dan per mata uang.',
@@ -642,6 +679,38 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'pembagian-lima-puluh',
+    title: 'Pembagian 50/30/20',
+    summary: 'Bandingkan pengeluaran bulan ini dengan aturan 50% kebutuhan, 30% keinginan, dan 20% ditabung.',
+    open: 'overview',
+    steps: [
+      'Di kartu “Pembagian 50/30/20” di Ringkasan, buka “Pilih kebutuhan dan keinginan”.',
+      'Untuk tiap kategori pengeluaran, pilih Kebutuhan (misalnya makan, sewa, transport) atau Keinginan (misalnya hiburan, jajan).',
+      'Kartu langsung menghitung berapa persen pemasukan bulan ini yang terpakai untuk kebutuhan dan keinginan, dan berapa yang tersisa untuk ditabung.',
+    ],
+    notes: [
+      'Kartu tampil saat periode bulanan dan semua rekening dipilih. Yang dihitung hanya pemasukan dan pengeluaran terkonfirmasi.',
+      'Pengeluaran di kategori yang belum dipilih ditulis terpisah, jadi belum masuk kebutuhan atau keinginan, tapi tetap mengurangi yang ditabung.',
+      'Pilihan berlaku di semua bulan dan mata uang, dan ikut “Cadangkan semuanya”. Kategori yang diganti namanya perlu dipilih lagi.',
+    ],
+  },
+  {
+    id: 'saldo-minimum-dompet',
+    title: 'Saldo minimum dompet',
+    summary: 'Tanda kalau saldo satu dompet turun di bawah angka yang gak boleh dilewati, misalnya saldo minimum rekening bank.',
+    open: 'overview',
+    steps: [
+      'Di kartu “Saldo minimum dompet” di Ringkasan, pilih “Tambah saldo minimum”.',
+      'Pilih dompetnya, isi saldo minimumnya, lalu “Simpan saldo minimum”.',
+      'Kartunya menunjukkan saldo hari ini, minimumnya, dan selisihnya.',
+    ],
+    notes: [
+      'Merah artinya saldonya sudah di bawah minimum. Kuning artinya tinggal 10% atau kurang di atas minimum.',
+      'Hanya pengingat. Tidak ada transaksi yang dibuat atau uang yang dipindah.',
+      'Saldo minimum ikut “Cadangkan semuanya”.',
+    ],
+  },
+  {
     id: 'mata-uang',
     title: 'Beberapa mata uang',
     summary: 'Rupiah, Lira, dan mata uang lain dicatat terpisah, tidak dijumlahkan langsung.',
@@ -674,7 +743,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
     ],
     notes: [
-      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, mode tampilan, harga per pakai, pecahan struk, dan pilihan hari tanpa jajan.',
+      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, mode tampilan, harga per pakai, pecahan struk, pilihan hari tanpa jajan, pilihan kebutuhan/keinginan pembagian 50/30/20, dan saldo minimum dompet.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
       '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',
@@ -733,8 +802,9 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Pilih tema Sistem, Terang, atau Gelap lewat tombol tema di bagian atas.',
       'Isi nama panggilan di menu akun (huruf bulat di kanan atas) untuk sapaan di Ringkasan.',
       'Butuh bantuan di halaman mana saja? Pilih tombol kaca pembesar di bagian atas, ketik topiknya, lalu pilih hasilnya untuk langsung membuka bagian Panduan itu.',
+      'Di menu akun yang sama, pilih Ukuran huruf Biasa, Besar, atau Lebih besar, dan centang Kontras tinggi kalau teks abu-abu atau garis terasa samar.',
     ],
-    notes: ['Tema dan nama panggilan hanya tersimpan di browser ini dan tidak ikut cadangan.'],
+    notes: ['Tema, nama panggilan, ukuran huruf, dan kontras hanya tersimpan di browser ini dan tidak ikut cadangan.'],
   },
 ];
 

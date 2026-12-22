@@ -47,7 +47,7 @@ import { useBalanceChecks } from './hooks/useBalanceChecks';
 import { balanceCheckedOn } from './lib/balanceChecks';
 import RecoveryImportView from './components/RecoveryImportView';
 import { preferredWallet, readPreferences, writePreferences } from './lib/preferences';
-import { createHistoryIndex, monthLabel, previousMonth, sameDayLastMonth, type HistoryPeriod } from './lib/historyView';
+import { createHistoryIndex, monthLabel, previousMonth, sameDayLastMonth, sameDayLastYear, sameMonthLastYear, type HistoryPeriod } from './lib/historyView';
 import { useRecentEntries, validHistoryWalletId } from './hooks/useHistoryView';
 import { createHistoryStore, useHistoryValue } from './hooks/historyStore';
 import TransactionsPage from './components/TransactionsPage';
@@ -78,9 +78,12 @@ import { activeReceiptSplit, staleReceiptSplit, withReceiptSplit } from './lib/r
 import CategoryIconsCard from './components/CategoryIconsCard';
 import { useCategoryIcons } from './hooks/useCategoryIcons';
 import { categoryIconMap } from './lib/categoryIcons';
+import DailyCostCard from './components/DailyCostCard';
 import RoundUpCard from './components/RoundUpCard';
 import WorkHoursCard from './components/WorkHoursCard';
+import UnusualSpendingCard from './components/UnusualSpendingCard';
 import CreditCardsCard from './components/CreditCardsCard';
+import DueCalendarCard from './components/DueCalendarCard';
 import NetWorthCard from './components/NetWorthCard';
 import PortfolioCard from './components/PortfolioCard';
 import CostPerUseCard from './components/CostPerUseCard';
@@ -93,8 +96,11 @@ import KakeiboCard from './components/KakeiboCard';
 import WeeklyBudgetCard from './components/WeeklyBudgetCard';
 import NoSpendCard from './components/NoSpendCard';
 import MonthlyTrendPanel from './components/MonthlyTrendPanel';
+import SavingsRateCard from './components/SavingsRateCard';
 import RecurringPanel from './components/RecurringPanel';
 import BalanceForecastCard from './components/BalanceForecastCard';
+import IncomeForecastCard from './components/IncomeForecastCard';
+import WalletMinimumCard from './components/WalletMinimumCard';
 import SpendingCalendar from './components/SpendingCalendar';
 import TopMerchantsCard from './components/TopMerchantsCard';
 import WeeklyRecapCard from './components/WeeklyRecapCard';
@@ -115,6 +121,7 @@ import TransactionTable from './components/TransactionTable';
 import AmountDetailModal from './components/AmountDetailModal';
 import WalletsPage, { WalletSymbol, kindLabel } from './components/WalletsPage';
 import WalletBalanceChart from './components/WalletBalanceChart';
+import NeedsWantsCard from './components/NeedsWantsCard';
 import { persistenceNotice, requestPersistentStorage, type PersistenceStatus } from './lib/storagePersistence';
 import { LAST_BACKUP_KEY, REMINDER_DISMISSED_KEY, backupReminderReason, dismissReminder, lastBackupLabel, ledgerFingerprint, readLastBackup, readReminderDismissed, recordBackup } from './lib/backupReminder';
 import { autoBackupNotice } from './lib/autoBackupFile';
@@ -521,6 +528,17 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         inflow: report.inflow, outflow: report.outflow,
         income: report.incomeTotal, expense: report.categoryExpenseTotal,
       };
+    } catch { return undefined; }
+  }, [data, currency, month, clockDay, cashflowPeriod, cashflowScope, page, cashflowResult.report, reportSplits]);
+  // MW-223a: the same month a year earlier, for the same scope; cut at the same day while this month runs.
+  const lastYearFlow = useMemo(() => {
+    const before = sameMonthLastYear(month), current = cashflowResult.report;
+    if (page !== 'overview' || cashflowPeriod !== 'month' || !before || !current || current.notStarted) return undefined;
+    const through = sameDayLastYear(month, clockDay);
+    try {
+      const report = buildCashflowReport(data, { currency, month: before, today: through ?? clockDay, period: 'month', walletId: cashflowScope === 'all' ? undefined : cashflowScope, splits: reportSplits });
+      if (!report.incomeTotal && !report.categoryExpenseTotal) return undefined;
+      return { label: through ? `1–${formatDate(through)}` : monthLabel(before), partial: through !== null, income: report.incomeTotal, expense: report.categoryExpenseTotal };
     } catch { return undefined; }
   }, [data, currency, month, clockDay, cashflowPeriod, cashflowScope, page, cashflowResult.report, reportSplits]);
   // Read only on the wallets page: it walks every record once.
@@ -1012,7 +1030,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       const backupFirst = { label: 'Cadangkan dulu', primary: backupForward, run: () => { if (blocked || data.demo) backupCurrent(); else void backupAll(); } };
       if (backup.kind === 'full') {
         const settings = backup.categorySettings;
-        const { totalBudgets, referenceRates, investmentValues, debts, savingsGoals, creditCards, assets, categoryIcons, events, payPeriod, budgetRollover, merchantWatches, friendSplits, workHours, emergencyFund, officialInflation, portfolio, kakeibo, saveRules, challenge52, savingTargets, weeklyBudgets, viewMode, costPerUse, receiptSplits: restoredReceiptSplits, noSpend } = backup, extras = fullBackupExtraLabels(backup);
+        const { totalBudgets, referenceRates, investmentValues, debts, savingsGoals, creditCards, assets, categoryIcons, events, payPeriod, budgetRollover, merchantWatches, friendSplits, workHours, emergencyFund, officialInflation, portfolio, kakeibo, saveRules, challenge52, savingTargets, weeklyBudgets, viewMode, costPerUse, receiptSplits: restoredReceiptSplits, noSpend, needsWants, walletMinimums } = backup, extras = fullBackupExtraLabels(backup);
         setConfirm({
           title: 'Pulihkan cadangan lengkap?',
           text: `${counts}, ${settings.names.length} kategori, dan ${settings.rules.length} aturan dari file akan menggantikan catatan dan pengaturan kategori di browser ini.${extras.length ? ` ${listWords(extras).replace(/^./, first => first.toUpperCase())} dari file juga menggantikan isian di browser ini.` : ''} Cadangkan isi saat ini dulu jika masih diperlukan.`,
@@ -1020,7 +1038,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           action: async () => {
             const saved = await persistCandidate(restored, {
               ...options, restoreCategories: { settings, expectedRaw: categoryPreferences.raw, ...(backup.budgets ? { budgets: backup.budgets } : {}), ...(backup.templates ? { templates: backup.templates } : {}),
-                ...(totalBudgets ? { totalBudgets } : {}), ...(referenceRates ? { referenceRates } : {}), ...(investmentValues ? { investmentValues } : {}), ...(debts ? { debts } : {}), ...(savingsGoals ? { savingsGoals } : {}), ...(creditCards ? { creditCards } : {}), ...(assets ? { assets } : {}), ...(categoryIcons ? { categoryIcons } : {}), ...(events ? { events } : {}), ...(payPeriod ? { payPeriod } : {}), ...(budgetRollover ? { budgetRollover } : {}), ...(merchantWatches ? { merchantWatches } : {}), ...(friendSplits ? { friendSplits } : {}), ...(workHours ? { workHours } : {}), ...(emergencyFund ? { emergencyFund } : {}), ...(officialInflation ? { officialInflation } : {}), ...(portfolio ? { portfolio } : {}), ...(kakeibo ? { kakeibo } : {}), ...(saveRules ? { saveRules } : {}), ...(challenge52 ? { challenge52 } : {}), ...(savingTargets ? { savingTargets } : {}), ...(weeklyBudgets ? { weeklyBudgets } : {}), ...(viewMode ? { viewMode } : {}), ...(costPerUse ? { costPerUse } : {}), ...(restoredReceiptSplits ? { receiptSplits: restoredReceiptSplits } : {}), ...(noSpend ? { noSpend } : {}) },
+                ...(totalBudgets ? { totalBudgets } : {}), ...(referenceRates ? { referenceRates } : {}), ...(investmentValues ? { investmentValues } : {}), ...(debts ? { debts } : {}), ...(savingsGoals ? { savingsGoals } : {}), ...(creditCards ? { creditCards } : {}), ...(assets ? { assets } : {}), ...(categoryIcons ? { categoryIcons } : {}), ...(events ? { events } : {}), ...(payPeriod ? { payPeriod } : {}), ...(budgetRollover ? { budgetRollover } : {}), ...(merchantWatches ? { merchantWatches } : {}), ...(friendSplits ? { friendSplits } : {}), ...(workHours ? { workHours } : {}), ...(emergencyFund ? { emergencyFund } : {}), ...(officialInflation ? { officialInflation } : {}), ...(portfolio ? { portfolio } : {}), ...(kakeibo ? { kakeibo } : {}), ...(saveRules ? { saveRules } : {}), ...(challenge52 ? { challenge52 } : {}), ...(savingTargets ? { savingTargets } : {}), ...(weeklyBudgets ? { weeklyBudgets } : {}), ...(viewMode ? { viewMode } : {}), ...(costPerUse ? { costPerUse } : {}), ...(restoredReceiptSplits ? { receiptSplits: restoredReceiptSplits } : {}), ...(noSpend ? { noSpend } : {}), ...(needsWants ? { needsWants } : {}), ...(walletMinimums ? { walletMinimums } : {}) },
             });
             if (saved) {
               setLastBackup(readLastBackup());
@@ -1434,10 +1452,11 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       {page !== 'import' && page !== 'guide' && !isReviewQueue && <div className="currency-toolbar"><div className="currency-tabs tab-group" role="group" aria-label="Mata uang">{shownCurrencyTabs.map(c => <button key={c.code} className={`currency-tab ${currency === c.code ? 'active' : ''}`} onClick={() => setCurrency(c.code)} aria-label={`${c.code === 'TRY' ? 'TL' : c.code} ${c.label}`} aria-pressed={currency === c.code}>{currencyFlag(c.code) && <span className="currency-flag" aria-hidden="true">{currencyFlag(c.code)}</span>}<span className="currency-code">{c.code === 'TRY' ? 'TL' : c.code}</span><span className="currency-label">{c.label}{!visibleCurrencies.includes(c.code) ? ' · riwayat' : ''}</span></button>)}</div>{!phoneOverview && currencyManageButton}{!phoneOverview && monthControl}</div>}
       {phoneOverview && balanceCard}
       {page === 'overview' && <>
-        <CashflowOverview {...cashflowResult} previous={previousFlow} startGuide={startGuide} monthControl={phoneOverview ? <>{currencyManageButton}{monthControl}</> : undefined} afterCards={<>{phoneOverview && banners}{currencyBalances}</>} balanceCard={!mobileOverview && balanceCard} currency={currency} month={month} period={cashflowPeriod} walletId={cashflowScope} wallets={currencyWallets} archivedWalletIds={new Set(archivedCurrencyWallets.map(wallet => wallet.id))} onPeriodChange={setCashflowPeriod} onWalletChange={setCashflowWallet} exportActions={<AiSummaryExport data={data} currency={currency} month={month} today={clockDay} budgets={monthlyBudgets} />} />
+        <CashflowOverview {...cashflowResult} previous={previousFlow} lastYear={lastYearFlow} startGuide={startGuide} monthControl={phoneOverview ? <>{currencyManageButton}{monthControl}</> : undefined} afterCards={<>{phoneOverview && banners}{currencyBalances}</>} balanceCard={!mobileOverview && balanceCard} currency={currency} month={month} period={cashflowPeriod} walletId={cashflowScope} wallets={currencyWallets} archivedWalletIds={new Set(archivedCurrencyWallets.map(wallet => wallet.id))} onPeriodChange={setCashflowPeriod} onWalletChange={setCashflowWallet} exportActions={<AiSummaryExport data={data} currency={currency} month={month} today={clockDay} budgets={monthlyBudgets} />} />
         <UpcomingStrip demo={data.demo} data={data} currency={currency} today={clockDay} templates={transactionTemplates.templates} postings={postingContext} />
         <SafeToSpendCard demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} postings={postingContext} />
         <PaySplitCard demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} />
+        {budgetsShown && cashflowResult.report && !cashflowResult.report.notStarted && <NeedsWantsCard demo={data.demo} currency={currency} income={cashflowResult.report.incomeTotal} totals={categoryTotals} />}
         {isYearRecapVisible(clockDay) && <YearRecap data={data} currency={currency} today={clockDay} />}
         {mobileOverview && overviewRecent}
         <MonthlyRoutines demo={data.demo} routines={routines} today={clockDay} onRecord={template => openTx(template.type, undefined, template)} />
@@ -1519,10 +1538,13 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         {shownOverviewMode === 'sederhana' ? <SimpleOverviewNote onShowAll={() => changeOverviewMode('lengkap')} /> : <>
         <CategoryIconsCard names={categoryPreferences.settings.names} />
         <MonthlyTrendPanel data={data} currency={currency} today={clockDay} />
+        <SavingsRateCard data={data} currency={currency} today={clockDay} />
         <RecurringPanel data={data} currency={currency} today={clockDay} />
+        <UnusualSpendingCard data={data} currency={currency} today={clockDay} />
         <NetWorthCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} postings={postingContext} />
         <PortfolioCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
         <CostPerUseCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
+        <WalletMinimumCard demo={data.demo} data={data} postings={postingContext} />
         <PayPeriodCard demo={data.demo} data={data} currency={currency} today={clockDay} budgets={monthlyBudgets} totalLimit={totalLimit} />
         <KakeiboCard demo={data.demo} data={data} currency={currency} month={month} postings={postingContext} />
         <SavingTargetsCard demo={data.demo} data={data} currency={currency} today={clockDay} />
@@ -1535,10 +1557,13 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         <Challenge52Card demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
         <RoundUpCard data={data} currency={currency} today={clockDay} />
         <WorkHoursCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} />
+        <DailyCostCard data={data} currency={currency} today={clockDay} />
         <CreditCardsCard demo={data.demo} data={data} today={clockDay} postings={postingContext} />
+        <DueCalendarCard demo={data.demo} data={data} today={clockDay} />
         <EventsCard demo={data.demo} data={data} today={clockDay} />
         <MerchantWatchCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} />
         <BalanceForecastCard data={data} currency={currency} today={clockDay} postings={postingContext} />
+        <IncomeForecastCard data={data} currency={currency} today={clockDay} />
         <SpendingCalendar data={data} currency={currency} today={clockDay} onOpenMonth={targetMonth => {
           if (mutationInFlight.current) return;
           openHistory('all', 'month');

@@ -79,6 +79,8 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
   .month-stepper .date-pill > svg { display: none; }
   .deleted-transfer-list .button, .statement-card-body .button { width: 100%; }
   .save-problem-actions .button { flex: 1 1 100%; }
+  /* MW-220a: nama kategori di atas pilihannya. */
+  .needs-wants-pick { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ===== Kerangka 5.10–5.11 ===== */
@@ -139,7 +141,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .recap-ranks strong { white-space: nowrap; }
 .recap-controls { align-items: center; justify-content: space-between; }
 
-.age-of-money, .top-merchants-card, .fi-target, .kakeibo, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card, .portfolio-card, .save-rules, .challenge-card, .saving-targets, .weekly-budget-card, .cost-per-use-card, .no-spend-card { margin-top: var(--block-gap); }
+.age-of-money, .top-merchants-card, .fi-target, .kakeibo, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card, .portfolio-card, .save-rules, .challenge-card, .saving-targets, .weekly-budget-card, .cost-per-use-card, .no-spend-card, .due-calendar-card, .unusual-card, .daily-cost-card, .income-forecast-card, .wallet-minimum-card { margin-top: var(--block-gap); }
 .fi-investment { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .fi-investment > .button, .fi-investment > .notice { margin-top: 10px; }
 .fi-investment-form { display: grid; gap: 10px; min-width: 0; }
@@ -189,7 +191,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .goal-meter { max-width: 260px; margin: 4px 0; }
 .goal-deposit, .goal-chart, .card-cycle, .event-totals { flex-basis: 100%; }
 .goal-chart-dot { stroke: var(--text); stroke-width: 8; stroke-linecap: round; }
-.goal-form, .goals-body > .button, .goals-body > .notice, .cards-body > .button, .cards-body > .notice, .net-worth-body > .button, .net-worth-body > .notice, .events-body > .button, .events-body > .notice, .pay-period-body > .button, .pay-period-body > .notice, .portfolio-body > .button, .portfolio-body > .notice, .weekly-budget-body > .button, .weekly-budget-body > .notice, .cost-per-use-body > .button, .cost-per-use-body > .notice, .no-spend-body > .button, .no-spend-body > .notice { margin-top: 10px; }
+.goal-form, .goals-body > .button, .goals-body > .notice, .cards-body > .button, .cards-body > .notice, .net-worth-body > .button, .net-worth-body > .notice, .events-body > .button, .events-body > .notice, .pay-period-body > .button, .pay-period-body > .notice, .portfolio-body > .button, .portfolio-body > .notice, .weekly-budget-body > .button, .weekly-budget-body > .notice, .cost-per-use-body > .button, .cost-per-use-body > .notice, .no-spend-body > .button, .no-spend-body > .notice, .due-calendar-body > .button, .due-calendar-body > .notice { margin-top: 10px; }
 .net-worth-total { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px; }
 .net-worth-total strong { color: var(--text); font-size: var(--text-lg); font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .event-totals .forecast-steps { margin: 6px 0; }
@@ -575,3 +577,66 @@ fieldset.fieldset-contents { display: contents; }
 .no-spend-choices { display: flex; flex-wrap: wrap; gap: 6px 14px; border: 0; margin: 0; padding: 0; }
 .no-spend-choices legend { margin-bottom: 6px; }
 .no-spend-choice { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-size: var(--text-md); }
+
+/* MW-219a: rasio tabungan per bulan */
+.savings-rate-card { margin-top: var(--block-gap); }
+.savings-rate-card > .tab-group { margin: 8px 0 12px; }
+.savings-rate-average { margin: 0 0 12px; color: var(--text); font-size: var(--text-base); overflow-wrap: anywhere; }
+.savings-rate-list { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.savings-rate-row { display: grid; grid-template-columns: minmax(84px, auto) minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; min-width: 0; }
+.savings-rate-month { color: var(--text); font-size: var(--text-md); }
+.savings-rate-month small { color: var(--text-muted); font-size: var(--text-xs); }
+.savings-rate-bar { display: block; width: 100%; height: 6px; border-radius: var(--radius-2xs); overflow: hidden; }
+.savings-rate-track { fill: var(--track, var(--line)); }
+.savings-rate-fill { fill: var(--text-accent, var(--text)); }
+.savings-rate-value { color: var(--text); font-size: var(--text-md); font-variant-numeric: tabular-nums; text-align: right; }
+.savings-rate-row.is-negative .savings-rate-value { color: var(--danger-text, var(--text)); }
+.savings-rate-detail { grid-column: 1 / -1; color: var(--text-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
+
+/* MW-220a: pembagian 50/30/20 */
+.needs-wants-card { margin-top: var(--block-gap); }
+.needs-wants-rows { display: grid; gap: 12px; margin: 10px 0 12px; padding: 0; list-style: none; }
+.needs-wants-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.needs-wants-head > span { color: var(--text-muted); font-size: var(--text-sm); }
+.needs-wants-note { margin: 0; color: var(--text-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.needs-wants-edit > summary { cursor: pointer; }
+.needs-wants-edit[open] > summary { margin-bottom: 10px; }
+.needs-wants-list { display: grid; gap: 8px; margin: 0 0 10px; padding: 0; list-style: none; }
+.needs-wants-pick { display: grid; gap: 4px 12px; grid-template-columns: minmax(0, 1fr) minmax(0, 180px); align-items: center; min-width: 0; overflow-wrap: anywhere; }
+.needs-wants-pick > select { width: 100%; min-width: 0; max-width: 100%; }
+
+/* MW-221a: skenario kebebasan finansial */
+.fi-scenario { display: grid; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); min-width: 0; }
+.fi-scenario > .button { justify-self: start; }
+.fi-scenario-slider { display: grid; gap: 2px; min-width: 0; }
+.fi-scenario-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; overflow-wrap: anywhere; }
+.fi-scenario-head > span { color: var(--text-muted); font-size: var(--text-sm); }
+.fi-scenario-slider > input { width: 100%; min-height: 44px; margin: 0; accent-color: var(--text-accent); color: var(--text); }
+.fi-scenario-result > p { margin: 0; }
+/* MW-224a: pengeluaran yang jauh di atas biasanya. */
+.unusual-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 4px; }
+.unusual-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--divider, var(--line)); min-width: 0; }
+.unusual-item:last-child { border-bottom: 0; }
+.unusual-what, .unusual-amount { display: grid; gap: 3px; min-width: 0; }
+.unusual-what strong { overflow-wrap: anywhere; }
+.unusual-when, .unusual-times { font-size: var(--text-sm); color: var(--text-muted); overflow-wrap: anywhere; }
+.unusual-amount { text-align: right; font-variant-numeric: tabular-nums; }
+/* MW-225a: biaya hidup per hari. */
+.daily-cost-now { margin: 8px 0 4px; overflow-wrap: anywhere; }
+.daily-cost-now strong { font-size: 24px; font-weight: 600; letter-spacing: -.4px; color: var(--text-emphasis, var(--text)); font-variant-numeric: tabular-nums; }
+.daily-cost-recent { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+/* MW-226a: perkiraan pemasukan bulan depan. */
+.income-forecast-total { margin: 8px 0 4px; overflow-wrap: anywhere; }
+.income-forecast-total strong { font-size: 24px; font-weight: 600; letter-spacing: -.4px; color: var(--text-emphasis, var(--text)); font-variant-numeric: tabular-nums; }
+.income-forecast-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.income-forecast-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-width: 0; }
+.income-forecast-name { min-width: 0; overflow-wrap: anywhere; color: var(--text-muted); }
+.income-forecast-name strong { color: var(--text); font-weight: 600; }
+.income-forecast-amount { flex: none; font-variant-numeric: tabular-nums; }
+.income-forecast-recent { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+/* MW-227a: saldo minimum per dompet. */
+.wallet-minimum-row { flex-wrap: wrap; }
+.wallet-minimum-row .routine-name { flex: 1 1 200px; }
+.wallet-minimum-state { flex: 1 1 100%; margin: 0; color: var(--text-muted); overflow-wrap: anywhere; }
+.wallet-minimum-row.is-below .wallet-minimum-state { color: var(--error-text); font-weight: 600; }
+.wallet-minimum-row.is-near .wallet-minimum-state { color: var(--warning-text); font-weight: 600; }

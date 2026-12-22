@@ -5,6 +5,7 @@ import { monthLabel } from '../lib/historyView';
 import { applyInvestmentInput, crossoverProjection, investmentInput, type CrossoverProjection, type InvestmentValue } from '../lib/investmentValues';
 import type { SourceDocument } from '../lib/sourceModel';
 import { useInvestmentValues } from '../hooks/useInvestmentValues';
+import FiScenario from './FiScenario';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 
@@ -30,6 +31,7 @@ export default function FinancialIndependenceCard({ data, currency, today }: { d
     {data.demo
       ? <p className="stat-foot fi-investment-demo">Nilai investasi bisa dicatat setelah kamu memakai data sendiri.</p>
       : <InvestmentPart key={currency} currency={currency} today={today} monthlySpending={result?.monthlyMedian ?? null} />}
+    {result?.monthlyMedian != null && result.monthlyMedian > 0 && <FiScenario key={currency} demo={data.demo} currency={currency} today={today} monthlySpending={result.monthlyMedian} />}
   </section>;
 }
 
