@@ -289,6 +289,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Perkiraan saldo akhir bulan”: saldo hari ini ditambah pola rutin yang belum lewat.',
       '“Tren” dan “Kalender pengeluaran”: naik turunnya belanja dari bulan ke bulan dan dari hari ke hari. Di “Tren”, pilih “Rentang” 1 bulan, 3 bulan, 6 bulan, 1 tahun, 2 tahun, atau semua catatan; grafiknya ada di atas tabel, pilihan rentang diingat di perangkat ini, dan dari hari ke hari.',
       'Di bawah “Kalender pengeluaran” ada pola belanja: rata-rata per hari dalam seminggu (hari paling boros) dan per bagian bulan (tanggal 1–10, 11–20, 21 sampai akhir).',
+      '“Rasio tabungan”: berapa persen pemasukan tiap bulan yang tidak terpakai, untuk 6 atau 12 bulan, dengan rata-rata bulan yang sudah selesai. Persennya tetap tampil saat nominal disembunyikan, rupiahnya tidak.',
       '“Umur uang”: rata-rata waktu dari uang diterima sampai dipakai.',
       '“Angka kebebasan finansial”: perkiraan kasar, dan nilai investasimu bisa diisi di kartu itu. Pilih “Lihat kontribusi per bulan” untuk melihat berapa yang kamu sisihkan tiap bulan ke arah angka itu: pemasukan dikurangi biaya hidup, dan uang yang masuk kategori Investasi ikut dihitung sebagai disisihkan.',
       'Pada Desember dan Januari muncul rekap tahunan.',

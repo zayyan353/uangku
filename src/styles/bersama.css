@@ -575,3 +575,18 @@ fieldset.fieldset-contents { display: contents; }
 .no-spend-choices { display: flex; flex-wrap: wrap; gap: 6px 14px; border: 0; margin: 0; padding: 0; }
 .no-spend-choices legend { margin-bottom: 6px; }
 .no-spend-choice { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-size: var(--text-md); }
+
+/* MW-219a: rasio tabungan per bulan */
+.savings-rate-card { margin-top: var(--block-gap); }
+.savings-rate-card > .tab-group { margin: 8px 0 12px; }
+.savings-rate-average { margin: 0 0 12px; color: var(--text); font-size: var(--text-base); overflow-wrap: anywhere; }
+.savings-rate-list { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.savings-rate-row { display: grid; grid-template-columns: minmax(84px, auto) minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; min-width: 0; }
+.savings-rate-month { color: var(--text); font-size: var(--text-md); }
+.savings-rate-month small { color: var(--text-muted); font-size: var(--text-xs); }
+.savings-rate-bar { display: block; width: 100%; height: 6px; border-radius: var(--radius-2xs); overflow: hidden; }
+.savings-rate-track { fill: var(--track, var(--line)); }
+.savings-rate-fill { fill: var(--text-accent, var(--text)); }
+.savings-rate-value { color: var(--text); font-size: var(--text-md); font-variant-numeric: tabular-nums; text-align: right; }
+.savings-rate-row.is-negative .savings-rate-value { color: var(--danger-text, var(--text)); }
+.savings-rate-detail { grid-column: 1 / -1; color: var(--text-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }

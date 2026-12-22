@@ -94,6 +94,7 @@ import KakeiboCard from './components/KakeiboCard';
 import WeeklyBudgetCard from './components/WeeklyBudgetCard';
 import NoSpendCard from './components/NoSpendCard';
 import MonthlyTrendPanel from './components/MonthlyTrendPanel';
+import SavingsRateCard from './components/SavingsRateCard';
 import RecurringPanel from './components/RecurringPanel';
 import BalanceForecastCard from './components/BalanceForecastCard';
 import SpendingCalendar from './components/SpendingCalendar';
@@ -1520,6 +1521,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         {shownOverviewMode === 'sederhana' ? <SimpleOverviewNote onShowAll={() => changeOverviewMode('lengkap')} /> : <>
         <CategoryIconsCard names={categoryPreferences.settings.names} />
         <MonthlyTrendPanel data={data} currency={currency} today={clockDay} />
+        <SavingsRateCard data={data} currency={currency} today={clockDay} />
         <RecurringPanel data={data} currency={currency} today={clockDay} />
         <NetWorthCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} postings={postingContext} />
         <PortfolioCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />

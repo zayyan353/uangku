@@ -8064,3 +8064,21 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `src/components/ReadabilitySettings.test.tsx`; kasus browser
     `readability-*` di `tests/theme_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
+
+- [ ] **MW-219 — Rasio tabungan per bulan**
+  Permintaan pemilik 16 Desember 2026 (ide 57 dari daftar ide app keuangan
+  lain): terlihat berapa persen pemasukan tiap bulan yang ditabung.
+  - [x] **a.** (S) Kartu “Rasio tabungan” di Ringkasan, sesudah Tren
+    bulanan: tiap bulan (6 atau 12 bulan, terbaru di atas) menampilkan persen
+    pemasukan yang tidak terpakai dengan batang kecil, lalu rata-rata
+    tertimbang bulan yang sudah selesai. Angkanya dari `buildMonthlyTrend`,
+    jadi sama dengan Tren bulanan; bulan tanpa pemasukan ditulis “Tanpa
+    pemasukan”, bulan yang belanjanya melewati pemasukan ditulis “Minus”.
+    Tidak ada kunci baru. Panduan bagian “Kartu di Ringkasan” mendapat
+    catatannya.
+    *Keputusan agen (mudah dibatalkan):* persen tetap tampil saat nominal
+    disembunyikan karena tidak menunjukkan jumlah uang; rupiah di bawahnya
+    disembunyikan. Belum ada target persen.
+    *Tes:* `src/lib/savingsRate.test.ts`, `src/components/SavingsRateCard.test.tsx`;
+    kasus browser `savings-rate-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.

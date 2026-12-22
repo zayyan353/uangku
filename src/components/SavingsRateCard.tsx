@@ -1,0 +1,53 @@
+import { useMemo, useState } from 'react';
+import { formatDate, formatMoney, type Currency } from '../lib/finance';
+import { buildMonthlyTrend } from '../lib/monthlyTrend';
+import { SAVINGS_RATE_RANGES, savingsRates, type SavingsRateMonth, type SavingsRateRange } from '../lib/savingsRate';
+import type { SourceDocument } from '../lib/sourceModel';
+import { usePrivacyAmounts } from './PrivacyAmounts';
+
+const monthName = new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+/** The percent in words: kept, spent past income, or no income to measure against. */
+export function rateText(month: Pick<SavingsRateMonth, 'rate' | 'income'>): string {
+  if (month.rate === null) return month.income === null ? 'Belum terhitung' : 'Tanpa pemasukan';
+  return month.rate < 0 ? `Minus ${-month.rate}%` : `${month.rate}%`;
+}
+
+/**
+ * MW-219a "Rasio tabungan": the share of each month's confirmed income that was not spent, with the average of
+ * the finished months. Uses the monthly trend's totals, so it agrees with "Tren bulanan". Percentages stay in
+ * privacy mode; the amounts behind them do not. Read-only, and stores nothing.
+ */
+export default function SavingsRateCard({ data, currency, today }: { data: SourceDocument; currency: Currency; today: string }) {
+  const { hidden } = usePrivacyAmounts();
+  const [range, setRange] = useState<SavingsRateRange>(6);
+  const rates = useMemo(() => {
+    try { return savingsRates(buildMonthlyTrend(data, { currency, today, months: range })); }
+    catch { return null; }
+  }, [data, currency, today, range]);
+  return <section className="panel savings-rate-card" aria-labelledby="savings-rate-title" data-testid="savings-rate" data-range={range}>
+    <h2 className="stat-label" id="savings-rate-title">Rasio tabungan</h2>
+    <div className="tab-group" role="group" aria-label="Rentang rasio tabungan">
+      {SAVINGS_RATE_RANGES.map(months => <button key={months} type="button" className={range === months ? 'active' : ''} aria-pressed={range === months} onClick={() => setRange(months)}>{months} bulan</button>)}
+    </div>
+    {!rates ? <p className="stat-foot">Rasio tabungan belum bisa dihitung untuk mata uang ini.</p> : <>
+      <p className="savings-rate-average" data-testid="savings-rate-average" data-average={rates.average ?? undefined} data-months={rates.averageMonths}>
+        {rates.average === null ? 'Belum ada bulan penuh dengan pemasukan untuk dirata-rata.'
+          : rates.average < 0 ? `Rata-rata ${rates.averageMonths} bulan penuh: pengeluaran ${-rates.average}% di atas pemasukan.`
+          : `Rata-rata ${rates.averageMonths} bulan penuh: ${rates.average}% pemasukan tidak terpakai.`}
+      </p>
+      <ol className="savings-rate-list" data-testid="savings-rate-list">
+        {[...rates.months].reverse().map(month => {
+          const width = month.rate === null ? 0 : Math.max(0, Math.min(100, month.rate));
+          return <li key={month.month} className={`savings-rate-row${month.rate !== null && month.rate < 0 ? ' is-negative' : ''}`} data-testid="savings-rate-row" data-month={month.month} data-rate={month.rate ?? undefined}>
+            <span className="savings-rate-month">{monthName.format(new Date(`${month.month}-01T12:00:00Z`))}{month.partial && <small> sampai {formatDate(today)}</small>}</span>
+            <svg className="savings-rate-bar" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect className="savings-rate-track" width={100} height={6} /><rect className="savings-rate-fill" width={width} height={6} /></svg>
+            <strong className="savings-rate-value">{rateText(month)}</strong>
+            {!hidden && month.saved !== null && month.income !== null && month.income > 0 && <small className="savings-rate-detail">{month.saved < 0 ? `Kurang ${formatMoney(-month.saved, currency)}` : `Sisa ${formatMoney(month.saved, currency)}`} dari pemasukan {formatMoney(month.income, currency)}</small>}
+          </li>;
+        })}
+      </ol>
+      <p className="stat-foot">Pemasukan dan pengeluaran terkonfirmasi, sama dengan Tren bulanan. Pindah antar dompet tidak dihitung.</p>
+    </>}
+  </section>;
+}
