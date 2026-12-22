@@ -567,7 +567,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
     notes: [
       'Kalau tidak ada yang dicentang, semua pengeluaran dihitung jajan.',
-      'Hanya pengeluaran dari bank dan e-wallet yang dihitung. Kategori yang diganti namanya perlu dicentang lagi.',
+      'Hanya pengeluaran dari bank dan e-wallet yang dihitung. Kalau kategori diganti namanya, centangnya ikut pindah ke nama baru.',
     ],
   },
   {
@@ -674,7 +674,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     notes: [
       'Uang masuk dan keluar dihitung dari catatanmu bulan itu, dari semua rekening dan dompet mata uang yang dipilih, termasuk biaya transfer.',
       'Jawabanmu muncul lagi di atas kartu bulan berikutnya sebagai pengingat.',
-      'Kelompok kategori berlaku untuk semua bulan. Kalau kategori diganti namanya, pilih lagi kelompoknya.',
+      'Kelompok kategori berlaku untuk semua bulan. Kalau kategori diganti namanya, kelompoknya ikut pindah ke nama baru.',
       'Isiannya tersimpan terpisah dari transaksi dan ikut “Cadangkan semuanya”.',
     ],
   },
@@ -691,7 +691,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     notes: [
       'Kartu tampil saat periode bulanan dan semua rekening dipilih. Yang dihitung hanya pemasukan dan pengeluaran terkonfirmasi.',
       'Pengeluaran di kategori yang belum dipilih ditulis terpisah, jadi belum masuk kebutuhan atau keinginan, tapi tetap mengurangi yang ditabung.',
-      'Pilihan berlaku di semua bulan dan mata uang, dan ikut “Cadangkan semuanya”. Kategori yang diganti namanya perlu dipilih lagi.',
+      'Pilihan berlaku di semua bulan dan mata uang, dan ikut “Cadangkan semuanya”. Kalau kategori diganti namanya, pilihannya ikut pindah ke nama baru.',
     ],
   },
   {

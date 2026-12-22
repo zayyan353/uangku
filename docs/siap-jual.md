@@ -52,10 +52,14 @@ fungsi sekaligus, jadi pemeriksaan per fungsi sesudahnya tidak diulang.
 
 ## Tahap 2: data yang harus benar di semua fungsi
 
-- [ ] **D1.** Ganti nama kategori ikut memindahkan semua pengaturan per
+- [x] **D1.** Ganti nama kategori ikut memindahkan semua pengaturan per
   kategori: ikon (MW-198b), kelompok refleksi bulanan (MW-205b), tanda
   kebutuhan/keinginan 50/30/20, hari tanpa jajan, target hemat, dan anggaran
-  mingguan. Sekarang beberapa hilang saat nama diganti.
+  mingguan. Sekarang beberapa hilang saat nama diganti. *Beres di MW-251:*
+  ikon, kelompok Kakeibo, tanda 50/30/20, hari tanpa jajan, target hemat dan
+  aturan nabung per kategori ikut pindah; pecahan struk ikut kalau catatan
+  lama juga diganti. Anggaran mingguan ternyata per mata uang, bukan per
+  kategori, jadi tidak ada yang perlu dipindah.
 - [ ] **D2.** Tanggal cek saldo ikut cadangan. Sekarang tidak ikut (keputusan
   agen 2 Desember 2026, sebelum keputusan pemilik "semuanya ke file
   cadangan").

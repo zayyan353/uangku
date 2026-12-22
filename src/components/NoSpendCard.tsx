@@ -81,7 +81,7 @@ function NoSpendBody({ data, currency, today, categoryNames }: Omit<Props, 'demo
           <input type="checkbox" checked={picking.includes(name)} onChange={event => toggle(name, event.target.checked)} /> {name}
         </label>)}
       </fieldset>
-      <p className="field-help">Tidak dicentang sama sekali berarti semua pengeluaran dihitung. Kategori yang diganti namanya perlu dicentang lagi. Pilihan ini ikut file “Cadangkan semuanya”.</p>
+      <p className="field-help">Tidak dicentang sama sekali berarti semua pengeluaran dihitung. Kalau kategori diganti namanya, centangnya ikut pindah. Pilihan ini ikut file “Cadangkan semuanya”.</p>
       <div className="fi-investment-actions">
         <button type="submit" className="button primary small" disabled={pending}>Simpan pilihan jajan</button>
         <button type="button" className="button ghost small" disabled={pending} onClick={() => { setPicking(null); setMessage(null); }}>Batal</button>

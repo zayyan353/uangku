@@ -8430,3 +8430,15 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `src/styles.test.ts` memeriksa kisi Ringkasan dua kolom di semua lebar
   dan tidak ada tinggi minimum di kartu angka (gagal pada CSS sebelum MW ini).
   *Belum terbukti:* tampilan belum dilihat di HP asli.
+- [x] **MW-251 — Ganti nama kategori ikut memindahkan pengaturan per kategori (siap jual D1)** (S)
+  Simpan pengaturan di Kelola kategori sekarang juga memindahkan ikon (MW-198a),
+  kelompok Kakeibo (MW-205b), tanda kebutuhan/keinginan (MW-220a), hari tanpa
+  jajan (MW-215a), target hemat (MW-232a) dan aturan nabung yang mencocokkan
+  kategori ke nama baru, masing-masing lewat penyimpan kuncinya sendiri dengan
+  klaim teks lama. Pecahan struk ikut hanya kalau catatan lama juga diganti.
+  Kalau nama baru sudah punya pengaturannya sendiri, yang itu dipakai, sama
+  seperti anggaran. Kunci yang gagal ditulis tetap memakai nama lama dan
+  disebut di pesan simpan. Anggaran mingguan per mata uang, jadi tidak berubah.
+  *Tes:* `src/lib/categoryRenameExtras.test.ts` (pindah, tabrakan nama,
+  rantai ganti nama, pecahan struk, satu kunci gagal).
+  *Belum terbukti:* alurnya belum dicoba di browser asli.

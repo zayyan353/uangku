@@ -246,7 +246,7 @@ export default function CategoryManager({ newerVersion = false, unreadableRaw, s
         <fieldset disabled={pending !== null}>
           <section className="category-manager-section" role="tabpanel" id="category-panel-names" aria-labelledby="category-tab-names" hidden={tab !== 'names'} aria-label="Daftar kategori">
             <h3>Kategori aktif <span>{draft.names.length}/100</span></h3>
-            <p className="field-help">Ganti nama dengan ikon pensil; kamu memilih apakah catatan lama ikut berganti nama. Hapus untuk mengurangi pilihan: nama pada catatan lama tetap disimpan, dan menambahkan nama yang sama mengaktifkannya kembali.</p>
+            <p className="field-help">Ganti nama dengan ikon pensil; kamu memilih apakah catatan lama ikut berganti nama. Ikon, kelompok, tanda kebutuhan/keinginan, target hemat, dan aturan nabung kategori itu selalu ikut nama baru. Hapus untuk mengurangi pilihan: nama pada catatan lama tetap disimpan, dan menambahkan nama yang sama mengaktifkannya kembali.</p>
             <div className="category-manager-add">
               <label className="field"><span className="field-label">Nama kategori baru</span><input className="field-input" aria-label="Nama kategori baru" maxLength={80} value={newName} placeholder="Contoh: Belanja kebutuhan harian" onChange={event => setNewName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addName(); } }} /></label>
               <button type="button" className="button secondary" disabled={draft.names.length >= 100 || !newName.trim()} onClick={addName}><Plus size={16} /> Tambah kategori</button>

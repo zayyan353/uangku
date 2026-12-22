@@ -146,6 +146,8 @@ import { downloadText } from './lib/downloadText';
 import { canShareBackupFiles, shareFile, textFile } from './lib/shareFile';
 import { currencyFlagEmoji, monthOptions, nextMonth, priorMonth } from './lib/monthOptions';
 import { categoryRenameTargets, categoryUsage, type CategoryRename } from './lib/categoryRename';
+import { renameCategoryExtras } from './lib/categoryRenameExtras';
+import { BACKUP_EXTRAS_SAVED, browserLocks } from './lib/fullRestoreStorage';
 import { greeting, nicknameInitial, NICKNAME_KEY, readNickname, sanitizeNickname, writeNickname } from './lib/nickname';
 
 const today = () => deviceDay();
@@ -620,6 +622,11 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     // the same outcome as choosing not to rename them; nothing financial depends on the order.
     try {
       for (const item of renames) await transactionTemplates.renameCategory(item.from, item.to);
+      // MW-251: icons, groups, marks, targets and rules kept per category follow the new name too.
+      const extras = await renameCategoryExtras(localStorage, browserLocks(), renames);
+      for (const key of extras.changed) window.dispatchEvent(new StorageEvent('storage', { key }));
+      if (extras.changed.length) window.dispatchEvent(new Event(BACKUP_EXTRAS_SAVED));
+      const extrasNote = extras.failed.length ? ` Pengaturan ${extras.failed.join(', ')} belum ikut pindah ke nama baru; atur ulang di kartunya.` : '';
       let document = data, changed = 0, skipped = 0;
       for (const item of renames.filter(rename => rename.updateEntries)) {
         const targets = categoryRenameTargets(document, item.from);
@@ -628,7 +635,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         document = applySourcedBulkCategory(document, targets.ids, item.to, false); changed += targets.ids.length;
       }
       if (changed > 0 && !await persistCandidate(document, { expectedData: data, expectedToken: ledger.revisionToken })) throw new Error('penyimpanan catatan belum berhasil');
-      notify(`${saved} ${changed > 0 ? `${changed} catatan lama ikut berganti nama kategori.` : 'Catatan lama tidak diubah.'}${skipped > 0 ? ` ${skipped} catatan baca saja (cash lama atau dompet arsip) tetap memakai nama lama.` : ''}`);
+      notify(`${saved} ${changed > 0 ? `${changed} catatan lama ikut berganti nama kategori.` : 'Catatan lama tidak diubah.'}${skipped > 0 ? ` ${skipped} catatan baca saja (cash lama atau dompet arsip) tetap memakai nama lama.` : ''}${extrasNote}`);
     } catch (error) {
       // The cause sits inside this sentence, so validator wording is turned into a clause here and kept as the detail.
       const cause = failureClause(error instanceof Error ? error.message : 'penyebab tidak diketahui');
