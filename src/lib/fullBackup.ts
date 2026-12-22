@@ -29,6 +29,7 @@ import { COST_PER_USE_LIMIT, serializeUseItems, validateUseItems, type UseItem }
 import { RECEIPT_SPLITS_LIMIT, serializeReceiptSplits, validateReceiptSplits, type ReceiptSplits } from './receiptSplits';
 import { NO_SPEND_LIMIT, serializeNoSpend, validateNoSpend, type NoSpendCategories } from './noSpend';
 import { NEEDS_WANTS_LIMIT, serializeNeedsWants, validateNeedsWants, type NeedsWantsMark } from './needsWants';
+import { WALLET_MINIMUM_LIMIT, serializeWalletMinimums, validateWalletMinimums, type WalletMinimum } from './walletMinimum';
 import { NewerVersionError, rejectNewerVersion } from './newerVersion';
 import { sourceKeys } from './sourceModel';
 import { MAX_RESTORE_BYTES, serializeBackup, readLedgerEnvelope, type StoredData } from './storage';
@@ -39,7 +40,7 @@ const FULL_BACKUP_FIELDS = ['app', 'version', 'ledger', 'categorySettings'] as c
 // templates stay byte-identical to earlier backups.
 // MW-174: the overall spending limit, the reference rates and the investment values follow the same rule.
 // MW-178c: so does the debt list, and MW-182a the savings goals.
-const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'categoryIcons', 'events', 'payPeriod', 'budgetRollover', 'merchantWatches', 'friendSplits', 'workHours', 'emergencyFund', 'officialInflation', 'portfolio', 'kakeibo', 'saveRules', 'challenge52', 'savingTargets', 'weeklyBudgets', 'viewMode', 'costPerUse', 'receiptSplits', 'noSpend', 'needsWants'] as const;
+const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'categoryIcons', 'events', 'payPeriod', 'budgetRollover', 'merchantWatches', 'friendSplits', 'workHours', 'emergencyFund', 'officialInflation', 'portfolio', 'kakeibo', 'saveRules', 'challenge52', 'savingTargets', 'weeklyBudgets', 'viewMode', 'costPerUse', 'receiptSplits', 'noSpend', 'needsWants', 'walletMinimums'] as const;
 
 /**
  * MW-174: values kept under their own keys beside the ledger. Each is undefined when the file has no such section
@@ -74,6 +75,7 @@ export interface FullBackupExtras {
   receiptSplits?: ReceiptSplits;
   noSpend?: NoSpendCategories;
   needsWants?: NeedsWantsMark[];
+  walletMinimums?: WalletMinimum[];
 }
 
 export type RestoreFile =
@@ -116,6 +118,7 @@ export function fullBackupExtraLabels(file: FullBackupExtras): string[] {
     ...(file.receiptSplits ? ['pecahan struk'] : []),
     ...(file.noSpend ? ['hari tanpa jajan'] : []),
     ...(file.needsWants ? ['pembagian 50/30/20'] : []),
+    ...(file.walletMinimums ? ['saldo minimum dompet'] : []),
   ];
 }
 
@@ -156,7 +159,8 @@ export function serializeFullBackup(ledger: StoredData, categorySettings: Catego
     + section('costPerUse', serializeUseItems(extras.costPerUse ?? []))
     + section('receiptSplits', serializeReceiptSplits(extras.receiptSplits ?? null))
     + section('noSpend', serializeNoSpend(extras.noSpend ?? []))
-    + section('needsWants', serializeNeedsWants(extras.needsWants ?? []));
+    + section('needsWants', serializeNeedsWants(extras.needsWants ?? []))
+    + section('walletMinimums', serializeWalletMinimums(extras.walletMinimums ?? []));
   // Embed the existing financial wire JSON directly, including its codec version.
   return `{"app":"${FULL_BACKUP_APP}","version":1,"ledger":${serializeBackup(ledger)},"categorySettings":${JSON.stringify(settings)}${budgetSection}${templateSection}${extraSections}}`;
 }
@@ -265,5 +269,7 @@ export function parseRestoreFile(text: string): RestoreFile {
   if (noSpend) extras.noSpend = noSpend;
   const needsWants = extra('needsWants', NEEDS_WANTS_LIMIT, 'pembagian 50/30/20', validateNeedsWants);
   if (needsWants) extras.needsWants = needsWants;
+  const walletMinimums = extra('walletMinimums', WALLET_MINIMUM_LIMIT, 'saldo minimum dompet', validateWalletMinimums);
+  if (walletMinimums) extras.walletMinimums = walletMinimums;
   return { kind: 'full', ledger: readLedgerEnvelope(full.ledger), categorySettings, ...(budgets ? { budgets } : {}), ...(templates ? { templates } : {}), ...extras };
 }

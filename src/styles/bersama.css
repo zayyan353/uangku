@@ -141,7 +141,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .recap-ranks strong { white-space: nowrap; }
 .recap-controls { align-items: center; justify-content: space-between; }
 
-.age-of-money, .top-merchants-card, .fi-target, .kakeibo, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card, .portfolio-card, .save-rules, .challenge-card, .saving-targets, .weekly-budget-card, .cost-per-use-card, .no-spend-card, .due-calendar-card, .unusual-card, .daily-cost-card, .income-forecast-card { margin-top: var(--block-gap); }
+.age-of-money, .top-merchants-card, .fi-target, .kakeibo, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card, .portfolio-card, .save-rules, .challenge-card, .saving-targets, .weekly-budget-card, .cost-per-use-card, .no-spend-card, .due-calendar-card, .unusual-card, .daily-cost-card, .income-forecast-card, .wallet-minimum-card { margin-top: var(--block-gap); }
 .fi-investment { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .fi-investment > .button, .fi-investment > .notice { margin-top: 10px; }
 .fi-investment-form { display: grid; gap: 10px; min-width: 0; }
@@ -634,6 +634,12 @@ fieldset.fieldset-contents { display: contents; }
 .income-forecast-name strong { color: var(--text); font-weight: 600; }
 .income-forecast-amount { flex: none; font-variant-numeric: tabular-nums; }
 .income-forecast-recent { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+/* MW-227a: saldo minimum per dompet. */
+.wallet-minimum-row { flex-wrap: wrap; }
+.wallet-minimum-row .routine-name { flex: 1 1 200px; }
+.wallet-minimum-state { flex: 1 1 100%; margin: 0; color: var(--text-muted); overflow-wrap: anywhere; }
+.wallet-minimum-row.is-below .wallet-minimum-state { color: var(--error-text); font-weight: 600; }
+.wallet-minimum-row.is-near .wallet-minimum-state { color: var(--warning-text); font-weight: 600; }
 /* MW-222a: di layar lebar (iPad mendatar dan komputer) kartu Ringkasan berjajar dua kolom.
    Grafik, tabel tren, dan kalender tetap selebar halaman; di bawah 1000px semuanya satu kolom lagi. */
 .overview-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--block-gap); margin-top: var(--block-gap); align-items: start; }

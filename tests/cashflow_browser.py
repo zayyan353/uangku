@@ -2822,6 +2822,82 @@ def top_merchants(case):
 
 
 
+def wallet_minimum(case):
+    """MW-227a: a minimum balance per wallet under its own key; balances are only read, ledger bytes never change."""
+    page = case.page
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    key = 'uangku:wallet-minimum:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('wallet-minimum')
+    message = card.get_by_test_id('wallet-minimum-message')
+    row = card.get_by_test_id('wallet-minimum-row')
+    alert = card.get_by_test_id('wallet-minimum-alert')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    expect(row).to_have_count(0)
+    card.get_by_role('button', name='Tambah saldo minimum', exact=True).click()
+    card.get_by_label('Dompet', exact=True).select_option('bank')
+    amount = card.get_by_label('Saldo minimum', exact=True)
+    amount.fill('0')
+    card.get_by_role('button', name='Simpan saldo minimum', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    assert stored() is None
+    amount.fill('5000')
+    amount.scroll_into_view_if_needed()
+    result = page.evaluate(CONTROL_CONTRAST_JS)
+    result['kind'] = 'wallet-minimum-input'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.get_by_role('button', name='Simpan saldo minimum', exact=True).click()
+    expect(message).to_contain_text('Saldo minimum tersimpan di browser ini.')
+    assert json.loads(stored()) == [{'walletId': 'bank', 'minimum': 500_000}], stored()
+    case.assert_unchanged()
+    expect(row).to_have_attribute('data-state', 'below')
+    expect(row).to_contain_text('Di bawah minimum, kurang')
+    expect(alert).to_have_text('1 dompet di bawah saldo minimum.')
+    # The cash wallet holds 50 against a minimum of 46: close, and listed after the one below.
+    card.get_by_role('button', name='Tambah saldo minimum', exact=True).click()
+    card.get_by_label('Dompet', exact=True).select_option('cash')
+    amount.fill('46')
+    card.get_by_role('button', name='Simpan saldo minimum', exact=True).click()
+    expect(row).to_have_count(2)
+    expect(row.nth(0)).to_have_attribute('data-state', 'below')
+    expect(row.nth(1)).to_have_attribute('data-state', 'near')
+    expect(row.nth(1)).to_have_attribute('data-margin', '400')
+    expect(row.nth(1)).to_contain_text('Hampir menyentuh minimum, tinggal')
+    case.assert_unchanged()
+    for target in [card, row.nth(0), row.nth(1)]:
+        area = target.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.scroll_into_view_if_needed()
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'wallet-minimum-rows'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # Hidden amounts keep the states but drop the margins.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    card.scroll_into_view_if_needed()
+    expect(row).to_have_count(2)
+    expect(row.nth(1)).not_to_have_attribute('data-margin', re.compile('.'))
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    card.get_by_role('button', name='Ubah saldo minimum Synthetic bank alpha', exact=True).click()
+    card.get_by_role('button', name='Hapus saldo minimum', exact=True).click()
+    expect(row).to_have_count(1)
+    assert json.loads(stored()) == [{'walletId': 'cash', 'minimum': 4_600}], stored()
+    case.assert_unchanged()
+
+
 def net_worth(case):
     """MW-184a: net worth from every wallet, the other assets under their own key, and the debts; ledger bytes never change."""
     page = case.page
@@ -4613,6 +4689,11 @@ def cases():
     ], [wallet(opening=1_000_000), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash')])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'top-merchants-{width}-{theme}', {'width': width, 'theme': theme, 'data': places_data}, top_merchants))
+    minimum_data = document([
+        entry('min-shop', 20_000, 'expense', date='2026-12-02', category='Belanja'),
+    ], [wallet(opening=300_000), wallet('cash', 'Synthetic cash', opening=5_000, kind='cash')])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'wallet-minimum-{width}-{theme}', {'width': width, 'theme': theme, 'data': minimum_data}, wallet_minimum))
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'friend-splits-{width}-{theme}', {'width': width, 'theme': theme, 'data': safe_data}, friend_splits))
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
