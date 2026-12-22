@@ -124,6 +124,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     notes: [
       'Grafik hanya untuk dompet aktif di mata uang yang sedang dibuka. Pilihan dompet dan rentang diingat di perangkat ini.',
       'Saat nominal disembunyikan, garis dan angka tidak tampil; yang tersisa hanya naik atau turun.',
+      'Dompet yang saldonya nol sepanjang rentang belum punya garis; grafiknya muncul setelah ada catatan yang mengubah saldo.',
     ],
   },
   {
