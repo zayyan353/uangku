@@ -73,3 +73,43 @@ describe('MW-159b investment value in the financial independence card', () => {
     expect(demo).not.toContain('data-testid="fi-investment"');
   });
 });
+
+describe('MW-230a contributions per month', () => {
+  it('stays folded and computes nothing until asked', () => {
+    stored.values = {}; stored.error = ''; privacy.hidden = false;
+    const html = render();
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('Lihat kontribusi per bulan');
+    expect(html).not.toContain('fi-contribution-row');
+  });
+});
+
+describe('MW-221a scenario sliders in the financial independence card', () => {
+  it('starts from the recorded value and return and says when the number is reached', () => {
+    // Median 100 a month → target 30.000; 10.000 at 10%, plus 20 a month.
+    stored.values = { IDR: { value: 1_000_000, returnBp: 1_000, asOf: '2026-12-03' } }; stored.error = ''; privacy.hidden = false;
+    const html = render();
+    expect(html).toContain('Coba skenario');
+    expect(html).toContain('Mulai dari nilai investasi yang kamu catat.');
+    expect(html).toContain('data-testid="fi-scenario-target" data-amount="3000000"');
+    expect(html).toContain('data-testid="fi-scenario-deposit" data-amount="2000"');
+    expect(html).toMatch(/data-testid="fi-scenario-months" data-months="\d+">Tercapai dalam sekitar \d+ tahun/);
+    expect(html).toContain('type="range"');
+    expect(html).toContain('value="1000"');
+    expect(html).not.toContain('Kembalikan');
+  });
+
+  it('starts from zero without a value, and keeps amounts out of the page when they are hidden', () => {
+    stored.values = {}; stored.error = ''; privacy.hidden = true;
+    const html = render();
+    expect(html).toContain('Mulai dari nol');
+    expect(html).not.toMatch(/fi-scenario-[a-z]+" data-amount=/);
+    expect(html).toContain('aria-valuetext="20% dari pengeluaran bulanan"');
+    privacy.hidden = false;
+  });
+
+  it('shows the scenario in the sample data too, from zero', () => {
+    stored.values = { IDR: { value: 1_000_000, returnBp: 1_000, asOf: '2026-12-03' } };
+    expect(render(true)).toContain('Mulai dari nol');
+  });
+});

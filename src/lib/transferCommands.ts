@@ -1,5 +1,5 @@
 /** Frozen explicit commands; the storage coordinator must re-prepare under its lock. */
-import { validateEntry, walletBalance, transferPostingDates, type Entry } from './finance';
+import { validateEntry, walletBalance, transferPostingDates, subcategoryPart, type Entry } from './finance';
 import { serializeSourceWire } from './sourceCodec';
 import { SOURCE_POLICY, canonicalSource, validateSourceDocument, type SourceDocument, type SourceMetadata, type SourceLink, type TransferDecision, type TransferLegAnnotation, type TransferPairing, type TransferContext } from './sourceModel';
 
@@ -40,17 +40,17 @@ function setOverride(m: SourceMetadata, entryId: string, command: TransferDecisi
 }
 function annotation(entry: Entry): TransferLegAnnotation {
   if (!['income','expense','unreviewed','movement'].includes(entry.type)) fail('Pasangan harus berupa pemasukan, pengeluaran, atau perpindahan rekening.');
-  return { type: entry.type as TransferLegAnnotation['type'], category: entry.category, note: entry.note, ...(entry.importBatch !== undefined ? { importBatch: entry.importBatch } : {}) };
+  return { type: entry.type as TransferLegAnnotation['type'], category: entry.category, note: entry.note, ...(entry.importBatch !== undefined ? { importBatch: entry.importBatch } : {}), ...subcategoryPart(entry.type, entry.subcategory) };
 }
 function retainAnnotation(m: SourceMetadata, sourceId: string | undefined, entry: Entry): void {
   if (!sourceId) return;
-  m.annotations = [...(m.annotations ?? []).filter(item => item.sourceId !== sourceId), { sourceId, category: entry.category, note: entry.note, confirmedType: entry.type as 'income'|'expense'|'unreviewed'|'movement', ...(entry.importBatch !== undefined ? { importBatch: entry.importBatch } : {}) }];
+  m.annotations = [...(m.annotations ?? []).filter(item => item.sourceId !== sourceId), { sourceId, category: entry.category, note: entry.note, confirmedType: entry.type as 'income'|'expense'|'unreviewed'|'movement', ...(entry.importBatch !== undefined ? { importBatch: entry.importBatch } : {}), ...subcategoryPart(entry.type, entry.subcategory) }];
 }
 function storedAnnotation(data: SourceDocument, sourceId: string | undefined, inline: TransferLegAnnotation | undefined): TransferLegAnnotation | undefined {
   if (!sourceId) return inline;
   const row = data.metadata?.annotations?.find(item => item.sourceId === sourceId);
   if (!row || row.category === undefined || row.note === undefined || row.confirmedType === undefined) return undefined;
-  return { type: row.confirmedType, category: row.category, note: row.note, ...(row.importBatch !== undefined ? { importBatch: row.importBatch } : {}) };
+  return { type: row.confirmedType, category: row.category, note: row.note, ...(row.importBatch !== undefined ? { importBatch: row.importBatch } : {}), ...subcategoryPart(row.confirmedType, row.subcategory) };
 }
 function pairContext(data: SourceDocument, entry: Entry): TransferPairing | undefined {
   const context = data.metadata?.transfers?.find(row => row.entryId === entry.id)?.pairing;
@@ -160,14 +160,14 @@ function unpair(data: SourceDocument, command: Extract<TransferCommand,{kind:'un
     const ref = link?.[role], saved = m.annotations?.find(row => row.sourceId === ref);
     const fact = m.facts.find(row => row.id === ref);
     if (command.useBankAnnotations && fact) return {type:'unreviewed',category:saved?.category ?? 'Belum dikategorikan',note:saved?.note ?? fact.description,
-      ...(saved?.importBatch!==undefined?{importBatch:saved.importBatch}:{})};
-    return {type:'unreviewed',category:entry.category,note:entry.note};
+      ...(saved?.importBatch!==undefined?{importBatch:saved.importBatch}:{}),...subcategoryPart('unreviewed',saved?.subcategory)};
+    return {type:'unreviewed',category:entry.category,note:entry.note,...subcategoryPart('unreviewed',entry.subcategory)};
   };
   const sourceAnnotation = storedAnnotation(data,link?.source,pairing?.sourceAnnotation) ?? recoveredAnnotation('source');
   const destinationAnnotation = storedAnnotation(data,link?.destination,pairing?.destinationAnnotation) ?? recoveredAnnotation('destination');
   const leg = (id:string,role:'source'|'destination',saved:TransferLegAnnotation):Entry => ({id,type:saved.type==='movement'?'movement':'unreviewed',walletId:role==='source'?entry.walletId:entry.toWalletId!,
     date:(role==='source'?dates.source:dates.destination)!,amount:role==='source'?signed(entry):entry.toAmount!,category:saved.category,note:saved.note,
-    ...(saved.importBatch!==undefined?{importBatch:saved.importBatch}:{}),
+    ...(saved.importBatch!==undefined?{importBatch:saved.importBatch}:{}),...subcategoryPart(saved.type==='movement'?'movement':'unreviewed',saved.subcategory),
     ...((role==='source'?entry.sourceKey:entry.toSourceKey)!==undefined?{sourceKey:(role==='source'?entry.sourceKey:entry.toSourceKey)!}:{})});
   const source = leg(sourceId,'source',sourceAnnotation), destination = leg(destinationId,'destination',destinationAnnotation);
   const remaining = data.state.entries.filter(row => row.id !== entry.id);
