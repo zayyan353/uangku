@@ -43,7 +43,7 @@ fungsi sekaligus, jadi pemeriksaan per fungsi sesudahnya tidak diulang.
 - [x] **T4.** Label huruf besar berjarak lebar diganti huruf kapital di awal
   (sidebar, kepala tabel transaksi dan impor, label grup tanggal).
 - [x] **T5.** Bayangan: dua tingkat netral, hanya untuk yang melayang.
-- [ ] **T6.** Teks layar: tanda pisah panjang di kalimat dan titik di judul
+- [x] **T6.** Teks layar: tanda pisah panjang di kalimat dan titik di judul
   pendek dibuang.
 - [ ] **T7.** Ukuran ikon: 16 di teks dan tombol, 18 di menu, satu ketebalan.
 - [ ] **T8.** Ringkasan punya satu elemen utama: kartu saldo lebih menonjol,

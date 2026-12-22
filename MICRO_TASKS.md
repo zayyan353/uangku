@@ -8358,3 +8358,22 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   token tema di `src/lib/themeSurfaces.test.ts` tidak lagi memuat tiga token
   bayangan lama.
   *Belum terbukti:* tampilan belum dilihat di HP asli.
+
+- [x] **MW-247 — Tanda pisah dan titik di judul pendek (siap jual T6)** (S)
+  Permintaan pemilik 22 Desember 2026 (tahap merapikan dengan panduan desain,
+  bagian 11).
+  *Selesai:* "Saran — pilih sendiri" di pratinjau kategori otomatis jadi
+  "Saran, pilih sendiri", dan pilihan "Belum tercatat — buat sisi pasangannya"
+  di modal transfer jadi "Belum tercatat, buat sisi pasangannya". Judul
+  "Nggak harus sempurna" di menu samping dan "Mutasi masuk, catatan beres" di
+  halaman impor tidak lagi bertitik. Tanda pisah yang berdiri sendiri sebagai
+  tanda kosong (sel kategori, nominal nol) tetap.
+  *Keputusan agen (mudah dibatalkan):* kalimat tebal yang langsung disambung
+  kalimat lain di baris yang sama (spanduk data contoh, versi baru, catatan
+  privasi, peringatan frasa sandi, impor biasa, tampilan sederhana) tetap
+  bertitik karena di situ titik memisahkan dua kalimat. `CategoryAutomation.tsx`
+  milik pekerjaan kategori otomatis, tapi tugas itu tidak punya PR terbuka, jadi
+  satu kata di sana diubah di sini.
+  *Tes:* `src/screenText.test.ts` (baru) menolak tanda pisah panjang di dalam
+  teks dan judul `h1` sampai `h6` yang diakhiri titik (gagal pada kode sebelum
+  MW ini); `tests/category_browser.py` ikut teks baru.

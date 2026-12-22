@@ -71,7 +71,7 @@ export default function CategoryAutomation({ data, settingsRaw, settingsError, o
           <div><strong>{hidden ? typeLabels[row.entry.type] : view.title}</strong>{!hidden && view.description && view.title !== view.description && <details className="bank-wording"><summary>Keterangan bank asli</summary><p>{view.description}</p></details>}<span className="field-help">{formatDate(row.entry.date)} · {wallet?.name} · {wallet && <PrivateAmount value={row.entry.amount} currency={wallet.currency} />}</span>
             <span className="field-help">{row.historyMerchant
               ? <>Saran dari riwayat: {hidden ? row.match.suggestions[0].category : row.match.suggestions[0].reason}</>
-              : <>{row.match.kind === 'auto' ? 'Otomatis' : 'Saran — pilih sendiri'}: {row.match.suggestions.map(suggestion => hidden ? suggestion.category : `${suggestion.category} (${suggestion.reason})`).join(' · ')}</>}</span>
+              : <>{row.match.kind === 'auto' ? 'Otomatis' : 'Saran, pilih sendiri'}: {row.match.suggestions.map(suggestion => hidden ? suggestion.category : `${suggestion.category} (${suggestion.reason})`).join(' · ')}</>}</span>
             {merchant && <button type="button" className="button secondary small" disabled={busy || disabled || !!ruleBlocked} onClick={event => {
               ruleReturnFocus.current = event.currentTarget.closest('section')?.querySelector('select') ?? null;
               setRuleNotice('');
