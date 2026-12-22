@@ -1,7 +1,7 @@
 import { ArrowDownLeft, ArrowUpRight, ChevronDown, Wallet as WalletIcon } from 'lucide-react';
 import { useId, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { formatDate, formatMoney, type Currency, type Wallet } from '../lib/finance';
-import { monthLabel } from '../lib/historyView';
+import { monthLabel, spendingChangeText } from '../lib/historyView';
 import type { CashflowReport } from '../lib/cashflowReport';
 import { maskedMoney, PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import SankeyExport from './SankeyExport';
@@ -22,6 +22,8 @@ interface Props {
   startGuide?: ReactNode;
   /** Last month's full totals for the same scope; absent when that month has no flow. */
   previous?: { label: string; partial?: boolean; inflow: number; outflow: number; income: number; expense: number };
+  /** MW-223a: confirmed income and spending in the same month a year earlier. */
+  lastYear?: { label: string; partial: boolean; income: number; expense: number };
   /** Phone layout: the month field sits with scope and period, and banners follow the cards. */
   monthControl?: ReactNode;
   afterCards?: ReactNode;
@@ -75,7 +77,7 @@ export function CashflowBalance({ report, currency, month, period, scope, mobile
   </section>;
 }
 
-export default function CashflowOverview({ report, error, currency, month, period, walletId, wallets, archivedWalletIds, onPeriodChange, onWalletChange, balanceCard, startGuide, monthControl, afterCards, previous, exportActions }: Props) {
+export default function CashflowOverview({ report, error, currency, month, period, walletId, wallets, archivedWalletIds, onPeriodChange, onWalletChange, balanceCard, startGuide, monthControl, afterCards, previous, lastYear, exportActions }: Props) {
   'use memo';
   const { hidden } = usePrivacyAmounts();
   const displayMoney = (value: number) => hidden ? maskedMoney(currency) : formatMoney(value, currency);
@@ -125,6 +127,11 @@ export default function CashflowOverview({ report, error, currency, month, perio
       {previous && (previous.income !== 0 || previous.expense !== 0) && (
         <span className="purpose-previous" data-testid="purpose-previous" data-income={hidden ? undefined : previous.income} data-expense={hidden ? undefined : previous.expense}>
           {previous.partial ? `Bulan lalu sampai tanggal yang sama, ${previous.label}` : `${previous.label}, sebulan penuh`}: pemasukan {displayMoney(previous.income)} · pengeluaran {displayMoney(previous.expense)} · selisih {signed(previous.income - previous.expense)}
+        </span>
+      )}
+      {lastYear && (
+        <span className="purpose-previous" data-testid="purpose-last-year" data-income={hidden ? undefined : lastYear.income} data-expense={hidden ? undefined : lastYear.expense}>
+          {`${lastYear.partial ? `Tahun lalu sampai tanggal yang sama, ${lastYear.label}` : `${lastYear.label}, sebulan penuh`}: pemasukan ${displayMoney(lastYear.income)} · pengeluaran ${displayMoney(lastYear.expense)} · selisih ${signed(lastYear.income - lastYear.expense)}${hidden ? '' : spendingChangeText(report.categoryExpenseTotal, lastYear.expense)}`}
         </span>
       )}
       <span className="purpose-note">Hanya yang terkonfirmasi, tanpa pindah uang antar dompetmu. Catatan “Perlu dicek” belum ikut sampai ditinjau.</span>

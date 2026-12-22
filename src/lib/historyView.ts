@@ -204,3 +204,31 @@ export function previousMonth(month: string): string | null {
   const year = Number(match[1]), index = Number(match[2]);
   return index === 1 ? `${String(year - 1).padStart(4, '0')}-12` : `${match[1]}-${String(index - 1).padStart(2, '0')}`;
 }
+
+/** MW-223a: the same month a year earlier, or null for text that is not a month (or a year before 0001). */
+export function sameMonthLastYear(month: string): string | null {
+  const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(month);
+  if (!match || match[1] === '0000') return null;
+  return `${String(Number(match[1]) - 1).padStart(4, '0')}-${match[2]}`;
+}
+
+/**
+ * MW-223a: like {@link sameDayLastMonth}, a year back. While this month runs, the same month last year is cut
+ * at the same day; null when the month is over, not started, or the day reaches that month's end.
+ */
+export function sameDayLastYear(month: string, today: string): string | null {
+  const before = sameMonthLastYear(month);
+  const match = /^(\d{4}-\d{2})-(\d{2})$/.exec(today);
+  if (!before || !match || match[1] !== month) return null;
+  const day = Number(match[2]);
+  const [year, index] = before.split('-').map(Number);
+  if (day >= new Date(Date.UTC(year, index, 0)).getUTCDate()) return null;
+  return `${before}-${String(day).padStart(2, '0')}`;
+}
+
+/** MW-223a: how spending moved against the same period last year, in whole percent; empty without spending then. */
+export function spendingChangeText(now: number, before: number): string {
+  if (!(before > 0) || !Number.isFinite(now)) return '';
+  const percent = Math.round((now - before) / before * 100);
+  return percent === 0 ? ' · pengeluaran sama dengan tahun lalu' : ` · pengeluaran ${percent > 0 ? 'naik' : 'turun'} ${Math.abs(percent)}% dari tahun lalu`;
+}

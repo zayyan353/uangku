@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createHistoryIndex, otherCurrencyMatches, HISTORY_PAGE_SIZE, historyPostingInfo, monthLabel, pageOfEntry, paginateHistory, queryHistory, sameDayLastMonth, type HistoryQuery } from './historyView';
+import { createHistoryIndex, otherCurrencyMatches, HISTORY_PAGE_SIZE, historyPostingInfo, monthLabel, pageOfEntry, paginateHistory, queryHistory, sameDayLastMonth, sameDayLastYear, sameMonthLastYear, spendingChangeText, type HistoryQuery } from './historyView';
 import type { Entry, State } from './finance';
 
 const entry = (id: string, date: string, extra: Partial<Entry> = {}): Entry => ({ id, date, walletId: 'try', type: 'expense', amount: 500, category: 'Belanja', note: 'Kopi', ...extra });
@@ -318,5 +318,37 @@ describe('MW-233b: sub-categories in Transaksi', () => {
   });
   it('finds a row by its sub-category in the search box', () => {
     expect(ids({ query: 'siang' })).toEqual(['siang']);
+  });
+});
+
+describe('MW-223a: same month last year', () => {
+  it('steps back one year and keeps the month', () => {
+    expect(sameMonthLastYear('2026-12')).toBe('2025-12');
+    expect(sameMonthLastYear('2026-01')).toBe('2025-01');
+    expect(sameMonthLastYear('0001-05')).toBe('0000-05');
+    expect(sameMonthLastYear('0000-05')).toBeNull();
+    expect(sameMonthLastYear('2026-13')).toBeNull();
+  });
+
+  it('cuts last year at the same day while this month runs', () => {
+    expect(sameDayLastYear('2026-12', '2026-12-16')).toBe('2025-12-16');
+    expect(sameDayLastYear('2026-12', '2026-12-31')).toBeNull();
+    expect(sameDayLastYear('2028-02', '2028-02-28')).toBeNull(); // February 2027 has 28 days
+    expect(sameDayLastYear('2027-02', '2027-02-27')).toBe('2026-02-27');
+    expect(sameDayLastYear('2026-11', '2026-12-16')).toBeNull();
+    expect(sameDayLastYear('bukan', '2026-12-16')).toBeNull();
+  });
+});
+
+describe('MW-223a: spendingChangeText', () => {
+  it('names the change in whole percent', () => {
+    expect(spendingChangeText(1_200, 1_000)).toBe(' · pengeluaran naik 20% dari tahun lalu');
+    expect(spendingChangeText(750, 1_000)).toBe(' · pengeluaran turun 25% dari tahun lalu');
+    expect(spendingChangeText(1_002, 1_000)).toBe(' · pengeluaran sama dengan tahun lalu');
+    expect(spendingChangeText(0, 1_000)).toBe(' · pengeluaran turun 100% dari tahun lalu');
+  });
+
+  it('says nothing when there was no spending last year', () => {
+    expect(spendingChangeText(500, 0)).toBe('');
   });
 });
