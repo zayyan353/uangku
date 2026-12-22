@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   applySplitInput, evenShares, friendBalances, friendNames, FRIEND_SPLITS_LIMIT, ME, owedShare, parseStoredFriendSplits, removeFriendSplit,
-  serializeFriendSplits, setShareSettled, splitInput, validateFriendSplits, type SplitBill, type SplitInput,
+  serializeFriendSplits, setShareSettled, settlementFor, splitInput, validateFriendSplits, type SplitBill, type SplitInput,
 } from './friendSplits';
 
 // Sample data only.
@@ -94,5 +94,21 @@ describe('MW-196a: friend splits', () => {
       [{ ...bill, shares: [{ ...bill.shares[0], amount: 30_000_000 }] }],
     ]) expect(() => validateFriendSplits(bad)).toThrow('Patungan');
     expect(() => parseStoredFriendSplits('x'.repeat(FRIEND_SPLITS_LIMIT + 1))).toThrow();
+  });
+});
+
+describe('MW-196b: what a settled share records', () => {
+  it('is money in from a friend when the owner paid, and money out when a friend paid', () => {
+    const paid = setShareSettled(dinner(), 'b1', 'Teman A', true)[0];
+    expect(settlementFor(paid, 'Teman A')).toEqual({ type: 'income', amount: 10_000_000, currency: 'IDR', note: 'Pelunasan patungan Makan malam contoh dari Teman A' });
+    const theirs = applySplitInput([], 'b2', input({ payer: 'Teman B' }));
+    const owed = setShareSettled(theirs, 'b2', ME, true)[0];
+    expect(settlementFor(owed, ME)).toEqual({ type: 'expense', amount: 10_000_000, currency: 'IDR', note: 'Pelunasan patungan Makan malam contoh ke Teman B' });
+  });
+  it('refuses a share that is not settled or not owed', () => {
+    const bill = dinner()[0];
+    expect(() => settlementFor(bill, 'Teman A')).toThrow('Tandai bagian itu lunas dulu');
+    expect(() => settlementFor(bill, ME)).toThrow('Tandai bagian itu lunas dulu');
+    expect(() => settlementFor(bill, 'Teman Z')).toThrow('Tandai bagian itu lunas dulu');
   });
 });

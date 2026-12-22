@@ -374,9 +374,10 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Isi untuk apa, totalnya, dan nama teman yang ikut, dipisah koma. Pilih siapa yang bayar duluan.',
       'Biarkan “Bagi rata” tercentang, atau hapus centangnya untuk mengisi bagian tiap orang. Lalu pilih “Simpan patungan”.',
       'Kalau teman sudah bayar bagiannya, atau kamu sudah bayar ke dia, pilih “Tandai lunas”.',
+      'Mau uangnya tercatat juga? Pilih “Catat” di bagian yang lunas. Formulir transaksi terbuka dengan nominal dan keterangannya; pilih dompet dan kategori, lalu simpan.',
     ],
     notes: [
-      'Uangku hanya menghitung siapa utang ke siapa. Uang yang kamu bayar atau terima tetap dicatat sendiri sebagai transaksi.',
+      'Uangku hanya menghitung siapa utang ke siapa. Uang yang kamu bayar atau terima baru jadi transaksi kalau kamu menyimpannya dari “Catat” atau mencatatnya sendiri.',
       'Saldo tiap teman sudah diselisihkan: kalau kamu utang ke dia dan dia juga utang ke kamu, yang tampil sisanya saja.',
       'Patungan ikut “Cadangkan semuanya”.',
     ],

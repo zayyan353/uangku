@@ -61,3 +61,15 @@ describe('MW-196a: FriendSplitsCard', () => {
     privacy.hidden = false;
   });
 });
+
+describe('MW-196b: recording a settled share', () => {
+  it('offers “Catat” only for settled shares, and only where a form can be opened', () => {
+    privacy.hidden = false;
+    store.bills = bills;
+    const html = renderToStaticMarkup(<FriendSplitsCard demo={false} currency="IDR" currencies={['IDR']} today="2026-12-15" onRecord={() => undefined} />);
+    expect(html).toContain('Catat pelunasan Teman A ke kamu untuk Makan contoh');
+    expect(html).not.toContain('Catat pelunasan Teman B');
+    expect(html).not.toContain('Catat pelunasan Kamu ke Teman C');
+    expect(render()).not.toContain('Catat pelunasan');
+  });
+});

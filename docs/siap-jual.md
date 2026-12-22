@@ -158,7 +158,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 |---|---|
 | Utang dan cicilan | Periksa standar |
 | Kartu kredit | ~~MW-183b~~ beres (lihat Aman dibelanjakan) |
-| Patungan dan utang teman | MW-196b catat pelunasan langsung dari kartu |
+| Patungan dan utang teman | ~~MW-196b catat pelunasan langsung dari kartu~~ beres |
 | Target tabungan | MW-182b tagihan tahunan sebagai target |
 | Aturan nabung kecil | Periksa standar |
 | Tantangan 52 minggu | Periksa standar |

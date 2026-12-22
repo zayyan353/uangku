@@ -149,7 +149,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   const [templateError, setTemplateError] = useState('');
   const [savedTemplateName, setSavedTemplateName] = useState('');
   const [templateSaving, setTemplateSaving] = useState(false);
-  const [fillNotice, setFillNotice] = useState<{ name: string; warnings: string[]; quick?: true } | null>(null);
+  const [fillNotice, setFillNotice] = useState<{ name: string; warnings: string[]; quick?: true; text?: string } | null>(null);
   // The template the form was last filled from; saving that transaction is what marks a routine as recorded.
   const filledTemplate = useRef<{ id: string; type: TransactionTemplate['type'] } | null>(null);
   const [repeatNotice, setRepeatNotice] = useState<{ date: string; warnings: string[] } | null>(null);
@@ -370,7 +370,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
       setSourceDate(fill.date); setDestinationDate(fill.date); setDatesSplit(false);
     }
     setTemplateName(null); setTemplateError(''); setSavedTemplateName('');
-    setFillNotice(quick ? { name: template.name, warnings: [...quick.warnings, ...fill.warnings], quick: true } : { name: template.name, warnings: fill.warnings }); setRepeatNotice(null);
+    setFillNotice(quick ? { name: template.name, warnings: [...quick.warnings, ...fill.warnings], quick: true, ...(quick.notice ? { text: quick.notice } : {}) } : { name: template.name, warnings: fill.warnings }); setRepeatNotice(null);
     filledTemplate.current = quick ? null : { id: template.id, type: template.type };
     requestAnimationFrame(() => amountRef.current?.focus());
   }
@@ -547,7 +547,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
         {manageTemplates && canManageTemplates && <p className="field-help">Menghapus atau mengganti nama template tidak mengubah transaksi yang sudah dicatat.{onSetTemplateDueDay && ' Template bertanggal jatuh tempo tampil di “Rutin bulan ini” pada Ringkasan; tidak ada yang dicatat otomatis. Bulan yang lebih pendek memakai hari terakhirnya. Memilih “Bukan rutin” juga menghapus tanda “sudah dicatat” template itu.'}</p>}
         {fillNotice && !fillNotice.quick && <div className={`notice ${fillNotice.warnings.length ? 'warning' : 'success'}`} role="status">Formulir diisi dari template{!hidden && ` “${fillNotice.name}”`} dengan tanggal hari ini. Periksa lalu simpan.{fillNotice.warnings.map(warning => <span key={warning} className="template-fill-warning">{warning}</span>)}</div>}
       </div>}
-      {fillNotice?.quick && <div className={`notice ${fillNotice.warnings.length ? 'warning' : 'success'}`} role="status" data-testid="quick-entry-notice">Formulir diisi dari alamat Catat cepat dengan tanggal hari ini. Belum ada yang dicatat; periksa lalu simpan.{fillNotice.warnings.map(warning => <span key={warning} className="template-fill-warning">{warning}</span>)}</div>}
+      {fillNotice?.quick && <div className={`notice ${fillNotice.warnings.length ? 'warning' : 'success'}`} role="status" data-testid="quick-entry-notice">{fillNotice.text ?? 'Formulir diisi dari alamat Catat cepat dengan tanggal hari ini.'} Belum ada yang dicatat; periksa lalu simpan.{fillNotice.warnings.map(warning => <span key={warning} className="template-fill-warning">{warning}</span>)}</div>}
       {repeatNotice && <div className={`notice ${repeatNotice.warnings.length ? 'warning' : 'success'}`} role="status" data-testid="repeat-notice">Formulir diisi dari transaksi {formatDate(repeatNotice.date)} dengan tanggal hari ini. Belum ada yang dicatat; periksa lalu simpan.{repeatNotice.warnings.map(warning => <span key={warning} className="template-fill-warning">{warning}</span>)}</div>}
       <TypeChoices options={options} type={type} onChange={changeType} />
       <p className="field-help type-hint" data-testid="type-hint">{typeHints[type]}</p>

@@ -7548,7 +7548,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
 
-- [ ] **MW-196 — Patungan dan utang-piutang teman**
+- [x] **MW-196 — Patungan dan utang-piutang teman**
   Permintaan pemilik 15 Desember 2026 (ide 17 dari daftar ide app keuangan
   lain): catat tagihan yang dibagi dengan teman dan siapa masih utang ke siapa.
   - [x] **a.** (M) Kartu “Patungan dan utang teman” di Ringkasan: untuk apa,
@@ -7569,8 +7569,21 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     browser `friend-splits` di `tests/cashflow_browser.py`, serta isian
     tambahan di `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Tombol untuk mencatat transfer pelunasan langsung dari
+  - [x] **b.** (S) Tombol untuk mencatat transfer pelunasan langsung dari
     bagian yang ditandai lunas.
+    Bagian yang sudah lunas punya tombol “Catat”. Menekannya membuka formulir
+    transaksi baru yang sudah terisi: pemasukan bila teman membayar ke pemilik,
+    pengeluaran bila pemilik membayar ke teman yang bayar duluan, nominal
+    bagiannya, keterangan “Pelunasan patungan … dari/ke …”, tanggal hari ini,
+    dompet yang terakhir dipakai untuk mata uangnya. Tidak ada yang tercatat
+    sampai formulir disimpan. Mode demo tidak punya tombolnya.
+    *Keputusan agen (mudah dibatalkan):* pemasukan/pengeluaran, bukan transfer,
+    karena dompet teman tidak ada di Uangku; kategori dibiarkan “Belum
+    dikategorikan” untuk dipilih pemilik; tidak ada penanda bahwa pelunasan
+    sudah dicatat.
+    *Tes:* `friendSplits.test.ts`, `FriendSplitsCard.test.tsx`; kasus browser
+    `friend-splits-*` di `tests/cashflow_browser.py` diperluas.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
 - [ ] **MW-199 — Harga dalam jam kerja**
   Permintaan pemilik 16 Desember 2026 (ide 22): dari jam shift restoran,

@@ -41,6 +41,7 @@ import BudgetSuggest from './components/BudgetSuggest';
 import { useLedgerStorage } from './hooks/useLedgerStorage';
 import { useTransactionTemplates } from './hooks/useTransactionTemplates';
 import { monthlyRoutines, type TransactionTemplate } from './lib/transactionTemplates';
+import type { Settlement } from './lib/friendSplits';
 import MonthlyRoutines from './components/MonthlyRoutines';
 import { canRepeatEntry } from './lib/repeatEntry';
 import { useBalanceChecks } from './hooks/useBalanceChecks';
@@ -822,6 +823,14 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     openTx(quick.template.type, quick.template.walletId, undefined, undefined, quick);
     return true;
   }
+  /** MW-196b: a settled share opens a filled form; the user picks the wallet and category and saves it themselves. */
+  function recordSettlement(settlement: Settlement) {
+    const walletId = preferredWallet(availableWallets, settlement.currency, preferences);
+    const template: TransactionTemplate = { id: 'friend-settlement', name: 'Pelunasan patungan', type: settlement.type, walletId: walletId ?? '',
+      currency: settlement.currency, category: 'Belum dikategorikan', amount: settlement.amount, note: settlement.note };
+    openTx(settlement.type, walletId, undefined, undefined,
+      { template, warnings: [], notice: 'Formulir diisi dari pelunasan patungan dengan tanggal hari ini. Pilih dompet dan kategori yang sesuai.' });
+  }
   // MW-133b: routines are the user's own reminders, so sample data shows none and marks none.
   const routines = useMemo(() => data.demo ? [] : monthlyRoutines(transactionTemplates.templates, clockDay), [data.demo, transactionTemplates.templates, clockDay]);
   function routineRecorded(id: string, day: string) {
@@ -1583,7 +1592,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           <WeeklyBudgetCard demo={data.demo} data={data} currency={currency} today={clockDay} />
           <NoSpendCard demo={data.demo} data={data} currency={currency} today={clockDay} categoryNames={categoryPreferences.settings.names} />
           <DebtsCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
-          <FriendSplitsCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />
+          <FriendSplitsCard demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} onRecord={recordSettlement} />
           <SavingsGoalsCard demo={data.demo} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} postings={postingContext} />
           <SaveRulesCard demo={data.demo} data={data} today={clockDay} postings={postingContext} />
           <Challenge52Card demo={data.demo} currency={currency} currencies={visibleCurrencies} today={clockDay} />

@@ -3868,6 +3868,22 @@ def friend_splits(case):
     expect(balances).to_have_count(1)
     expect(balances.nth(0)).to_have_attribute('data-net', '5000')
     expect(card.get_by_role('button', name='Batal lunas Dodi ke kamu untuk Makan malam', exact=True)).to_be_visible()
+    # MW-196b: a settled share opens a filled income form; nothing is recorded until it is saved.
+    expect(card.get_by_role('button', name=re.compile('^Catat pelunasan'))).to_have_count(1)
+    card.get_by_role('button', name='Catat pelunasan Dodi ke kamu untuk Makan malam', exact=True).click()
+    dialog = page.get_by_role('dialog')
+    expect(dialog.get_by_test_id('quick-entry-notice')).to_have_text(
+        'Formulir diisi dari pelunasan patungan dengan tanggal hari ini. Pilih dompet dan kategori yang sesuai. Belum ada yang dicatat; periksa lalu simpan.')
+    expect(dialog.get_by_label('Nominal', exact=True)).to_have_value('100')
+    expect(dialog.get_by_label(re.compile('^Keterangan'))).to_have_value('Pelunasan patungan Makan malam dari Dodi')
+    dialog.get_by_role('button', name='Tutup', exact=True).click()
+    # A filled form may ask before it throws the filling away.
+    discard = page.get_by_role('button', name='Buang isian', exact=True)
+    expect(discard.or_(page.locator('body:not(:has([role="dialog"]))'))).to_be_visible()
+    if discard.is_visible():
+        discard.click()
+    expect(page.get_by_role('dialog')).to_have_count(0)
+    case.assert_unchanged()
     # Hidden amounts hide the names, the titles and the numbers.
     page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
     page.reload(wait_until='networkidle')
