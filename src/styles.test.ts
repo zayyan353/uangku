@@ -144,15 +144,17 @@ describe('styles.css', () => {
   it('keeps 700 for the brand only and no letter spacing on text under 16px (MW-244)', () => {
     const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(match => ({ selectors: splitSelectors(match[1].trim()), body: match[2] }));
     expect(rules.filter(rule => /font-weight:\s*700/.test(rule.body)).flatMap(rule => rule.selectors).sort()).toEqual(['.brand-copy', '.brand-mark']);
-    // Uppercase labels keep their tracking until they become sentence case (siap jual T4).
-    const labels = ['.brand-copy small', '.eyebrow', '.transactions-table th', '.import-table th', '.import-table tbody td[data-label]::before', '.nav-caption', '.transactions-panel .date-group-label'];
     const smallest = (size: string) => Number(/(\d+)px/.exec(size)?.[1] ?? 0);
     const offenders = rules.filter(rule => {
       const spacing = /letter-spacing:\s*([^;]+)/.exec(rule.body)?.[1].trim();
-      if (!spacing || spacing === '0' || rule.selectors.every(selector => labels.includes(selector))) return false;
+      if (!spacing || spacing === '0') return false;
       return smallest(/font-size:\s*([^;]+)/.exec(rule.body)?.[1] ?? '') < 16;
     });
     expect(offenders.map(rule => rule.selectors.join(', '))).toEqual([]);
+  });
+
+  it('writes labels in sentence case instead of uppercase (MW-245)', () => {
+    expect(css).not.toMatch(/text-transform:\s*uppercase/);
   });
 
   it('uses only the 400, 500, 600 and 700 font weights', () => {

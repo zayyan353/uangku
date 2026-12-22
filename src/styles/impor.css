@@ -85,7 +85,7 @@
   .import-table tbody td { display: block; padding: 0; border: 0; min-width: 0; }
   .import-table tbody td:nth-child(1) { grid-row: 1 / span 4; padding-top: 2px; }
   .import-table tbody td:nth-child(n+2) { grid-column: 2; }
-  .import-table tbody td[data-label]::before { content: attr(data-label); display: block; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin-bottom: 4px; }
+  .import-table tbody td[data-label]::before { content: attr(data-label); display: block; font-size: var(--text-sm); color: var(--muted); margin-bottom: 4px; }
   .import-table tbody td[data-label="Nominal"] { font-size: var(--text-lg); font-weight: 600; }
   .import-table tbody td[data-label="Nominal"]::before { display: none; }
   .import-table .select-input.compact, .import-table .select-input.compact.import-row-category { width: 100%; max-width: none; min-width: 0; min-height: 44px; font-size: var(--text-base); }
