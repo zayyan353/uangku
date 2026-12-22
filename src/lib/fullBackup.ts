@@ -9,11 +9,26 @@ import { DEBTS_LIMIT, serializeDebts, validateDebts, type Debt } from './debts';
 import { SAVINGS_GOALS_LIMIT, serializeSavingsGoals, validateSavingsGoals, type SavingsGoal } from './savingsGoals';
 import { CREDIT_CARDS_LIMIT, serializeCreditCards, validateCreditCards, type CreditCardSetting } from './creditCards';
 import { ASSETS_LIMIT, serializeAssets, validateAssets, type ManualAsset } from './assets';
+import { PORTFOLIO_LIMIT, serializePortfolio, validatePortfolio, type PortfolioHolding } from './portfolio';
 import { CATEGORY_ICONS_LIMIT, serializeCategoryIcons, validateCategoryIcons, type CategoryIcon } from './categoryIcons';
 import { EVENTS_LIMIT, serializeEvents, validateEvents, type MoneyEvent } from './events';
 import { PAY_PERIOD_LIMIT, serializePayPeriod, validatePayPeriod, type PayPeriodSetting } from './payPeriod';
 import { BUDGET_ROLLOVER_LIMIT, serializeBudgetRollover, validateBudgetRollover, type BudgetRollover } from './budgetRollover';
 import { MERCHANT_WATCH_LIMIT, serializeMerchantWatches, validateMerchantWatches, type MerchantWatch } from './merchantWatch';
+import { FRIEND_SPLITS_LIMIT, serializeFriendSplits, validateFriendSplits, type SplitBill } from './friendSplits';
+import { WORK_HOURS_LIMIT, serializeWorkHours, validateWorkHours, type WorkHours } from './workHours';
+import { EMERGENCY_FUND_LIMIT, serializeEmergencyFund, validateEmergencyFund, type EmergencyFund } from './emergencyFund';
+import { OFFICIAL_INFLATION_LIMIT, serializeOfficialInflation, validateOfficialInflation, type OfficialInflation } from './personalInflation';
+import { KAKEIBO_LIMIT, serializeKakeibo, validateKakeibo, type KakeiboSetting } from './kakeibo';
+import { SAVE_RULES_LIMIT, serializeSaveRules, validateSaveRules, type SaveRule } from './saveRules';
+import { CHALLENGE52_LIMIT, serializeChallenge52, validateChallenge52, type Challenge52 } from './challenge52';
+import { SAVING_TARGETS_LIMIT, serializeSavingTargets, validateSavingTargets, type SavingTarget } from './savingTargets';
+import { WEEKLY_BUDGET_LIMIT, serializeWeeklyBudgets, validateWeeklyBudgets, type WeeklyBudgets } from './weeklyBudget';
+import { VIEW_MODE_LIMIT, serializeViewMode, validateViewMode, type ViewMode } from './viewMode';
+import { COST_PER_USE_LIMIT, serializeUseItems, validateUseItems, type UseItem } from './costPerUse';
+import { RECEIPT_SPLITS_LIMIT, serializeReceiptSplits, validateReceiptSplits, type ReceiptSplits } from './receiptSplits';
+import { NO_SPEND_LIMIT, serializeNoSpend, validateNoSpend, type NoSpendCategories } from './noSpend';
+import { NEEDS_WANTS_LIMIT, serializeNeedsWants, validateNeedsWants, type NeedsWantsMark } from './needsWants';
 import { NewerVersionError, rejectNewerVersion } from './newerVersion';
 import { sourceKeys } from './sourceModel';
 import { MAX_RESTORE_BYTES, serializeBackup, readLedgerEnvelope, type StoredData } from './storage';
@@ -24,7 +39,7 @@ const FULL_BACKUP_FIELDS = ['app', 'version', 'ledger', 'categorySettings'] as c
 // templates stay byte-identical to earlier backups.
 // MW-174: the overall spending limit, the reference rates and the investment values follow the same rule.
 // MW-178c: so does the debt list, and MW-182a the savings goals.
-const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'categoryIcons', 'events', 'payPeriod', 'budgetRollover', 'merchantWatches'] as const;
+const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'categoryIcons', 'events', 'payPeriod', 'budgetRollover', 'merchantWatches', 'friendSplits', 'workHours', 'emergencyFund', 'officialInflation', 'portfolio', 'kakeibo', 'saveRules', 'challenge52', 'savingTargets', 'weeklyBudgets', 'viewMode', 'costPerUse', 'receiptSplits', 'noSpend', 'needsWants'] as const;
 
 /**
  * MW-174: values kept under their own keys beside the ledger. Each is undefined when the file has no such section
@@ -43,6 +58,22 @@ export interface FullBackupExtras {
   payPeriod?: PayPeriodSetting;
   budgetRollover?: BudgetRollover;
   merchantWatches?: MerchantWatch[];
+  friendSplits?: SplitBill[];
+  workHours?: WorkHours;
+  emergencyFund?: EmergencyFund;
+  officialInflation?: OfficialInflation;
+  portfolio?: PortfolioHolding[];
+  kakeibo?: KakeiboSetting;
+  saveRules?: SaveRule[];
+  challenge52?: Challenge52;
+  savingTargets?: SavingTarget[];
+  weeklyBudgets?: WeeklyBudgets;
+  viewMode?: ViewMode;
+  costPerUse?: UseItem[];
+  /** MW-235a: receipt splits keyed by transaction id. */
+  receiptSplits?: ReceiptSplits;
+  noSpend?: NoSpendCategories;
+  needsWants?: NeedsWantsMark[];
 }
 
 export type RestoreFile =
@@ -70,6 +101,21 @@ export function fullBackupExtraLabels(file: FullBackupExtras): string[] {
     ...(file.payPeriod ? ['tanggal gajian'] : []),
     ...(file.budgetRollover ? ['anggaran berlanjut'] : []),
     ...(file.merchantWatches ? ['pantauan tempat belanja'] : []),
+    ...(file.friendSplits ? ['patungan'] : []),
+    ...(file.workHours ? ['jam kerja'] : []),
+    ...(file.emergencyFund ? ['dana darurat'] : []),
+    ...(file.officialInflation ? ['inflasi resmi'] : []),
+    ...(file.portfolio ? ['portofolio'] : []),
+    ...(file.kakeibo ? ['refleksi bulanan'] : []),
+    ...(file.saveRules ? ['aturan nabung'] : []),
+    ...(file.challenge52 ? ['tantangan 52 minggu'] : []),
+    ...(file.savingTargets ? ['target hemat'] : []),
+    ...(file.weeklyBudgets ? ['anggaran mingguan'] : []),
+    ...(file.viewMode ? ['mode tampilan'] : []),
+    ...(file.costPerUse ? ['harga per pakai'] : []),
+    ...(file.receiptSplits ? ['pecahan struk'] : []),
+    ...(file.noSpend ? ['hari tanpa jajan'] : []),
+    ...(file.needsWants ? ['pembagian 50/30/20'] : []),
   ];
 }
 
@@ -95,7 +141,22 @@ export function serializeFullBackup(ledger: StoredData, categorySettings: Catego
     + section('events', serializeEvents(extras.events ?? []))
     + section('payPeriod', serializePayPeriod(extras.payPeriod ?? null))
     + section('budgetRollover', serializeBudgetRollover(extras.budgetRollover ?? []))
-    + section('merchantWatches', serializeMerchantWatches(extras.merchantWatches ?? []));
+    + section('merchantWatches', serializeMerchantWatches(extras.merchantWatches ?? []))
+    + section('friendSplits', serializeFriendSplits(extras.friendSplits ?? []))
+    + section('workHours', serializeWorkHours(extras.workHours ?? null))
+    + section('emergencyFund', serializeEmergencyFund(extras.emergencyFund ?? {}))
+    + section('officialInflation', serializeOfficialInflation(extras.officialInflation ?? {}))
+    + section('portfolio', serializePortfolio(extras.portfolio ?? []))
+    + section('kakeibo', serializeKakeibo(extras.kakeibo ?? null))
+    + section('saveRules', serializeSaveRules(extras.saveRules ?? []))
+    + section('challenge52', serializeChallenge52(extras.challenge52 ?? null))
+    + section('savingTargets', serializeSavingTargets(extras.savingTargets ?? []))
+    + section('weeklyBudgets', serializeWeeklyBudgets(extras.weeklyBudgets ?? {}))
+    + section('viewMode', serializeViewMode(extras.viewMode ?? null))
+    + section('costPerUse', serializeUseItems(extras.costPerUse ?? []))
+    + section('receiptSplits', serializeReceiptSplits(extras.receiptSplits ?? null))
+    + section('noSpend', serializeNoSpend(extras.noSpend ?? []))
+    + section('needsWants', serializeNeedsWants(extras.needsWants ?? []));
   // Embed the existing financial wire JSON directly, including its codec version.
   return `{"app":"${FULL_BACKUP_APP}","version":1,"ledger":${serializeBackup(ledger)},"categorySettings":${JSON.stringify(settings)}${budgetSection}${templateSection}${extraSections}}`;
 }
@@ -174,5 +235,35 @@ export function parseRestoreFile(text: string): RestoreFile {
   if (budgetRollover) extras.budgetRollover = budgetRollover;
   const merchantWatches = extra('merchantWatches', MERCHANT_WATCH_LIMIT, 'pantauan tempat belanja', validateMerchantWatches);
   if (merchantWatches) extras.merchantWatches = merchantWatches;
+  const friendSplits = extra('friendSplits', FRIEND_SPLITS_LIMIT, 'patungan', validateFriendSplits);
+  if (friendSplits) extras.friendSplits = friendSplits;
+  const workHours = extra('workHours', WORK_HOURS_LIMIT, 'jam kerja', validateWorkHours);
+  if (workHours) extras.workHours = workHours;
+  const emergencyFund = extra('emergencyFund', EMERGENCY_FUND_LIMIT, 'dana darurat', validateEmergencyFund);
+  if (emergencyFund) extras.emergencyFund = emergencyFund;
+  const officialInflation = extra('officialInflation', OFFICIAL_INFLATION_LIMIT, 'inflasi resmi', validateOfficialInflation);
+  if (officialInflation) extras.officialInflation = officialInflation;
+  const portfolio = extra('portfolio', PORTFOLIO_LIMIT, 'portofolio', validatePortfolio);
+  if (portfolio) extras.portfolio = portfolio;
+  const kakeibo = extra('kakeibo', KAKEIBO_LIMIT, 'refleksi bulanan', validateKakeibo);
+  if (kakeibo) extras.kakeibo = kakeibo;
+  const saveRules = extra('saveRules', SAVE_RULES_LIMIT, 'aturan nabung', validateSaveRules);
+  if (saveRules) extras.saveRules = saveRules;
+  const challenge52 = extra('challenge52', CHALLENGE52_LIMIT, 'tantangan 52 minggu', validateChallenge52);
+  if (challenge52) extras.challenge52 = challenge52;
+  const savingTargets = extra('savingTargets', SAVING_TARGETS_LIMIT, 'target hemat', validateSavingTargets);
+  if (savingTargets) extras.savingTargets = savingTargets;
+  const weeklyBudgets = extra('weeklyBudgets', WEEKLY_BUDGET_LIMIT, 'anggaran mingguan', validateWeeklyBudgets);
+  if (weeklyBudgets) extras.weeklyBudgets = weeklyBudgets;
+  const viewMode = extra('viewMode', VIEW_MODE_LIMIT, 'mode tampilan', validateViewMode);
+  if (viewMode) extras.viewMode = viewMode;
+  const costPerUse = extra('costPerUse', COST_PER_USE_LIMIT, 'harga per pakai', validateUseItems);
+  if (costPerUse) extras.costPerUse = costPerUse;
+  const receiptSplits = extra('receiptSplits', RECEIPT_SPLITS_LIMIT, 'pecahan struk', validateReceiptSplits);
+  if (receiptSplits) extras.receiptSplits = receiptSplits;
+  const noSpend = extra('noSpend', NO_SPEND_LIMIT, 'hari tanpa jajan', validateNoSpend);
+  if (noSpend) extras.noSpend = noSpend;
+  const needsWants = extra('needsWants', NEEDS_WANTS_LIMIT, 'pembagian 50/30/20', validateNeedsWants);
+  if (needsWants) extras.needsWants = needsWants;
   return { kind: 'full', ledger: readLedgerEnvelope(full.ledger), categorySettings, ...(budgets ? { budgets } : {}), ...(templates ? { templates } : {}), ...extras };
 }

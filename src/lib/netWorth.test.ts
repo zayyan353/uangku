@@ -22,8 +22,8 @@ describe('MW-184a net worth', () => {
     const rows = netWorth(state, '2026-12-15', undefined, { IDR: { value: 2_000_000_000, returnBp: 300, asOf: '2026-12-01' } },
       [{ id: 'a1', name: 'Emas contoh', currency: 'IDR', value: 500_000_000, asOf: '2026-12-01' }], [debt]);
     expect(rows).toEqual([
-      { currency: 'IDR', wallets: 1_050_000_000, investments: 2_000_000_000, assets: 500_000_000, debts: 200_000_000, total: 3_350_000_000 },
-      { currency: 'TRY', wallets: 1_000_00, investments: 0, assets: 0, debts: 0, total: 1_000_00 },
+      { currency: 'IDR', wallets: 1_050_000_000, investments: 2_000_000_000, assets: 500_000_000, portfolio: 0, portfolioAtCost: 0, debts: 200_000_000, total: 3_350_000_000 },
+      { currency: 'TRY', wallets: 1_000_00, investments: 0, assets: 0, portfolio: 0, portfolioAtCost: 0, debts: 0, total: 1_000_00 },
     ]);
   });
 
@@ -35,5 +35,15 @@ describe('MW-184a net worth', () => {
   it('can be below zero when the debts are larger', () => {
     const rows = netWorth({ ...state, wallets: [state.wallets[0]], entries: [] }, '2026-12-15', undefined, {}, [], [{ ...debt, installment: 500_000_000 }]);
     expect(rows[0].total).toBe(800_000_000 - 2_000_000_000);
+  });
+
+  it('MW-203a: adds the portfolio at its typed price, or at cost without one, and skips what is sold out', () => {
+    const buy = (id: string, units: number, amount: number) => ({ id, date: '2026-11-01', side: 'buy' as const, units, amount });
+    const rows = netWorth({ ...state, wallets: [state.wallets[2]], entries: [] }, '2026-12-15', undefined, {}, [], [], [
+      { id: 'p1', name: 'Koin contoh', currency: 'TRY', price: 300_00, priceAsOf: '2026-12-10', trades: [buy('t1', 200_000_000, 500_00)] },
+      { id: 'p2', name: 'Reksa dana contoh', currency: 'TRY', price: null, priceAsOf: null, trades: [buy('t2', 100_000_000, 250_00)] },
+      { id: 'p3', name: 'Habis contoh', currency: 'TRY', price: 9_00, priceAsOf: '2026-12-10', trades: [buy('t3', 100_000_000, 5_00), { ...buy('t4', 100_000_000, 7_00), side: 'sell' }] },
+    ]);
+    expect(rows).toEqual([{ currency: 'TRY', wallets: 1_000_00, investments: 0, assets: 0, portfolio: 600_00 + 250_00, portfolioAtCost: 1, debts: 0, total: 1_000_00 + 850_00 }]);
   });
 });

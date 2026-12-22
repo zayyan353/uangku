@@ -187,7 +187,7 @@ describe('reading browser storage is non-destructive', () => {
 
   it.each([
     { app: 'uangku', version: 4 },
-    { app: 'uangku', version: 2, codec: 'table-tuples-v7' },
+    { app: 'uangku', version: 2, codec: 'table-tuples-v8' },
     { app: 'uangku', version: 1, state: { version: 2 } },
     { app: 'uangku', version: 3, state: { version: 2 } },
   ])('protects newer ledger formats with their exact bytes', value => {
