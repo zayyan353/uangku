@@ -131,7 +131,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 
 | Fungsi | Sisa |
 |---|---|
-| Aman dibelanjakan hari ini | MW-183b sisa tagihan kartu kredit ikut disisihkan |
+| Aman dibelanjakan hari ini | ~~MW-183b sisa tagihan kartu kredit ikut disisihkan~~ beres (utang kartu sudah di saldo; kartunya menyebut itu) |
 | Tren | MW-201b garis selisih pemasukan dan pengeluaran |
 | Garis laju belanja | MW-186b per kategori yang punya anggaran |
 | Perkiraan saldo akhir bulan | Periksa standar |
@@ -157,7 +157,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Fungsi | Sisa |
 |---|---|
 | Utang dan cicilan | Periksa standar |
-| Kartu kredit | MW-183b (lihat Aman dibelanjakan) |
+| Kartu kredit | ~~MW-183b~~ beres (lihat Aman dibelanjakan) |
 | Patungan dan utang teman | MW-196b catat pelunasan langsung dari kartu |
 | Target tabungan | MW-182b tagihan tahunan sebagai target |
 | Aturan nabung kecil | Periksa standar |

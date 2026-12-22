@@ -3398,6 +3398,10 @@ def credit_cards(case):
         assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
     card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # MW-183b: the card's debt is already below zero in today's balance, so "Aman dibelanjakan" says so instead of
+    # setting the bill aside a second time.
+    safe = page.get_by_test_id('safe-to-spend')
+    expect(safe.get_by_test_id('safe-credit-cards')).to_contain_text('Utang kartu kredit TRY sudah mengurangi saldo di atas')
     # Kept after a reload; hidden amounts hide the wallet name and the numbers.
     page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
     page.reload(wait_until='networkidle')
@@ -3411,6 +3415,7 @@ def credit_cards(case):
     card.get_by_role('button', name='Ubah kartu Synthetic card', exact=True).click()
     card.get_by_role('button', name='Hapus kartu', exact=True).click()
     expect(message).to_contain_text('Kartu dihapus dari daftar.')
+    expect(page.get_by_test_id('safe-to-spend').get_by_test_id('safe-credit-cards')).to_have_count(0)
     assert stored() is None
     expect(card.get_by_test_id('card-row')).to_have_count(0)
     case.assert_unchanged()

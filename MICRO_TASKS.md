@@ -7101,7 +7101,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   - [ ] **b.** (S) Tagihan tahunan (misalnya langganan setahun) sebagai
     target yang berulang tiap tahun.
 
-- [ ] **MW-183 — Siklus kartu kredit**
+- [x] **MW-183 — Siklus kartu kredit**
   Permintaan pemilik 15 Desember 2026 (ide 4 dari daftar ide app keuangan
   lain): kartu kredit punya tanggal cetak tagihan dan tanggal jatuh tempo,
   supaya tagihan yang harus dibayar terpisah dari belanja berjalan.
@@ -7129,8 +7129,20 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     `credit-cards-*` di `tests/cashflow_browser.py`, serta isian baru di
     `tests/full_backup_browser.py` dan `tests/ux_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
-  - [ ] **b.** (S) Sisa tagihan kartu ikut disisihkan di “Aman
+  - [x] **b.** (S) Sisa tagihan kartu ikut disisihkan di “Aman
     dibelanjakan” dan muncul di “Rutin bulan ini”.
+    Diperiksa saat polish: dompet kartu adalah dompet biasa yang saldonya
+    minus, jadi utang kartu sudah mengurangi saldo rekening yang dipakai “Aman
+    dibelanjakan hari ini”. Menyisihkan tagihannya lagi berarti dihitung dua
+    kali, jadi yang dibuat adalah satu baris di kartu itu yang menyebut bahwa
+    utang kartu kredit mata uang itu sudah mengurangi saldo. Jatuh tempo
+    tagihan sudah muncul di “Akan datang” (MW-194a), jadi tidak ditambahkan ke
+    “Rutin bulan ini”, yang berisi template.
+    *Keputusan agen (mudah dibatalkan):* tidak ada angka tagihan di baris itu,
+    supaya tidak terbaca sebagai pengurang kedua.
+    *Tes:* `src/components/SafeToSpendCard.test.tsx`; kasus browser
+    `credit-cards-*` di `tests/cashflow_browser.py`.
+    *Belum terbukti:* tes browser hanya dijalankan di CI.
 
 - [ ] **MW-184 — Kekayaan bersih**
   Permintaan pemilik 15 Desember 2026 (ide 5 dari daftar ide app keuangan

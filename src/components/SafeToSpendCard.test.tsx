@@ -6,7 +6,7 @@ import type { SourceDocument } from '../lib/sourceModel';
 import { monthlyRoutines, type TransactionTemplate } from '../lib/transactionTemplates';
 
 const privacy = vi.hoisted(() => ({ hidden: false }));
-const stored = vi.hoisted(() => ({ debts: [] as Debt[], error: '', goals: [] as SavingsGoal[], goalsError: '' }));
+const stored = vi.hoisted(() => ({ debts: [] as Debt[], error: '', goals: [] as SavingsGoal[], goalsError: '', cards: [] as Array<{ walletId: string; statementDay: number; dueDay: number }> }));
 vi.mock('./PrivacyAmounts', async () => {
   const { formatMoney } = await import('../lib/finance');
   return {
@@ -19,6 +19,9 @@ vi.mock('../hooks/useDebts', () => ({
 }));
 vi.mock('../hooks/useSavingsGoals', () => ({
   useSavingsGoals: () => ({ goals: stored.goals, raw: null, error: stored.goalsError, save: vi.fn() }),
+}));
+vi.mock('../hooks/useCreditCards', () => ({
+  useCreditCards: () => ({ cards: stored.cards, raw: null, error: '', save: vi.fn() }),
 }));
 const { default: SafeToSpendCard } = await import('./SafeToSpendCard');
 
@@ -103,5 +106,14 @@ describe('MW-179b savings goals on the safe-to-spend card', () => {
     stored.goalsError = 'x';
     expect(render()).toContain('setorannya tidak ikut disisihkan');
     stored.goalsError = '';
+  });
+
+  it('MW-183b: says a card\'s debt is already in the balance instead of setting the bill aside twice', () => {
+    stored.debts = []; stored.goals = []; stored.error = ''; stored.goalsError = ''; privacy.hidden = false;
+    expect(render()).not.toContain('safe-credit-cards');
+    stored.cards = [{ walletId: 'bank', statementDay: 5, dueDay: 20 }, { walletId: 'gone', statementDay: 5, dueDay: 20 }];
+    const html = render();
+    expect(html).toContain('Utang kartu kredit IDR sudah mengurangi saldo di atas, jadi tagihannya tidak disisihkan lagi.');
+    stored.cards = [];
   });
 });
