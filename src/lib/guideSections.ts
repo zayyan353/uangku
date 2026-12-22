@@ -328,6 +328,22 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'skenario-kebebasan',
+    title: 'Skenario kebebasan finansial',
+    summary: 'Geser setoran, imbal hasil, pengeluaran, dan persen yang ditarik untuk melihat kapan angka kebebasan finansial tercapai.',
+    open: 'overview',
+    steps: [
+      'Buka kartu “Angka kebebasan finansial” di Ringkasan dan cari bagian “Coba skenario”.',
+      'Geser “Setoran per bulan”, “Imbal hasil per tahun setelah inflasi”, “Pengeluaran bulanan nanti”, dan “Ditarik per tahun”.',
+      'Baca angka di skenario itu dan perkiraan kapan tercapai. Pilih “Kembalikan” untuk mulai lagi.',
+    ],
+    notes: [
+      'Skenario mulai dari nilai investasi yang kamu catat di kartu yang sama, atau dari nol kalau belum ada.',
+      'Setoran dan pengeluaran digeser dalam persen dari median pengeluaran bulananmu. Tidak ada yang disimpan.',
+      'Perkiraan kasar, bukan saran keuangan atau janji hasil investasi.',
+    ],
+  },
+  {
     id: 'utang',
     title: 'Utang dan cicilan',
     summary: 'Paylater, pinjaman, dan cicilan kartu, lengkap dengan sisa dan perkiraan lunas.',

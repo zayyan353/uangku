@@ -1518,6 +1518,58 @@ def fi_contributions(case):
     case.assert_unchanged()
 
 
+def fi_scenario(case):
+    """MW-221a: sliders under the financial-independence number; nothing is stored and the ledger never changes."""
+    page = case.page
+    card = page.get_by_role('region', name='Angka kebebasan finansial', exact=True)
+    part = card.get_by_test_id('fi-scenario')
+    part.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    before = page.evaluate('Object.keys(localStorage).sort()')
+    months = part.get_by_test_id('fi-scenario-months')
+    target = part.get_by_test_id('fi-scenario-target')
+    # Median 200 a month: 60.000 at 4% a year. No value recorded, so it starts from zero with 20% (40) a month.
+    expect(part).to_contain_text('Mulai dari nol')
+    expect(target).to_have_attribute('data-amount', '6000000')
+    expect(part.get_by_test_id('fi-scenario-deposit')).to_have_attribute('data-amount', '4000')
+    expect(months).to_contain_text('Belum tercapai dalam 50 tahun')
+    part.get_by_label('Setoran per bulan', exact=True).fill('100')
+    expect(part.get_by_test_id('fi-scenario-deposit')).to_have_attribute('data-amount', '20000')
+    expect(months).to_contain_text('Tercapai dalam sekitar')
+    first = int(months.get_attribute('data-months'))
+    assert 180 < first < 300, first
+    # Taking out 5% a year lowers the number and brings the date closer.
+    part.get_by_label('Ditarik per tahun', exact=True).fill('500')
+    expect(target).to_have_attribute('data-amount', '4800000')
+    expect(months).not_to_have_attribute('data-months', str(first))
+    assert int(months.get_attribute('data-months')) < first
+    area = card.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    for contrast_js, kind in [(TEXT_CONTRAST_JS, 'fi-scenario'), (CONTROL_CONTRAST_JS, 'fi-scenario-controls')]:
+        part.scroll_into_view_if_needed()
+        result = page.evaluate(contrast_js)
+        result['kind'] = kind
+        case.contrasts.append(result)
+        assert result['samples'] > 0, 'No visible contrast samples'
+        assert not result['failures'], result['failures']
+    part.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    part.get_by_role('button', name='Kembalikan', exact=True).click()
+    expect(target).to_have_attribute('data-amount', '6000000')
+    expect(months).to_contain_text('Belum tercapai dalam 50 tahun')
+    assert page.evaluate('Object.keys(localStorage).sort()') == before
+    case.assert_unchanged()
+    # Hidden amounts: the sliders keep working in percent and no amount is on the page.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    part.scroll_into_view_if_needed()
+    expect(target).not_to_have_attribute('data-amount', re.compile('.'))
+    expect(part.get_by_label('Setoran per bulan', exact=True)).to_have_attribute('aria-valuetext', '20% dari pengeluaran bulanan')
+    assert '60.000' not in part.inner_text(), part.inner_text()
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    case.assert_unchanged()
+
+
 def fi_investment(case):
     """MW-159b: the owner's investment value under its own key against the MW-159a target; ledger bytes never change."""
     page = case.page
@@ -4192,6 +4244,8 @@ def cases():
         result.append((f'fi-contributions-{width}-{theme}', {'width': width, 'theme': theme, 'data': contribution_data}, fi_contributions))
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'fi-investment-{width}-{theme}', {'width': width, 'theme': theme, 'data': fi_data}, fi_investment))
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'fi-scenario-{width}-{theme}', {'width': width, 'theme': theme, 'data': fi_data}, fi_scenario))
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'debts-{width}-{theme}', {'width': width, 'theme': theme, 'data': fi_data}, debts))
     safe_data = document([entry('pay', 1_000_000, 'income', date='2026-10-01')],
