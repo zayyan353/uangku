@@ -1,12 +1,17 @@
 import { ArrowLeftRight, BookOpen, ChevronRight, Download, FileCheck, History, Info, LayoutDashboard, Leaf, Lock, Plus, Share2, ShieldCheck, Upload, Wallet as WalletIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { NICKNAME_MAX } from '../lib/nickname';
+import type { OverviewMode } from '../lib/viewMode';
+import { useReadability } from '../hooks/useReadability';
+import ReadabilitySettings from './ReadabilitySettings';
 import { buildLabel, servedFromCache } from '../lib/offlineMode';
 
 export type Page = 'overview' | 'wallets' | 'transactions' | 'import' | 'guide';
 
 /** MW-230: Panduan is reached from the sidebar and the account menu, not from the four main tabs. */
 export const GUIDE_LABEL = 'Panduan';
+
+const OVERVIEW_MODE_LABELS: [OverviewMode, string][] = [['lengkap', 'Lengkap'], ['sederhana', 'Sederhana']];
 
 export const NAVIGATION: { page: Page; label: string; icon: typeof WalletIcon }[] = [{ page: 'overview', label: 'Ringkasan', icon: LayoutDashboard }, { page: 'wallets', label: 'Dompet', icon: WalletIcon }, { page: 'transactions', label: 'Transaksi', icon: ArrowLeftRight }, { page: 'import', label: 'Impor mutasi', icon: Upload }];
 
@@ -39,8 +44,9 @@ export function MobileFooter({ onBackupAll }: { onBackupAll?: () => void }) {
 }
 
 /** Avatar button in the topbar that opens backup, restore and privacy actions. */
-export function AccountMenu({ lastBackupText, nickname, initial, onNicknameChange, onGuide, onBackupAll, onShareBackup, onBackupLocked, onBackupCurrent, onRestore, onCheckBackup, onPrivacy, persistenceNote = null, autoBackupNote = null }: BackupActions & { /** Present only where the browser can share a backup file (MW-105c). */ onShareBackup?: () => void; /** MW-108: the full backup locked with a passphrase; absent for sample data or an unreadable store. */ onBackupLocked?: () => void; /** Reads a saved backup file and reports on it; writes nothing (MW-105d). */ onCheckBackup: () => void; onPrivacy: () => void; /** MW-230: opens the Panduan page. */ onGuide?: () => void; nickname: string; initial: string; onNicknameChange: (value: string) => void; persistenceNote?: { full: string; hint: string } | null; /** MW-100d: shown only while the automatic backup file is not being written. */ autoBackupNote?: { full: string; hint: string } | null }) {
+export function AccountMenu({ lastBackupText, nickname, initial, onNicknameChange, overviewMode = 'lengkap', onOverviewModeChange, onGuide, onBackupAll, onShareBackup, onBackupLocked, onBackupCurrent, onRestore, onCheckBackup, onPrivacy, persistenceNote = null, autoBackupNote = null }: BackupActions & { /** Present only where the browser can share a backup file (MW-105c). */ onShareBackup?: () => void; /** MW-108: the full backup locked with a passphrase; absent for sample data or an unreadable store. */ onBackupLocked?: () => void; /** Reads a saved backup file and reports on it; writes nothing (MW-105d). */ onCheckBackup: () => void; onPrivacy: () => void; /** MW-230: opens the Panduan page. */ onGuide?: () => void; nickname: string; initial: string; onNicknameChange: (value: string) => void; /** MW-234a: how much Ringkasan shows. */ overviewMode?: OverviewMode; onOverviewModeChange?: (mode: OverviewMode) => void; persistenceNote?: { full: string; hint: string } | null; /** MW-100d: shown only while the automatic backup file is not being written. */ autoBackupNote?: { full: string; hint: string } | null }) {
   const [open, setOpen] = useState(false);
+  const readability = useReadability();
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -58,6 +64,8 @@ export function AccountMenu({ lastBackupText, nickname, initial, onNicknameChang
     {open && <div className="account-panel" id={panelId}>
       <p className="account-heading"><strong>Ruang pribadi</strong><span>Data di browser ini</span></p>
       <label className="account-nickname"><span>Nama panggilan</span><input className="field-input" aria-label="Nama panggilan" placeholder="Belum diisi" maxLength={NICKNAME_MAX} autoComplete="off" value={nickname} onChange={event => onNicknameChange(event.target.value)} /><small>Untuk sapaan di Ringkasan. Hanya tersimpan di browser ini.</small></label>
+      {onOverviewModeChange && <div className="account-view-mode" role="group" aria-label="Tampilan Ringkasan"><span>Tampilan Ringkasan</span><div className="tab-group">{OVERVIEW_MODE_LABELS.map(([mode, label]) => <button key={mode} type="button" className={overviewMode === mode ? 'active' : undefined} aria-pressed={overviewMode === mode} data-testid={`overview-mode-${mode}`} onClick={() => onOverviewModeChange(mode)}>{label}</button>)}</div><small>{overviewMode === 'sederhana' ? 'Hanya saldo, arus uang, kategori dan transaksi terbaru.' : 'Semua kartu tampil.'}</small></div>}
+      <ReadabilitySettings value={readability.value} onChange={readability.choose} />
       <button type="button" onClick={run(onBackupAll)}><Download size={16} /> Cadangkan semuanya</button>
       {onShareBackup && <button type="button" title="Cadangan lengkap yang sama, lewat menu Bagikan perangkat. Pilih “Simpan ke File” atau aplikasi pribadi." onClick={run(onShareBackup)}><Share2 size={16} /> Bagikan / simpan ke Files</button>}
       {onBackupLocked && <button type="button" title="Cadangan lengkap yang sama, dikunci dengan frasa sandi. Frasa sandi yang terlupa tidak bisa dipulihkan." onClick={run(onBackupLocked)}><Lock size={16} /> Cadangkan dengan frasa sandi</button>}

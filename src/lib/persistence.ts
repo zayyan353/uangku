@@ -16,6 +16,20 @@ import { PAY_PERIOD_KEY, parseStoredPayPeriod, serializePayPeriod } from './payP
 import { BUDGET_ROLLOVER_KEY, parseStoredBudgetRollover, serializeBudgetRollover } from './budgetRollover';
 import { MERCHANT_WATCH_KEY, parseStoredMerchantWatches, serializeMerchantWatches } from './merchantWatch';
 import { FRIEND_SPLITS_KEY, parseStoredFriendSplits, serializeFriendSplits } from './friendSplits';
+import { WORK_HOURS_KEY, parseStoredWorkHours, serializeWorkHours } from './workHours';
+import { EMERGENCY_FUND_KEY, parseStoredEmergencyFund, serializeEmergencyFund } from './emergencyFund';
+import { OFFICIAL_INFLATION_KEY, parseStoredOfficialInflation, serializeOfficialInflation } from './personalInflation';
+import { PORTFOLIO_KEY, parseStoredPortfolio, serializePortfolio } from './portfolio';
+import { KAKEIBO_KEY, parseStoredKakeibo, serializeKakeibo } from './kakeibo';
+import { SAVE_RULES_KEY, parseStoredSaveRules, serializeSaveRules } from './saveRules';
+import { CHALLENGE52_KEY, parseStoredChallenge52, serializeChallenge52 } from './challenge52';
+import { SAVING_TARGETS_KEY, parseStoredSavingTargets, serializeSavingTargets } from './savingTargets';
+import { WEEKLY_BUDGET_KEY, parseStoredWeeklyBudgets, serializeWeeklyBudgets } from './weeklyBudget';
+import { VIEW_MODE_KEY, parseStoredViewMode, serializeViewMode } from './viewMode';
+import { COST_PER_USE_KEY, parseStoredUseItems, serializeUseItems } from './costPerUse';
+import { RECEIPT_SPLITS_KEY, parseStoredReceiptSplits, serializeReceiptSplits } from './receiptSplits';
+import { NO_SPEND_KEY, parseStoredNoSpend, serializeNoSpend } from './noSpend';
+import { NEEDS_WANTS_KEY, parseStoredNeedsWants, serializeNeedsWants } from './needsWants';
 import { WALLET_MINIMUM_KEY, parseStoredWalletMinimums, serializeWalletMinimums } from './walletMinimum';
 import { parseStoredTemplates, serializeTemplates, TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 import { BASE_CLAIM_MS, LEDGER_LOCK, CATEGORY_LOCK, RESTORE_JOURNAL, baseClaimName, recoverProfile, restorePending, withProfileLocks, writeRestoredProfile } from './fullRestoreStorage';
@@ -381,6 +395,13 @@ export class LedgerPersistenceController {
     let nextIcons: string | null | undefined, nextPay: string | null | undefined, nextRollover: string | null | undefined;
     let nextWatches: string | null | undefined;
     let nextSplits: string | null | undefined;
+    let nextWork: string | null | undefined;
+    let nextFund: string | null | undefined;
+    let nextInflation: string | null | undefined, nextPortfolio: string | null | undefined, nextKakeibo: string | null | undefined, nextRules: string | null | undefined, nextChallenge: string | null | undefined, nextTargets: string | null | undefined, nextViewMode: string | null | undefined, nextReceiptSplits: string | null | undefined;
+    let nextWeekly: string | null | undefined;
+    let nextCostPerUse: string | null | undefined;
+    let nextNoSpend: string | null | undefined;
+    let nextNeedsWants: string | null | undefined;
     let nextMinimums: string | null | undefined;
     try {
       if (categories.totalBudgets) nextTotals = serializeTotalBudgets(categories.totalBudgets);
@@ -396,6 +417,20 @@ export class LedgerPersistenceController {
       if (categories.budgetRollover) nextRollover = serializeBudgetRollover(categories.budgetRollover);
       if (categories.merchantWatches) nextWatches = serializeMerchantWatches(categories.merchantWatches);
       if (categories.friendSplits) nextSplits = serializeFriendSplits(categories.friendSplits);
+      if (categories.workHours) nextWork = serializeWorkHours(categories.workHours);
+      if (categories.emergencyFund) nextFund = serializeEmergencyFund(categories.emergencyFund);
+      if (categories.officialInflation) nextInflation = serializeOfficialInflation(categories.officialInflation);
+      if (categories.portfolio) nextPortfolio = serializePortfolio(categories.portfolio);
+      if (categories.kakeibo) nextKakeibo = serializeKakeibo(categories.kakeibo);
+      if (categories.saveRules) nextRules = serializeSaveRules(categories.saveRules);
+      if (categories.challenge52) nextChallenge = serializeChallenge52(categories.challenge52);
+      if (categories.savingTargets) nextTargets = serializeSavingTargets(categories.savingTargets);
+      if (categories.weeklyBudgets) nextWeekly = serializeWeeklyBudgets(categories.weeklyBudgets);
+      if (categories.viewMode) nextViewMode = serializeViewMode(categories.viewMode);
+      if (categories.costPerUse) nextCostPerUse = serializeUseItems(categories.costPerUse);
+      if (categories.receiptSplits) nextReceiptSplits = serializeReceiptSplits(categories.receiptSplits);
+      if (categories.noSpend) nextNoSpend = serializeNoSpend(categories.noSpend);
+      if (categories.needsWants) nextNeedsWants = serializeNeedsWants(categories.needsWants);
       if (categories.walletMinimums) nextMinimums = serializeWalletMinimums(categories.walletMinimums);
     } catch (error) { this.update({ error: error instanceof Error ? error.message : 'Isian pada cadangan tidak valid.' }); return false; }
     const unsavedSections: string[] = [];
@@ -434,6 +469,20 @@ export class LedgerPersistenceController {
             { key: BUDGET_ROLLOVER_KEY, label: 'anggaran berlanjut', next: nextRollover },
             { key: MERCHANT_WATCH_KEY, label: 'pantauan tempat belanja', next: nextWatches },
             { key: FRIEND_SPLITS_KEY, label: 'patungan', next: nextSplits },
+            { key: WORK_HOURS_KEY, label: 'jam kerja', next: nextWork },
+            { key: EMERGENCY_FUND_KEY, label: 'dana darurat', next: nextFund },
+            { key: OFFICIAL_INFLATION_KEY, label: 'inflasi resmi', next: nextInflation },
+            { key: PORTFOLIO_KEY, label: 'portofolio', next: nextPortfolio },
+            { key: KAKEIBO_KEY, label: 'refleksi bulanan', next: nextKakeibo },
+            { key: SAVE_RULES_KEY, label: 'aturan nabung', next: nextRules },
+            { key: CHALLENGE52_KEY, label: 'tantangan 52 minggu', next: nextChallenge },
+            { key: SAVING_TARGETS_KEY, label: 'target hemat', next: nextTargets },
+            { key: WEEKLY_BUDGET_KEY, label: 'anggaran mingguan', next: nextWeekly },
+            { key: VIEW_MODE_KEY, label: 'mode tampilan', next: nextViewMode },
+            { key: COST_PER_USE_KEY, label: 'harga per pakai', next: nextCostPerUse },
+            { key: RECEIPT_SPLITS_KEY, label: 'pecahan struk', next: nextReceiptSplits },
+            { key: NO_SPEND_KEY, label: 'hari tanpa jajan', next: nextNoSpend },
+            { key: NEEDS_WANTS_KEY, label: 'pembagian 50/30/20', next: nextNeedsWants },
             { key: WALLET_MINIMUM_KEY, label: 'saldo minimum dompet', next: nextMinimums },
           ];
           const sections = listed.map(section => ({ ...section, raw: locks.claim && section.next !== undefined ? storage.getItem(section.key) : undefined }));
@@ -511,18 +560,28 @@ export class LedgerPersistenceController {
       const icons = storage.getItem(CATEGORY_ICONS_KEY), pay = storage.getItem(PAY_PERIOD_KEY), rollover = storage.getItem(BUDGET_ROLLOVER_KEY);
       const watches = storage.getItem(MERCHANT_WATCH_KEY);
       const splits = storage.getItem(FRIEND_SPLITS_KEY);
+      const work = storage.getItem(WORK_HOURS_KEY);
+      const fund = storage.getItem(EMERGENCY_FUND_KEY);
+      const inflation = storage.getItem(OFFICIAL_INFLATION_KEY), portfolio = storage.getItem(PORTFOLIO_KEY), kakeiboRaw = storage.getItem(KAKEIBO_KEY), saveRules = storage.getItem(SAVE_RULES_KEY), challenge = storage.getItem(CHALLENGE52_KEY), targets = storage.getItem(SAVING_TARGETS_KEY), viewModeRaw = storage.getItem(VIEW_MODE_KEY), receiptSplitsRaw = storage.getItem(RECEIPT_SPLITS_KEY);
+      const weekly = storage.getItem(WEEKLY_BUDGET_KEY);
+      const costPerUse = storage.getItem(COST_PER_USE_KEY);
+      const noSpend = storage.getItem(NO_SPEND_KEY);
+      const needsWants = storage.getItem(NEEDS_WANTS_KEY);
       const minimums = storage.getItem(WALLET_MINIMUM_KEY);
       const serialize = () => {
         // MW-174: an unreadable stored value refuses the backup, as an unreadable budget does, rather than leaving it out unseen.
         let extras: FullBackupExtras;
         try {
-          const referenceRates = parseStoredReferenceRates(rates), payPeriod = parseStoredPayPeriod(pay);
+          const referenceRates = parseStoredReferenceRates(rates), payPeriod = parseStoredPayPeriod(pay), kakeibo = parseStoredKakeibo(kakeiboRaw);
+          const workHours = parseStoredWorkHours(work), challenge52 = parseStoredChallenge52(challenge), viewMode = parseStoredViewMode(viewModeRaw), receiptSplits = parseStoredReceiptSplits(receiptSplitsRaw);
           extras = { totalBudgets: parseStoredTotalBudgets(totals), investmentValues: parseStoredInvestmentValues(investments), ...(referenceRates ? { referenceRates } : {}),
             debts: parseStoredDebts(debts), savingsGoals: parseStoredSavingsGoals(goals), creditCards: parseStoredCreditCards(cards), assets: parseStoredAssets(assets),
             categoryIcons: parseStoredCategoryIcons(icons), events: parseStoredEvents(events), ...(payPeriod ? { payPeriod } : {}),
             budgetRollover: parseStoredBudgetRollover(rollover),
             merchantWatches: parseStoredMerchantWatches(watches),
-            friendSplits: parseStoredFriendSplits(splits),
+            friendSplits: parseStoredFriendSplits(splits), ...(workHours ? { workHours } : {}), emergencyFund: parseStoredEmergencyFund(fund),
+            officialInflation: parseStoredOfficialInflation(inflation),
+            portfolio: parseStoredPortfolio(portfolio), ...(kakeibo ? { kakeibo } : {}), saveRules: parseStoredSaveRules(saveRules), ...(challenge52 ? { challenge52 } : {}), savingTargets: parseStoredSavingTargets(targets), weeklyBudgets: parseStoredWeeklyBudgets(weekly), ...(viewMode ? { viewMode } : {}), costPerUse: parseStoredUseItems(costPerUse), ...(receiptSplits ? { receiptSplits } : {}), noSpend: parseStoredNoSpend(noSpend), needsWants: parseStoredNeedsWants(needsWants),
             walletMinimums: parseStoredWalletMinimums(minimums) };
         } catch (error) {
           throw new Error(`Cadangan lengkap belum dapat dibuat. ${error instanceof Error ? error.message : 'Isian tersimpan tidak dapat dibaca.'} Nilai itu tidak ditimpa. Sementara itu, “Cadangkan transaksi saja” tetap bisa dipakai.`);
@@ -550,6 +609,20 @@ export class LedgerPersistenceController {
         { key: BUDGET_ROLLOVER_KEY, raw: rollover, message },
         { key: MERCHANT_WATCH_KEY, raw: watches, message },
         { key: FRIEND_SPLITS_KEY, raw: splits, message },
+        { key: WORK_HOURS_KEY, raw: work, message },
+        { key: EMERGENCY_FUND_KEY, raw: fund, message },
+        { key: OFFICIAL_INFLATION_KEY, raw: inflation, message },
+        { key: PORTFOLIO_KEY, raw: portfolio, message },
+        { key: KAKEIBO_KEY, raw: kakeiboRaw, message },
+        { key: SAVE_RULES_KEY, raw: saveRules, message },
+        { key: CHALLENGE52_KEY, raw: challenge, message },
+        { key: SAVING_TARGETS_KEY, raw: targets, message },
+        { key: WEEKLY_BUDGET_KEY, raw: weekly, message },
+        { key: VIEW_MODE_KEY, raw: viewModeRaw, message },
+        { key: COST_PER_USE_KEY, raw: costPerUse, message },
+        { key: RECEIPT_SPLITS_KEY, raw: receiptSplitsRaw, message },
+        { key: NO_SPEND_KEY, raw: noSpend, message },
+        { key: NEEDS_WANTS_KEY, raw: needsWants, message },
         { key: WALLET_MINIMUM_KEY, raw: minimums, message },
       ], serialize);
     };

@@ -1,0 +1,93 @@
+import { useMemo, useState, type FormEvent } from 'react';
+import { formatDate, type Currency } from '../lib/finance';
+import { monthLabel } from '../lib/historyView';
+import { noSpendMonth } from '../lib/noSpend';
+import type { SourceDocument } from '../lib/sourceModel';
+import { useNoSpend } from '../hooks/useNoSpend';
+
+interface Props { demo: boolean; data: SourceDocument; currency: Currency; today: string; categoryNames: readonly string[] }
+
+const STATE_WORDS = { clear: 'tanpa jajan', spent: 'ada jajan', ahead: 'belum lewat' } as const;
+
+/**
+ * MW-215a “Hari tanpa jajan”: how many days this month had no expense in the categories the owner counts as jajan,
+ * the current run and the longest one. Only the pick of categories is saved; nothing records or moves money.
+ */
+export default function NoSpendCard({ demo, ...props }: Props) {
+  return <section className="panel no-spend-card" aria-labelledby="no-spend-title" data-testid="no-spend">
+    <h2 className="stat-label" id="no-spend-title">Hari tanpa jajan</h2>
+    {demo
+      ? <p className="stat-foot">Hari tanpa jajan dihitung setelah kamu memakai data sendiri.</p>
+      : <NoSpendBody {...props} />}
+  </section>;
+}
+
+function NoSpendBody({ data, currency, today, categoryNames }: Omit<Props, 'demo'>) {
+  const store = useNoSpend();
+  const [picking, setPicking] = useState<string[] | null>(null);
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
+  const month = today.slice(0, 7);
+  const result = useMemo(() => {
+    try { return { month: noSpendMonth(data, currency, month, today, store.categories), problem: '' }; }
+    catch (error) { return { month: null, problem: error instanceof Error ? error.message : 'Hari tanpa jajan belum dapat dihitung.' }; }
+  }, [data, currency, month, today, store.categories]);
+  // Picked names first, then the rest of the category list, so a name no longer in the list can still be unticked.
+  const choices = useMemo(() => [...new Set([...store.categories, ...categoryNames])], [store.categories, categoryNames]);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!picking || pending) return;
+    setPending(true);
+    try {
+      await store.save(picking);
+      setMessage({ text: picking.length ? `Yang dihitung jajan: ${picking.join(', ')}.` : 'Semua pengeluaran dihitung jajan.', ok: true });
+      setPicking(null);
+    } catch (error) {
+      setMessage({ text: error instanceof Error ? error.message : 'Pilihan belum tersimpan.', ok: false });
+    } finally { setPending(false); }
+  }
+  const toggle = (name: string, on: boolean) => {
+    if (!picking) return;
+    setPicking(on ? [...picking, name] : picking.filter(item => item !== name));
+    setMessage(null);
+  };
+  const counted = store.categories.length ? store.categories.join(', ') : 'semua pengeluaran';
+
+  return <div className="no-spend-body">
+    {store.error && <p className="notice warning" role="alert">{store.error}</p>}
+    {result.problem && <p className="notice warning" role="alert">{result.problem}</p>}
+    {result.month && <>
+      <p className="no-spend-total">
+        <strong data-testid="no-spend-count" data-clear={result.month.clear} data-elapsed={result.month.elapsed}>{result.month.clear} dari {result.month.elapsed} hari</strong>
+        <span className="stat-foot">{monthLabel(month)} tanpa jajan {currency}</span>
+      </p>
+      <dl className="forecast-steps">
+        <div><dt>Berturut-turut sampai hari ini</dt><dd data-testid="no-spend-streak">{result.month.streak} hari</dd></div>
+        <div><dt>Terpanjang bulan ini</dt><dd data-testid="no-spend-best">{result.month.best} hari</dd></div>
+      </dl>
+      <ol className="no-spend-days" aria-label={`Hari di ${monthLabel(month)}`}>
+        {result.month.days.map(day => <li key={day.date} className={`no-spend-day is-${day.state}`} data-state={day.state}
+          aria-label={`${formatDate(day.date)}: ${STATE_WORDS[day.state]}`} title={`${formatDate(day.date)}: ${STATE_WORDS[day.state]}`}>
+          {Number(day.date.slice(8))}
+        </li>)}
+      </ol>
+      <p className="stat-foot" data-testid="no-spend-counted">Dihitung jajan: {counted}. Hanya pengeluaran dari bank dan e-wallet.</p>
+    </>}
+    {picking ? <form className="goal-form no-spend-form" onSubmit={submit} noValidate data-testid="no-spend-form">
+      <fieldset className="no-spend-choices" disabled={pending}>
+        <legend className="field-label">Kategori yang dihitung jajan</legend>
+        {choices.map(name => <label key={name} className="no-spend-choice">
+          <input type="checkbox" checked={picking.includes(name)} onChange={event => toggle(name, event.target.checked)} /> {name}
+        </label>)}
+      </fieldset>
+      <p className="field-help">Tidak dicentang sama sekali berarti semua pengeluaran dihitung. Kategori yang diganti namanya perlu dicentang lagi. Pilihan ini ikut file “Cadangkan semuanya”.</p>
+      <div className="fi-investment-actions">
+        <button type="submit" className="button primary small" disabled={pending}>Simpan pilihan jajan</button>
+        <button type="button" className="button ghost small" disabled={pending} onClick={() => { setPicking(null); setMessage(null); }}>Batal</button>
+      </div>
+    </form>
+      : !store.error && <button type="button" className="button secondary small" onClick={() => { setPicking([...store.categories]); setMessage(null); }}>Pilih yang dihitung jajan</button>}
+    {message && <p className={`notice ${message.ok ? 'success' : 'warning'}`} role={message.ok ? 'status' : 'alert'} data-testid="no-spend-message">{message.text}</p>}
+  </div>;
+}

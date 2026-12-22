@@ -10,10 +10,24 @@ import { serializeCreditCards } from './creditCards';
 import { serializeAssets } from './assets';
 import { serializeCategoryIcons } from './categoryIcons';
 import { serializeEvents } from './events';
+import { serializeSaveRules } from './saveRules';
+import { serializeChallenge52 } from './challenge52';
+import { serializeReceiptSplits } from './receiptSplits';
+import { serializeSavingTargets } from './savingTargets';
+import { serializeViewMode } from './viewMode';
 import { serializePayPeriod } from './payPeriod';
 import { serializeBudgetRollover } from './budgetRollover';
 import { serializeMerchantWatches } from './merchantWatch';
 import { serializeFriendSplits } from './friendSplits';
+import { serializeWorkHours } from './workHours';
+import { serializeEmergencyFund } from './emergencyFund';
+import { serializeOfficialInflation } from './personalInflation';
+import { serializePortfolio, type PortfolioHolding } from './portfolio';
+import { serializeKakeibo } from './kakeibo';
+import { serializeWeeklyBudgets } from './weeklyBudget';
+import { serializeUseItems } from './costPerUse';
+import { serializeNoSpend } from './noSpend';
+import { serializeNeedsWants } from './needsWants';
 import { serializeWalletMinimums } from './walletMinimum';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
@@ -124,7 +138,7 @@ describe('full and legacy backup files', () => {
       { ...parsed, categorySettings: { version: 2, extra: true } },
       { ...parsed, categorySettings: { ...parsed.categorySettings, keywordPackVersion: 999 } },
       { ...parsed, ledger: { app: 'uangku', version: 4 } },
-      { app: 'uangku', version: 2, codec: 'table-tuples-v7', extra: true },
+      { app: 'uangku', version: 2, codec: 'table-tuples-v8', extra: true },
       { app: 'uangku', version: 1, demo: false, state: { version: 2, wallets: [], entries: [] } },
     ]) expect(failure(JSON.stringify(value))).toEqual({ message: newer, detail: '' });
     for (const value of [
@@ -585,6 +599,341 @@ describe('MW-196a: shared bills in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, friendSplits: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian patungan di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-199a: hourly wage and hours worked in full backups', () => {
+  const workHours = { currency: 'TRY' as const, wage: 15000, months: [{ month: '2026-11', minutes: 5160 }, { month: '2026-12', minutes: 600 }] };
+
+  it('writes the wage last, in its stored text, and reads it back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { workHours });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'workHours']);
+    expect(text).toContain(`"workHours":${serializeWorkHours(workHours)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.workHours).toEqual(workHours);
+    expect(fullBackupExtraLabels(restored)).toEqual(['jam kerja']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], {})).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the wage is damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [[], { ...workHours, wage: 0 }, { ...workHours, extra: 1 }, { ...workHours, months: [workHours.months[1], workHours.months[0]] }]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, workHours: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian jam kerja di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-200a: emergency fund targets in full backups', () => {
+  const emergencyFund = { TRY: { months: 6, wallets: ['bank'] } };
+
+  it('writes the targets last, in their stored text, and reads them back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { emergencyFund });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'emergencyFund']);
+    expect(text).toContain(`"emergencyFund":${serializeEmergencyFund(emergencyFund)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.emergencyFund).toEqual(emergencyFund);
+    expect(fullBackupExtraLabels(restored)).toEqual(['dana darurat']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { emergencyFund: {} })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the targets are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [[], { TRY: { months: 0, wallets: [] } }, { TRY: { months: 6, wallets: [], extra: 1 } }]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, emergencyFund: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian dana darurat di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-202a: the official inflation rates in full backups', () => {
+  const officialInflation = { IDR: 280, TRY: 3110 };
+
+  it('writes the rates last, in their stored text, and reads them back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { payPeriod: { startDay: 25 }, officialInflation });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'payPeriod', 'officialInflation']);
+    expect(text).toContain(`"officialInflation":${serializeOfficialInflation(officialInflation)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.officialInflation).toEqual(officialInflation);
+    expect(fullBackupExtraLabels(restored)).toEqual(['tanggal gajian', 'inflasi resmi']);
+    expect(Object.keys(JSON.parse(serializeFullBackup(ledger(), categories, {}, [], { officialInflation: {} })))).not.toContain('officialInflation');
+  });
+
+  it('refuses the whole file, in words, when the rates are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [[], { XXX: 1 }, { TRY: 1.5 }]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, officialInflation: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian inflasi resmi di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-203a: the portfolio in full backups', () => {
+  // Sample data only.
+  const portfolio: PortfolioHolding[] = [{ id: 'c1', name: 'Koin contoh', currency: 'TRY', price: 150_00, priceAsOf: '2026-12-10',
+    trades: [{ id: 't1', date: '2026-12-01', side: 'buy', units: 100_000_000, amount: 120_00 }] }];
+
+  it('writes the portfolio last, in its stored text, and reads it back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { payPeriod: { startDay: 25 }, portfolio });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'payPeriod', 'portfolio']);
+    expect(text).toContain(`"portfolio":${serializePortfolio(portfolio)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.portfolio).toEqual(portfolio);
+    expect(fullBackupExtraLabels(restored)).toEqual(['tanggal gajian', 'portofolio']);
+    expect(Object.keys(JSON.parse(serializeFullBackup(ledger(), categories, {}, [], { portfolio: [] })))).not.toContain('portfolio');
+  });
+
+  it('refuses the whole file, in words, when the portfolio is damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [{ ...portfolio[0], extra: 1 }], [{ ...portfolio[0], trades: [{ ...portfolio[0].trades[0], side: 'sell' }] }]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, portfolio: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian portofolio di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-205a: the monthly reflection in full backups', () => {
+  const kakeibo = { months: [{ month: '2026-11', currency: 'TRY' as const, saveGoal: 50_000, improve: 'Masak di rumah' }], groups: [{ category: 'Makan', group: 'kebutuhan' as const }] };
+
+  it('writes the reflection last, in its stored text, and reads it back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { kakeibo });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'kakeibo']);
+    expect(text).toContain(`"kakeibo":${serializeKakeibo(kakeibo)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.kakeibo).toEqual(kakeibo);
+    expect(fullBackupExtraLabels(restored)).toEqual(['refleksi bulanan']);
+  });
+
+  it('refuses the whole file, in words, when the reflection is damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [[], { months: [], groups: [], extra: 1 }, { months: [{ ...kakeibo.months[0], saveGoal: -1 }], groups: [] }]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, kakeibo: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian refleksi bulanan di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-206a: the saving rules in full backups', () => {
+  const saveRules = [{ id: 'r1', kind: 'habit' as const, goalId: 'g1', match: 'category' as const, value: 'Kopi', amount: 1000, markedThrough: '2026-12-01' }];
+
+  it('writes the rules last, in their stored text, and reads them back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { saveRules });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'saveRules']);
+    expect(text).toContain(`"saveRules":${serializeSaveRules(saveRules)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.saveRules).toEqual(saveRules);
+    expect(fullBackupExtraLabels(restored)).toEqual(['aturan nabung']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { saveRules: [] })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the rules are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [{ ...saveRules[0], amount: 0 }], [{ ...saveRules[0], extra: 1 }]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, saveRules: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian aturan nabung di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-207a: the 52-week challenge in full backups', () => {
+  const challenge52 = { currency: 'TRY' as const, unit: 1000, start: '2026-11-30', done: 2 };
+
+  it('writes the challenge last, in its stored text, and reads it back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { challenge52 });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'challenge52']);
+    expect(text).toContain(`"challenge52":${serializeChallenge52(challenge52)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.challenge52).toEqual(challenge52);
+    expect(fullBackupExtraLabels(restored)).toEqual(['tantangan 52 minggu']);
+  });
+
+  it('refuses the whole file, in words, when the challenge is damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [[], { ...challenge52, start: '2026-12-01' }, { ...challenge52, done: 53 }, { ...challenge52, extra: 1 }]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, challenge52: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian tantangan 52 minggu di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-232a: the saving targets in full backups', () => {
+  const savingTargets = [{ currency: 'TRY' as const, category: 'Makan', percent: 20 }];
+
+  it('writes the targets last, in their stored text, and reads them back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { savingTargets });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'savingTargets']);
+    expect(text).toContain(`"savingTargets":${serializeSavingTargets(savingTargets)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.savingTargets).toEqual(savingTargets);
+    expect(fullBackupExtraLabels(restored)).toEqual(['target hemat']);
+  });
+
+  it('refuses the whole file, in words, when the targets are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [{ ...savingTargets[0], percent: 0 }], [{ ...savingTargets[0], extra: 1 }]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, savingTargets: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian target hemat di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-213a: weekly budgets in full backups', () => {
+  it('writes the limits last, in their stored text, and reads them back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { weeklyBudgets: { IDR: 50_000_000 } });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'weeklyBudgets']);
+    expect(text).toContain(`"weeklyBudgets":${serializeWeeklyBudgets({ IDR: 50_000_000 })}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.weeklyBudgets).toEqual({ IDR: 50_000_000 });
+    expect(fullBackupExtraLabels(restored)).toEqual(['anggaran mingguan']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { weeklyBudgets: {} })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the limits are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [[], { XXX: 1 }, { IDR: 0 }, { IDR: 1.5 }]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, weeklyBudgets: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian anggaran mingguan di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-234a: the view mode in full backups', () => {
+  const viewMode = { overview: 'sederhana' as const };
+
+  it('writes the simple mode last, in its stored text, and reads it back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { viewMode });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'viewMode']);
+    expect(text).toContain(`"viewMode":${serializeViewMode(viewMode)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.viewMode).toEqual(viewMode);
+    expect(fullBackupExtraLabels(restored)).toEqual(['mode tampilan']);
+  });
+
+  it('leaves the default out, so a file without the choice stays as before', () => {
+    expect(serializeFullBackup(ledger(), categories, {}, [], { viewMode: { overview: 'lengkap' } })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the mode is damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of ['sederhana', { overview: 'mini' }, { overview: 'sederhana', extra: 1 }]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, viewMode: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian mode tampilan di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-214a: cost-per-use items in full backups', () => {
+  const item = { id: 'laptop', name: 'Laptop contoh', currency: 'TRY' as const, price: 3_000_000, bought: '2026-10-01', uses: 12 };
+  it('writes the list last, in its stored text, and reads it back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { costPerUse: [item] });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'costPerUse']);
+    expect(text).toContain(`"costPerUse":${serializeUseItems([item])}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.costPerUse).toEqual([item]);
+    expect(fullBackupExtraLabels(restored)).toEqual(['harga per pakai']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { costPerUse: [] })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the list is damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [{ id: 'x' }], [{ ...item, uses: -1 }], [item, item]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, costPerUse: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian harga per pakai di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-235a: the receipt splits in full backups', () => {
+  const receiptSplits = new Map([['e1', [{ category: 'Makan', amount: 30000 }, { category: 'Kebutuhan rumah', amount: 8000 }]]]);
+
+  it('writes the splits last, in their stored text, and reads them back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { receiptSplits });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'receiptSplits']);
+    expect(text).toContain(`"receiptSplits":${serializeReceiptSplits(receiptSplits)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.receiptSplits).toEqual(receiptSplits);
+    expect(fullBackupExtraLabels(restored)).toEqual(['pecahan struk']);
+  });
+
+  it('leaves no section without a split', () => {
+    expect(serializeFullBackup(ledger(), categories, {}, [], { receiptSplits: new Map() })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the splits are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [[], { e1: [{ category: 'Makan', amount: 1 }] }, { e1: [{ category: 'Makan', amount: 1 }, { category: 'Makan', amount: 0 }] }, { e1: [{ category: 'Makan', amount: 1, extra: 1 }, { category: 'Makan', amount: 1 }] }]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, receiptSplits: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian pecahan struk di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-215a: no-spend categories in full backups', () => {
+  it('writes the pick last, in its stored text, and reads it back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { noSpend: ['Jajan contoh'] });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'noSpend']);
+    expect(text).toContain(`"noSpend":${serializeNoSpend(['Jajan contoh'])}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.noSpend).toEqual(['Jajan contoh']);
+    expect(fullBackupExtraLabels(restored)).toEqual(['hari tanpa jajan']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { noSpend: [] })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the pick is damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [''], ['Jajan', 'Jajan'], [1]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, noSpend: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian hari tanpa jajan di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-220a: 50/30/20 marks in full backups', () => {
+  it('writes the marks last, in their stored text, and reads them back', () => {
+    const marks = [{ name: 'Sewa', kind: 'need' as const }, { name: 'Hiburan', kind: 'want' as const }];
+    const text = serializeFullBackup(ledger(), categories, {}, [], { budgetRollover: ['IDR'], needsWants: marks });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'budgetRollover', 'needsWants']);
+    expect(text).toContain(`"needsWants":${serializeNeedsWants(marks)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.needsWants).toEqual([{ name: 'Hiburan', kind: 'want' }, { name: 'Sewa', kind: 'need' }]);
+    expect(fullBackupExtraLabels(restored)).toEqual(['anggaran berlanjut', 'pembagian 50/30/20']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { needsWants: [] })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the marks are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [{ name: 'Sewa', kind: 'lain' }], [{ name: 'Sewa', kind: 'need' }, { name: 'Sewa', kind: 'want' }]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, needsWants: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian pembagian 50/30/20 di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });
