@@ -24,3 +24,9 @@ export function merchantKey(description: string): string {
   const key = normalizeBankDescription(text);
   return /\p{L}/u.test(key) ? key : '';
 }
+
+/** MW-328c: how a place is named on screen. A bank's card line ("... İŞYERİ: SHOP MUTABAKAT: 123") shows only the
+ * shop, the part `merchantKey` groups by; any other note is shown as written. */
+export function merchantName(description: string): string {
+  return explicitMerchant(description) ?? description.trim();
+}

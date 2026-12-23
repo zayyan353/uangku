@@ -191,3 +191,11 @@ button.category-heading-icon::after { content: ""; position: absolute; inset: -8
 .page-content > .bottom-note > span:first-child svg { width: var(--icon-sm); height: var(--icon-sm); color: #547b3e; }
 html[data-theme="dark"] .page-content > .bottom-note > span:first-child svg { color: var(--lime); }
 .toast button { display: grid; place-items: center; background: transparent; border: 0; color: var(--toast-button-text, #a5c198); margin-left: 8px; padding: 2px; }
+
+/* MW-328c: on a short screen (iPad mendatar, also in Safari with its bars, or a low laptop window) the full side menu
+   fits without scrolling on its own: less room under the logo, and the encouragement card is left out.
+   The menu can still scroll with larger text or a very short window, without dragging the page along. */
+@media (max-height: 960px) {
+  .brand { margin-bottom: 24px; }
+  .sidebar-tip { display: none; }
+}
