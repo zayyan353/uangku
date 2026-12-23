@@ -9438,6 +9438,17 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   (rekap mingguan, kalender pengeluaran, refleksi bulanan, hari tanpa jajan,
   proyeksi akhir tahun, dan sejenisnya).
 
+- [x] **MW-324b — Kartu analisis lain ikut “Kecualikan dari laporan” (ide 106, bagian 2)** (M)
+  Transaksi yang dikecualikan (MW-324a) sekarang juga tidak dihitung di
+  “Kalender pengeluaran”, “Anggaran mingguan”, “Hari tanpa jajan”, rekap
+  mingguan, rekap tahun, “Refleksi bulanan”, “Inflasi pribadi”, perkiraan saldo
+  akhir tahun, pengeluaran bulanan dana darurat dan angka bebas finansial, serta
+  “Ringkasan untuk AI” (yang menulis berapa yang dikecualikan). Kontribusi
+  bebas finansial tetap memakai uang yang benar-benar disisihkan.
+  Tetap menghitungnya: saldo, perkiraan saldo bulan ini, umur uang, acara,
+  aturan menabung, batas per tempat belanja, jam kerja, dan harga per pakai,
+  karena semuanya tentang uang yang benar-benar keluar.
+  *Tes:* `reportExclusionsAnalytics.test.ts` (baru).
 - [x] **MW-325a — Pindah ke perangkat lain pakai kode QR (ide 39)** (M)
   Menu akun punya “Kirim ke perangkat lain” dan “Terima dari perangkat lain”.
   Pengirim menampilkan cadangan lengkap yang sama dengan “Cadangkan semuanya”,

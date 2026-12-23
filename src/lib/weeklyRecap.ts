@@ -4,6 +4,7 @@ import { merchantKey } from './merchantKey';
 import { activeReceiptSplit, type ReceiptLine, type ReceiptSplits } from './receiptSplits';
 import type { SourceDocument } from './sourceModel';
 import { createPostingDateIndex, entryPostings, isExpensePosting, type PostingContext } from './transferPostings';
+import { isExcludedFromReport, type ReportExclusions } from './reportExclusions';
 
 /**
  * MW-204a “Rekap mingguan”: spending per week, Monday to Sunday, for the last 12 weeks including the current one.
@@ -54,7 +55,8 @@ function add(total: number, amount: number): number {
 }
 
 /** Twelve weeks, oldest first, the last one holding `today`. Throws on an invalid date. */
-export function weeklyRecap(data: SourceDocument, currency: Currency, today: string, context?: PostingContext, splits?: ReceiptSplits): RecapWeek[] {
+export function weeklyRecap(data: SourceDocument, currency: Currency, today: string, context?: PostingContext, splits?: ReceiptSplits,
+  excluded?: ReportExclusions): RecapWeek[] {
   if (!isValidDate(today)) throw new RangeError('Tanggal rekap mingguan tidak valid.');
   // One week more than shown, so the first shown week has its week before too.
   const firstStart = addDays(weekStart(today), -7 * RECAP_WEEKS);
@@ -63,7 +65,7 @@ export function weeklyRecap(data: SourceDocument, currency: Currency, today: str
   // Item per transaction per day: an expense and its fee on the same day are one purchase.
   const items = new Map<string, RecapItem>();
   for (const entry of data.state.entries) {
-    if (!wallets.has(entry.walletId) || (entry.type !== 'expense' && entry.type !== 'transfer')) continue;
+    if (!wallets.has(entry.walletId) || (entry.type !== 'expense' && entry.type !== 'transfer') || isExcludedFromReport(excluded, entry)) continue;
     for (const posting of entryPostings(entry, index)) {
       if (!isExpensePosting(entry, posting) || posting.date === null || posting.date < firstStart || posting.date > today) continue;
       const key = `${entry.id}|${posting.date}`;
