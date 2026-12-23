@@ -797,6 +797,22 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'pindah-qr',
+    title: 'Pindah ke perangkat lain pakai kode QR',
+    summary: 'Bawa semua catatan ke HP atau iPad lain tanpa kirim file dan tanpa internet.',
+    steps: [
+      'Di perangkat lama, buka menu akun lalu pilih “Kirim ke perangkat lain”. Layarnya menampilkan kode QR yang berganti terus.',
+      'Di perangkat baru, buka menu akun, pilih “Terima dari perangkat lain”, lalu “Buka kamera” dan izinkan kamera.',
+      'Arahkan kamera ke kodenya sampai semua kode terbaca. Kode yang terlewat muncul lagi di putaran berikutnya.',
+      'Setelah semuanya terbaca, Uangku menampilkan kotak yang sama seperti saat memulihkan file. Periksa jumlahnya, lalu pilih “Pulihkan semuanya”.',
+    ],
+    notes: [
+      'Isinya sama dengan “Cadangkan semuanya”. Kodenya dibaca langsung oleh kamera, tidak lewat internet atau server mana pun.',
+      'Siapa pun yang bisa memotret layar pengirim bisa membaca isinya, jadi tunjukkan hanya ke perangkatmu sendiri.',
+      'Catatan yang banyak butuh lebih banyak kode. Kalau terlalu lama, pakai file cadangan saja.',
+    ],
+  },
+  {
     id: 'layar-utama',
     title: 'Pasang di HP',
     summary: 'Uangku bisa dibuka seperti aplikasi, bahkan tanpa internet setelah pernah dibuka.',
