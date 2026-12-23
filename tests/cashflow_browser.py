@@ -3803,7 +3803,7 @@ def photo_backup(case):
         restore.click()
     chooser.value.set_files({'name': 'synthetic-photos.json', 'mimeType': 'application/json', 'buffer': json.dumps(full).encode()})
     dialog = page.get_by_role('dialog', name='Pulihkan cadangan lengkap?', exact=True)
-    expect(dialog).to_contain_text('foto bukti')
+    expect(dialog).to_contain_text('Foto bukti dari file')
     dialog.get_by_role('button', name='Pulihkan semuanya', exact=True).click()
     expect(page.locator('.toast')).to_contain_text('Cadangan lengkap dipulihkan.')
     rows = page.evaluate(PHOTO_IDB_JS, {'mode': 'read', 'rows': []})
@@ -3826,6 +3826,8 @@ def photo_attach(case):
     page = case.page
     keys = page.evaluate('() => Object.keys(localStorage).sort()')
     nav(page, 'Transaksi')
+    # The test clock is fixed at 31 October 2026, so Transaksi opens on October; the photo record is in December.
+    page.get_by_label('Periode transaksi', exact=True).select_option('2026-12')
     page.get_by_role('button', name='Ubah Kopi foto sintetis', exact=True).click()
     dialog = page.get_by_role('dialog', name='Ubah transaksi', exact=True)
     field = dialog.get_by_test_id('receipt-photos')
@@ -3896,6 +3898,8 @@ def month_locks(case):
     card.screenshot(path=str(case.args.output / f'{case.name}.png'))
     # A new amount for a November record is refused with the reason; the ledger keeps its bytes.
     nav(page, 'Transaksi')
+    # The clock says 16 December, so Transaksi opens on December; the record to change is in November.
+    page.get_by_label('Periode transaksi', exact=True).select_option('2026-11')
     page.get_by_role('button', name='Ubah Kopi November sintetis', exact=True).click()
     dialog = page.get_by_role('dialog', name='Ubah transaksi', exact=True)
     dialog.get_by_label('Nominal', exact=True).fill('300')
