@@ -9674,6 +9674,18 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `cardExtras.test.ts` (MW-333b), `CreditCardsCard.test.tsx` (MW-333b),
   `cashflow_browser.py` (credit cards).
   *Belum terbukti:* iPhone dan iPad asli.
+- [x] **MW-334a — Perkiraan bunga dompet dan deposito (ide 100, bagian 1)** (M)
+  Kunci sampingan baru `uangku:wallet-interest:v1`: per dompet bunga per tahun
+  dan potongan pajak (basis poin), plus tanggal cair untuk deposito. Kartu
+  "Bunga dan deposito" di Ringkasan (muncul setelah ada bunga tersimpan)
+  menampilkan perkiraan bunga bersih bulan ini dari saldo hari ini, bunga yang
+  sudah dicatat bulan ini (pemasukan yang kategori, subkategori, atau
+  catatannya memuat bunga, bagi hasil, interest, faiz, atau getiri), dan
+  selisihnya. Deposito menampilkan perkiraan bunga bersih sampai cair dan
+  totalnya. Tidak ada yang dicatat di transaksi. Ikut "Cadangkan semuanya" dan
+  pemulihannya. Isiannya menyusul di MW-334b.
+  *Tes:* `walletInterest.test.ts`, `InterestCard.test.tsx`,
+  `fullBackup.test.ts` (MW-334a), `persistence.test.ts`.
 
 - [x] **MW-329b — Beberapa profil, bagian 2: menu Profil (ide 50)** (M)
   “Profil” di menu akun membuka daftar profil di browser ini: tambah profil

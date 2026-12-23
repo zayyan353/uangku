@@ -36,6 +36,7 @@ import { serializeReportExclusions } from './reportExclusions';
 import { serializeWalletGroups } from './walletGroups';
 import { serializeCardInstallments } from './cardInstallments';
 import { serializeCardExtras } from './cardExtras';
+import { serializeWalletInterest } from './walletInterest';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -1149,6 +1150,31 @@ describe('MW-333a: card limits, points and cashback in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, cardExtras: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian limit dan poin kartu di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-334a: wallet interest rates in full backups', () => {
+  // Sample wallet ids and rates only.
+  const walletInterest = [{ walletId: 'tabungan-contoh', rate: 450, tax: 1500 }, { walletId: 'deposito-contoh', rate: 4000, maturesOn: '2027-03-01' }];
+
+  it('writes the rows last, in their stored text, and reads them back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { walletInterest });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'walletInterest']);
+    expect(text).toContain(`"walletInterest":${serializeWalletInterest(walletInterest)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.walletInterest).toEqual(walletInterest);
+    expect(fullBackupExtraLabels(restored)).toEqual(['bunga dompet']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { walletInterest: [] })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the rows are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [{ rate: 10 }], [{ walletId: 'tabungan-contoh', rate: -1 }], [{ walletId: 'tabungan-contoh', rate: 1, bonus: 1 }], [{ walletId: 'tabungan-contoh', rate: 1, maturesOn: '2027-02-30' }]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, walletInterest: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian bunga dompet di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });
