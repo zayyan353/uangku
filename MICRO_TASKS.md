@@ -9685,3 +9685,13 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   Bagian panduan "Laporan buatan sendiri".
   *Tes:* `CustomReportsCard.test.tsx`, `cashflow_browser.py` (custom_reports, 3 ukuran).
   *Belum terbukti:* iPhone dan iPad asli.
+- [x] **MW-340a — Titik saldo terendah ke depan (ide 108)** (M)
+  Di kartu "Perkiraan saldo akhir bulan": saldo rekening bank dan dompet digital
+  per hari untuk 3, 6, atau 12 bulan ke depan, dari rutin (sampai bulan terakhirnya),
+  cicilan yang belum dibayar, setoran target tabungan per bulan, dan pola rutin dari
+  riwayat (yang sama nominalnya dengan rutin atau cicilan dihitung sekali; tagihan
+  bulanan yang sudah telat tidak ditebak lagi). Grafik tangga dengan tanggal saldo
+  paling tipis ditandai, plus peringatan kalau saldonya minus. Hanya membaca,
+  tidak menyimpan apa pun. Saat nominal disembunyikan, cuma tanggalnya yang tampil.
+  *Tes:* `lowBalance.test.ts`, `LowBalanceView.test.tsx`, `cashflow_browser.py` (low_point, 3 ukuran).
+  *Belum terbukti:* iPhone dan iPad asli.

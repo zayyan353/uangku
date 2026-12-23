@@ -757,3 +757,7 @@ fieldset.fieldset-contents { display: contents; }
 .custom-report-label { overflow-wrap: anywhere; }
 .custom-report-amount { font-variant-numeric: tabular-nums; text-align: right; }
 .custom-report-save { display: grid; gap: 8px; max-width: 360px; }
+/* MW-340a: the thinnest day ahead, marked on the balance path. */
+.low-point > .tab-group { margin: 0 0 12px; }
+.low-point-mark { stroke: var(--danger-text, #a2473b); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.low-point-lowest { margin: 0 0 8px; color: var(--text); }

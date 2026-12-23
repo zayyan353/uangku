@@ -3590,6 +3590,46 @@ def income_sources(case):
     case.assert_unchanged()
 
 
+def low_point(case):
+    """MW-340a (idea 108): the balance day by day for months ahead, with the thinnest day marked; only read."""
+    page = case.page
+    page.clock.set_system_time('2026-12-16T12:00:00Z')
+    page.evaluate('([key, value]) => localStorage.setItem(key, value)', ['uangku:debts:v1', json.dumps([{'id': 'd1',
+        'name': 'Cicilan sintetis', 'currency': 'TRY', 'installment': 400_000, 'total': 3, 'paid': 0, 'dueDay': 20, 'firstMonth': '2026-12'}])])
+    page.reload(wait_until='networkidle')
+    panel = page.locator('.forecast-panel')
+    panel.scroll_into_view_if_needed()
+    panel.get_by_role('button', name=re.compile('^Perkiraan saldo akhir bulan')).click()
+    view = panel.get_by_test_id('low-point')
+    lowest = view.get_by_test_id('low-point-lowest')
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    view.scroll_into_view_if_needed()
+    # 10.000 today, then three installments of 4.000 on the 20th: below zero on 20 February.
+    expect(view).to_have_attribute('data-months', '3')
+    expect(lowest).to_have_attribute('data-date', '2027-02-20')
+    expect(lowest).to_have_attribute('data-amount', '-200000')
+    expect(view.get_by_test_id('low-point-negative')).to_have_attribute('data-date', '2027-02-20')
+    expect(view.get_by_test_id('low-point-mark')).to_have_count(1)
+    expect(view).to_contain_text('1 cicilan sampai 31 Mar 2027')
+    for target in [panel, view]:
+        area = target.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    view.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    view.get_by_role('button', name='12 bulan', exact=True).click()
+    expect(view).to_have_attribute('data-months', '12')
+    expect(view).to_contain_text('sampai 31 Des 2027')
+    expect(lowest).to_have_attribute('data-date', '2027-02-20')
+    # Hidden amounts keep the date only, without the line.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    panel.get_by_role('button', name=re.compile('^Perkiraan saldo akhir bulan')).click()
+    expect(lowest).to_have_attribute('data-date', '2027-02-20')
+    expect(lowest).not_to_have_attribute('data-amount', re.compile('.'))
+    expect(view.get_by_test_id('low-point-line')).to_have_count(0)
+    case.assert_unchanged()
+
+
 def custom_reports(case):
     """MW-339b (idea 107): reports the owner builds and saves under their own key; the ledger is only read."""
     page = case.page
@@ -5340,6 +5380,9 @@ def cases():
     ], [wallet(opening=1_000_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'custom-reports-{width}-{theme}', {'width': width, 'theme': theme, 'data': reports_data}, custom_reports))
+    low_data = document([], [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'low-point-{width}-{theme}', {'width': width, 'theme': theme, 'data': low_data}, low_point))
     worth_data = document([], [wallet(opening=1_000_000), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash')])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'net-worth-{width}-{theme}', {'width': width, 'theme': theme, 'data': worth_data}, net_worth))

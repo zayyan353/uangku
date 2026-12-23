@@ -13,6 +13,7 @@ import { useDebts } from '../hooks/useDebts';
 import { currencyScale } from '../lib/currencyCatalog';
 import { estimatedPay, formatWork, monthMinutes, type WorkHours } from '../lib/workHours';
 import { useWorkHours } from '../hooks/useWorkHours';
+import LowBalanceView from './LowBalanceView';
 
 interface Props { data: SourceDocument; currency: Currency; today: string; postings?: PostingContext; routines?: readonly MonthlyRoutine[] }
 
@@ -148,6 +149,7 @@ function ForecastBody({ data, currency, today, postings, routines }: Props) {
   return result.forecast ? <>
     <BalanceForecastView forecast={result.forecast} currency={currency} today={today} pay={pay} />
     {projection && <YearEndView projection={projection} currency={currency} yearsAhead={yearsAhead} onYears={setYearsAhead} />}
+    <LowBalanceView data={data} currency={currency} today={today} postings={postings} routines={routines} />
   </> : <p className="notice warning" role="alert">{result.error}</p>;
 }
 
@@ -156,7 +158,7 @@ export default function BalanceForecastCard(props: Props) {
   const [open, setOpen] = useState(false);
   const controls = useId();
   return <section className="panel forecast-panel">
-    <FoldHeader mark="forecast" title="Perkiraan saldo akhir bulan" description={`Saldo hari ini ditambah rutin, cicilan, dan pola rutin yang belum lewat, plus proyeksi akhir tahun · semua rekening ${props.currency}`}
+    <FoldHeader mark="forecast" title="Perkiraan saldo akhir bulan" description={`Saldo hari ini ditambah rutin, cicilan, dan pola rutin yang belum lewat, plus proyeksi akhir tahun dan titik saldo terendah · semua rekening ${props.currency}`}
       open={open} controls={controls} onToggle={() => setOpen(value => !value)} />
     <div id={controls} hidden={!open}>{open && <ForecastBody {...props} />}</div>
   </section>;
