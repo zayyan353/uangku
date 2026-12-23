@@ -9034,3 +9034,13 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   sama).
   *Tes:* `exampleAmount.test.ts`, `Challenge52Card.test.tsx`, tes browser
   `privacy-mode`.
+
+- [x] **MW-284 — Pesan nominal yang tidak terbaca menyebut sebabnya** (S)
+  Ditemukan saat periksa standar Dompet dan saldo awal (nominal besar):
+  saldo awal 999.999.999.999.999 ditolak dengan saran "angka tanpa
+  pengelompokan", padahal titik ribuan diterima dan masalahnya angka yang
+  terlalu besar. `moneyInputProblem` kini membedakan nominal terlalu besar
+  dari cara tulis yang belum terbaca dan memberi contoh (1.500.000 atau
+  1.500.000,50). Dipakai di formulir dompet dan formulir catat transaksi,
+  yang sebelumnya hanya menulis "Isi dompet dan nominal yang valid."
+  *Tes:* `moneyInputProblem.test.ts`.

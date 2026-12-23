@@ -6,6 +6,7 @@ import MoneyEcho from './MoneyEcho';
 import { makeId, parseMoney, validateWallet, type Currency, type Wallet } from '../lib/finance';
 import { currencyInfo, LEGACY_CURRENCY_CODES } from '../lib/currencyCatalog';
 import { formatMoneyInput } from '../lib/moneyFormatting';
+import { moneyInputProblem } from '../lib/moneyInputProblem';
 import type { WalletUsage } from '../lib/walletLifecycle';
 import { useDiscardGuard } from '../hooks/useDiscardGuard';
 
@@ -32,7 +33,7 @@ export default function WalletEditor({ existing, prompt, defaultCurrency, usage,
     if (saving.current || disabled) return;
     if (!existing && !currencies.includes(currency)) return setError('Mata uang pilihan sedang disembunyikan. Pilih mata uang aktif atau tampilkan kembali lewat Kelola mata uang.');
     const openingBalance = parseMoney(balance, currency);
-    if (openingBalance === null) return setError('Saldo awal belum valid untuk mata uang ini. Gunakan koma untuk desimal dan angka tanpa pengelompokan agar jelas.');
+    if (openingBalance === null) return setError(`Saldo awal: ${(moneyInputProblem(balance, currency) ?? 'nominal belum terbaca.').replace(/^./, letter => letter.toLowerCase())}`);
     const wallet: Wallet = { id, name: name.trim(), currency, kind, openingBalance };
     const problem = validateWallet(wallet);
     if (problem) return setError(problem);

@@ -2,6 +2,7 @@ import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type
 import { ArrowLeftRight, BookmarkPlus, Check, ChevronLeft, ChevronRight, Lightbulb, Pencil, Trash2, Zap } from 'lucide-react';
 import { typeHints } from '../lib/entryTypeLabels';
 import { entrySignedAmount, formatDate, formatMoney, isValidDate, makeId, parseMoney, subcategoriesOf, validateEntry, walletBalanceAt, type Currency, type Entry, type State } from '../lib/finance';
+import { moneyInputProblem } from '../lib/moneyInputProblem';
 import { CategorySettingsContext } from '../hooks/useCategorySettings';
 import { categoryChoices, isUncategorized } from '../lib/categorySettings';
 import { orderCategories } from '../lib/categoryOrder';
@@ -451,7 +452,8 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
     if (type === 'adjustment' && (date !== today() || date !== balanceDay)) return setError('Cek saldo membandingkan saldo aktual hari ini. Gunakan tanggal hari ini; transaksi masa depan tetap bisa dicatat sebagai pemasukan, pengeluaran, atau transfer.');
     if (type === 'adjustment' && !existing && adjustment?.error) return setError(adjustment.error);
     if (balanceMatches) return onBalanceMatched(source.name, source.id, balanceDay);
-    if (minor === null || !source) return setError('Isi dompet dan nominal yang valid.');
+    if (!source) return setError('Pilih dompetnya dulu.');
+    if (minor === null) return setError(moneyInputProblem(amount, source.currency) ?? 'Isi nominal yang valid.');
     if (type === 'movement' && minor <= 0) return setError('Isi nominal perpindahan lebih besar dari nol; gunakan pilihan arah untuk masuk atau keluar rekening.');
     if (crossCurrency && (!Number.isFinite(effectiveRate) || effectiveRate <= 0 || toMinor === null || !Number.isSafeInteger(toMinor) || toMinor <= 0)) return setError('Kurs dan nominal diterima harus valid dan lebih besar dari nol. Periksa kolom kurs atau jumlah diterima.');
     if (crossCurrency && !confirmed) return setError('Konfirmasi kurs transaksi ini terlebih dahulu.');
