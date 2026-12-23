@@ -83,7 +83,7 @@ export function recordBackup(storedLedger: string, at: Date = new Date(), storag
   }
 }
 
-const backupTimeFormat = (timeZone?: string) => new Intl.DateTimeFormat(dateLocale(), {
+export const backupTimeFormat = (timeZone?: string) => new Intl.DateTimeFormat(dateLocale(), {
   day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', ...(timeZone ? { timeZone } : {}),
 });
 

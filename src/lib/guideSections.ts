@@ -829,6 +829,22 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'balikin',
+    title: 'Balikin pemulihan cadangan',
+    summary: 'Salah pilih file cadangan? Isi sebelumnya disimpan dulu dan bisa dibalikin.',
+    steps: [
+      'Sebelum “Pulihkan semuanya” mengganti isi browser, Uangku menyimpan salinan isi yang sekarang.',
+      'Buka menu akun, lalu pilih “Balikin ke sebelum pemulihan”. Di bawahnya tertulis kapan salinannya dibuat.',
+      'Periksa jumlah dan bedanya di kotak yang muncul, lalu pilih “Pulihkan semuanya”.',
+    ],
+    notes: [
+      'Hanya salinan terakhir yang disimpan. Pemulihan berikutnya menggantinya.',
+      'Membalikin juga menyimpan salinan isi sebelumnya, jadi langkahnya bisa dibalikin lagi.',
+      'Salinan ini disimpan di browser ini saja dan ikut hilang kalau data browser dihapus. Untuk cadangan rutin tetap pakai “Cadangkan semuanya”.',
+      'Kalau salinan belum bisa disimpan, pemulihan baru jalan setelah kamu memilih “Cadangkan semuanya”.',
+    ],
+  },
+  {
     id: 'pindah-qr',
     title: 'Pindah ke perangkat lain pakai kode QR',
     summary: 'Bawa semua catatan ke HP atau iPad lain tanpa kirim file dan tanpa internet.',
