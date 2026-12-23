@@ -47,3 +47,7 @@ html[data-theme="dark"][data-contrast="high"] {
   html[data-text-size] .month-stepper .date-pill select { flex: 1 1 auto; width: 100%; max-width: none; }
   html[data-text-size] .wallet-grid { grid-template-columns: 1fr; }
 }
+
+/* MW-316: dengan huruf Besar atau Lebih besar, nama dompet di kartunya pindah ke baris berikut, tidak dipendekkan.
+   Di layar 320px satu kolom pun belum cukup untuk nama seperti "Synthetic second bank". */
+html[data-text-size] .wallet-card-top .wallet-info > strong { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
