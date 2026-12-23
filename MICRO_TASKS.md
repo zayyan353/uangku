@@ -9337,3 +9337,12 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `cashflowReport.test.ts`, `localSourceFoundation.test.ts`,
   `TransactionTable.test.tsx` (baru).
   *Belum terbukti:* tampilan di iPhone asli.
+
+- [x] **MW-318 — Pilihan kategori cepat di Cek mengikuti jenis transaksi** (S)
+  Di antrean Cek, pilihan kategori untuk satu baris kini disusun seperti di
+  formulir catat: kategori yang sudah sering dipakai untuk jenis itu di atas,
+  sisanya di “Kategori lain”. Untuk pengeluaran, kategori yang selama ini hanya
+  dipakai untuk pemasukan (misalnya Gaji) ditaruh paling bawah. Tidak ada
+  kategori yang dihapus dari pilihan.
+  *Tes:* `TransactionTable.test.tsx`.
+  *Belum terbukti:* tampilan daftar pilihan di Safari iPhone asli.

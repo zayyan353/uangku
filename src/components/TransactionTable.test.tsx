@@ -30,4 +30,18 @@ describe('TransactionTable (MW-317)', () => {
   it('writes a negative amount with a real minus sign, as PrivateAmount does', () => {
     expect(formatMinorMoney(-150_000, 'IDR', 'unicode')).toMatch(/^−Rp\s1\.500$/u);
   });
+
+  it('offers a spending row the categories used for spending first and income-only ones last (MW-318)', () => {
+    const history: Entry[] = [
+      { id: 'h1', date: '2026-12-01', amount: 9_000, type: 'expense', walletId: 'a', note: 'Kopi', category: 'Makan & minum' },
+      { id: 'h2', date: '2026-12-01', amount: 900_000, type: 'income', walletId: 'a', note: 'Gaji contoh', category: 'Gaji' },
+      { id: 'q1', date: '2026-12-22', amount: 30_000, type: 'expense', walletId: 'a', note: 'Toko contoh', category: 'Belum dikategorikan' },
+    ];
+    const ledger: SourceDocument = { ...data, state: { ...data.state, entries: history } };
+    const names = ['Belum dikategorikan', 'Gaji', 'Transportasi', 'Makan & minum'];
+    const html = render(<TransactionTable entries={[history[2]]} state={ledger.state} data={ledger} onEdit={() => {}} onDetail={() => {}} quickCategory={{ names, apply: () => {} }} />);
+    const picker = html.slice(html.indexOf('quick-category'));
+    expect(picker).toMatch(/Sering dipakai untuk pengeluaran"><option>Makan &amp; minum<\/option><\/optgroup><optgroup label="Kategori lain"><option>Transportasi<\/option><option>Gaji<\/option>/);
+    expect(picker).not.toContain('<option>Belum dikategorikan</option>');
+  });
 });
