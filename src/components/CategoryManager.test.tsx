@@ -74,3 +74,13 @@ describe('MW-193b fill limits from history in the budget tab', () => {
     expect(group(manager(() => suggestions, 'Anggaran tersimpan tidak dapat dibaca.'))).toBe('');
   });
 });
+
+describe('MW-338a: ready-made category packs', () => {
+  it('offers the three packs with the names the chosen one adds', () => {
+    const html = render();
+    expect(html).toContain('Paket kategori siap pakai');
+    expect(html).toContain('<option value="pelajar" selected="">Pelajar</option><option value="pekerja">Pekerja</option><option value="perantau">Perantau</option>');
+    expect(html).toContain('Isinya: Biaya kuliah, Buku &amp; alat tulis, Fotokopi &amp; cetak, Kegiatan kampus, Uang saku, Kiriman keluarga. Yang sudah ada tidak ditambah dua kali.');
+    expect(html).toContain('Tambahkan paket</button>');
+  });
+});
