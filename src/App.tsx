@@ -1094,7 +1094,11 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
    */
   async function keepBeforeStep(reason: 'restore' | 'import'): Promise<boolean> {
     if (blocked || data.demo || (data.state.wallets.length === 0 && data.state.entries.length === 0)) return true;
-    try { await stepSnapshot.keep(reason, await ledger.exportFullBackup(categoryPreferences.raw)); return true; }
+    let text: string;
+    // The full backup is refused only when another tab changed the records or categories, or they cannot be read.
+    // The step's own save then refuses too and says why, so the copy is not what holds it back.
+    try { text = await ledger.exportFullBackup(categoryPreferences.raw); } catch { return true; }
+    try { await stepSnapshot.keep(reason, text); return true; }
     catch {
       if (lastBackup && lastBackup.fingerprint === currentFingerprint) return true;
       notifyError('Salinan isi browser ini belum bisa disimpan, jadi cadangan belum dipulihkan. Pilih “Cadangkan semuanya” dulu, lalu pulihkan lagi.');
