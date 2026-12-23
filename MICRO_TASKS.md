@@ -8984,3 +8984,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   menyebut mata uangnya (Rp 10.000 per bagian, Rp 13.780.000 setahun).
   *Tes:* `WeeklyRecapCard.test.tsx`, `SavingsRateCard.test.tsx`,
   `Challenge52Card.test.tsx`.
+
+- [x] **MW-278 — kotak impor di HP dan iPad tidak menyuruh "taruh file"** (S)
+  Ditemukan saat periksa standar 6 (perangkat): layar sentuh tidak bisa
+  menaruh file, jadi di sana judulnya jadi "Impor file Excel mutasi" dan
+  baris "atau pilih file" hilang; tombol pilih file tetap sama. Komputer
+  dengan tetikus tetap melihat teks lama.
+  *Tes:* `importDropTouch.test.ts` (aturan CSS layar sentuh).
