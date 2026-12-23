@@ -3723,6 +3723,74 @@ def income_sources(case):
     case.assert_unchanged()
 
 
+def custom_reports(case):
+    """MW-339b (idea 107): reports the owner builds and saves under their own key; the ledger is only read."""
+    page = case.page
+    page.clock.set_system_time('2026-12-16T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    key = 'uangku:custom-reports:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('custom-reports')
+    message = card.get_by_test_id('custom-report-message')
+    rows = card.get_by_test_id('custom-report-row')
+    pick = lambda name, label: card.get_by_role('combobox', name=name, exact=True).select_option(label=label)
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    # Opens on spending by category over the last 3 months; the income and the September spending stay out.
+    expect(card.get_by_test_id('custom-report-total')).to_have_attribute('data-amount', '50000')
+    expect(rows).to_have_count(2)
+    expect(rows.nth(0)).to_have_attribute('data-key', 'Makan')
+    pick('Dikelompokkan per', 'Tag')
+    expect(rows).to_have_count(2)
+    expect(rows.nth(0)).to_have_attribute('data-key', 'kampus')
+    expect(rows.nth(0)).to_contain_text('#kampus')
+    expect(rows.nth(1)).to_contain_text('Tanpa tag')
+    pick('Yang dihitung', 'Pemasukan dikurangi pengeluaran')
+    pick('Dikelompokkan per', 'Bulan')
+    pick('Bentuk laporan', 'Tabel')
+    expect(rows).to_have_count(3)
+    expect(rows.nth(2)).to_have_attribute('data-key', '2026-12')
+    expect(rows.nth(2)).to_have_attribute('data-amount', '70000')
+    for target in [card, card.get_by_test_id('custom-report-rows')]:
+        area = target.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # A name is needed; then only the choices are stored, never the numbers.
+    card.get_by_role('button', name='Simpan laporan', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    expect(message).to_contain_text('Isi nama laporan.')
+    assert stored() is None
+    card.get_by_role('textbox', name='Nama laporan', exact=True).fill('Arus per bulan')
+    card.get_by_role('button', name='Simpan laporan', exact=True).click()
+    expect(message).to_contain_text('Laporan tersimpan di browser ini')
+    saved = json.loads(stored())
+    assert [{k: v for k, v in row.items() if k != 'id'} for row in saved] == [
+        {'name': 'Arus per bulan', 'measure': 'net', 'group': 'month', 'currency': 'TRY', 'range': {'last': 3}, 'shape': 'table'}], saved
+    # Kept after a reload and opened again from the list; a change of dates is saved over it.
+    page.reload(wait_until='networkidle')
+    page.clock.set_system_time('2026-12-16T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    card.scroll_into_view_if_needed()
+    expect(rows).to_have_count(2)
+    pick('Laporan tersimpan', 'Arus per bulan')
+    expect(rows).to_have_count(3)
+    expect(card.get_by_role('button', name='Simpan perubahan', exact=True)).to_be_disabled()
+    pick('Rentang laporan', 'Pilih tanggal')
+    card.get_by_label('Laporan dari tanggal', exact=True).fill('2026-11-01')
+    card.get_by_label('Laporan sampai tanggal', exact=True).fill('2026-11-30')
+    expect(rows).to_have_count(1)
+    expect(rows.nth(0)).to_have_attribute('data-amount', '-30000')
+    card.get_by_role('button', name='Simpan perubahan', exact=True).click()
+    expect(message).to_contain_text('Perubahan laporan tersimpan.')
+    assert json.loads(stored())[0]['range'] == {'from': '2026-11-01', 'to': '2026-11-30'}
+    card.get_by_role('button', name='Hapus laporan', exact=True).click()
+    expect(message).to_contain_text('Laporan “Arus per bulan” dihapus.')
+    assert stored() is None
+    case.assert_unchanged()
+
+
 def semester_costs(case):
     """MW-335b (idea 102): start-of-semester costs under their own key; last semester's figure is only read, ledger bytes never change."""
     page = case.page
@@ -5397,6 +5465,14 @@ def cases():
     ], [wallet(opening=1_000_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'income-sources-{width}-{theme}', {'width': width, 'theme': theme, 'data': sources_data}, income_sources))
+    reports_data = document([
+        entry('rep-food', 30_000, 'expense', date='2026-11-03', category='Makan', note='Makan siang #kampus'),
+        entry('rep-bus', 20_000, 'expense', date='2026-12-02', category='Transport', note='Bus'),
+        entry('rep-pay', 90_000, 'income', date='2026-12-05', category='Gaji', note='Gaji'),
+        entry('rep-old', 99_000, 'expense', date='2026-09-30', category='Makan', note='Lama'),
+    ], [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'custom-reports-{width}-{theme}', {'width': width, 'theme': theme, 'data': reports_data}, custom_reports))
     worth_data = document([], [wallet(opening=1_000_000), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash')])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'net-worth-{width}-{theme}', {'width': width, 'theme': theme, 'data': worth_data}, net_worth))
