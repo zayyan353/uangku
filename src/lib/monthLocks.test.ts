@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Entry } from './finance';
-import { assertLockedMonthsUnchanged, brokenMonthLock, lockStillMatches, makeMonthLock, monthClosing, parseStoredMonthLocks, putMonthLock, removeMonthLock, serializeMonthLocks, validateMonthLocks } from './monthLocks';
+import { assertLockedMonthsUnchanged, brokenMonthLock, lockableMonths, lockStillMatches, makeMonthLock, monthClosing, parseStoredMonthLocks, putMonthLock, removeMonthLock, serializeMonthLocks, validateMonthLocks } from './monthLocks';
 import type { SourceDocument } from './sourceModel';
 
 const entry = (id: string, date: string, amount: number, extra: Partial<Entry> = {}): Entry =>
@@ -63,5 +63,13 @@ describe('MW-343a: locking a month that matched the bank', () => {
     const replaced = putMonthLock([lock], { ...lock, id: 'l2', closing: 1 });
     expect(replaced).toEqual([{ ...lock, id: 'l2', closing: 1 }]);
     expect(removeMonthLock(replaced, 'l2')).toEqual([]);
+  });
+});
+
+describe('MW-343c: months offered for a lock', () => {
+  it('lists ended months newest first, across the turn of the year', () => {
+    expect(lockableMonths('2027-02-14', 4)).toEqual(['2027-01', '2026-12', '2026-11', '2026-10']);
+    expect(lockableMonths('2026-12-23')).toHaveLength(12);
+    expect(lockableMonths('2026-12-23')[0]).toBe('2026-11');
   });
 });

@@ -3764,6 +3764,67 @@ def low_point(case):
     case.assert_unchanged()
 
 
+def month_locks(case):
+    """MW-343c (idea 114): lock a month whose closing balance matched the bank; its amounts then refuse to change."""
+    page = case.page
+    page.clock.set_system_time('2026-12-16T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    key = 'uangku:month-locks:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('month-locks')
+    rows = card.get_by_test_id('month-lock-row')
+    message = card.get_by_test_id('month-lock-message')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    month = card.get_by_role('combobox', name='Bulan yang dikunci', exact=True)
+    expect(month).to_have_value('2026-11')
+    expect(card.get_by_test_id('month-lock-preview')).to_contain_text('Saldo akhir November 2026 di catatan')
+    card.get_by_role('button', name='Kunci bulan ini', exact=True).click()
+    expect(message).to_contain_text('November 2026 di Synthetic bank alpha dikunci.')
+    expect(rows).to_have_count(1)
+    expect(rows.nth(0)).to_have_attribute('data-matches', 'true')
+    assert json.loads(stored())[0] | {'id': ''} == {'id': '', 'walletId': 'bank', 'month': '2026-11', 'lockedOn': '2026-12-16', 'closing': 935_000}
+    expect(month.locator('option[value="2026-11"]')).to_have_count(0)
+    case.assert_unchanged()
+    for target in [card, card.get_by_test_id('month-lock-rows')]:
+        area = target.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # A new amount for a November record is refused with the reason; the ledger keeps its bytes.
+    nav(page, 'Transaksi')
+    # The clock says 16 December, so Transaksi opens on December; the record to change is in November.
+    page.get_by_label('Periode transaksi', exact=True).select_option('2026-11')
+    page.get_by_role('button', name='Ubah Kopi November sintetis', exact=True).click()
+    dialog = page.get_by_role('dialog', name='Ubah transaksi', exact=True)
+    dialog.get_by_label('Nominal', exact=True).fill('300')
+    dialog.get_by_role('button', name='Simpan transaksi', exact=True).click()
+    expect(page.locator('.toast')).to_contain_text('November 2026 di Synthetic bank alpha dikunci')
+    case.assert_unchanged()
+    page.keyboard.press('Escape')
+    page.get_by_role('button', name='Buang isian', exact=True).click()
+    expect(dialog).to_have_count(0)
+    # The note of the same record still changes.
+    page.get_by_role('button', name='Ubah Kopi November sintetis', exact=True).click()
+    dialog.get_by_label(re.compile('^Keterangan')).fill('Kopi November sintetis revisi')
+    dialog.get_by_role('button', name='Simpan transaksi', exact=True).click()
+    expect(dialog).to_have_count(0)
+    saved = stored_document(page)
+    row = next(item for item in saved['state']['entries'] if item['id'] == 'lock-nov')
+    assert row['amount'] == 25_000 and row['note'] == 'Kopi November sintetis revisi', row
+    # Unlocking leaves the ledger as it is and removes the key.
+    raw = page.evaluate('(key) => localStorage.getItem(key)', FINANCE)
+    nav(page, 'Ringkasan')
+    card.scroll_into_view_if_needed()
+    expect(rows.nth(0)).to_have_attribute('data-matches', 'true')
+    card.get_by_role('button', name='Buka kunci November 2026 di Synthetic bank alpha', exact=True).click()
+    expect(message).to_contain_text('Kunci November 2026 di Synthetic bank alpha dibuka. Transaksinya tidak berubah.')
+    expect(rows).to_have_count(0)
+    assert stored() is None
+    assert page.evaluate('(key) => localStorage.getItem(key)', FINANCE) == raw
+
+
 def scope_budgets(case):
     """MW-341b (idea 109): monthly limits for one tag or one wallet under their own key; the ledger is only read."""
     page = case.page
@@ -5582,6 +5643,13 @@ def cases():
     ], [wallet(opening=1_000_000), wallet('ewallet', 'Synthetic e-wallet', opening=500_000, kind='ewallet')])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'scope-budgets-{width}-{theme}', {'width': width, 'theme': theme, 'data': scope_data}, scope_budgets))
+    lock_data = document([
+        entry('lock-oct', 40_000, 'expense', date='2026-10-12', category='Belanja', note='Buku Oktober sintetis'),
+        entry('lock-nov', 25_000, 'expense', date='2026-11-10', category='Makan', note='Kopi November sintetis'),
+        entry('lock-dec', 5_000, 'expense', date='2026-12-02', category='Makan', note='Roti Desember sintetis'),
+    ], [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'month-locks-{width}-{theme}', {'width': width, 'theme': theme, 'data': lock_data}, month_locks))
     low_data = document([], [wallet(opening=1_000_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'low-point-{width}-{theme}', {'width': width, 'theme': theme, 'data': low_data}, low_point))
