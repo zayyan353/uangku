@@ -598,6 +598,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Isi nama biaya, perkiraan jumlah, dan tanggal jatuh tempo berikutnya, lalu “Simpan biaya”.',
       'Supaya ada patokan, isi juga tanggal semester lalu dan kategori pengeluarannya.',
       'Setelah semester lewat, pilih “Ubah” lalu geser kedua tanggalnya ke semester berikutnya.',
+      'Pilih “Jadikan target tabungan” supaya totalnya bisa dicicil dari sekarang di kartu “Target tabungan”.',
     ],
     notes: [
       'Angka semester lalu adalah pengeluaran di kategori itu, di dompet dengan mata uang yang sama, dari 30 hari sebelum sampai 30 hari sesudah tanggal semester lalu.',

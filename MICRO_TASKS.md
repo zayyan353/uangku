@@ -9625,3 +9625,12 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `semesterCosts.test.ts` (MW-335b), `SemesterCostsCard.test.tsx`,
   `cashflow_browser.py` (semester costs).
   *Belum terbukti:* iPhone dan iPad asli.
+- [x] **MW-335c — Biaya awal semester jadi target tabungan (ide 102, bagian 3)** (S)
+  Di samping total tiap mata uang ada "Jadikan target tabungan": membuat target
+  tabungan "Biaya awal semester" sebesar totalnya, jatuh tempo di biaya yang
+  paling awal, mulai bulan ini. Kalau targetnya sudah ada dan totalnya berubah,
+  tombolnya jadi "Samakan target tabungan"; ditolak kalau yang sudah disisihkan
+  lebih besar dari total baru. Menghapus biaya tidak menghapus targetnya.
+  *Tes:* `semesterCosts.test.ts` (MW-335c), `SemesterCostsCard.test.tsx`,
+  `cashflow_browser.py` (semester costs).
+  *Belum terbukti:* iPhone dan iPad asli.

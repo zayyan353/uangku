@@ -3,6 +3,7 @@ import { UNCATEGORIZED } from './categorySettings';
 import { isValidDate, parseMoney, type Currency, type State } from './finance';
 import { formatMoneyInput } from './moneyFormatting';
 import { moneyInputProblem } from './moneyInputProblem';
+import { validateSavingsGoals, type SavingsGoal } from './savingsGoals';
 
 /**
  * MW-335a (idea 102): the costs that come at the start of every semester, such as tuition, books, tools and a
@@ -126,7 +127,7 @@ export function semesterCostView(state: State, row: SemesterCost, today: string)
   return { daysLeft, last };
 }
 
-export interface SemesterTotal { currency: Currency; amount: number; last: number; known: number; costs: number }
+export interface SemesterTotal { currency: Currency; amount: number; last: number; known: number; costs: number; /** The earliest due day among them. */ firstDue: string }
 
 /** The expected amount per currency of the costs not yet past, with last semester's figure for the costs that have one. */
 export function semesterTotals(state: State, rows: readonly SemesterCost[], today: string): SemesterTotal[] {
@@ -134,7 +135,8 @@ export function semesterTotals(state: State, rows: readonly SemesterCost[], toda
   for (const row of rows) {
     const view = semesterCostView(state, row, today);
     if (view.daysLeft < 0) continue;
-    const total = totals.get(row.currency) ?? { currency: row.currency, amount: 0, last: 0, known: 0, costs: 0 };
+    const total = totals.get(row.currency) ?? { currency: row.currency, amount: 0, last: 0, known: 0, costs: 0, firstDue: row.dueOn };
+    if (row.dueOn < total.firstDue) total.firstDue = row.dueOn;
     total.amount += row.amount;
     total.costs += 1;
     if (view.last !== null) { total.last += view.last; total.known += 1; }
@@ -188,4 +190,25 @@ export function applySemesterCostInput(rows: readonly SemesterCost[], id: string
 /** The list without the cost `id`. */
 export function removeSemesterCost(rows: readonly SemesterCost[], id: string): SemesterCost[] {
   return rows.filter(row => row.id !== id);
+}
+
+/** MW-335c: the name of the savings goal made from the semester costs. */
+const SEMESTER_GOAL_NAME = 'Biaya awal semester';
+
+/** The savings goal already made from `total`: same name, currency and due day. */
+export function semesterGoalFor(goals: readonly SavingsGoal[], total: SemesterTotal): SavingsGoal | undefined {
+  return goals.find(goal => goal.name === SEMESTER_GOAL_NAME && goal.currency === total.currency && goal.dueOn === total.firstDue);
+}
+
+/**
+ * The savings goals with one for `total`, due on its earliest due day and planned from this month. When that goal
+ * exists its target becomes the total, unless more than that is already set aside, which throws.
+ */
+export function withSemesterGoal(goals: readonly SavingsGoal[], total: SemesterTotal, today: string, id: string): SavingsGoal[] {
+  const found = semesterGoalFor(goals, total);
+  if (found) {
+    if (found.saved > total.amount) throw new Error('Yang sudah disisihkan di target tabungan ini lebih besar dari total biayanya. Ubah targetnya di kartu Target tabungan.');
+    return validateSavingsGoals(goals.map(goal => goal.id === found.id ? { ...goal, target: total.amount } : goal));
+  }
+  return validateSavingsGoals([...goals, { id, name: SEMESTER_GOAL_NAME, currency: total.currency, target: total.amount, saved: 0, startMonth: today.slice(0, 7), dueOn: total.firstDue }]);
 }
