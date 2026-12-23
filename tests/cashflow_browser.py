@@ -1308,8 +1308,9 @@ def forecast_card(case):
     assert yearly('total') == yearly('balance') + 14 * yearly('average')
     expect(year.locator('.forecast-daily-caption')).to_contain_text('Garis lurus, bukan janji')
     assert year.evaluate('el => el.scrollWidth <= el.clientWidth + 1'), 'Year-end line does not fit'
-    # Read-only: the fold toggle and the year choice are the card's only controls.
-    expect(panel.locator('button, input, select, a')).to_have_count(2)
+    # Read-only: the fold toggle, the year choice and the 3/6/12-month range of the lowest-balance line (MW-340a) are the card's only controls.
+    expect(panel.get_by_test_id('low-point').locator('button')).to_have_text(['3 bulan', '6 bulan', '12 bulan'])
+    expect(panel.locator('button, input, select, a')).to_have_count(5)
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
     assert panel.evaluate('el => el.scrollWidth <= el.clientWidth + 1'), 'Forecast card does not fit its panel'
     panel.evaluate("el => el.scrollIntoView({ block: 'center' })")
