@@ -3470,6 +3470,31 @@ def portfolio(case):
     case.assert_unchanged()
 
 
+def overview_stack_spacing(page):
+    """MW-328a: on Ringkasan every card keeps the block gap from whatever card sits above it, and the cards share
+    one inner inset, whichever of them the month and the mode show."""
+    rows = page.evaluate("""() => {
+        const stack = document.querySelector('.overview-stack');
+        const gap = parseFloat(getComputedStyle(stack).getPropertyValue('--block-gap'));
+        const shown = el => el.getBoundingClientRect().height > 0 && getComputedStyle(el).display !== 'none';
+        const blocks = [...stack.children].filter(shown);
+        const pairs = [];
+        for (let i = 1; i < blocks.length; i++) {
+            if (!blocks[i].matches('.panel, .dashboard-columns')) continue;
+            const above = blocks[i - 1].getBoundingClientRect(), below = blocks[i].getBoundingClientRect();
+            pairs.push({ above: blocks[i - 1].className, below: blocks[i].className, gap: Math.round(below.top - above.bottom) });
+        }
+        const insets = [...stack.querySelectorAll(':scope > .panel')].filter(shown)
+            .map(el => ({ name: el.className, inset: getComputedStyle(el).paddingLeft }));
+        return { gap, pairs, insets };
+    }""")
+    assert rows['pairs'], rows
+    short = [pair for pair in rows['pairs'] if pair['gap'] < rows['gap'] - 1]
+    assert not short, (rows['gap'], short)
+    assert len({row['inset'] for row in rows['insets']}) == 1, rows['insets']
+    return rows
+
+
 def needs_wants(case):
     """MW-220a: each expense category is marked as a need or a want; the month is set against 50/30/20 of its income."""
     page = case.page
@@ -3481,6 +3506,9 @@ def needs_wants(case):
     card = page.get_by_test_id('needs-wants')
     card.scroll_into_view_if_needed()
     assert stored() is None
+    # MW-328a: the year recap shows in December right under this card; neither touches the other.
+    expect(page.get_by_test_id('recap-entry')).to_be_visible()
+    overview_stack_spacing(page)
     # Nothing marked yet: everything spent counts as not chosen, and the picker starts open.
     expect(card.get_by_test_id('needs-wants-income')).to_have_attribute('data-amount', '1000000')
     expect(card.get_by_test_id('needs-wants-unsorted')).to_contain_text('dari 3 kategori belum dipilih')
@@ -5114,7 +5142,7 @@ def cases():
         entry('food', 150_000, 'expense', date='2026-12-05', category='Makan'),
         entry('fun', 100_000, 'expense', date='2026-12-07', category='Hiburan'),
     ], [wallet(opening=1_000_000)])
-    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+    for width, theme in [(1440, 'light'), (820, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'needs-wants-{width}-{theme}', {'width': width, 'theme': theme, 'data': needs_data}, needs_wants))
     suggest_data = document([
         entry('sep-food', 30_000, 'expense', date='2026-09-10', category='Makan'),
