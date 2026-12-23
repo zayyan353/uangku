@@ -6,6 +6,7 @@
  * The record refers to the download trigger, a completed share sheet (MW-105c) or the local
  * completion of a full restore.
  */
+import { dateLocale } from './language';
 export const LAST_BACKUP_KEY = 'uangku:last-backup:v1';
 
 export interface LastBackup {
@@ -82,7 +83,7 @@ export function recordBackup(storedLedger: string, at: Date = new Date(), storag
   }
 }
 
-const backupTimeFormat = (timeZone?: string) => new Intl.DateTimeFormat('id-ID', {
+const backupTimeFormat = (timeZone?: string) => new Intl.DateTimeFormat(dateLocale(), {
   day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', ...(timeZone ? { timeZone } : {}),
 });
 

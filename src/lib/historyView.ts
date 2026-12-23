@@ -2,6 +2,7 @@ import type { Currency, Entry, State } from './finance';
 import { needsEntryReview, type ReviewReason } from './reviewStatus';
 import { noteTags, tagQuery } from './tags';
 import { createPostingDateIndex, entryPostings, type PostingContext } from './transferPostings';
+import { dateLocale } from './language';
 
 export const HISTORY_PAGE_SIZE = 50;
 export type HistoryPeriod = 'month' | 'all';
@@ -218,7 +219,7 @@ export function pageOfEntry(entries: readonly Entry[], entryId: string, pageSize
 
 export function monthLabel(month: string): string {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return month;
-  return new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T12:00:00Z`));
+  return new Intl.DateTimeFormat(dateLocale(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T12:00:00Z`));
 }
 
 /**

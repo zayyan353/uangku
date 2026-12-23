@@ -13,6 +13,7 @@ import { netWorthHistory, valueSnapshot, withSnapshot } from '../lib/valueHistor
 import ValueHistoryList from './ValueHistoryList';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import { dateLocale } from '../lib/language';
 
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; currencies: readonly Currency[]; today: string; postings?: PostingContext }
 
@@ -137,7 +138,7 @@ function NetWorthMonths({ data, entries, currency, today, postings }: { data: So
     try { return netWorthHistory(data.state, entries, currency, today, postings); } catch { return []; }
   }, [data.state, entries, currency, today, postings]);
   if (!points.length) return null;
-  const first = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${points[0].month}-01T00:00:00Z`));
+  const first = new Intl.DateTimeFormat(dateLocale(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${points[0].month}-01T00:00:00Z`));
   return <>
     <h3 className="forecast-heading">Per bulan</h3>
     <ValueHistoryList rows={points.map(point => ({ month: point.month, amount: point.total }))} currency={currency} testId="net-worth-history" title={`Kekayaan bersih per bulan · ${currency}`} />

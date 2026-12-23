@@ -478,6 +478,41 @@ def run_language(browser, args, output, mobile):
         context.close()
 
 
+def run_language_picker(browser, args, output, mobile):
+    """MW-326c (idea 49): Bahasa in the account menu reloads the page in the chosen language and can switch back."""
+    label = 'mobile' if mobile else 'desktop'
+    context, page, _raw = open_context(browser, mobile, main_fixture())
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    try:
+        page.goto(args.url, wait_until='networkidle')
+        page.get_by_role('button', name='Menu akun', exact=True).click()
+        picker = page.get_by_label('Bahasa', exact=True)
+        expect(picker).to_have_value('id')
+        with page.expect_navigation():
+            picker.select_option('tr')
+        page.wait_for_load_state('networkidle')
+        assert page.evaluate('document.documentElement.lang') == 'tr'
+        nav = page.locator('.mobile-nav' if mobile else '.sidebar')
+        expect(nav.get_by_role('button', name=re.compile('^Özet'))).to_be_visible()
+        page.get_by_role('button', name='Hesap menüsü', exact=True).click()
+        picker = page.get_by_label('Dil', exact=True)
+        expect(picker.locator('option[value="id"]')).to_have_text('Bahasa Indonesia')
+        page.screenshot(path=str(output / f'{label}-language-picker-tr.png'), full_page=False)
+        with page.expect_navigation():
+            picker.select_option('id')
+        page.wait_for_load_state('networkidle')
+        assert page.evaluate('document.documentElement.lang') == 'id'
+        expect(nav.get_by_role('button', name=re.compile('^Ringkasan'))).to_be_visible()
+        assert not errors, errors
+        return {'name': f'{label}-language-picker', 'status': 'passed', 'checks': ['MW-326c picker reloads in Turkish', 'names stay untranslated', 'back to Indonesian']}
+    except Exception:
+        page.screenshot(path=str(output / f'{label}-language-picker-failure.png'), full_page=True)
+        raise
+    finally:
+        context.close()
+
+
 def run_qr_transfer(browser, args, output, mobile):
     """MW-325a (idea 39): the account menu shows the full backup as QR codes and opens the camera receiver.
 
@@ -539,7 +574,7 @@ def main():
         version = browser.version
         try:
             for mobile in [False, True]:
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_qr_transfer, run_language]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_qr_transfer, run_language, run_language_picker]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:
@@ -551,7 +586,7 @@ def main():
                     print(json.dumps(result, ensure_ascii=False), flush=True)
         finally:
             browser.close()
-    report = {'scope': 'docs/archive/KERANGKA_HALAMAN.md 1.1.1, 1.6.2, 1.7.2, 1.7.3, 1.10.2, 2.3.3, 3.4.7, 3.6.3; MW-230 Panduan; MW-321 about page; MW-325a QR transfer dialogs; MW-326a screen language; '
+    report = {'scope': 'docs/archive/KERANGKA_HALAMAN.md 1.1.1, 1.6.2, 1.7.2, 1.7.3, 1.10.2, 2.3.3, 3.4.7, 3.6.3; MW-230 Panduan; MW-321 about page; MW-325a QR transfer dialogs; MW-326a screen language; MW-326c language picker; '
                        'desktop and phone emulation, synthetic data only',
               'synthetic_only': True, 'browser_version': version, 'dist_sha256': dist_sha,
               'results': results, 'passed': all(r['status'] == 'passed' for r in results)}

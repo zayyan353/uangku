@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compileDictionary, sanitizeLanguage, translateText } from './language';
+import { compileDictionary, dateLocale, sanitizeLanguage, translateText } from './language';
 
 const dictionary = compileDictionary({
   Dompet: 'Wallets',
@@ -45,5 +45,18 @@ describe('translateText', () => {
   it('reads only the known languages', () => {
     expect(sanitizeLanguage('tr')).toBe('tr');
     expect(sanitizeLanguage('fr')).toBe('id');
+  });
+});
+
+describe('dateLocale', () => {
+  it('follows the screen language for month and weekday names', () => {
+    expect(dateLocale('id')).toBe('id-ID');
+    expect(dateLocale('en')).toBe('en-US');
+    expect(dateLocale('tr')).toBe('tr-TR');
+    expect(new Intl.DateTimeFormat(dateLocale('en'), { month: 'long', timeZone: 'UTC' }).format(new Date('2026-05-01T12:00:00Z'))).toBe('May');
+  });
+
+  it('falls back to Indonesian when no language is saved', () => {
+    expect(dateLocale()).toBe('id-ID');
   });
 });

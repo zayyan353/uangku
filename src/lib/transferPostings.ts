@@ -1,4 +1,5 @@
 import type { Entry } from './finance';
+import { dateLocale } from './language';
 
 /** Financial dates are declarations, independent of immutable bank evidence. */
 interface PostingMetadata {
@@ -81,7 +82,7 @@ export function createPostingDateIndex(context?: PostingContext): PostingDateInd
     ...(approved.size ? {approvedBaselineDatesByWallet:approved} : {}) };
 }
 
-const dayFormat = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const dayFormat = new Intl.DateTimeFormat(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 /** "30 Nov 2026" for a calendar date; anything else is shown as it is. Kept here because finance.ts imports this file. */
 const shortDay = (date: string): string => /^\d{4}-\d{2}-\d{2}$/.test(date) ? dayFormat.format(new Date(`${date}T12:00:00Z`)) : date;
 

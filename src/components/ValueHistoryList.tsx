@@ -1,5 +1,6 @@
 import type { Currency } from '../lib/finance';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import { dateLocale } from '../lib/language';
 
 export interface ValueHistoryRow {
   month: string;
@@ -9,7 +10,7 @@ export interface ValueHistoryRow {
   detail?: { label: string; amount: number };
 }
 
-const monthName = new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+const monthName = new Intl.DateTimeFormat(dateLocale(), { month: 'short', year: 'numeric', timeZone: 'UTC' });
 const label = (month: string) => monthName.format(new Date(`${month}-01T00:00:00Z`));
 
 /** How many months are listed at most, newest last. */
