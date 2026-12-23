@@ -9712,3 +9712,11 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   panduan "Anggaran bulanan".
   *Tes:* `ScopeBudgetsCard.test.tsx`, `cashflow_browser.py` (scope_budgets, 3 ukuran).
   *Belum terbukti:* iPhone dan iPad asli.
+- [x] **MW-342a — Membaca tabel yang ditempel sebagai teks (ide 111, bagian 1)** (S)
+  `readPastedTable` mengubah teks yang ditempel jadi satu tabel untuk pemetaan impor umum:
+  tabel Markdown (`| a | b |` dengan garis `|---|`, teks di sekitarnya diabaikan, `\|` tetap
+  di dalam sel), atau baris yang dipisah tab, titik koma, atau koma (ditebak, bisa dipilih).
+  Baris kosong dibuang; sel tetap teks, jadi nominal dan tanggal melewati pemeriksaan yang sama
+  dengan file CSV. Maksimal 2 MiB dan 50.000 transaksi. Tidak ada yang dikirim ke server.
+  *Tes:* `pastedTable.test.ts`.
+  *Belum terbukti:* kolom tempel di layar menyusul di MW-342b.
