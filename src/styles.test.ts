@@ -187,6 +187,13 @@ describe('styles.css', () => {
     expect(rules.filter(rule => rule.selectors.some(selector => /\.stat-card$/.test(selector)) && /min-height:\s*[1-9]/.test(rule.body)).map(rule => rule.selectors.join(', '))).toEqual([]);
   });
 
+  it('makes the phone theme button a 44px square like the search and privacy buttons beside it (MW-305)', () => {
+    const rule = css.match(/\.topbar \.theme-picker \{([^}]*)\}/g)?.find(text => text.includes('width'));
+    expect(rule).toContain('width: 44px');
+    expect(rule).toContain('height: 44px');
+    expect(rule).toContain('border-radius: var(--radius-md)');
+  });
+
   it('uses only the 400, 500, 600 and 700 font weights', () => {
     const weights = [...css.matchAll(/font-weight:\s*([^;}]+)/g)].map(match => match[1].trim());
     expect(weights.length).toBeGreaterThan(0);

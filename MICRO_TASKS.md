@@ -9222,3 +9222,12 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   belum dihitung; atau bahwa ada transfer yang tanggal postingnya belum
   diketahui. Rumusnya tidak berubah (`ageOfMoney` tetap dipakai Rekap).
   *Tes:* `ageOfMoney.test.ts`, `AgeOfMoneyCard.test.tsx` (MW-304).
+
+- [x] **MW-305 — Tema, sapaan, privasi: periksa standar** (S)
+  Periksa standar tema, sapaan, dan mode privasi di layar 500px dan 1440px,
+  terang dan gelap. Sapaan dengan nama panggilan 24 huruf tanpa spasi tetap
+  terbungkus; mode privasi menyamarkan semua nominal di Ringkasan. Satu yang
+  kurang: di HP tombol tema berupa lingkaran 40px di antara tombol cari dan
+  privasi yang kotak 44px. Kini sama, kotak 44px. Panduan Privasi menyebut
+  bahwa mode privasi bertahan dan tidak ikut cadangan.
+  *Tes:* `styles.test.ts` (MW-305).

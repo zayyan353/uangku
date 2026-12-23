@@ -754,7 +754,10 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Ketuk nominal yang disamarkan untuk mengintipnya sebentar.',
       'Pilih “Lokal & pribadi” untuk melihat tempat catatan disimpan dan berapa ruang yang terpakai.',
     ],
-    notes: ['Browser, perangkat, mode privat, dan alamat yang berbeda punya penyimpanan sendiri-sendiri.'],
+    notes: [
+      'Browser, perangkat, mode privat, dan alamat yang berbeda punya penyimpanan sendiri-sendiri.',
+      'Mode privasi tetap menyala sampai kamu mematikannya, juga setelah halaman dibuka lagi. Pilihan ini hanya tersimpan di browser ini dan tidak ikut cadangan.',
+    ],
   },
   {
     id: 'cadangan',
