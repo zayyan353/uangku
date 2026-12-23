@@ -1,12 +1,14 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { formatDate } from '../lib/finance';
 import {
-  applyCreditCardInput, creditCardCycle, creditCardInput, removeCreditCard,
+  applyCreditCardInput, creditCardInput, removeCreditCard,
   type CreditCardCycle, type CreditCardInput, type CreditCardSetting, type CycleState,
 } from '../lib/creditCards';
 import type { SourceDocument } from '../lib/sourceModel';
 import type { PostingContext } from '../lib/transferPostings';
 import { useCreditCards } from '../hooks/useCreditCards';
+import { useCardInstallments } from '../hooks/useCardInstallments';
+import { cardCycle } from '../lib/cardInstallments';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 
 interface Props { demo: boolean; data: SourceDocument; today: string; postings?: PostingContext }
@@ -37,6 +39,7 @@ type Form = { editing?: string; input: CreditCardInput };
 function CardList({ data, today, postings }: Omit<Props, 'demo'>) {
   const { hidden } = usePrivacyAmounts();
   const store = useCreditCards();
+  const installments = useCardInstallments();
   const [form, setForm] = useState<Form | null>(null);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
@@ -76,11 +79,12 @@ function CardList({ data, today, postings }: Omit<Props, 'demo'>) {
 
   return <div className="cards-body">
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
+    {installments.error && <p className="notice warning" role="alert">{installments.error}</p>}
     {store.cards.length === 0 && !form && <p className="stat-foot">Catat belanja kartu sebagai pengeluaran dari satu dompet, dan pembayaran tagihan sebagai transfer ke dompet itu. Lalu isi tanggal cetak tagihan dan jatuh temponya di sini.</p>}
     {store.cards.length > 0 && <ul className="goal-list" data-testid="card-list">{store.cards.map((card, index) => {
       const name = label(card, index);
       let cycle: CreditCardCycle | null = null, problem = '';
-      try { cycle = creditCardCycle(data.state, card, today, postings); }
+      try { cycle = cardCycle(data.state, card, installments.plans, today, postings); }
       catch (error) { problem = error instanceof Error ? error.message : 'Tagihan kartu ini belum dapat dihitung.'; }
       const currency = data.state.wallets.find(wallet => wallet.id === card.walletId)?.currency;
       const state = cycle ? STATE_TEXT[cycle.state] : null;
@@ -101,6 +105,7 @@ function CardList({ data, today, postings }: Omit<Props, 'demo'>) {
           {cycle.paidSince > 0 && <div><dt>− Sudah dibayar sejak tanggal cetak</dt><dd data-testid="card-paid" data-amount={shown(cycle.paidSince)}>{amount(cycle.paidSince)}</dd></div>}
           <div><dt>Sisa tagihan · jatuh tempo {formatDate(cycle.dueOn)}</dt><dd data-testid="card-due" data-amount={shown(cycle.due)}>{amount(cycle.due)}</dd></div>
           <div><dt>Belanja berjalan · masuk tagihan {formatDate(cycle.nextStatementOn)}</dt><dd data-testid="card-current" data-amount={shown(cycle.current)}>{amount(cycle.current)}</dd></div>
+          {cycle.later > 0 && <div><dt>Sisa cicilan sesudah tagihan itu</dt><dd data-testid="card-later" data-amount={shown(cycle.later)}>{amount(cycle.later)}</dd></div>}
         </dl>}
       </li>;
     })}</ul>}
