@@ -45,6 +45,7 @@ import { SEMESTER_COSTS_KEY } from './semesterCosts';
 import { CUSTOM_REPORTS_KEY } from './customReports';
 import { SCOPE_BUDGETS_KEY } from './scopeBudgets';
 import { MONTH_LOCKS_KEY } from './monthLocks';
+import { WEEK_START_KEY } from './weekStart';
 import { VALUE_HISTORY_KEY } from './valueHistory';
 import { parseRestoreFile } from './fullBackup';
 import { TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
@@ -1114,6 +1115,7 @@ describe('coordinated full restore', () => {
     { key: CUSTOM_REPORTS_KEY, section: { customReports: [{ id: 'laporan-contoh', name: 'Makan per bulan', measure: 'expense' as const, group: 'month' as const, currency: 'IDR' as const, range: { last: 6 }, shape: 'bars' as const }] }, replacement: { customReports: [] } },
     { key: SCOPE_BUDGETS_KEY, section: { scopeBudgets: [{ id: 'tag-contoh', kind: 'tag' as const, target: 'liburan', currency: 'IDR' as const, limit: 50_000_000 }] }, replacement: { scopeBudgets: [] } },
     { key: MONTH_LOCKS_KEY, section: { monthLocks: [{ id: 'kunci-contoh', walletId: 'bank-contoh', month: '2026-10', lockedOn: '2026-11-03', closing: 125_000_000 }] }, replacement: { monthLocks: [] } },
+    { key: WEEK_START_KEY, section: { weekStart: { first: 'sabtu' as const } }, replacement: { weekStart: { first: 'minggu' as const } } },
     // MW-184b: and the value history.
     { key: VALUE_HISTORY_KEY, section: { valueHistory: [{ currency: 'IDR' as const, month: '2026-12', date: '2026-12-22', investments: 2000000, assets: 500000, portfolio: 120000, portfolioCost: 100000, debts: 300000 }] }, replacement: { valueHistory: [] } },
   ])('MW-164c: stale $key after a restore changed that section alone', ({ key, section, replacement }) => {
