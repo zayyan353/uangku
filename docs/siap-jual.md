@@ -224,7 +224,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 
 | Fungsi | Sisa |
 |---|---|
-| Mode sederhana | Periksa apa saja yang disembunyikan (saldo minimum beres di MW-255) |
+| Mode sederhana | ~~Periksa apa saja yang disembunyikan~~ beres di MW-255 dan MW-272: Pembagi gaji, 50/30/20 dan Rekap tahunan ikut disembunyikan |
 | Ukuran huruf dan kontras | Periksa standar di semua halaman |
 | Tampilan iPad | iPad tegak tetap satu kolom; periksa di iPad asli |
 | Tema, sapaan, privasi | Periksa standar |
