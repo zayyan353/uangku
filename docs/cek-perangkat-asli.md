@@ -20,6 +20,9 @@ disimpan, kecuali pulihkan cadangan, yang memakai file yang baru dibuat.
   masuk ke kolomnya.
 - [ ] Formulir muncul sebagai lembar dari bawah; papan ketik tidak menutupi
   kolom yang sedang diisi.
+- [ ] “Cari di panduan” (kaca pembesar di atas): saat mengetik, lembar naik
+  di atas papan ketik, kolom dan hasil cari terlihat, dan tombol tutup ada.
+  Coba beberapa kali buka-tutup, karena masalah ini dulu hanya kadang muncul.
 - [ ] Judul Ringkasan tanpa simbol hijau di belakangnya.
 - [ ] Tema gelap: semua tulisan terbaca, termasuk di menu bawah.
 - [ ] “Tambahkan ke Layar Utama”: ikon Uangku muncul, dan saat dibuka dari
