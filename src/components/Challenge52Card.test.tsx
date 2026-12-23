@@ -29,6 +29,15 @@ describe('MW-207a 52-week challenge card', () => {
     stored.setting = null; stored.error = ''; privacy.hidden = false;
     expect(render().replace(/\u00a0/g, ' ')).toContain('Dengan Rp 10.000 per bagian, totalnya Rp 13.780.000 setahun.');
     expect(exampleText('TRY')).toBe('Dengan ₺10 per bagian, totalnya ₺13.780 setahun.');
+    expect(exampleText('IDR', true)).toBe('Dengan 10.000 IDR per bagian, totalnya 13.780.000 IDR setahun.');
+  });
+
+  it('keeps the worked example free of money amounts in privacy mode (MW-283)', () => {
+    stored.setting = null; stored.error = ''; privacy.hidden = true;
+    const html = render();
+    privacy.hidden = false;
+    expect(html).toContain('Dengan 10.000 IDR per bagian');
+    expect(html).not.toMatch(/Rp[ \u00a0]*\d/);
   });
 
   it('shows the week, what is due with missed weeks, and 52 boxes', () => {

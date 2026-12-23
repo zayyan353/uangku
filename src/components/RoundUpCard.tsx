@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { currencyScale } from '../lib/currencyCatalog';
-import { formatMoney, type Currency } from '../lib/finance';
+import { type Currency } from '../lib/finance';
+import { fixedAmountText } from '../lib/exampleAmount';
 import { roundUpSavings, roundUpSteps, type RoundUpResult } from '../lib/roundUp';
 import type { CardTransfer } from '../lib/cardTransfer';
 import type { SourceDocument } from '../lib/sourceModel';
@@ -28,7 +28,7 @@ export default function RoundUpCard({ data, currency, today, onRecord }: Props) 
     try { return roundUpSavings(data, currency, month, step); } catch { return null; }
   }, [data, currency, month, step]);
   // The rounding steps are fixed choices, not the user's money, but privacy mode still keeps every currency amount out of view.
-  const stepLabel = (value: number) => hidden ? `${(value / currencyScale(currency)).toLocaleString('id-ID')} ${currency}` : formatMoney(value, currency);
+  const stepLabel = (value: number) => fixedAmountText(value, currency, hidden);
   const stepText = stepLabel(step);
   return <section className="panel round-up-card" aria-labelledby="round-up-title" data-testid="round-up">
     <h2 className="stat-label" id="round-up-title">Hitungan pembulatan</h2>

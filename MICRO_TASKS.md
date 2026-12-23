@@ -9024,3 +9024,13 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   elipsis di kartu ini dan di "Jatuh tempo ke kalender", tanpa geser ke
   samping; nama lengkapnya tetap di label tombol dan di formulir Ubah.
   Tidak ada yang perlu diubah di kode. Induk MW-178 dicentang.
+
+- [x] **MW-283 — Contoh nominal ikut tersembunyi di mode privasi** (S)
+  Ditemukan oleh tes browser mode privasi: contoh "Rp 10.000" dari MW-277
+  dan MW-281 masih tampil saat nominal disembunyikan. Contoh di Tantangan
+  52 minggu dan Aturan nabung kecil kini memakai `fixedAmountText`, yang di
+  mode privasi menulis "10.000 IDR" tanpa simbol mata uang, sama seperti
+  pilihan pembulatan di Hitungan pembulatan (yang kini memakai fungsi yang
+  sama).
+  *Tes:* `exampleAmount.test.ts`, `Challenge52Card.test.tsx`, tes browser
+  `privacy-mode`.
