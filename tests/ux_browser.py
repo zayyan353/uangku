@@ -2065,8 +2065,12 @@ def sheet_fits_keyboard(page, dialog, field):
     that covers the bottom of the page leaves the search field and the close button in the part still visible."""
     close = dialog.get_by_role('button', name='Tutup', exact=True)
     expect(close).to_be_visible()
-    icon = dialog.locator('.guide-search svg').bounding_box()
-    box = field.bounding_box()
+    # The sheet slides up when it opens; measure both boxes in one go once that has finished.
+    icon, box = dialog.locator('.guide-search').evaluate('''async label => {
+      await Promise.all(document.getAnimations().map(animation => animation.finished.catch(() => null)));
+      const box = element => { const r = element.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; };
+      return [box(label.querySelector('svg')), box(label.querySelector('input'))];
+    }''')
     assert icon and box and abs((icon['y'] + icon['height'] / 2) - (box['y'] + box['height'] / 2)) <= 1.5, (icon, box)
     assert page.evaluate('typeof window.__keyboard') == 'function', 'visual viewport stand-in not installed'
     backdrop = page.locator('.modal-backdrop')
