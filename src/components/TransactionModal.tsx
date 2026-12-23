@@ -1,3 +1,5 @@
+import EntryPlaceField from './EntryPlaceField';
+import { placeCategorySuggestion, type EntryPlace } from '../lib/entryPlaces';
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowLeftRight, BookmarkPlus, Check, ChevronLeft, ChevronRight, Hash, Lightbulb, Pencil, Trash2, Zap } from 'lucide-react';
 import { entryFormSubtitle, entryNotePlaceholder, typeHints } from '../lib/entryTypeLabels';
@@ -51,12 +53,14 @@ export interface EntrySaveOptions { reason: string; sourceDate: string | null; d
   /** MW-293: two plain rows joined from "Transfer antar dompet"; the join can be taken back from its message. */
   joinedPair?: true }
 
-export default function TransactionModal({ data, state, receipt, undatedWallets, initialMode, initialWallet, existing, onSave, onSaveTemplate, onRemoveTemplate, onRenameTemplate, onSetTemplateDueDay, onSetRoutineEndMonth, onTemplateRecorded, initialTemplate, initialRepeat, initialQuick, templates = [], templatesError = '', budgets, onClose, onBalanceMatched, balanceNeedsRecovery = false, onDelete, onUnpair, disabled = false, photos }: {
+export default function TransactionModal({ data, state, receipt, undatedWallets, initialMode, initialWallet, existing, onSave, onSaveTemplate, onRemoveTemplate, onRenameTemplate, onSetTemplateDueDay, onSetRoutineEndMonth, onTemplateRecorded, initialTemplate, initialRepeat, initialQuick, templates = [], templatesError = '', budgets, onClose, onBalanceMatched, balanceNeedsRecovery = false, onDelete, onUnpair, disabled = false, photos, place }: {
   receipt?: ReactNode;
   data: StoredData; state: State; undatedWallets: ReadonlySet<string>; initialMode: TxMode; initialWallet?: string; existing?: Entry;
   onSave: (entry: Entry, removeIds: string[], keepOpen?: boolean, options?: EntrySaveOptions) => Promise<boolean>; onClose: () => void; onBalanceMatched?: (walletName: string, walletId: string, day: string) => void; onDelete?: () => void; onUnpair?: () => void; disabled?: boolean;
   /** MW-345c: the receipt photos of a saved transaction, kept apart from this form's save. */
   photos?: ReactNode;
+  /** MW-348b: the stored transaction places, and how to keep this transaction's point once it is saved. */
+  place?: { rows: readonly EntryPlace[]; error: string; save: (entryId: string, point: EntryPlace | null) => Promise<void> };
   /** The ledger on screen is a recovery draft or the stored ledger could not be read. */
   balanceNeedsRecovery?: boolean;
   /** Saves a template only; it never records a transaction. Rejects with a message on failure. */
@@ -307,6 +311,12 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   const subcategoryShown = (type === 'expense' || type === 'income') && !isUncategorized(category);
   const subcategoryOptions = useMemo(() => subcategoryShown ? subcategoriesOf(state.entries, category) : [], [subcategoryShown, state.entries, category]);
   /** Another category starts without a sub-category, since the old one belonged to the old category. */
+  // MW-348b (idea 113): a point read in this form, kept only once the transaction is saved. Undefined leaves the stored one.
+  const storedPlace = existing && place ? place.rows.find(row => row.entryId === existing.id) ?? null : null;
+  const [placeDraft, setPlaceDraft] = useState<EntryPlace | null | undefined>(undefined);
+  const placeShown = placeDraft === undefined ? storedPlace : placeDraft;
+  const placeSuggestion = placeDraft && place && !existing?.sourceKey && isUncategorized(category) && (type === 'expense' || type === 'income')
+    ? placeCategorySuggestion(state, place.rows, placeDraft, categorySettings.names, type) : null;
   function chooseCategory(name: string) {
     if (name === category) return;
     // A sub-category belongs to its category, so it is cleared, but not without a word: the notice below offers
@@ -525,6 +535,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
     saving.current = true;
     try {
       const done = await onSave(saved, removeIds, repeat, options);
+      if (done && place && placeDraft !== undefined && (saved.type === 'expense' || saved.type === 'income')) { const point = placeDraft; setPlaceDraft(undefined); void place.save(saved.id, point); }
       const used = filledTemplate.current;
       if (done && used && used.type === entry.type) { filledTemplate.current = null; onTemplateRecorded?.(used.id, entry.date); }
       if (done && repeat) {
@@ -648,6 +659,8 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
           {savedTemplateName && <p className="notice success" role="status">Template{!hidden && ` “${savedTemplateName}”`} tersimpan. Transaksi belum dicatat; pilih Simpan transaksi bila ingin mencatatnya sekarang.</p>}
         </div>}
         {existing && <SourceDetails data={data} entry={existing} />}
+        {(type === 'expense' || type === 'income') && place && <EntryPlaceField shown={placeShown} pending={placeDraft !== undefined} error={place.error} hidden={hidden}
+          suggestion={placeSuggestion} onRead={setPlaceDraft} onRemove={() => setPlaceDraft(storedPlace ? null : undefined)} onUseCategory={chooseCategory} />}
         {existing && photos}
         {showReason && <label className="field full"><span className="field-label">Alasan perubahan finansial atau tanggal</span><input aria-label="Alasan perubahan" className="field-input" maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} placeholder="Contoh: koreksi nominal sesuai bukti pembayaran" /><span className="field-help">Kategori dan keterangan dapat dirapikan; data bank asli tetap disimpan terpisah.</span></label>}
         {error && <div ref={validationRef} tabIndex={-1} className="notice error full" role="alert">{error}</div>}
