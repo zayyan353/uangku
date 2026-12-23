@@ -6,11 +6,14 @@ import { formatDate, type Currency } from '../lib/finance';
 import { monthLabel } from '../lib/historyView';
 import { PROJECTION_MONTHS, yearEndProjection, type YearEndProjection } from '../lib/yearEndProjection';
 import type { SourceDocument } from '../lib/sourceModel';
+import type { MonthlyRoutine } from '../lib/transactionTemplates';
 import type { PostingContext } from '../lib/transferPostings';
+import { useDebts } from '../hooks/useDebts';
+import { currencyScale } from '../lib/currencyCatalog';
 import { estimatedPay, formatWork, monthMinutes, type WorkHours } from '../lib/workHours';
 import { useWorkHours } from '../hooks/useWorkHours';
 
-interface Props { data: SourceDocument; currency: Currency; today: string; postings?: PostingContext }
+interface Props { data: SourceDocument; currency: Currency; today: string; postings?: PostingContext; routines?: readonly MonthlyRoutine[] }
 
 /** MW-199b: this month's estimated pay from “Harga dalam jam kerja”, offered as planned income. */
 export interface PlannedPay { amount: number; minutes: number; included: boolean; onInclude: (value: boolean) => void }
@@ -27,7 +30,7 @@ export function plannedPayAmount(work: WorkHours | null, currency: Currency, tod
 export function BalanceForecastView({ forecast, currency, today, pay }: { forecast: BalanceForecast; currency: Currency; today: string; pay?: PlannedPay | null }) {
   const { hidden } = usePrivacyAmounts();
   const shown = (value: number) => hidden ? undefined : value;
-  const { balance, items, overdue } = forecast;
+  const { balance, items, overdue, merged } = forecast;
   const payId = useId();
   const added = pay?.included ? pay.amount : 0;
   const total = forecast.forecast === null || !Number.isSafeInteger(forecast.forecast + added) ? null : forecast.forecast + added;
@@ -39,7 +42,7 @@ export function BalanceForecastView({ forecast, currency, today, pay }: { foreca
     <dl className="forecast-steps">
       <div><dt>Saldo hari ini · {formatDate(today)}</dt><dd data-testid="forecast-balance" data-amount={balance === null ? undefined : shown(balance)}>{balance === null ? 'Belum dapat dipastikan' : <PrivateAmount value={balance} currency={currency} />}</dd></div>
       <div><dt>+ Pemasukan rutin yang ditunggu</dt><dd data-testid="forecast-income" data-amount={shown(forecast.income)}><PrivateAmount value={forecast.income} currency={currency} /></dd></div>
-      <div><dt>− Pengeluaran rutin yang ditunggu</dt><dd data-testid="forecast-expense" data-amount={shown(forecast.expense)}><PrivateAmount value={forecast.expense} currency={currency} /></dd></div>
+      <div><dt>− Pengeluaran rutin dan cicilan yang ditunggu</dt><dd data-testid="forecast-expense" data-amount={shown(forecast.expense)}><PrivateAmount value={forecast.expense} currency={currency} /></dd></div>
       {pay?.included && <div><dt><span className="forecast-badge">Rencana</span> + Perkiraan gaji · {formatWork(pay.minutes)} bulan ini</dt><dd data-testid="forecast-pay" data-amount={shown(pay.amount)}><PrivateAmount value={pay.amount} currency={currency} /></dd></div>}
     </dl>
     {pay && <div className="forecast-pay-option">
@@ -50,17 +53,23 @@ export function BalanceForecastView({ forecast, currency, today, pay }: { foreca
     {balance === null && <p className="notice warning" role="status">Saldo hari ini belum dapat dipastikan, jadi perkiraannya belum bisa dihitung. Lihat “Saldo per mata uang” untuk penyebabnya.</p>}
     <h3 className="forecast-heading">Yang ikut dihitung</h3>
     {items.length === 0
-      ? <p className="field-help" data-testid="forecast-empty">Tidak ada pola rutin yang ditunggu dari hari ini sampai akhir bulan, jadi perkiraannya sama dengan saldo hari ini.</p>
-      : <ul className="recurring-list" data-testid="forecast-list">{items.map(({ pattern, walletName, date, signed }) =>
-        <li key={`${pattern.entryIds[0]}-${date}`} className="recurring-row forecast-row" data-type={pattern.type} data-date={date}>
+      ? <p className="field-help" data-testid="forecast-empty">Tidak ada rutin, cicilan, atau pola rutin yang ditunggu dari hari ini sampai akhir bulan, jadi perkiraannya sama dengan saldo hari ini.</p>
+      : <ul className="recurring-list" data-testid="forecast-list">{items.map(({ pattern, plan, walletName, date, signed }) =>
+        <li key={pattern ? `${pattern.entryIds[0]}-${date}` : `${plan?.kind}-${plan?.name}-${plan?.installment ?? ''}-${date}`} className="recurring-row forecast-row"
+          data-type={signed < 0 ? 'expense' : 'income'} data-date={date} data-source={plan?.kind ?? 'pattern'}>
           <div className="recurring-main">
-            <strong className="recurring-name">{pattern.merchant}</strong>
-            <span className="recurring-amount" data-amount={shown(signed)}>{signed < 0 ? '− ' : '+ '}{pattern.amountExact ? '' : 'sekitar '}<PrivateAmount value={Math.abs(signed)} currency={currency} /></span>
+            <strong className="recurring-name">{pattern ? pattern.merchant : plan?.name}</strong>
+            <span className="recurring-amount" data-amount={shown(signed)}>{signed < 0 ? '− ' : '+ '}{pattern && !pattern.amountExact ? 'sekitar ' : ''}<PrivateAmount value={Math.abs(signed)} currency={currency} /></span>
           </div>
-          <p className="recurring-meta">{pattern.type === 'income' ? 'Pemasukan' : 'Pengeluaran'} {pattern.cadence === 'weekly' ? 'tiap minggu' : 'tiap bulan'} · {walletName} · perkiraan {pattern.dateExact ? '' : 'sekitar '}{formatDate(date)}</p>
+          <p className="recurring-meta">{pattern
+            ? <>{pattern.type === 'income' ? 'Pemasukan' : 'Pengeluaran'} {pattern.cadence === 'weekly' ? 'tiap minggu' : 'tiap bulan'} · {walletName} · perkiraan {pattern.dateExact ? '' : 'sekitar '}{formatDate(date)}</>
+            : plan?.kind === 'debt'
+              ? <>Cicilan ke-{plan.installment} dari “Utang dan cicilan” · {plan.overdue ? `lewat ${formatDate(date)}, belum ditandai dibayar` : `jatuh tempo ${formatDate(date)}`}</>
+              : <>{signed < 0 ? 'Pengeluaran' : 'Pemasukan'} dari “Rutin bulan ini” · {walletName} · {plan?.overdue ? `lewat ${formatDate(date)}, belum dicatat` : `jatuh tempo ${formatDate(date)}`}</>}</p>
         </li>)}</ul>}
     {overdue > 0 && <p className="field-help forecast-overdue" data-testid="forecast-overdue">{overdue} pola rutin sudah lewat tanggal biasanya dan belum tercatat. Yang sudah lewat tidak ikut dihitung; lihat “Kelihatannya rutin”.</p>}
-    <p className="field-help recurring-caption forecast-caption">Ini perkiraan, bukan saldo bank: saldo rekening dan e-wallet {currency} hari ini, ditambah pemasukan dan dikurangi pengeluaran rutin yang ditebak dari riwayat dan belum lewat tanggalnya bulan ini. Belanja lain, biaya admin, dan catatan “Perlu dicek” tidak ikut. Hanya untuk dibaca; tidak ada catatan yang dibuat atau diubah.</p>
+    {merged > 0 && <p className="field-help" data-testid="forecast-merged">{merged} pola dari riwayat nominalnya sama dengan rutin atau cicilan di atas, jadi dihitung sekali saja.</p>}
+    <p className="field-help recurring-caption forecast-caption">Ini perkiraan, bukan saldo bank: saldo rekening dan e-wallet {currency} hari ini, ditambah pemasukan dan dikurangi pengeluaran dari “Rutin bulan ini” yang belum dicatat, cicilan di “Utang dan cicilan” yang belum ditandai dibayar, dan pola rutin yang ditebak dari riwayat dan belum lewat tanggalnya bulan ini. Belanja lain, biaya admin, dan catatan “Perlu dicek” tidak ikut. Hanya untuk dibaca; tidak ada catatan yang dibuat atau diubah.</p>
     <DailySpendingView forecast={forecast} currency={currency} />
   </>;
 }
@@ -88,7 +97,14 @@ function DailySpendingView({ forecast, currency }: { forecast: BalanceForecast; 
 export function YearEndView({ projection, currency, yearsAhead, onYears }: { projection: YearEndProjection; currency: Currency; yearsAhead: 0 | 1; onYears: (value: 0 | 1) => void }) {
   const { hidden } = usePrivacyAmounts();
   const shown = (value: number) => hidden ? undefined : value;
-  const { balance, averageNet, projected, months, target } = projection;
+  const { balance, months, target } = projection;
+  // MW-298: a straight-line guess months ahead is shown in whole units; cents would claim a precision it lacks.
+  const scale = currencyScale(currency);
+  const whole = (value: number | null) => value === null ? null : Math.round(value / scale) * scale;
+  const averageNet = whole(projection.averageNet);
+  // Today's balance stays exact; only what the line adds on top of it is rounded.
+  const added = averageNet === null ? null : whole(averageNet * projection.monthsLeft);
+  const projected = projection.projected === null || balance === null || added === null || !Number.isSafeInteger(balance + added) ? null : balance + added;
   const year = Number(target.slice(0, 4));
   const label = useId();
   return <div className="forecast-year" data-testid="year-end">
@@ -112,16 +128,18 @@ export function YearEndView({ projection, currency, yearsAhead, onYears }: { pro
   </div>;
 }
 
-function ForecastBody({ data, currency, today, postings }: Props) {
+function ForecastBody({ data, currency, today, postings, routines }: Props) {
   const [yearsAhead, setYearsAhead] = useState<0 | 1>(0);
   const [withPay, setWithPay] = useState(false);
   const work = useWorkHours();
   const payAmount = data.demo ? null : plannedPayAmount(work.value, currency, today);
   const pay: PlannedPay | null = payAmount && { ...payAmount, included: withPay, onInclude: setWithPay };
+  const debts = useDebts().debts;
   const result = useMemo(() => {
-    try { return { forecast: balanceForecast(data, currency, today, postings) }; }
+    const plans = data.demo ? {} : { routines, debts };
+    try { return { forecast: balanceForecast(data, currency, today, postings, plans) }; }
     catch (error) { return { error: error instanceof Error ? error.message : 'Perkiraan saldo belum dapat dihitung.' }; }
-  }, [data, currency, today, postings]);
+  }, [data, currency, today, postings, routines, debts]);
   const projection = useMemo(() => {
     try { return yearEndProjection(data, currency, today, yearsAhead, postings); } catch { return null; }
   }, [data, currency, today, yearsAhead, postings]);
@@ -136,7 +154,7 @@ export default function BalanceForecastCard(props: Props) {
   const [open, setOpen] = useState(false);
   const controls = useId();
   return <section className="panel forecast-panel">
-    <FoldHeader mark="forecast" title="Perkiraan saldo akhir bulan" description={`Saldo hari ini ditambah pola rutin yang belum lewat, plus proyeksi akhir tahun · semua rekening ${props.currency}`}
+    <FoldHeader mark="forecast" title="Perkiraan saldo akhir bulan" description={`Saldo hari ini ditambah rutin, cicilan, dan pola rutin yang belum lewat, plus proyeksi akhir tahun · semua rekening ${props.currency}`}
       open={open} controls={controls} onToggle={() => setOpen(value => !value)} />
     <div id={controls} hidden={!open}>{open && <ForecastBody {...props} />}</div>
   </section>;

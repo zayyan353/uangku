@@ -9169,3 +9169,12 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   peringatan di atas. Selisih dari garis laju ideal kini dibulatkan ke rupiah
   utuh, jadi tidak ada lagi "Rp 2.741,94". Panduan ditambah satu kalimat.
   *Tes:* `budgetTidy.test.tsx`.
+- [x] **MW-298 — Perkiraan saldo akhir bulan ikut rutin dan cicilan** (S)
+  Ditemukan saat periksa standar Perkiraan saldo akhir bulan. Kartunya hanya
+  memakai pola yang ditebak dari riwayat, jadi tagihan yang sudah diatur di
+  "Rutin bulan ini" dan cicilan di "Utang dan cicilan" tidak ikut, padahal
+  "Aman dibelanjakan" menyisihkannya. Kini keduanya ikut (yang lewat tanggal
+  juga), tiap baris menyebut asalnya, dan pola dari riwayat yang nominalnya
+  sama dihitung sekali. Rata-rata dan proyeksi akhir tahun dibulatkan ke
+  rupiah utuh; saldo hari ini tetap persis. Panduan diperbarui.
+  *Tes:* `balanceForecast.test.ts` (MW-298), `BalanceForecastCard.test.tsx` (MW-298).

@@ -181,7 +181,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Aman dibelanjakan hari ini | ~~MW-183b sisa tagihan kartu kredit ikut disisihkan~~ beres (utang kartu sudah di saldo; kartunya menyebut itu) |
 | Tren | ~~MW-201b garis selisih pemasukan dan pengeluaran~~ beres |
 | Garis laju belanja | ~~MW-186b per kategori yang punya anggaran~~ beres |
-| Perkiraan saldo akhir bulan | Periksa standar |
+| Perkiraan saldo akhir bulan | ~~Periksa standar~~ beres di MW-298: rutin dan cicilan ikut dihitung (sekali saja), proyeksi akhir tahun dibulatkan |
 | Kalender pengeluaran dan pola hari boros | Pola hanya per hari (jam tidak tercatat di data); ikut rentang tahun kalender |
 | Rekap mingguan | ~~MW-204b notifikasi Senin butuh server; tulis sebagai batas di Panduan~~ batas ditulis (MW-267) |
 | Refleksi bulanan | ~~D1~~ beres; periksa standar |
