@@ -801,7 +801,7 @@ def first_fold(case):
     check_frame()
     expect(card.locator('.balance-meta')).to_have_text('Synthetic second bank')
     expect(amount).to_have_attribute('data-amount', '19750')
-    case.month('2027-10')  # The picker offers up to a year ahead; this month has not started on the fixed clock.
+    case.month('2027-01')  # MW-314: the picker offers next month; it has not started on the fixed clock.
     page.evaluate('window.scrollTo(0, 0)')
     check_frame()
     expect(amount).to_have_text('Belum tersedia')

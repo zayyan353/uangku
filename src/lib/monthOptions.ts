@@ -9,12 +9,13 @@ export const nextMonth = (month: string): string => shift(month, 1);
 export const priorMonth = (month: string): string => shift(month, -1);
 
 /**
- * Months offered by the month picker, newest first: from three years before
- * today (or the earliest dated entry, whichever is earlier) to a year ahead
- * (or the latest entry), always including the selected month.
+ * Months offered by the month picker, newest first: from a year before today (or the earliest dated entry,
+ * whichever is earlier) to next month (or the latest entry), always including the selected month. MW-314: it used
+ * to run three years back and a year ahead, so a new ledger opened on a long list of empty months; the arrows still
+ * step past either end.
  */
 export function monthOptions(today: string, selected: string, entryDates: Iterable<string>): Array<{ value: string; label: string }> {
-  let first = shift(today.slice(0, 7), -36), last = shift(today.slice(0, 7), 12);
+  let first = shift(today.slice(0, 7), -12), last = shift(today.slice(0, 7), 1);
   for (const date of entryDates) {
     const month = date.slice(0, 7);
     if (!/^\d{4}-\d{2}$/.test(month)) continue;

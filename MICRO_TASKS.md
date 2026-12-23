@@ -9291,3 +9291,11 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   daftar lengkapnya dilipat di "Lihat semua N isian lain". Tiga isian atau
   kurang tetap disebut semua.
   *Tes:* `fullBackup.test.ts` (MW-313), `tests/full_backup_browser.py`.
+
+- [x] **MW-314 — Pilihan bulan laporan lebih pendek** (S)
+  Pilihan "Bulan laporan" dulu memuat tiga tahun ke belakang dan setahun ke
+  depan, jadi buku baru dibuka dengan puluhan bulan kosong, sampai Desember
+  tahun depan. Kini daftarnya setahun ke belakang sampai bulan depan, dan tetap
+  melebar untuk catatan yang lebih tua atau lebih jauh ke depan. Tombol panah
+  tetap bisa melangkah melewati ujungnya.
+  *Tes:* `monthOptions.test.ts` (MW-314), `tests/cashflow_browser.py`.
