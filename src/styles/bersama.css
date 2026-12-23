@@ -775,3 +775,6 @@ fieldset.fieldset-contents { display: contents; }
 .month-lock-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 .month-lock-head strong { overflow-wrap: anywhere; color: var(--text); }
 .month-lock-form { margin-top: 4px; }
+
+/* MW-352a (idea 122): example questions above the summary for an AI. */
+.ai-question-examples { display: flex; flex-wrap: wrap; gap: 8px; }

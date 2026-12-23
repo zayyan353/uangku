@@ -3932,7 +3932,6 @@
 "Uang yang kamu pakai belakangan ini rata-rata sudah {0} hari ada di rekening sebelum dipakai. Makin panjang angkanya, makin longgar jarak antara uang masuk dan uang dipakai.": "Son zamanlarda harcadığın para, kullanılmadan önce ortalama {0} gün hesabında durdu. Bu süre uzadıkça paranın girişi ile harcanması arasındaki pay da artar.",
 "Umur uang belum dapat dihitung": "Paranın yaşı henüz hesaplanamıyor",
 "Clipboard tidak tersedia. Pilih teks ringkasan untuk salin manual.": "Pano kullanılamıyor. Elle kopyalamak için özet metnini seç.",
-"Isinya pemasukan, pengeluaran per kategori, selisih, anggaran, dan merchant teratas bulan ini. Tanpa nomor rekening, nomor kartu, catatan pribadi, atau nama orang.": "Bu ayın geliri, kategori başına harcaması, farkı, bütçeleri ve en çok harcanan yerleri var. Hesap numarası, kart numarası, kişisel not ya da kişi adı yok.",
 "Menyalin teks…": "Metin kopyalanıyor…",
 "Periksa dulu isinya. Uangku tidak mengirim teks ini ke mana pun; kamu yang memilih menempelkannya ke AI.": "Önce içeriğini kontrol et. Uangku bu metni hiçbir yere göndermez; bir yapay zekâya yapıştırıp yapıştırmamaya sen karar verirsin.",
 "Ringkasan belum dapat dibuat.": "Özet henüz oluşturulamıyor.",
@@ -5518,5 +5517,16 @@
 "Pilih bulan lain di “Bulan”; ada sampai 12 bulan, mulai dari bulan pertama yang ada catatannya.": "“Ay” alanından başka bir ay seç; kayıtların olduğu ilk aydan başlayarak en fazla 12 ay var.",
 "Baca pemasukan, pengeluaran, dan selisihnya dibanding bulan sebelumnya, lalu tiga kategori paling boros dan kategori yang paling naik dan paling turun.": "Bir önceki aya göre geliri, gideri ve farkı oku; ardından en çok harcanan üç kategoriyi ve en çok artan ile azalanı gör.",
 "Bulan yang masih berjalan belum ikut. Untuk bulan ini, lihat ringkasan bulanan di atas.": "Devam eden ay dahil değil. Bu ay için yukarıdaki aylık özete bak.",
-"Hitungannya sama dengan tren bulanan: pemasukan dan pengeluaran terkonfirmasi di rekening dan e-wallet, tanpa pindah uang antar dompetmu. Transaksi yang dikecualikan dari laporan tetap tidak ikut.": "Aylık eğilimle aynı hesaplanır: hesap ve e-cüzdanlardaki onaylanmış gelir ve giderler, cüzdanların arasındaki aktarımlar hariç. Rapordan çıkarılan işlemler yine dahil olmaz."
+"Hitungannya sama dengan tren bulanan: pemasukan dan pengeluaran terkonfirmasi di rekening dan e-wallet, tanpa pindah uang antar dompetmu. Transaksi yang dikecualikan dari laporan tetap tidak ikut.": "Aylık eğilimle aynı hesaplanır: hesap ve e-cüzdanlardaki onaylanmış gelir ve giderler, cüzdanların arasındaki aktarımlar hariç. Rapordan çıkarılan işlemler yine dahil olmaz.",
+"Kenapa pengeluaranku bulan ini segini?": "Bu ayki harcamam neden bu seviyede?",
+"Kategori mana yang paling bisa kuhemat?": "En çok hangi kategoride tasarruf edebilirim?",
+"Apakah anggaranku masuk akal?": "Bütçelerim mantıklı mı?",
+"Isinya pemasukan, pengeluaran per kategori, selisih, angka bulan lalu, anggaran, dan merchant teratas bulan ini. Semua angkanya dihitung Uangku, dan teksnya meminta AI menjelaskan dari angka itu saja. Tanpa nomor rekening, nomor kartu, catatan pribadi, atau nama orang.": "Bu ayın geliri, kategoriye göre harcamaları, farkı, geçen ayın rakamları, bütçeleri ve en çok harcama yapılan işletmeleri içerir. Tüm rakamları Uangku hesaplar ve metin yapay zekâdan yalnızca bu rakamlardan açıklama yapmasını ister. Hesap numarası, kart numarası, kişisel not veya kişi adı yoktur.",
+"Pertanyaanmu (boleh kosong)": "Sorun (boş bırakılabilir)",
+"Contoh pertanyaan": "Örnek sorular",
+"Catatan untuk AI: semua angka di atas dihitung Uangku. Jelaskan dari angka ini saja. Jangan menghitung ulang atau menebak angka yang tidak ada di sini; kalau datanya tidak cukup, bilang saja.": "Yapay zekâ için not: Yukarıdaki tüm rakamları Uangku hesapladı. Yalnızca bu rakamlardan açıkla. Yeniden hesaplama ya da burada olmayan rakamları tahmin etme; veriler yetmiyorsa bunu söyle.",
+"Pertanyaan saya: {0} {1}": "Sorum: {0} {1}",
+"Bulan lalu ({0}): {1}": "Geçen ay ({0}): {1}",
+"belum ada pemasukan atau pengeluaran tercatat.": "henüz kayıtlı gelir veya harcama yok.",
+"pemasukan {0} · pengeluaran {1}": "gelir {0} · harcama {1}"
 }

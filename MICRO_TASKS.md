@@ -9850,3 +9850,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   menghitung saldo ke depan dari pola rutin yang ketemu di riwayat, ditambah rutin, cicilan, dan target tabungan,
   untuk 3, 6, atau 12 bulan. Fungsinya tidak diganti. Tes baru mengunci bahwa tagihan mingguan diulang tiap
   minggu sampai ujung rentang, dan tagihan yang baru muncul dua kali tidak ikut ditebak.
+- [x] **MW-352a — Tanya AI: pertanyaan sendiri di atas ringkasan (ide 122, bagian 1)** (S)
+  Pilihan pemilik: salin, tempel sendiri. "Salin ringkasan untuk AI" (MW-158a) tetap jadi dasarnya dan tidak
+  diganti. Di jendelanya kini ada kotak "Pertanyaanmu (boleh kosong)" dan tiga contoh pertanyaan. Teks yang
+  disalin diawali pertanyaan itu, menyebut pemasukan dan pengeluaran bulan lalu yang dihitung dengan cara sama,
+  dan ditutup catatan yang meminta AI menjelaskan dari angka Uangku saja, tanpa menghitung ulang atau menebak.
+  Tidak ada kunci API dan tidak ada yang dikirim; teks baru keluar kalau pemilik sendiri yang menempel.
+  *Tes:* `aiSummaryText.test.ts`.
