@@ -35,6 +35,11 @@ describe('MW-206a saving rules card', () => {
     expect(render(true)).toContain('bisa dibuat setelah kamu memakai data sendiri');
   });
 
+  it('names the currency in the example (MW-281)', () => {
+    stored.rules = []; stored.goals = [goal]; stored.error = ''; privacy.hidden = false;
+    expect(render().replace(/\u00a0/g, ' ')).toContain('Contoh: tiap beli kopi, sisihkan Rp 10.000.');
+  });
+
   it('shows what a rule counted and offers to mark it', () => {
     stored.rules = [rule]; stored.goals = [goal]; privacy.hidden = false;
     const html = render();

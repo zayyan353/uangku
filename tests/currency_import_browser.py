@@ -749,8 +749,8 @@ def plain_without_balance(case):
 
 def visual(case):
     p=case.page;dialog=case.manager()
-    # This catalog label is deliberately longer than a narrow-screen control.
-    dialog.get_by_label('Cari mata uang',exact=True).fill('UYI')
+    # This name is deliberately longer than a narrow-screen control (MW-287: the add list now shows Indonesian names and leaves fund codes such as UYI out).
+    dialog.get_by_label('Cari mata uang',exact=True).fill('BAM')
     for label in ['Cari mata uang','Mata uang tambahan']:
         control=dialog.get_by_label(label,exact=True)
         control.evaluate("el=>el.scrollIntoView({block:'center'})");control.focus()

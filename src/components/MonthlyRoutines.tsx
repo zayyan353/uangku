@@ -15,8 +15,10 @@ const dayText = (date: string) => shortDay.format(new Date(`${date}T12:00:00Z`))
  * Catat only opens the filled form; nothing is recorded until the user saves it. "Sudah bayar" only counts an
  * installment in the debt list, as on the debt card; the transaction is still recorded separately.
  */
-export default function MonthlyRoutines({ demo = false, routines, today, onRecord }: {
+export default function MonthlyRoutines({ demo = false, routines, today, onRecord, onMarkRecorded }: {
   demo?: boolean; routines: readonly MonthlyRoutine[]; today: string; onRecord: (template: TransactionTemplate) => void;
+  /** MW-291: marks a routine recorded without opening the form, for a bill already recorded another way (for example from a bank statement). The caller confirms it, with Urungkan. */
+  onMarkRecorded?: (template: TransactionTemplate, label: string) => Promise<void>;
 }) {
   const { hidden } = usePrivacyAmounts();
   const store = useDebts();
@@ -43,6 +45,17 @@ export default function MonthlyRoutines({ demo = false, routines, today, onRecor
     } finally { setPending(false); }
   }
 
+  async function markRecorded(template: TransactionTemplate, label: string) {
+    if (pending || !onMarkRecorded) return;
+    setPending(true);
+    try {
+      await onMarkRecorded(template, label);
+      setMessage(null);
+    } catch (error) {
+      setMessage({ text: error instanceof Error ? error.message : 'Tanda rutin belum tersimpan.', ok: false });
+    } finally { setPending(false); }
+  }
+
   return <section className="panel routine-panel" aria-labelledby="routine-title" data-testid="monthly-routines">
     <div className="panel-header"><div>
       <h2 id="routine-title"><CalendarClock size={16} aria-hidden="true" /> Rutin bulan ini</h2>
@@ -57,7 +70,10 @@ export default function MonthlyRoutines({ demo = false, routines, today, onRecor
         </span>
         {row.overdue && <span className="badge unreviewed">Terlambat</span>}
         {row.recorded ? <span className="badge neutral">Sudah dicatat</span>
-          : <button type="button" className="button secondary small" aria-label={`Catat rutin ${label}`} onClick={() => onRecord(template)}>Catat</button>}
+          : <span className="routine-actions">
+            {onMarkRecorded && <button type="button" className="button ghost small" disabled={pending} aria-label={`Tandai ${label} sudah dicatat`} onClick={() => void markRecorded(template, label)}>Sudah dicatat</button>}
+            <button type="button" className="button secondary small" aria-label={`Catat rutin ${label}`} onClick={() => onRecord(template)}>Catat</button>
+          </span>}
       </li>;
     })}{installments.map(row => {
       const name = hidden ? `Utang ${(debtIndex.get(row.debt.id) ?? 0) + 1}` : row.debt.name;
@@ -73,6 +89,6 @@ export default function MonthlyRoutines({ demo = false, routines, today, onRecor
       </li>;
     })}</ul>}
     {message && <p className={`notice ${message.ok ? 'success' : 'warning'}`} role={message.ok ? 'status' : 'alert'} data-testid="routine-message">{message.text}</p>}
-    <p className="field-help">Tidak ada yang dicatat otomatis. Catat membuka formulir yang sudah terisi; transaksi baru tersimpan setelah Anda menyimpannya. Tagihan yang dicatat tanpa lewat template tetap tampil belum dicatat.{installments.length > 0 && ' Sudah bayar hanya menghitung cicilan di “Utang dan cicilan”; transaksinya tetap dicatat sendiri.'}</p>
+    <p className="field-help">Tidak ada yang dicatat otomatis. Catat membuka formulir yang sudah terisi; transaksi baru tersimpan setelah kamu menyimpannya. Tagihan yang sudah dicatat dengan cara lain, misalnya dari mutasi bank, bisa ditandai dengan Sudah dicatat.{installments.length > 0 && ' Sudah bayar hanya menghitung cicilan di “Utang dan cicilan”; transaksinya tetap dicatat sendiri.'}</p>
   </section>;
 }

@@ -117,7 +117,7 @@ import CurrencyBalances from './components/CurrencyBalances';
 import CashflowOverview, { CashflowBalance, FoldHeader, useMobileOverview } from './components/CashflowOverview';
 import WalletEditor from './components/WalletEditor';
 import CurrencyManager from './components/CurrencyManager';
-import { currencyInfo } from './lib/currencyCatalog';
+import { currencyInfo, currencyName } from './lib/currencyCatalog';
 import { visibleCurrencyCodes, setVisibleCurrencies } from './lib/currencySettings';
 import { archiveWallet, restoreWallet, createWallet, editWallet, deleteUnusedWallet, walletUsage, isWalletArchived, archivedReadOnlyEntryIds, assertArchivedWalletsUnchanged } from './lib/walletLifecycle';
 import { PrivacyNotice } from './components/PrivacyNotice';
@@ -153,13 +153,14 @@ import { downloadText } from './lib/downloadText';
 import { canShareBackupFiles, shareFile, textFile } from './lib/shareFile';
 import { currencyFlagEmoji, monthOptions, nextMonth, priorMonth } from './lib/monthOptions';
 import { categoryRenameTargets, categoryUsage, type CategoryRename } from './lib/categoryRename';
+import { incomeOnlyCategories } from './lib/categoryOrder';
 import { renameCategoryExtras } from './lib/categoryRenameExtras';
 import { BACKUP_EXTRAS_SAVED, browserLocks } from './lib/fullRestoreStorage';
 import { greeting, nicknameInitial, NICKNAME_KEY, readNickname, sanitizeNickname, writeNickname } from './lib/nickname';
 
 const today = () => deviceDay();
 const currencyFlag = currencyFlagEmoji;
-const currencyLabel = (code: Currency) => currencyInfo(code).label;
+const currencyLabel = (code: Currency) => currencyName(code);
 const COLORS = ['#e4a06a', '#7da69b', '#a2b96c', '#a0a5d4', '#d7b568', '#d58e9f', '#8db8c9', '#b1b8ae'];
 
 function backupFilename(kind: string): string {
@@ -298,7 +299,10 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   /** A failure stays on screen until it is closed; it is not styled or timed like a success. */
   const notifyError = (text: string, detail?: string) => { const shown = detail === undefined ? describeFailure(text) : { message: text, detail }; setToast({ text: shown.message, error: true, ...(shown.detail ? { detail: shown.detail } : {}) }); };
   // A toast that offers an action stays longer, so there is time to reach its button.
-  useEffect(() => { if (toast && !toast.error) { const id = setTimeout(dismissToast, toast.action || toast.undo ? 10000 : 5500); return () => clearTimeout(id); } }, [toast, dismissToast]);
+  // MW-294: while the pointer rests on the message or focus is inside it, it stays; the time starts again when both leave.
+  const [toastHeld, setToastHeld] = useState(false);
+  useEffect(() => { if (toast && !toast.error && !toastHeld) { const id = setTimeout(dismissToast, toast.action || toast.undo ? 10000 : 5500); return () => clearTimeout(id); } }, [toast, toastHeld, dismissToast]);
+  useEffect(() => { if (!toast) setToastHeld(false); }, [toast]);
   useEffect(() => { writePreferences({ ...preferences, currency }); }, [preferences, currency]);
   useEffect(() => { setAmountDetail(null); }, [state]);
   async function persistCandidate(next: StoredData, options?: CandidateOptions & { replaceLedger?: boolean }): Promise<boolean> {
@@ -966,8 +970,10 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       // MW-209a: an edit of a row without bank data can be taken back from the same message. The form lists the row it
       // replaces; a second id means a pending row was paired into a transfer, which is not offered back.
       const before = data, savedToken = editorBaseToken.current;
-      const undo = txModal?.existing && !options?.balanceCheck && removeIds.length <= 1 && !entry.sourceKey && plainEntries([...removeIds, entry.id])
-        ? () => void undoEdit(before, savedToken, 'Perubahan transaksi') : undefined;
+      // MW-293: a pair joined from "Transfer antar dompet" goes back to its two rows the same way.
+      const undoWhat = txModal?.existing ? (removeIds.length <= 1 ? 'Perubahan transaksi' : null) : options?.joinedPair ? 'Penggabungan transfer' : null;
+      const undo = undoWhat && !options?.balanceCheck && !entry.sourceKey && plainEntries([...removeIds, entry.id])
+        ? () => void undoEdit(before, savedToken, undoWhat) : undefined;
       notify(checkedWallet ? `Saldo ${checkedWallet} sudah sesuai. Selisihnya dicatat sebagai ${entry.type === 'expense' ? 'pengeluaran' : entry.type === 'income' ? 'pemasukan' : 'penyesuaian'}.`
         : entry.type === 'transfer' ? `Transfer tersimpan${where}. Kedua saldo sudah diperbarui.` : went ? `Tersimpan${where}.` : 'Transaksi tersimpan.',
         went ? { label: 'Lihat', run: () => showSavedMonth(went, shownCurrency, entry.id) } : undefined, undo);
@@ -982,7 +988,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     catch (error) { notifyError(error instanceof Error ? error.message : 'Pasangan transfer belum bisa digabung.'); return; }
     const debit = data.state.entries.find(row => row.id === pair.debitId)!, credit = data.state.entries.find(row => row.id === pair.creditId)!;
     editorBaseToken.current = ledger.revisionToken;
-    await saveEntry(entry, [pair.debitId, pair.creditId], false, { reason: 'Pengguna mengonfirmasi pasangan dari daftar Transfer antar dompet.', sourceDate: debit.date, destinationDate: credit.date, declareDates: true });
+    await saveEntry(entry, [pair.debitId, pair.creditId], false, { reason: 'Pengguna mengonfirmasi pasangan dari daftar Transfer antar dompet.', sourceDate: debit.date, destinationDate: credit.date, declareDates: true, joinedPair: true });
   }
   /** Opens Transaksi on the month a saved transaction went to, with the filters that could hide it cleared, on the page that holds it. */
   function showSavedMonth(target: string, shown: Currency, entryId: string) {
@@ -1258,6 +1264,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const persistenceNote = sampleOnly || ledger.dirty || storageError || blocked ? null : persistenceNotice(persistence);
   // Counted only while Kelola kategori is open: how many editable records each name has.
   const categoryUsageNow = useMemo(() => categoryManager ? categoryUsage(data) : {}, [categoryManager, data]);
+  const categoryIncomeOnly = useMemo(() => categoryManager ? incomeOnlyCategories(data.state.entries) : [], [categoryManager, data]);
   const phoneOverview = mobileOverview && page === 'overview';
   const currencyManageButton = <button className="button secondary small currency-manage-button" onClick={openCurrencyManager}>Kelola mata uang</button>;
   // One control for the period: step a month, pick any month, or switch to the whole ledger.
@@ -1356,7 +1363,11 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         <button className="button ghost small" disabled={ledger.pending || ledger.dirty} onClick={startOwn}>Mulai pakai data sendiri <ArrowRight size={16} /></button>
       </div>}
   </>;
-  const notification = toast && <div className={`toast${toast.error ? ' error' : toast.inTransactionForm ? ' transaction-receipt' : ''}`} role={toast.error ? 'alert' : 'status'}>
+  // MW-293: while "Transfer antar dompet" is open, its messages sit inside the dialog, so Urungkan is reachable by keyboard.
+  const inPairFinder = pairFinderOpen && !txModal;
+  const notification = toast && <div className={`toast${toast.error ? ' error' : ''}${!toast.error && toast.inTransactionForm || inPairFinder ? ' transaction-receipt' : ''}`} role={toast.error ? 'alert' : 'status'}
+    onPointerEnter={() => setToastHeld(true)} onPointerLeave={event => { if (!event.currentTarget.contains(document.activeElement)) setToastHeld(false); }}
+    onFocus={() => setToastHeld(true)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setToastHeld(false); }}>
     {toast.error ? <AlertTriangle size={18} /> : <CheckCircle2 size={18} />}
     <span>{toast.text}{toast.detail && <details key={`${toast.text}\n${toast.detail}`} className="toast-detail">
       <summary>Detail teknis</summary><span>{toast.detail}</span>
@@ -1516,7 +1527,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       {!conflictInForm && saveProblem}
       {journalSetAside}
       {!phoneOverview && banners}
-      {page !== 'import' && page !== 'guide' && !isReviewQueue && <div className="currency-toolbar"><div className="currency-tabs tab-group" role="group" aria-label="Mata uang">{shownCurrencyTabs.map(c => <button key={c.code} className={`currency-tab ${currency === c.code ? 'active' : ''}`} onClick={() => setCurrency(c.code)} aria-label={`${c.code === 'TRY' ? 'TL' : c.code} ${c.label}`} aria-pressed={currency === c.code}>{currencyFlag(c.code) && <span className="currency-flag" aria-hidden="true">{currencyFlag(c.code)}</span>}<span className="currency-code">{c.code === 'TRY' ? 'TL' : c.code}</span><span className="currency-label">{c.label}{!visibleCurrencies.includes(c.code) ? ' · riwayat' : ''}</span></button>)}</div>{!phoneOverview && currencyManageButton}{!phoneOverview && monthControl}</div>}
+      {page !== 'import' && page !== 'guide' && !isReviewQueue && <div className="currency-toolbar"><div className="currency-tabs tab-group" role="group" aria-label="Mata uang">{shownCurrencyTabs.map(c => <button key={c.code} className={`currency-tab ${currency === c.code ? 'active' : ''}`} onClick={() => setCurrency(c.code)} aria-label={`${c.code === 'TRY' ? 'TL' : c.code} ${currencyName(c.code)}`} aria-pressed={currency === c.code}>{currencyFlag(c.code) && <span className="currency-flag" aria-hidden="true">{currencyFlag(c.code)}</span>}<span className="currency-code">{c.code === 'TRY' ? 'TL' : c.code}</span><span className="currency-label">{currencyName(c.code)}{!visibleCurrencies.includes(c.code) ? ' · riwayat' : ''}</span></button>)}</div>{!phoneOverview && currencyManageButton}{!phoneOverview && monthControl}</div>}
       {phoneOverview && balanceCard}
       {page === 'overview' && <>
         <CashflowOverview {...cashflowResult} previous={previousFlow} lastYear={lastYearFlow} startGuide={startGuide} monthControl={phoneOverview ? <>{currencyManageButton}{monthControl}</> : undefined} afterCards={<>{phoneOverview && banners}{currencyBalances}</>} balanceCard={!mobileOverview && balanceCard} currency={currency} month={month} period={cashflowPeriod} walletId={cashflowScope} wallets={currencyWallets} archivedWalletIds={new Set(archivedCurrencyWallets.map(wallet => wallet.id))} onWalletChange={setCashflowWallet} exportActions={<AiSummaryExport data={data} currency={currency} month={month} today={clockDay} budgets={rolledBudgets && budgetMonth === month ? rolledBudgets.limits : monthlyBudgets} />} />
@@ -1529,7 +1540,12 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           : cashflowResult.report && !cashflowResult.report.notStarted && <NeedsWantsCard demo={data.demo} currency={currency} income={cashflowResult.report.incomeTotal} totals={categoryTotals} />)}
         {shownOverviewMode !== 'sederhana' && isYearRecapVisible(clockDay) && <YearRecap data={data} currency={currency} today={clockDay} />}
         {mobileOverview && overviewRecent}
-        <MonthlyRoutines demo={data.demo} routines={routines} today={clockDay} onRecord={template => openTx(template.type, undefined, template)} />
+        <MonthlyRoutines demo={data.demo} routines={routines} today={clockDay} onRecord={template => openTx(template.type, undefined, template)}
+          onMarkRecorded={async (template, label) => {
+            await transactionTemplates.markRecorded(template.id, clockDay);
+            const previous = template.lastRecordedOn;
+            notify(`${label} ditandai sudah dicatat bulan ini. Tidak ada transaksi baru.`, { label: 'Urungkan', run: () => void transactionTemplates.restoreRecorded(template.id, previous).catch(error => notifyError(error instanceof Error ? error.message : 'Tanda rutin belum dibatalkan.')) });
+          }} />
         <div className="dashboard-columns">
           <section className="panel wallet-panel">
             <div className="panel-header">
@@ -1601,8 +1617,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             const used = limit !== undefined ? `${displayMoney(row.spent, currency)} / ${displayMoney(limit, currency)}` : displayMoney(row.spent, currency);
             const carry = limit !== undefined && rolledBudgets && Object.hasOwn(rolledBudgets.carry, row.name) ? rolledBudgets.carry[row.name] : 0;
             const carried = carry > 0 ? ` · termasuk sisa bulan lalu ${displayMoney(carry, currency)}` : carry < 0 ? ` · sudah dipotong lewat bulan lalu ${displayMoney(-carry, currency)}` : '';
-            const status = limit === undefined ? '' : (row.over ? `Lewat ${displayMoney(-(row.remaining ?? 0), currency)} dari anggaran` : `Sisa ${displayMoney(row.remaining ?? 0, currency)}`) + carried;
-            return <div className={`category-row${limit !== undefined ? ' budgeted' : ''}${row.over ? ' over-budget' : ''}`} key={row.name}><div className="category-labels"><button type="button" className="category-name category-open" title={`Lihat transaksi ${row.name}`} onClick={() => openCategoryHistory(row.name)}><span className="category-dot" style={{ background: color }} />{categoryEmojis.has(row.name) && <span className="category-emoji" aria-hidden="true">{categoryEmojis.get(row.name)}</span>}{row.name}<ChevronRight size={16} aria-hidden="true" /></button><strong className="category-value">{used}</strong></div>{!hidden && <div className="category-track" {...(limit !== undefined ? { role: 'progressbar', 'aria-label': `Anggaran ${row.name}`, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(width), 'aria-valuetext': `${used}. ${status}` } : {})}><span className="category-fill" style={{ width: `${width}%`, ...(row.over ? {} : { background: color }) }} /></div>}{status && <span className="category-budget-note">{status}</span>}{limit !== undefined && limit > 0 && (() => {
+            const status = limit === undefined ? '' : (row.over ? `Lewat ${displayMoney(-(row.remaining ?? 0), currency)} dari anggaran` : `Sisa ${displayMoney(row.remaining ?? 0, currency)}${row.near ? (row.remaining === 0 ? ', habis' : ', hampir habis') : ''}`) + carried;
+            return <div className={`category-row${limit !== undefined ? ' budgeted' : ''}${row.over ? ' over-budget' : row.near ? ' near-budget' : ''}`} key={row.name}><div className="category-labels"><button type="button" className="category-name category-open" title={`Lihat transaksi ${row.name}`} onClick={() => openCategoryHistory(row.name)}><span className="category-dot" style={{ background: color }} />{categoryEmojis.has(row.name) && <span className="category-emoji" aria-hidden="true">{categoryEmojis.get(row.name)}</span>}{row.name}<ChevronRight size={16} aria-hidden="true" /></button><strong className="category-value">{used}</strong></div>{!hidden && <div className="category-track" {...(limit !== undefined ? { role: 'progressbar', 'aria-label': `Anggaran ${row.name}`, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(width), 'aria-valuetext': `${used}. ${status}` } : {})}><span className="category-fill" style={{ width: `${width}%`, ...(row.over ? {} : { background: color }) }} /></div>}{status && <span className="category-budget-note">{status}</span>}{limit !== undefined && limit > 0 && (() => {
               // MW-186b: the same pace line against this category's own budget.
               let pace: SpendingPace | null = null;
               const days = categoryResult.report!.categoryExpenseByDay.filter(([name]) => name === row.name).map(([, day, amount]): [string, number] => [day, amount]);
@@ -1757,13 +1773,13 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         notify(lines ? `Struk dipecah ke ${lines.length} kategori. Catatan transaksinya tidak berubah.` : 'Pecahan struk dihapus. Transaksi dihitung di kategorinya lagi.');
       }} />}
     {currencyManager && <CurrencyManager data={currencyManager.data} disabled={ledger.pending || ledger.dirty || blocked || !ledger.supported} onSave={saveCurrencyList} onView={code => { resumeWalletForm.current = false; setCurrency(code); setCurrencyManager(null); navigate('overview'); }} onClose={() => { if (!mutationInFlight.current) setCurrencyManager(null); }} />}
-    {categoryManager && <CategoryManager newerVersion={categoryPreferences.newerVersion} unreadableRaw={categoryManager.unreadableRaw} usage={categoryUsageNow} settings={categoryManager.settings} budgets={categoryManager.budgets} budgetsError={categoryManager.budgetsError} totals={categoryManager.totals} totalsError={categoryManager.totalsError} currencies={visibleCurrencies} currency={currency} suggestBudgets={budgetSuggestionsFor} notice={categoryPreferences.error || (categoryPreferences.packAdded || categoryPreferences.packUpdated ? `${categoryPreferences.packAdded} kata kunci tambahan aktif dan ${categoryPreferences.packUpdated} pemetaan bawaan disesuaikan. Kategori dan aturan pribadi dipertahankan.` : undefined)} onSave={saveCategorySettings} onClose={() => setCategoryManager(null)} />}
+    {categoryManager && <CategoryManager newerVersion={categoryPreferences.newerVersion} unreadableRaw={categoryManager.unreadableRaw} usage={categoryUsageNow} incomeOnly={categoryIncomeOnly} settings={categoryManager.settings} budgets={categoryManager.budgets} budgetsError={categoryManager.budgetsError} totals={categoryManager.totals} totalsError={categoryManager.totalsError} currencies={visibleCurrencies} currency={currency} suggestBudgets={budgetSuggestionsFor} notice={categoryPreferences.error || (categoryPreferences.packAdded || categoryPreferences.packUpdated ? `${categoryPreferences.packAdded} kata kunci tambahan aktif dan ${categoryPreferences.packUpdated} pemetaan bawaan disesuaikan. Kategori dan aturan pribadi dipertahankan.` : undefined)} onSave={saveCategorySettings} onClose={() => setCategoryManager(null)} />}
     {categoryAutomation && <CategoryAutomation data={categoryAutomation.data} settingsRaw={categoryPreferences.raw} settingsError={categoryPreferences.error} onSaveSettings={categoryPreferences.save} disabled={ledger.dirty || blocked || !ledger.supported} onApply={applyAutomaticCategories} onClose={() => { if (!mutationInFlight.current) setCategoryAutomation(null); }} />}
     </ModalConflictContext.Provider>
     {cashArchiveOpen && <CashArchive data={data} onClose={() => setCashArchiveOpen(false)} />}
     {privacyOpen && <PrivacyNotice persistence={persistence} usage={storageUsage} autoBackup={autoBackup && { state: autoBackup.state, eligible: autoBackup.eligible, onChoose: () => void chooseAutoBackup(), onAllow: () => void allowAutoBackup(), onRetry: () => void autoBackup.retry(), onStop: () => void stopAutoBackup() }} onClose={() => setPrivacyOpen(false)} />}
     {demoReview && <StartOwnModal data={demoReview.data} persisted={demoReview.token !== null} busy={ledger.pending} onClose={() => { if (!mutationInFlight.current) setDemoReview(null); }} onCarry={ids => void finishStartOwn(demoReview, ids)} onEmpty={walletIds => void finishStartOwn(demoReview, undefined, false, walletIds)} />}
-    {pairFinderOpen && <TransferPairFinder data={data} pairs={transferPairs} busy={ledger.pending || ledger.dirty || blocked || !ledger.supported} onJoin={pair => void joinTransferPair(pair)} onSkip={pair => setSkippedPairs(previous => new Set(previous).add(pairKey(pair.debitId, pair.creditId)))} onClose={() => { if (!mutationInFlight.current) setPairFinderOpen(false); }} />}
+    {pairFinderOpen && <TransferPairFinder data={data} receipt={inPairFinder ? notification : null} pairs={transferPairs} busy={ledger.pending || ledger.dirty || blocked || !ledger.supported} onJoin={pair => void joinTransferPair(pair)} onSkip={pair => setSkippedPairs(previous => new Set(previous).add(pairKey(pair.debitId, pair.creditId)))} onClose={() => { if (!mutationInFlight.current) setPairFinderOpen(false); }} />}
     {manualMerge && <ManualMergeModal browser={manualMerge.base} file={manualMerge.file} fileName={manualMerge.fileName} busy={ledger.pending} onClose={() => { if (!mutationInFlight.current) setManualMerge(null); }} onMerge={ids => void mergeManual(ids)} />}
     {confirm &&
     <Modal
@@ -1829,6 +1845,6 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       </div>
       <div className="modal-footer"><button className="button primary" data-autofocus onClick={() => setBackupCheck(null)}>Tutup</button></div>
     </Modal>}
-    {!toast?.inTransactionForm && notification}
+    {!toast?.inTransactionForm && !inPairFinder && notification}
   </div></ModalOpenedContext.Provider></CategorySettingsContext.Provider>;
 }

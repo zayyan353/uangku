@@ -56,6 +56,7 @@ button.transaction-open { border: 0; background: none; padding: 0; font-family: 
 .routine-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-base); }
 .routine-name > span { font-size: var(--text-sm); color: var(--text-muted); overflow-wrap: anywhere; }
 .routine-panel .field-help { margin: 0; }
+.routine-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
 @media (max-width: 640px) {
   .routine-list li { flex-wrap: wrap; }
   .routine-name { flex-basis: 100%; }
@@ -110,3 +111,5 @@ html[data-theme="dark"] .checkbox-row.invalid { color: #f0a394; }
 .receipt-remainder { color: var(--warning-text); font-weight: 600; }
 .receipt-split-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .receipt-split-list li { display: flex; justify-content: space-between; gap: 12px; }
+/* MW-295: the delete button of a split line is a full touch target. */
+.receipt-line .icon-button { min-width: 44px; min-height: 44px; }

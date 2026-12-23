@@ -1,7 +1,8 @@
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowLeftRight, BookmarkPlus, Check, ChevronLeft, ChevronRight, Lightbulb, Pencil, Trash2, Zap } from 'lucide-react';
-import { typeHints } from '../lib/entryTypeLabels';
+import { entryFormSubtitle, entryNotePlaceholder, typeHints } from '../lib/entryTypeLabels';
 import { entrySignedAmount, formatDate, formatMoney, isValidDate, makeId, parseMoney, subcategoriesOf, validateEntry, walletBalanceAt, type Currency, type Entry, type State } from '../lib/finance';
+import { moneyInputProblem } from '../lib/moneyInputProblem';
 import { CategorySettingsContext } from '../hooks/useCategorySettings';
 import { categoryChoices, isUncategorized } from '../lib/categorySettings';
 import { orderCategories } from '../lib/categoryOrder';
@@ -13,6 +14,7 @@ import { preferredDestination } from '../lib/preferences';
 import { convertMinorCurrency, deriveCurrencyRate, currencyDigits, isCurrencyConversionConsistent } from '../lib/currencyCatalog';
 import { transferCandidates } from '../lib/review';
 import { latestTransferRate } from '../lib/transferRate';
+import { isAmbiguousRateText } from '../lib/referenceRates';
 import type { StoredData } from '../lib/storage';
 import { isWalletArchived, archivedReadOnlyEntryIds } from '../lib/walletLifecycle';
 import { templateFill, type TransactionTemplate } from '../lib/transactionTemplates';
@@ -44,7 +46,9 @@ const typeLabels = { expense: 'Pengeluaran', income: 'Pemasukan', transfer: 'Tra
 const DUE_DAYS = Array.from({ length: 31 }, (_, index) => index + 1);
 export interface EntrySaveOptions { reason: string; sourceDate: string | null; destinationDate: string | null; declareDates?: true;
   /** MW-181: the entry is a new balance check's difference, computed from the balance the form saw. */
-  balanceCheck?: true }
+  balanceCheck?: true;
+  /** MW-293: two plain rows joined from "Transfer antar dompet"; the join can be taken back from its message. */
+  joinedPair?: true }
 
 export default function TransactionModal({ data, state, receipt, undatedWallets, initialMode, initialWallet, existing, onSave, onSaveTemplate, onRemoveTemplate, onRenameTemplate, onSetTemplateDueDay, onTemplateRecorded, initialTemplate, initialRepeat, initialQuick, templates = [], templatesError = '', budgets, onClose, onBalanceMatched, balanceNeedsRecovery = false, onDelete, onUnpair, disabled = false }: {
   receipt?: ReactNode;
@@ -147,6 +151,10 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   const saving = useRef(false);
   const [askDiscard, setAskDiscard] = useState(false);
   const [templateName, setTemplateName] = useState<string | null>(null);
+  // MW-290: on a phone the name field opened below the fold, so the Save button was out of sight.
+  const templatePanel = useRef<HTMLDivElement>(null);
+  const templateOpen = templateName !== null;
+  useEffect(() => { if (templateOpen) templatePanel.current?.scrollIntoView?.({ block: 'nearest' }); }, [templateOpen]);
   const initialTemplateName = useRef('');
   const [templateError, setTemplateError] = useState('');
   const [savedTemplateName, setSavedTemplateName] = useState('');
@@ -253,7 +261,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   }, [type, source, minor, note, data, merchantWatches, existing, date]);
   // Changing the displayed direction must not round-trip a stored rate through its reciprocal.
   // Only a keystroke replaces the original quote and the direction in which it was entered.
-  const rawRate = /^\d+(?:[.,]\d+)?$/.test(rateInput.text.trim()) ? Number(rateInput.text.replace(',', '.')) : NaN;
+  const rawRate = /^\d+(?:[.,]\d+)?$/.test(rateInput.text.trim()) && !isAmbiguousRateText(rateInput.text) ? Number(rateInput.text.replace(',', '.')) : NaN;
   const rateNumber = rateInput.inverse ? 1 / rawRate : rawRate;
   const canInvert = rawRate > 0 && Number.isFinite(rawRate) && Number.isFinite(1 / rawRate);
   const displayedRate = showInverse === rateInput.inverse ? rateInput.text : canInvert ? editableRate.format(1 / rawRate) : '';
@@ -451,7 +459,8 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
     if (type === 'adjustment' && (date !== today() || date !== balanceDay)) return setError('Cek saldo membandingkan saldo aktual hari ini. Gunakan tanggal hari ini; transaksi masa depan tetap bisa dicatat sebagai pemasukan, pengeluaran, atau transfer.');
     if (type === 'adjustment' && !existing && adjustment?.error) return setError(adjustment.error);
     if (balanceMatches) return onBalanceMatched(source.name, source.id, balanceDay);
-    if (minor === null || !source) return setError('Isi dompet dan nominal yang valid.');
+    if (!source) return setError('Pilih dompetnya dulu.');
+    if (minor === null) return setError(moneyInputProblem(amount, source.currency) ?? 'Isi nominal yang valid.');
     if (type === 'movement' && minor <= 0) return setError('Isi nominal perpindahan lebih besar dari nol; gunakan pilihan arah untuk masuk atau keluar rekening.');
     if (crossCurrency && (!Number.isFinite(effectiveRate) || effectiveRate <= 0 || toMinor === null || !Number.isSafeInteger(toMinor) || toMinor <= 0)) return setError('Kurs dan nominal diterima harus valid dan lebih besar dari nol. Periksa kolom kurs atau jumlah diterima.');
     if (crossCurrency && !confirmed) return setError('Konfirmasi kurs transaksi ini terlebih dahulu.');
@@ -528,7 +537,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   const invalid = { amount: /nominal|saldo yang/i.test(error), date: /tanggal/i.test(error), wallet: /dompet/i.test(error) && !/nominal/i.test(error), confirm: /^Konfirmasi kurs/.test(error) };
   const options: TxMode[] = importedPending ? (incomingPending ? ['income', 'movement', 'transfer'] : ['expense', 'movement', 'transfer']) : ['expense', 'income', 'movement', 'transfer', 'adjustment'];
   const title = importedPending ? 'Cek transaksi ini' : type === 'adjustment' ? 'Cek saldo' : existing ? 'Ubah transaksi' : type === 'transfer' ? 'Pindah uang' : 'Catat transaksi';
-  const subtitle = importedPending ? 'Pilih jenis yang benar. Dompet, tanggal, dan nominal mengikuti mutasi bank.' : type === 'movement' ? 'Satu sisi rekening. Tidak dihitung sebagai belanja atau pemasukan; cash tidak dibukukan.' : type === 'transfer' ? 'Uangnya berpindah. Total belanja tetap sama.' : 'Catat secukupnya. Kategori bisa dibereskan nanti.';
+  const subtitle = entryFormSubtitle(type, importedPending);
   return <Modal title={askDiscard ? 'Buang isian transaksi?' : title} subtitle={askDiscard ? undefined : subtitle} onClose={askDiscard ? () => setAskDiscard(false) : requestClose}>
     {!askDiscard && receipt}
     {askDiscard && <>
@@ -538,7 +547,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
         <button type="button" className="button danger" disabled={disabled} onClick={onClose}>Buang isian</button>
       </div>
     </>}
-    <form onSubmit={submit} hidden={askDiscard}><fieldset className="fieldset-contents" disabled={disabled || !!existing && readOnlyEntryIds.has(existing.id)}><div className="modal-body">
+    <form onSubmit={submit} hidden={askDiscard} noValidate><fieldset className="fieldset-contents" disabled={disabled || !!existing && readOnlyEntryIds.has(existing.id)}><div className="modal-body">
       {(isWalletArchived(data, walletId) || type === 'transfer' && isWalletArchived(data, toWalletId) || existing && readOnlyEntryIds.has(existing.id)) && <div className="notice warning">Dompet terkait sudah diarsipkan. Pulihkan di menu Dompet sebelum menyimpan; isian tetap dipertahankan.</div>}
       {bankHint && bankHint.kind !== 'none' && <div className={`notice ${bankHint.pending ? 'warning' : ''} bank-operation-hint`} data-bank-operation={bankHint.kind}><strong>{bankHint.label}.</strong> {bankHint.warning}</div>}
       {(type === 'transfer' ? sourceDate > today() || destinationDate > today() : date > today()) && <div className="notice warning" role="note">Tanggal masa depan: catatan ini belum masuk saldo aktual sampai tanggal posting masing-masing tiba.</div>}
@@ -559,7 +568,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
       </div>}
       {fillNotice?.quick && <div className={`notice ${fillNotice.warnings.length ? 'warning' : 'success'}`} role="status" data-testid="quick-entry-notice">{fillNotice.text ?? 'Formulir diisi dari alamat Catat cepat dengan tanggal hari ini.'} Belum ada yang dicatat; periksa lalu simpan.{fillNotice.warnings.map(warning => <span key={warning} className="template-fill-warning">{warning}</span>)}</div>}
       {repeatNotice && <div className={`notice ${repeatNotice.warnings.length ? 'warning' : 'success'}`} role="status" data-testid="repeat-notice">Formulir diisi dari transaksi {formatDate(repeatNotice.date)} dengan tanggal hari ini. Belum ada yang dicatat; periksa lalu simpan.{repeatNotice.warnings.map(warning => <span key={warning} className="template-fill-warning">{warning}</span>)}</div>}
-      <TypeChoices options={options} type={type} onChange={changeType} />
+      <TypeChoices options={options} type={type} onChange={changeType} focusActive={importedPending} />
       <p className="field-help type-hint" data-testid="type-hint">{typeHints[type]}</p>
       {suggestedPairs.length > 0 && <div className="transfer-suggestion"><strong>Mungkin pasangan transfer</strong><p>Nominal sama, arah berlawanan, di dompet lain. Pilih pasangan yang benar, lalu simpan. Dua catatan itu digabung jadi satu transfer.</p>{suggestedPairs.map(candidate => {
         const pair = state.entries.find(e => e.id === candidate.id)!;
@@ -595,7 +604,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
             <button type="button" className="text-link" aria-pressed={showInverse} disabled={!!rateInput.text && !canInvert}
               onClick={() => { setShowInverse(!showInverse); setConfirmed(false); }}>Balik arah kurs</button>
           </> : <label className="field"><span id="transaction-received-label" className="field-label">Nominal yang diterima ({destination.currency})</span><input required aria-labelledby="transaction-received-label" aria-invalid={invalidFx} aria-describedby="fx-input-help fx-input-feedback" className="field-input" inputMode="decimal" placeholder="0" value={received} disabled={!!incomingPending} onChange={e => { setReceived(e.target.value); setConfirmed(false); }} /><MoneyEcho text={received} currency={destination.currency} /></label>}
-          <p id="fx-input-help" className="field-help">{fxMode === 'rate' ? `Isi kurs dari transaksi tanpa pemisah ribuan. Gunakan koma atau titik untuk desimal. Jumlah ${destination.currency} dihitung dari nominal di atas.` : `Isi jumlah ${destination.currency} yang benar-benar masuk; kursnya dihitung sendiri.`}</p>{invalidFx && <p id="fx-input-feedback" className="notice error" role="alert">Kurs atau nominal diterima belum valid. Gunakan angka positif tanpa pemisah ribuan untuk kurs.</p>}<div className="rate-preview"><ArrowLeftRight size={18} /><div><strong>{toMinor !== null && Number.isSafeInteger(toMinor) ? <PrivateAmount value={toMinor} currency={destination.currency} /> : '—'} diterima</strong><span>1 {source.currency} = {Number.isFinite(effectiveRate) ? <PrivateValue text={`${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 8 }).format(effectiveRate)} ${destination.currency}`} currency={destination.currency} /> : `… ${destination.currency}`}</span>{Number.isFinite(effectiveRate) && effectiveRate > 0 && effectiveRate < 1 && <span data-testid="rate-inverse">atau 1 {destination.currency} ≈ <PrivateValue text={`${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 4 }).format(1 / effectiveRate)} ${source.currency}`} currency={source.currency} /></span>}</div></div>
+          <p id="fx-input-help" className="field-help">{fxMode === 'rate' ? `Isi kurs dari transaksi tanpa titik ribuan; pecahan memakai koma. Jumlah ${destination.currency} dihitung dari nominal di atas.` : `Isi jumlah ${destination.currency} yang benar-benar masuk; kursnya dihitung sendiri.`}</p>{invalidFx && <p id="fx-input-feedback" className="notice error" role="alert">Kurs atau nominal diterima belum valid. Tulis kurs tanpa titik ribuan; pecahan memakai koma.</p>}<div className="rate-preview"><ArrowLeftRight size={18} /><div><strong>{toMinor !== null && Number.isSafeInteger(toMinor) ? <PrivateAmount value={toMinor} currency={destination.currency} /> : '—'} diterima</strong><span>1 {source.currency} = {Number.isFinite(effectiveRate) ? <PrivateValue text={`${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 8 }).format(effectiveRate)} ${destination.currency}`} currency={destination.currency} /> : `… ${destination.currency}`}</span>{Number.isFinite(effectiveRate) && effectiveRate > 0 && effectiveRate < 1 && <span data-testid="rate-inverse">atau 1 {destination.currency} ≈ <PrivateValue text={`${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 4 }).format(1 / effectiveRate)} ${source.currency}`} currency={source.currency} /></span>}</div></div>
           {lastRate && Number.isFinite(effectiveRate) && effectiveRate > 0 && !invalidFx
             && (effectiveRate > lastRate.rate * 100 || effectiveRate < lastRate.rate / 100) &&
             <p className="notice warning" role="status" data-testid="fx-rate-warning">
@@ -619,16 +628,16 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
           : <>{budgetLeft.remaining >= 0 ? `Sisa anggaran ${category} ${budgetPeriod}: ${formatMoney(budgetLeft.remaining, budgetCurrency)}.` : `Anggaran ${category} ${budgetPeriod} sudah lewat ${formatMoney(-budgetLeft.remaining, budgetCurrency)}.`}{budgetCounted ? ' Sudah termasuk transaksi ini.' : budgetLeft.after !== undefined && (budgetLeft.after >= 0 ? ` Setelah transaksi ini: sisa ${formatMoney(budgetLeft.after, budgetCurrency)}.` : ` Setelah transaksi ini: lewat ${formatMoney(-budgetLeft.after, budgetCurrency)}.`)}{carryText}</>} Dari pengeluaran terkonfirmasi di semua rekening {budgetCurrency}.</span>}</label>}
         {droppedSubcategory && !subcategory.trim() && (type === 'expense' || type === 'income') && <p className="field full field-help subcategory-dropped" role="status" data-testid="subcategory-dropped">Sub-kategori “{droppedSubcategory.name}” milik {droppedSubcategory.from} dilepas karena kategorinya diganti.{subcategoryShown && <> <button type="button" className="text-link" onClick={() => { setSubcategory(droppedSubcategory.name); setDroppedSubcategory(null); }}>Pakai juga di {category}</button></>}</p>}
         {subcategoryShown && <label className="field full"><span className="field-label">Sub-kategori <span className="optional">opsional</span></span><input className="field-input" aria-label="Sub-kategori" maxLength={80} list="transaction-subcategories" value={subcategory} placeholder={`Contoh: rincian dari ${category}`} onChange={e => { setSubcategory(e.target.value); setDroppedSubcategory(null); }} />{subcategoryOptions.length > 0 && <datalist id="transaction-subcategories">{subcategoryOptions.map(name => <option key={name} value={name} />)}</datalist>}</label>}
-        <label className="field full"><span className="field-label">Keterangan <span className="optional">opsional</span></span><input className="field-input" maxLength={2000} value={note} placeholder="Contoh: makan siang, pembayaran tagihan…" onChange={e => setNote(e.target.value)} />{noteSuggestions.length > 0 && <span className="category-suggest" role="group" aria-label="Saran kategori dari keterangan"><Lightbulb size={16} aria-hidden="true" /> Saran kategori:{noteSuggestions.map(name => <button key={name} type="button" className="text-link" onClick={e => { e.preventDefault(); chooseCategory(name); }}>{name}</button>)}</span>}{merchantsOver.length > 0 && <span className="field-help merchant-over" role="status" data-testid="merchant-over">{hidden
+        <label className="field full"><span className="field-label">Keterangan <span className="optional">opsional</span></span><input className="field-input" maxLength={2000} value={note} placeholder={entryNotePlaceholder(type)} onChange={e => setNote(e.target.value)} />{noteSuggestions.length > 0 && <span className="category-suggest" role="group" aria-label="Saran kategori dari keterangan"><Lightbulb size={16} aria-hidden="true" /> Saran kategori:{noteSuggestions.map(name => <button key={name} type="button" className="text-link" onClick={e => { e.preventDefault(); chooseCategory(name); }}>{name}</button>)}</span>}{merchantsOver.length > 0 && <span className="field-help merchant-over" role="status" data-testid="merchant-over">{hidden
           ? `Kalau disimpan, ${merchantsOver.length === 1 ? 'satu tempat' : `${merchantsOver.length} tempat`} yang dipantau lewat batas ${monthPeriod}.`
           : merchantsOver.map(row => `Kalau disimpan, pantauan “${row.watch.name}” ${monthPeriod} jadi ${formatMoney(row.spent, row.watch.currency)} dari batas ${formatMoney(row.watch.limit, row.watch.currency)}, lewat ${formatMoney(-row.left, row.watch.currency)}.`).join(' ')}</span>}</label>
         {canTemplate && <div className="field full template-save">
-          {templateName === null ? <button type="button" className="button secondary small" onClick={openTemplate}><BookmarkPlus size={16} /> Simpan sebagai template</button> : <div className="template-save-panel" aria-busy={templateSaving}>
+          {templateName === null ? <button type="button" className="button secondary small" onClick={openTemplate}><BookmarkPlus size={16} /> Simpan sebagai template</button> : <div ref={templatePanel} className="template-save-panel" aria-busy={templateSaving}>
             <label className="field"><span className="field-label">Nama template</span><input className="field-input" aria-label="Nama template" maxLength={60} value={templateName} disabled={templateSaving} onChange={e => { setTemplateName(e.target.value); setTemplateError(''); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void saveTemplate(); } }} /><span className="field-help">{type === 'transfer' ? 'Menyimpan dompet asal dan tujuan, nominal yang keluar, biaya tambahan, dan keterangan di atas. Kurs dan tanggal tidak disimpan.' : 'Menyimpan jenis, dompet, kategori, nominal, dan keterangan di atas.'} Kosongkan nominal bila jumlahnya berubah-ubah. Tidak mencatat transaksi.</span></label>
             <div className="template-save-actions"><button type="button" className="button secondary small" disabled={templateSaving} onClick={() => { setTemplateName(null); setTemplateError(''); }}>Batal</button><button type="button" className="button primary small" disabled={templateSaving} onClick={() => void saveTemplate()}><BookmarkPlus size={16} /> {templateSaving ? 'Menyimpan…' : 'Simpan template'}</button></div>
           </div>}
           {templateError && <p className="notice error" role="alert">{templateErrorText(templateError)}</p>}
-          {savedTemplateName && <p className="notice success" role="status">Template{!hidden && ` “${savedTemplateName}”`} tersimpan. Transaksi belum dicatat; klik Simpan transaksi bila ingin mencatatnya sekarang.</p>}
+          {savedTemplateName && <p className="notice success" role="status">Template{!hidden && ` “${savedTemplateName}”`} tersimpan. Transaksi belum dicatat; pilih Simpan transaksi bila ingin mencatatnya sekarang.</p>}
         </div>}
         {existing && <SourceDetails data={data} entry={existing} />}
         {showReason && <label className="field full"><span className="field-label">Alasan perubahan finansial atau tanggal</span><input aria-label="Alasan perubahan" className="field-input" maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} placeholder="Contoh: koreksi nominal sesuai bukti pembayaran" /><span className="field-help">Kategori dan keterangan dapat dirapikan; data bank asli tetap disimpan terpisah.</span></label>}
@@ -639,7 +648,8 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
 }
 
 /** Jenis transaksi dalam satu baris; bila tidak muat, baris bisa digeser dan pilihan aktif selalu terlihat. */
-function TypeChoices({ options, type, onChange }: { options: TxMode[]; type: TxMode; onChange: (type: TxMode) => void }) {
+/** focusActive: MW-296, an imported row to check opens on its type choice, the one decision the form asks for. */
+function TypeChoices({ options, type, onChange, focusActive }: { options: TxMode[]; type: TxMode; onChange: (type: TxMode) => void; focusActive?: boolean }) {
   const row = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ before: false, after: false });
   useLayoutEffect(() => {
@@ -665,7 +675,7 @@ function TypeChoices({ options, type, onChange }: { options: TxMode[]; type: TxM
   const nudge = (direction: 1 | -1) => { const el = row.current; if (el) el.scrollBy({ left: direction * el.clientWidth * 0.6, behavior: 'smooth' }); };
   return <div className="type-choices">
     {edges.before && <button type="button" className="type-scroll before" tabIndex={-1} aria-hidden="true" onClick={() => nudge(-1)}><ChevronLeft size={16} /></button>}
-    <div ref={row} className="segmented-control transaction-types" role="group" aria-label="Jenis transaksi" data-more-before={edges.before || undefined} data-more-after={edges.after || undefined}>{options.map(t => <button key={t} type="button" aria-pressed={type === t} className={type === t ? 'active' : ''} onClick={() => onChange(t)}>{t === 'adjustment' ? 'Cek saldo' : typeLabels[t]}</button>)}</div>
+    <div ref={row} className="segmented-control transaction-types" role="group" aria-label="Jenis transaksi" data-more-before={edges.before || undefined} data-more-after={edges.after || undefined}>{options.map(t => <button key={t} type="button" aria-pressed={type === t} data-autofocus={focusActive && type === t ? '' : undefined} className={type === t ? 'active' : ''} onClick={() => onChange(t)}>{t === 'adjustment' ? 'Cek saldo' : typeLabels[t]}</button>)}</div>
     {edges.after && <button type="button" className="type-scroll after" tabIndex={-1} aria-hidden="true" onClick={() => nudge(1)}><ChevronRight size={16} /></button>}
   </div>;
 }

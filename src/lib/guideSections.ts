@@ -92,6 +92,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Di formulir Catat transaksi, pilih “Simpan sebagai template”.',
       'Beri tanggal jatuh tempo tiap bulan kalau perlu (mis. kos tanggal 5).',
       'Template bertanggal muncul di “Rutin bulan ini” di Ringkasan. Pilih Catat untuk membuka formulirnya yang sudah terisi.',
+      'Sudah mencatat tagihannya dengan cara lain, misalnya dari mutasi bank? Pilih “Sudah dicatat”. Tidak ada transaksi baru yang dibuat, dan “Urungkan” membatalkan tandanya.',
     ],
     notes: ['Tidak ada yang dicatat otomatis. Transaksi baru tersimpan setelah kamu menekan Simpan.'],
   },
@@ -141,6 +142,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
     notes: [
       'File maksimal 8 MiB, satu rekening dan satu mata uang per file.',
+      'Di CSV/Excel umum, format tanggal, pemisah desimal, dan urutan file diberi “Pakai saran” bila isi filenya cukup jelas. Tetap cocokkan dengan tabel contoh.',
       'File tanpa kolom saldo bisa diimpor dengan mencentang “File ini tidak punya kolom saldo”; saldonya dicek sendiri sesudahnya.',
       'Mengimpor file yang sama atau periode yang tumpang tindih menandai baris lama sebagai duplikat.',
       'Baris yang belum jelas jenisnya ditandai “Perlu dicek”. Pilih “Rapikan … catatan” untuk meninjaunya.',
@@ -173,7 +175,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Pilih “Periksa” untuk melihat daftar pasangannya.',
       'Pilih “Gabung jadi transfer” kalau memang cuma pindah dompet, atau “Bukan transfer” kalau bukan.',
     ],
-    notes: ['Pasangan yang punya calon lain diberi tanda “Pastikan pasangannya benar”.'],
+    notes: ['Pasangan yang punya calon lain diberi tanda “Pastikan pasangannya benar”.', 'Salah gabung? Pilih “Urungkan” di pesan yang muncul, selama belum ada perubahan lain. “Bukan transfer” menyembunyikan pasangan sampai Uangku dibuka lagi.'],
   },
   {
     id: 'riwayat',
@@ -185,8 +187,8 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Cari keterangan, kategori, atau nominal di kolom pencarian.',
       'Saring per dompet, jenis, atau kategori. Kategori yang sudah dihapus dari pengaturan tapi masih dipakai catatan lama ada di bagian “Tidak ada lagi di pengaturan” pada filter kategori. Pilih beberapa baris untuk memberi kategori sekaligus.',
       'Buka “Filter lanjutan” untuk menyaring nominal dari dan sampai, atau tanggal dari dan sampai. Rentang tanggal boleh melewati beberapa bulan.',
-      'Klik judul transaksi untuk melihat rincian, mengubah, atau mencatatnya lagi.',
-      'Salah hapus, salah ubah, atau salah kategori? Tekan “Urungkan” di pesan yang muncul sesudahnya. Transaksi dari mutasi bank tidak bisa diurungkan dengan cara ini.',
+      'Ketuk atau klik judul transaksi untuk melihat rincian, mengubah, atau mencatatnya lagi.',
+      'Salah hapus, salah ubah, atau salah kategori? Tekan “Urungkan” di pesan yang muncul sesudahnya. Pesannya tidak hilang selama ditunjuk atau dipilih dengan keyboard. Transaksi dari mutasi bank tidak bisa diurungkan dengan cara ini.',
     ],
   },
   {
@@ -196,7 +198,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     open: 'transactions',
     steps: [
       'Di Transaksi, ketuk nominal sebuah pengeluaran untuk membuka “Rincian transaksi”, lalu pilih “Pecah struk”.',
-      'Isi kategori dan nominal tiap baris. “Tambah baris” mengisi sisa yang belum dibagi. Jumlah semua baris harus sama dengan nominal transaksi.',
+      'Isi kategori dan nominal tiap baris. Selama nominal baris pertama belum diketik, baris itu menyimpan sisanya sendiri, jadi cukup isi baris lain. “Tambah baris” mengisi sisa yang belum dibagi. Jumlah semua baris harus sama dengan nominal transaksi.',
       'Pilih “Simpan pecahan”. Baris transaksinya lalu menulis “Dipecah” dengan kategori-kategorinya.',
     ],
     notes: [
@@ -250,7 +252,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Pemakaiannya terlihat di kartu “Kategori pengeluaran terkonfirmasi” di Ringkasan.',
     ],
     notes: [
-      'Saat pemakaian mencapai 80% atau lebih, Ringkasan menampilkan peringatan.',
+      'Saat pemakaian mencapai 80% atau lebih, Ringkasan menampilkan peringatan, dan baris kategorinya menulis “hampir habis” di samping sisanya. Di pilihan “Tambah anggaran”, kategori yang selama ini hanya dipakai untuk pemasukan, seperti Gaji, ada di bagian bawah.',
       'Belum tahu angkanya? Buka “Isi batas anggaran dari riwayat” di bawah daftar kategori, pilih rata-rata 3 bulan atau bulan lalu, lalu “Pakai batas ini”. Di tab Anggaran pada Kelola kategori ada tombol yang sama di “Isi dari riwayat”; kolomnya terisi, tapi baru tersimpan setelah “Simpan pengaturan”.',
       'Kalau batas seluruh pengeluaran diisi, di bawahnya ada grafik laju belanja: garis putus-putus adalah laju ideal sampai akhir bulan, garis penuh adalah belanja yang sudah terjadi. Kalimat di bawahnya bilang lebih cepat, sesuai, atau di bawah laju. Kategori yang punya anggaran sendiri juga dapat grafik laju yang lebih kecil di bawah barisnya.',
       'Centang “Sisa anggaran bulan lalu ikut ke bulan ini” di bawah daftar kategori kalau sisa bulan lalu mau menambah batas bulan ini. Yang lewat bulan lalu ikut mengurangi. Hanya satu bulan yang ikut, dan batas yang kamu atur tidak berubah. Sisa anggaran di formulir pengeluaran dan Salin ringkasan untuk AI memakai batas yang sama.',

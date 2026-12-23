@@ -79,7 +79,7 @@ export default function WalletsPage({
         <div className="wallet-grid">{wallets.map(w => {
           const row = freshness?.get(w.id);
           const checked = freshness ? checkedOn(w.id) : null;
-          return <section key={w.id} className="wallet-card" data-wallet-id={w.id}><div className="wallet-card-top"><WalletSymbol wallet={w} /><span className="wallet-info"><strong>{w.name}</strong><span>{kindLabel(w.kind)}{walletView === 'archive' ? ' · Arsip' : ''}</span></span>{walletView === 'active' && <button className="text-link wallet-edit" aria-label={`Atur dompet ${w.name}`} onClick={() => onOpenWallet(w)}><Settings2 size={16} /> Atur</button>}</div><span className="wallet-card-label">Saldo aktual {formatDate(clockDay)}</span><WalletBalance balance={actualBalance(w.id)} currency={w.currency} />
+          return <section key={w.id} className="wallet-card" data-wallet-id={w.id}><div className="wallet-card-top"><WalletSymbol wallet={w} /><span className="wallet-info"><strong title={w.name}>{w.name}</strong><span>{kindLabel(w.kind)}{walletView === 'archive' ? ' · Arsip' : ''}</span></span>{walletView === 'active' && <button className="text-link wallet-edit" aria-label={`Atur dompet ${w.name}`} onClick={() => onOpenWallet(w)}><Settings2 size={16} /> Atur</button>}</div><span className="wallet-card-label">Saldo aktual {formatDate(clockDay)}</span><WalletBalance balance={actualBalance(w.id)} currency={w.currency} />
             <p className="wallet-card-fresh" data-testid="wallet-freshness" data-last-record={row?.lastRecordOn ?? ''} data-statement-through={row?.statementThrough ?? ''}>
               {freshness ? freshnessText(row, clockDay) : 'Tanggal catatan dan mutasi belum dapat dipastikan.'}
             </p>

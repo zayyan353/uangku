@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { formatMoney, parseMoney, type Currency, type Entry } from '../lib/finance';
 import { formatMoneyInput } from '../lib/moneyFormatting';
-import { RECEIPT_MAX_LINES, receiptLinesFromForm, receiptRemainder, type ReceiptLine } from '../lib/receiptSplits';
+import { RECEIPT_MAX_LINES, receiptFirstLineRest, receiptLinesFromForm, receiptRemainder, type ReceiptLine } from '../lib/receiptSplits';
 import { FailureText } from './FailureText';
 import Modal from './Modal';
 import { PrivateValue } from './PrivacyAmounts';
@@ -19,12 +19,20 @@ export default function ReceiptSplitDialog({ entry, currency, categoryNames, lin
   const row = (key: number, category: string, amount: number | null): Row => ({ key, category, amount: amount === null ? '' : formatMoneyInput(amount, currency) });
   const [rows, setRows] = useState<Row[]>(() => lines?.length ? lines.map((line, index) => row(index, line.category, line.amount)) : [row(0, entry.category, entry.amount), row(1, '', null)]);
   const [error, setError] = useState('');
+  // MW-295: on a new split the first line keeps whatever the other lines leave, until its own amount is typed.
+  const [firstTyped, setFirstTyped] = useState(!!lines?.length);
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
   const parsed = rows.map(item => ({ category: item.category, amount: item.amount.trim() ? parseMoney(item.amount, currency) : null }));
   const remainder = receiptRemainder(entry, parsed);
   const names = [...new Set([...categoryNames, ...rows.map(item => item.category).filter(Boolean)])];
-  const update = (key: number, change: Partial<Row>) => { setRows(current => current.map(item => item.key === key ? { ...item, ...change } : item)); setError(''); };
+  const update = (key: number, change: Partial<Row>) => { setRows(current => fillFirst(current.map(item => item.key === key ? { ...item, ...change } : item), firstTyped || (key === current[0]?.key && 'amount' in change))); setError(''); if (key === rows[0]?.key && 'amount' in change) setFirstTyped(true); };
+  /** The first line gets the total less the other lines while it was not typed in and the rest still fits. */
+  function fillFirst(next: Row[], typed: boolean): Row[] {
+    if (typed || !next.length) return next;
+    const rest = receiptFirstLineRest(entry, next.slice(1).map(item => item.amount.trim() ? parseMoney(item.amount, currency) ?? Number.NaN : null));
+    return rest === null ? next : [{ ...next[0], amount: formatMoneyInput(rest, currency) }, ...next.slice(1)];
+  }
 
   async function run(next: ReceiptLine[] | null) {
     if (saving.current) return;
@@ -46,7 +54,7 @@ export default function ReceiptSplitDialog({ entry, currency, categoryNames, lin
         <p>Total transaksi <strong><PrivateValue text={formatMoney(entry.amount, currency)} currency={currency} /></strong></p>
         <ol className="receipt-lines">{rows.map((item, index) => <li key={item.key} className="receipt-line">
           <label className="field"><span className="field-label">Kategori baris {index + 1}</span>
-            <select className="field-input" value={item.category} disabled={busy} onChange={event => update(item.key, { category: event.target.value })}>
+            <select className="select-input" value={item.category} disabled={busy} onChange={event => update(item.key, { category: event.target.value })}>
               <option value="">Pilih kategori</option>
               {names.map(name => <option key={name} value={name}>{name}</option>)}
             </select>
@@ -54,7 +62,7 @@ export default function ReceiptSplitDialog({ entry, currency, categoryNames, lin
           <label className="field"><span className="field-label">Nominal baris {index + 1}</span>
             <input className="field-input" inputMode="decimal" value={item.amount} disabled={busy} placeholder="0" onChange={event => update(item.key, { amount: event.target.value })} />
           </label>
-          <button type="button" className="icon-button" aria-label={`Hapus baris ${index + 1}`} disabled={busy || rows.length <= 2} onClick={() => { setRows(current => current.filter(other => other.key !== item.key)); setError(''); }}><Trash2 size={16} /></button>
+          <button type="button" className="icon-button" aria-label={`Hapus baris ${index + 1}`} disabled={busy || rows.length <= 2} onClick={() => { setRows(current => fillFirst(current.filter(other => other.key !== item.key), firstTyped || index === 0)); if (index === 0) setFirstTyped(true); setError(''); }}><Trash2 size={16} /></button>
         </li>)}</ol>
         <button type="button" className="text-link" disabled={busy || rows.length >= RECEIPT_MAX_LINES} onClick={() => setRows(current => [...current, row(Math.max(...current.map(item => item.key)) + 1, '', remainder > 0 ? remainder : null)])}><Plus size={16} /> Tambah baris</button>
         <p className={remainder === 0 ? 'field-help' : 'field-help receipt-remainder'} data-testid="receipt-remainder" data-remainder={remainder}>

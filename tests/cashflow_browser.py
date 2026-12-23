@@ -2938,12 +2938,15 @@ def savings_rate(case):
     card.get_by_role('button', name='12 bulan', exact=True).click()
     expect(card).to_have_attribute('data-range', '12')
     expect(rows).to_have_count(12)
-    for kind, script in [('savings-rate-text', TEXT_CONTRAST_JS), ('savings-rate-controls', CONTROL_CONTRAST_JS)]:
-        result = page.evaluate(script)
-        result['kind'] = kind
-        case.contrasts.append(result)
-        assert result['samples'] > 0, 'No visible contrast samples'
-        assert not result['failures'], result['failures']
+    # MW-276: the card has no field, only buttons, so its controls are measured as text. The field check that stood
+    # here only ever found the select inside the closed "Ikon kategori" card, which is now hidden like other folds.
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'savings-rate-text'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    range_buttons = [sample for sample in result['results'] if sample['tag'] == 'BUTTON' and 'bulan' in sample['text']]
+    assert len(range_buttons) >= 2, [sample['text'] for sample in result['results']][:30]
     area = card.bounding_box()
     assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
@@ -4398,9 +4401,17 @@ def receipt_split(case):
     form = page.get_by_test_id('receipt-split')
     expect(form).to_be_visible()
     expect(form.get_by_role('combobox', name='Kategori baris 1', exact=True)).to_have_value('Belanja')
+    first = form.get_by_label('Nominal baris 1', exact=True)
+    whole = first.input_value()
+    remainder = form.get_by_test_id('receipt-remainder')
+    # MW-295: until line 1 is typed in, it keeps what the other lines leave.
+    form.get_by_label('Nominal baris 2', exact=True).fill('80')
+    expect(remainder).to_have_attribute('data-remainder', '0')
+    expect(first).not_to_have_value(whole)
+    form.get_by_label('Nominal baris 2', exact=True).fill('')
+    expect(first).to_have_value(whole)
     form.get_by_role('combobox', name='Kategori baris 1', exact=True).select_option('Makan & minum')
     form.get_by_label('Nominal baris 1', exact=True).fill('300')
-    remainder = form.get_by_test_id('receipt-remainder')
     expect(remainder).to_have_attribute('data-remainder', '8000')
     form.get_by_label('Nominal baris 2', exact=True).fill('90')
     expect(remainder).to_have_attribute('data-remainder', '-1000')

@@ -273,6 +273,8 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .import-dropzone h3 { color: var(--text-emphasis, var(--text-accent)); font-size: var(--text-xl); font-weight: 600; margin: 0 0 8px; }
 .import-dropzone p { font-size: var(--text-md); line-height: 1.8; margin: 0 0 16px; }
 .import-dropzone input[type=file] { max-width: 100%; font-size: var(--text-md); }
+.drop-say-tap { display: none; }
+@media (hover: none) and (pointer: coarse) { .drop-say-drag { display: none; } .drop-say-tap { display: inline; } }
 .import-info { font-size: var(--text-md); line-height: 1.85; color: var(--text-muted); }
 .import-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 24px 0; }
 .import-step { display: flex; gap: 8px; align-items: flex-start; font-size: var(--text-md); line-height: 1.7; color: var(--text-muted); }

@@ -134,38 +134,38 @@ standar di atas, termasuk melihat tampilannya di browser.
 
 | Fungsi | Sisa |
 |---|---|
-| Dompet dan saldo awal | Periksa standar |
-| Cek saldo | ~~D2~~ beres; periksa standar |
-| Grafik saldo per dompet | ~~D4~~ beres; periksa standar |
+| Dompet dan saldo awal | ~~Periksa standar~~ beres di MW-284 dan MW-285: pesan nominal yang terlalu besar, nama panjang dipotong rapi |
+| Cek saldo | ~~D2~~ beres; ~~periksa standar~~ beres di MW-286: kata-kata formulirnya khusus cek saldo |
+| Grafik saldo per dompet | ~~D4~~ beres; ~~periksa standar~~ beres di MW-286: sudah memenuhi kedelapan standar (nama panjang dan saldo besar tetap muat) |
 | Saldo minimum dompet | ~~Kartunya hilang di mode sederhana~~ beres di MW-255: peringatannya tetap tampil di mode sederhana |
-| Beberapa mata uang | Periksa standar |
+| Beberapa mata uang | ~~Periksa standar~~ beres di MW-287 dan MW-288: nama mata uang berbahasa Indonesia, kurs "1.000" tidak terbaca 1 |
 
 ### Catat dan impor
 
 | Fungsi | Sisa |
 |---|---|
-| Catat transaksi dan pindah uang | Periksa standar |
+| Catat transaksi dan pindah uang | ~~Periksa standar~~ beres di MW-289: pesan kosong memakai bahasa Uangku, bukan bahasa perangkat |
 | Catat cepat dari iPhone | ~~MW-185b tombol "Salin alamat Catat cepat"~~ beres |
-| Template dan "Rutin bulan ini" | Periksa standar |
-| Impor mutasi bank | Periksa standar (ide 19 tetap menunggu contoh file) |
+| Template dan "Rutin bulan ini" | ~~Periksa standar~~ beres di MW-290 dan MW-291: kolom nama template terlihat di HP, "Sudah dicatat" untuk tagihan yang dicatat dengan cara lain |
+| Impor mutasi bank | ~~Periksa standar~~ beres di MW-292: saran format tanggal, nama baris pratinjau, pesan file yang sudah diimpor (ide 19 tetap menunggu contoh file) |
 | Kategori otomatis | Periksa standar |
-| Transfer antar dompet | Periksa standar |
+| Transfer antar dompet | ~~Periksa standar~~ beres di MW-293: gabung bisa diurungkan, tombol menyebut pasangannya. "Bukan transfer" belum diingat setelah dibuka lagi (perlu keputusan pemilik soal format simpan) |
 
 ### Transaksi
 
 | Fungsi | Sisa |
 |---|---|
 | Cari dan filter | ~~Filter kategori hanya memuat kategori dari pengaturan~~ beres di MW-256: kategori lama yang masih dipakai catatan punya bagian sendiri |
-| Batalkan hapus atau ubah | Periksa standar |
+| Batalkan hapus atau ubah | ~~Periksa standar~~ beres di MW-293 dan MW-294: gabung transfer bisa diurungkan, pesan tidak hilang selama dipakai |
 | Sub-kategori | ~~Sub-kategori terhapus diam-diam saat kategori diganti~~ beres di MW-257: formulir memberi tahu dan menawarkan membawanya |
-| Pecah struk | ~~D3~~ beres; periksa standar |
-| Cek kerapian | Periksa standar |
+| Pecah struk | ~~D3~~ beres; ~~periksa standar~~ beres di MW-295: baris pertama mengikuti sisa, tombol hapus 44px |
+| Cek kerapian | ~~Periksa standar~~ beres di MW-296: cek impor dibuka di pilihan jenis, tanda minus sama |
 
 ### Anggaran
 
 | Fungsi | Sisa |
 |---|---|
-| Anggaran bulanan | Periksa standar |
+| Anggaran bulanan | ~~Periksa standar~~ beres di MW-297: kategori pemasukan di bawah pilihan, baris 80% bilang hampir habis, selisih laju dibulatkan |
 | Isi anggaran dari riwayat | ~~MW-193b tombol yang sama di tab Anggaran~~ beres |
 | Anggaran berlanjut | ~~MW-192b sisa anggaran di formulir pengeluaran~~ beres |
 | Anggaran mingguan | ~~D1~~ beres; periksa standar |
@@ -203,12 +203,12 @@ standar di atas, termasuk melihat tampilannya di browser.
 
 | Fungsi | Sisa |
 |---|---|
-| Utang dan cicilan | Periksa standar |
+| Utang dan cicilan | ~~Periksa standar~~ beres di MW-282: sudah memenuhi kedelapan standar |
 | Kartu kredit | ~~MW-183b~~ beres (lihat Aman dibelanjakan) |
 | Patungan dan utang teman | ~~MW-196b catat pelunasan langsung dari kartu~~ beres |
 | Target tabungan | ~~MW-182b tagihan tahunan sebagai target~~ beres: tombol “Ulangi tahun depan” |
-| Aturan nabung kecil | Periksa standar |
-| Tantangan 52 minggu | Periksa standar |
+| Aturan nabung kecil | ~~Periksa standar~~ beres di MW-281: contohnya kini menyebut mata uang target |
+| Tantangan 52 minggu | ~~Periksa standar~~ beres di MW-277 dan MW-281: contohnya menyebut mata uang |
 | Hitungan pembulatan | ~~MW-197b catat sebagai transfer~~ beres: tombol “Catat ke tabungan” |
 | Harga dalam jam kerja | ~~MW-199b perkiraan gaji sebagai pemasukan~~ beres: centang di “Perkiraan saldo akhir bulan” |
 | Dana darurat | ~~MW-200b catat setoran langsung~~ beres: tombol “Catat setoran” |

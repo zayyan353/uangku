@@ -12,7 +12,7 @@ vi.mock('./PrivacyAmounts', async () => {
   };
 });
 vi.mock('../hooks/useChallenge52', () => ({ useChallenge52: () => ({ setting: stored.setting, raw: null, error: stored.error, save: vi.fn() }) }));
-const { default: Challenge52Card } = await import('./Challenge52Card');
+const { default: Challenge52Card, exampleText } = await import('./Challenge52Card');
 
 // Sample data only.
 const render = (demo = false) => renderToStaticMarkup(<Challenge52Card demo={demo} currency="IDR" currencies={['IDR']} today="2026-12-16" />);
@@ -23,6 +23,21 @@ describe('MW-207a 52-week challenge card', () => {
     expect(render()).toContain('Mulai tantangan');
     expect(render(true)).toContain('bisa dimulai setelah kamu memakai data sendiri');
     expect(render(true)).not.toContain('Mulai tantangan');
+  });
+
+  it('names the currency in the worked example (MW-277)', () => {
+    stored.setting = null; stored.error = ''; privacy.hidden = false;
+    expect(render().replace(/\u00a0/g, ' ')).toContain('Dengan Rp 10.000 per bagian, totalnya Rp 13.780.000 setahun.');
+    expect(exampleText('TRY')).toBe('Dengan ₺10 per bagian, totalnya ₺13.780 setahun.');
+    expect(exampleText('IDR', true)).toBe('Dengan 10.000 IDR per bagian, totalnya 13.780.000 IDR setahun.');
+  });
+
+  it('keeps the worked example free of money amounts in privacy mode (MW-283)', () => {
+    stored.setting = null; stored.error = ''; privacy.hidden = true;
+    const html = render();
+    privacy.hidden = false;
+    expect(html).toContain('Dengan 10.000 IDR per bagian');
+    expect(html).not.toMatch(/Rp[ \u00a0]*\d/);
   });
 
   it('shows the week, what is due with missed weeks, and 52 boxes', () => {

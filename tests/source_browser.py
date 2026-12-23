@@ -262,6 +262,9 @@ def manual_delete_after_metadata(browser,out):
         remove('Makan sintetis MW-87',2)
         box=undo.bounding_box();width=page.viewport_size['width']
         assert box and box['x']>=0 and box['x']+box['width']<=width and box['height']>=24,box
+        # MW-294: a message under the pointer does not run out; 10 s is how long it stays otherwise.
+        page.locator('.toast').hover();page.wait_for_timeout(10_500)
+        expect(undo).to_be_visible()
         undo.click()
         expect(page.locator('.toast')).to_have_text('Transaksi dikembalikan.')
         expect(page.get_by_test_id('save-status')).to_contain_text('Tersimpan di browser')

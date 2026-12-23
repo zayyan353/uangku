@@ -1,4 +1,5 @@
 import { formatDate, formatMoney, type Currency } from '../lib/finance';
+import { currencyScale } from '../lib/currencyCatalog';
 import type { SpendingPace } from '../lib/spendingPace';
 import { usePrivacyAmounts } from './PrivacyAmounts';
 
@@ -18,7 +19,9 @@ function dayText(pace: SpendingPace, index: number): string {
 /** Plain words for where spending stands against the even pace, with the amounts left out in privacy mode. */
 export function paceText(pace: SpendingPace, currency: Currency, hidden: boolean): string {
   const until = pace.through === pace.days ? (calendarMonth(pace) ? 'sampai akhir bulan' : 'sampai akhir periode') : `sampai ${dayText(pace, pace.through)}`;
-  const amount = (value: number) => hidden ? '' : ` ${formatMoney(value, currency)}`;
+  // MW-297: the gap to the ideal line is an estimate, so it is shown in whole units (Rp 2.742, not Rp 2.741,94).
+  const scale = currencyScale(currency);
+  const amount = (value: number) => hidden ? '' : ` ${formatMoney(Math.round(value / scale) * scale || scale, currency)}`;
   if (pace.status === 'ahead') return `Lebih cepat dari laju anggaran:${amount(pace.difference)} di atas garis ideal ${until}.`;
   if (pace.status === 'behind') return `Di bawah laju anggaran:${amount(-pace.difference)} lebih hemat dari garis ideal ${until}.`;
   return `Sesuai laju anggaran ${until}.`;

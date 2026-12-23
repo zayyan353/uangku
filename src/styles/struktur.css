@@ -90,6 +90,7 @@ button.category-heading-icon::after { content: ""; position: absolute; inset: -8
 .category-budget-note { display: block; margin: 6px 0 0 16px; color: var(--text-muted); font-size: var(--text-sm); }
 :is(.category-row, .total-budget).over-budget .category-fill { background: #b4583f; }
 :is(.category-row, .total-budget).over-budget :is(.category-value, .category-budget-note) { color: var(--error-text); }
+.category-row.near-budget .category-budget-note { color: var(--warning-text); font-weight: 600; }
 .total-budget :is(.category-track, .category-budget-note) { margin-left: 0; }
 .category-budget-total { max-width: 320px; margin-bottom: 12px; }
 .category-budget-hint { margin: 12px 0 0; }
@@ -130,7 +131,8 @@ button.category-heading-icon::after { content: ""; position: absolute; inset: -8
 .row-actions .icon-button { min-height: 27px; min-width: 27px; background: transparent; border: 0; padding: 4px; }
 .wallet-card-label { display: block; font-size: var(--text-md); color: var(--text-muted); margin-bottom: 8px; }
 .wallet-card-balance { color: var(--text-emphasis, var(--text)); font-weight: 600; font-size: 27px; letter-spacing: -.8px; margin: 0 0 16px; overflow-wrap: anywhere; display: block; }
-.wallet-card-top .wallet-info > strong { display: block; font-size: var(--text-base); font-weight: 600; color: var(--text-emphasis, var(--text-accent)); }
+/* MW-285: a long name is cut with an ellipsis instead of running under "Atur" and widening the page. */
+.wallet-card-top .wallet-info > strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-base); font-weight: 600; color: var(--text-emphasis, var(--text-accent)); }
 .wallet-card-top .wallet-info > span { display: block; font-size: var(--text-sm); color: var(--text-muted); margin-top: 4px; }
 .add-wallet-card { border-style: dashed; border-color: var(--dashed-border, var(--line)); background: var(--dashed-surface, #f8faf3); display: flex; align-items: center; flex-direction: column; justify-content: center; color: var(--text-muted); min-height: 220px; gap: 8px; }
 .add-wallet-card > strong { color: var(--text-emphasis, var(--text-muted)); font-size: var(--text-base); font-weight: 600; }

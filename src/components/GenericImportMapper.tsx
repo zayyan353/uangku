@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { FileSpreadsheet, FolderOpen } from 'lucide-react';
 import { parseGenericStatement, parseGenericWithoutBalance, readGenericTables, type GenericMapping, type GenericTable, type PlainImportPreview, type PlainImportRow } from '../lib/genericImport';
 import { readImportFile } from '../lib/fileReadThread';
-import { guessCsvSeparator, guessDecimalSeparator, guessStatementOrder } from '../lib/genericImportHints';
+import { guessCsvSeparator, guessDateFormat, guessDecimalSeparator, guessStatementOrder } from '../lib/genericImportHints';
 import { formatDate, formatMoney, type Entry, type Wallet } from '../lib/finance';
 import type { ImportPreview } from '../lib/importer';
 import { PrivateAmount, PrivateValue, usePrivacyAmounts } from './PrivacyAmounts';
+
+const DATE_FORMAT_NAMES: Record<GenericMapping['dateFormat'], string> = { iso: 'YYYY-MM-DD', dmy: 'DD/MM/YYYY', mdy: 'MM/DD/YYYY', excel: 'serial tanggal Excel' };
 
 interface Props {
   wallet: Wallet; entries: Entry[]; disabled?: boolean;
@@ -143,6 +145,7 @@ export default function GenericImportMapper({ wallet, entries, disabled = false,
   const amountColumns = mapping.amountMode === 'signed' ? [mapping.amountColumn ?? -1] : [mapping.debitColumn ?? -1, mapping.creditColumn ?? -1];
   // Suggestions read the first rows only; nothing is selected until the user takes or overrides them.
   const decimalHint = table ? guessDecimalSeparator(dataRows.flatMap(row => [...amountColumns, plainMode ? -1 : mapping.balanceColumn].filter(index => index >= 0).map(index => row[index]))) : null;
+  const dateHint = table && mapping.dateColumn >= 0 ? guessDateFormat(dataRows.map(row => row[mapping.dateColumn])) : null;
   const orderHint = table && mapping.dateColumn >= 0 ? guessStatementOrder(dataRows.map(row => row[mapping.dateColumn]), mapping.dateFormat) : null;
   const missing = !table ? [] : [
     mapping.dateColumn < 0 && 'kolom tanggal', mapping.descriptionColumn < 0 && 'kolom keterangan', !plainMode && mapping.balanceColumn < 0 && 'kolom saldo',
@@ -179,7 +182,7 @@ export default function GenericImportMapper({ wallet, entries, disabled = false,
         <label className="field"><span className="field-label">Mode nominal</span><select className="select-input" aria-label="Mode nominal" value={mapping.amountMode} disabled={controlsDisabled} onChange={event => change({ amountMode: event.target.value as GenericMapping['amountMode'] })}><option value="signed">Satu kolom bertanda +/−</option><option value="debit-credit">Kolom debit dan kredit terpisah</option></select></label>
         {mapping.amountMode === 'signed' ? column('Kolom nominal', 'amountColumn') : <>{column('Kolom debit', 'debitColumn')}{column('Kolom kredit', 'creditColumn')}</>}
         {column('Kolom referensi', 'referenceColumn', true)}{column('Kolom mata uang', 'currencyColumn', true)}
-        <label className="field"><span className="field-label">Format tanggal</span><select className="select-input" aria-label="Format tanggal" value={mapping.dateFormat} disabled={controlsDisabled} onChange={event => change({ dateFormat: event.target.value as GenericMapping['dateFormat'] })}><option value="iso">YYYY-MM-DD</option><option value="dmy">DD/MM/YYYY</option><option value="mdy">MM/DD/YYYY</option><option value="excel">Serial tanggal Excel</option></select></label>
+        <label className="field"><span className="field-label">Format tanggal</span><select className="select-input" aria-label="Format tanggal" value={mapping.dateFormat} disabled={controlsDisabled} onChange={event => change({ dateFormat: event.target.value as GenericMapping['dateFormat'] })}><option value="iso">YYYY-MM-DD</option><option value="dmy">DD/MM/YYYY</option><option value="mdy">MM/DD/YYYY</option><option value="excel">Serial tanggal Excel</option></select>{dateHint && mapping.dateFormat !== dateHint && <span className="field-help generic-hint" data-testid="date-hint">Dari tanggalnya tampaknya {DATE_FORMAT_NAMES[dateHint]}. <button type="button" className="text-link" disabled={controlsDisabled} onClick={() => change({ dateFormat: dateHint })}>Pakai saran</button></span>}</label>
         <label className="field"><span className="field-label">Pemisah desimal pada teks</span><select className="select-input" aria-label="Pemisah desimal" value={decimalChoice} disabled={controlsDisabled} onChange={event => { invalidate(); setDecimalChoice(event.target.value as '' | '.' | ','); setConfirmed(false); }}><option value="">Pilih format angka</option><option value=".">Titik: 1,234.56</option><option value=",">Koma: 1.234,56</option></select>{decimalHint && decimalChoice !== decimalHint && <span className="field-help generic-hint" data-testid="decimal-hint">Dari data tampaknya {decimalHint === ',' ? 'koma' : 'titik'}. <button type="button" className="text-link" disabled={controlsDisabled} onClick={() => { invalidate(); setDecimalChoice(decimalHint); setConfirmed(false); }}>Pakai saran</button></span>}</label>
         {!plainMode && <label className="field"><span className="field-label">Urutan mutasi</span><select className="select-input" aria-label="Urutan mutasi" value={orderChoice} disabled={controlsDisabled} onChange={event => { invalidate(); setOrderChoice(event.target.value as '' | 'oldest' | 'newest'); setConfirmed(false); }}><option value="">Pilih arah urutan file</option><option value="oldest">Paling lama di atas</option><option value="newest">Paling baru di atas</option></select>{orderHint && orderChoice !== orderHint && <span className="field-help generic-hint" data-testid="order-hint">Dari tanggalnya tampaknya paling {orderHint === 'oldest' ? 'lama' : 'baru'} di atas. <button type="button" className="text-link" disabled={controlsDisabled} onClick={() => { invalidate(); setOrderChoice(orderHint); setConfirmed(false); }}>Pakai saran</button></span>}</label>}
       </div>

@@ -26,4 +26,14 @@ describe('MW-198a: CategoryIconsCard', () => {
     expect(html).toMatch(/aria-label="Ikon \(satu emoji\)"[^>]*value="🍜"/);
     expect(html).toContain('aria-label="Pakai 🍜" aria-pressed="true"');
   });
+
+  it('folds with the same header as the other folded cards (MW-276)', () => {
+    store.icons = [{ name: 'Makan & minum', icon: '🍜' }];
+    const html = renderToStaticMarkup(<CategoryIconsCard names={names} />);
+    expect(html).not.toContain('<details');
+    expect(html).toContain('data-icons-fold="true"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('1 kategori sudah punya emoji');
+    expect(html).toMatch(/<div id="[^"]+" hidden="">/);
+  });
 });

@@ -25,7 +25,7 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Pengaturan belum dapat diproses.';
 }
 
-export default function CategoryManager({ newerVersion = false, unreadableRaw, settings, budgets = {}, budgetsError = '', totals = {}, totalsError = '', currencies = [], currency, usage = {}, suggestBudgets, onSave, onClose, notice }: {
+export default function CategoryManager({ newerVersion = false, unreadableRaw, settings, budgets = {}, budgetsError = '', totals = {}, totalsError = '', currencies = [], currency, usage = {}, incomeOnly = [], suggestBudgets, onSave, onClose, notice }: {
   settings: CategorySettings;
   /** Stored monthly limits; budgets are edited per currency and saved with the settings. */
   budgets?: BudgetMap;
@@ -39,6 +39,8 @@ export default function CategoryManager({ newerVersion = false, unreadableRaw, s
   suggestBudgets?: (currency: Currency) => BudgetSuggestions | null;
   /** Editable records per category name, shown when a category is renamed. */
   usage?: Readonly<Record<string, number>>;
+  /** MW-297: categories used only for income; the budget picker lists them last under their own heading. */
+  incomeOnly?: readonly string[];
   /** nextBudgets is passed only when a limit was edited or moved by a rename; renames list every rename made in this form, in order. nextTotals is passed only when an overall limit was edited. */
   onSave: (next: CategorySettings, nextBudgets?: BudgetMap, renames?: CategoryRename[], nextTotals?: TotalBudgets) => Promise<boolean>;
   onClose: () => void;
@@ -80,6 +82,8 @@ export default function CategoryManager({ newerVersion = false, unreadableRaw, s
   // Only categories that have, or are being given, a limit get a field; the rest wait in "Tambah anggaran".
   const budgetShown = budgetCurrency ? ruleNames.filter(name => Object.hasOwn(budgets[budgetCurrency] ?? {}, name) || Object.hasOwn(budgetDraft[budgetCurrency] ?? {}, name) || budgetAdded[budgetCurrency]?.includes(name)) : [];
   const budgetAvailable = ruleNames.filter(name => !budgetShown.includes(name));
+  const budgetForSpending = budgetAvailable.filter(name => !incomeOnly.includes(name));
+  const budgetForIncome = budgetAvailable.filter(name => incomeOnly.includes(name));
   const ruleNeedle = ruleQuery.trim().toLocaleLowerCase('id-ID');
   const ruleMatches = (rule: CategoryRule) => !ruleNeedle || rule.keyword.toLocaleLowerCase('id-ID').includes(ruleNeedle) || rule.category.toLocaleLowerCase('id-ID').includes(ruleNeedle);
   const shownRuleCount = ruleNeedle ? draft.rules.filter(ruleMatches).length : draft.rules.length;
@@ -285,7 +289,7 @@ export default function CategoryManager({ newerVersion = false, unreadableRaw, s
                   <button key={index} type="button" className="button secondary small" disabled={!Object.keys(basis.limits).length} onClick={() => fillBudgets(basis)}>{index === 0 ? 'Rata-rata 3 bulan' : 'Bulan lalu'}</button>)}</div>
                 <span className="field-help">Mengisi kolom dari pengeluaran terkonfirmasi {budgetCurrency} ({suggestions.average.label.toLowerCase()} atau {suggestions.lastMonth.label.toLowerCase()}). Belum disimpan sampai kamu klik Simpan pengaturan.</span>
               </div>}
-              {budgetAvailable.length > 0 && <label className="field category-budget-add"><span className="field-label">Tambah anggaran</span><select className="select-input" aria-label="Tambah anggaran untuk kategori" value="" onChange={event => addBudget(event.target.value)}><option value="">Pilih kategori…</option>{budgetAvailable.map(name => <option key={name}>{name}</option>)}</select></label>}
+              {budgetAvailable.length > 0 && <label className="field category-budget-add"><span className="field-label">Tambah anggaran</span><select className="select-input" aria-label="Tambah anggaran untuk kategori" value="" onChange={event => addBudget(event.target.value)}><option value="">Pilih kategori…</option>{budgetForSpending.map(name => <option key={name}>{name}</option>)}{budgetForIncome.length > 0 && <optgroup label="Biasanya untuk pemasukan">{budgetForIncome.map(name => <option key={name}>{name}</option>)}</optgroup>}</select></label>}
               {hiddenBudgets > 0 && <p className="field-help">{hiddenBudgets} anggaran {budgetCurrency} untuk kategori yang tidak aktif tetap disimpan dan aktif kembali bila kategorinya ditambahkan lagi.</p>}
             </>}
           </section>

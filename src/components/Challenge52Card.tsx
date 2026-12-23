@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { formatDate, formatMoney, type Currency } from '../lib/finance';
 import { CHALLENGE_WEEKS, challengeStatus, startChallenge52, tickChallenge52, untickChallenge52, type Challenge52, type ChallengeWeek } from '../lib/challenge52';
 import { useChallenge52 } from '../hooks/useChallenge52';
+import { exampleAmount, fixedAmountText } from '../lib/exampleAmount';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 
@@ -18,6 +19,15 @@ export default function Challenge52Card({ demo, ...props }: Props) {
       ? <p className="stat-foot">Tantangan 52 minggu bisa dimulai setelah kamu memakai data sendiri.</p>
       : <ChallengeBody {...props} />}
   </section>;
+}
+
+/**
+ * MW-277: the worked example names its currency, with a part that fits it (Rp 10.000, or 10 of anything else).
+ * MW-283: privacy mode drops the currency sign, as for every other amount on screen.
+ */
+export function exampleText(currency: Currency, hidden = false): string {
+  const part = exampleAmount(currency);
+  return `Dengan ${fixedAmountText(part, currency, hidden)} per bagian, totalnya ${fixedAmountText(part * 1378, currency, hidden)} setahun.`;
 }
 
 const STATE_TEXT: Record<ChallengeWeek['state'], string> = { done: 'sudah', missed: 'kelewat', current: 'minggu ini', later: 'nanti' };
@@ -57,7 +67,7 @@ function ChallengeBody({ currency, currencies, today }: Omit<Props, 'demo'>) {
   return <div className="challenge-body">
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
     {!challenge && !form && !store.error && <>
-      <p className="stat-foot">Minggu pertama sisihkan satu bagian, minggu kedua dua bagian, dan seterusnya sampai 52 bagian. Dengan 10.000 per bagian, totalnya 13.780.000 setahun.</p>
+      <p className="stat-foot">Minggu pertama sisihkan satu bagian, minggu kedua dua bagian, dan seterusnya sampai 52 bagian. {exampleText(currency, hidden)}</p>
       <button type="button" className="button secondary small" disabled={pending} onClick={() => { setForm({ unit: '', currency, start: today }); setMessage(null); }}>Mulai tantangan</button>
     </>}
     {form && <form className="fi-investment-form challenge-form" onSubmit={submit} noValidate data-testid="challenge-form">

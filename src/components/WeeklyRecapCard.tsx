@@ -57,8 +57,10 @@ export default function WeeklyRecapCard({ data, currency, today, postings }: Pro
   const [picked, setPicked] = useState<string | null>(null);
   return <section className="panel weekly-recap" aria-labelledby="weekly-recap-title" data-testid="weekly-recap">
     <h2 className="stat-label" id="weekly-recap-title">Rekap mingguan · {currency}</h2>
-    {model.weeks ? <RecapBody weeks={model.weeks} currency={currency} hidden={hidden} picked={picked} onPick={setPicked} />
-      : <p className="notice warning" role="alert">{model.error}</p>}
+    {!model.weeks ? <p className="notice warning" role="alert">{model.error}</p>
+      // MW-277: twelve empty bars and seven empty days say nothing a sentence can't.
+      : model.weeks.every(week => week.total === 0) ? <p className="stat-foot" data-testid="weekly-recap-empty">Belum ada pengeluaran {currency} dalam 12 minggu terakhir. Batang tiap minggu muncul setelah ada pengeluaran yang dicatat.</p>
+      : <RecapBody weeks={model.weeks} currency={currency} hidden={hidden} picked={picked} onPick={setPicked} />}
   </section>;
 }
 

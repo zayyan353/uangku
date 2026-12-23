@@ -4,8 +4,9 @@ import { Archive, Check, Trash2 } from 'lucide-react';
 import Modal from './Modal';
 import MoneyEcho from './MoneyEcho';
 import { makeId, parseMoney, validateWallet, type Currency, type Wallet } from '../lib/finance';
-import { currencyInfo, LEGACY_CURRENCY_CODES } from '../lib/currencyCatalog';
+import { currencyInfo, currencyName, LEGACY_CURRENCY_CODES } from '../lib/currencyCatalog';
 import { formatMoneyInput } from '../lib/moneyFormatting';
+import { moneyInputProblem } from '../lib/moneyInputProblem';
 import type { WalletUsage } from '../lib/walletLifecycle';
 import { useDiscardGuard } from '../hooks/useDiscardGuard';
 
@@ -31,8 +32,9 @@ export default function WalletEditor({ existing, prompt, defaultCurrency, usage,
     event.preventDefault();
     if (saving.current || disabled) return;
     if (!existing && !currencies.includes(currency)) return setError('Mata uang pilihan sedang disembunyikan. Pilih mata uang aktif atau tampilkan kembali lewat Kelola mata uang.');
+    if (!name.trim()) return setError('Isi nama dompet terlebih dahulu.');
     const openingBalance = parseMoney(balance, currency);
-    if (openingBalance === null) return setError('Saldo awal belum valid untuk mata uang ini. Gunakan koma untuk desimal dan angka tanpa pengelompokan agar jelas.');
+    if (openingBalance === null) return setError(`Saldo awal: ${(moneyInputProblem(balance, currency) ?? 'nominal belum terbaca.').replace(/^./, letter => letter.toLowerCase())}`);
     const wallet: Wallet = { id, name: name.trim(), currency, kind, openingBalance };
     const problem = validateWallet(wallet);
     if (problem) return setError(problem);
@@ -43,11 +45,11 @@ export default function WalletEditor({ existing, prompt, defaultCurrency, usage,
     finally { saving.current = false; setBusy(false); }
   }
   return <Modal title={existing ? 'Atur dompet' : 'Tambah dompet'} subtitle="Satu dompet untuk satu tempat uang dan mata uang." onClose={guard.request}>
-    <form onSubmit={submit}><fieldset className="fieldset-contents" disabled={disabled || busy}><div className="modal-body form-grid">
+    <form onSubmit={submit} noValidate><fieldset className="fieldset-contents" disabled={disabled || busy}><div className="modal-body form-grid">
       {prompt && <p className="notice full" role="status">{prompt}</p>}
       {disabledReason && <div className="notice warning full" role="status">{disabledReason}</div>}
       <label className="field full"><span className="field-label">Nama dompet</span><input required maxLength={60} className="field-input" value={name} onChange={event => setName(event.target.value)} placeholder="Contoh: Ziraat utama, Papara" /></label>
-      <label className="field"><span className="field-label">Mata uang</span><select className="select-input" value={currency} disabled={!!existing} onChange={event => setCurrency(event.target.value as Currency)}>{[...new Set([...currencies, currency])].map(code => <option key={code} value={code}>{code} · {currencyInfo(code).label}{!currencies.includes(code) ? existing ? ' (riwayat)' : ' (disembunyikan)' : ''}</option>)}</select>{existing && <span className="field-help">Mata uang tetap agar histori nominal tidak berubah.</span>}{!existing && onManageCurrencies && <button type="button" className="text-link field-link" onClick={() => { if (!saving.current && !busy) onManageCurrencies(); }}>Mata uang lain…</button>}</label>
+      <label className="field"><span className="field-label">Mata uang</span><select className="select-input" value={currency} disabled={!!existing} onChange={event => setCurrency(event.target.value as Currency)}>{[...new Set([...currencies, currency])].map(code => <option key={code} value={code}>{code} · {currencyName(code)}{!currencies.includes(code) ? existing ? ' (riwayat)' : ' (disembunyikan)' : ''}</option>)}</select>{existing && <span className="field-help">Mata uang tetap agar histori nominal tidak berubah.</span>}{!existing && onManageCurrencies && <button type="button" className="text-link field-link" onClick={() => { if (!saving.current && !busy) onManageCurrencies(); }}>Mata uang lain…</button>}</label>
       <label className="field"><span className="field-label">Jenis dompet</span><select className="select-input" value={kind} onChange={event => setKind(event.target.value as Wallet['kind'])}><option value="bank">Rekening bank</option><option value="ewallet">E-wallet</option></select></label>
       <label className="field full"><span className="field-label">Saldo awal ({currency})</span><input required disabled={usage?.openingLocked} className="field-input amount-input" inputMode="decimal" value={balance} onChange={event => setBalance(event.target.value)} /><MoneyEcho text={balance} currency={currency} /><span className="field-help">{usage?.openingLocked ? 'Saldo awal terkunci karena sudah ada histori atau bukti sumber. Gunakan Cek saldo untuk mencocokkan saldo saat ini.' : `Saldo sebelum transaksi pertama. ${currencyInfo(currency).digits} digit desimal; gunakan koma untuk desimal. Setelah ada histori, saldo awal dikunci.`}</span></label>
       {existing && <div className="wallet-lifecycle-actions full"><p className="field-help">{usage?.canDelete ? 'Dompet kosong tanpa saldo atau referensi histori dapat dihapus.' : 'Dompet ini memiliki saldo atau histori. Arsipkan untuk menghentikan input baru; histori dan saldo tetap masuk laporan.'}</p>{changed && <p className="field-help">Simpan atau batalkan perubahan formulir sebelum mengarsipkan atau menghapus.</p>}{onArchive && <button disabled={changed} type="button" className="button secondary small" onClick={onArchive}><Archive size={16} /> Arsipkan dompet</button>}{usage?.canDelete && onDelete && <button disabled={changed} type="button" className="button danger small" onClick={onDelete}><Trash2 size={16} /> Hapus dompet</button>}</div>}

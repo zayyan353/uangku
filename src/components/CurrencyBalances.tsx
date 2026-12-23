@@ -53,7 +53,7 @@ function ReferenceTotal({ balances }: { balances: ReadonlyMap<Currency, number |
   async function submit(event: FormEvent) {
     event.preventDefault();
     const form = ratesFromForm(settings, base, others, inputs);
-    if ('invalid' in form) { setMessage({ kind: 'warning', text: `Kurs ${form.invalid} belum valid. Gunakan angka positif tanpa pemisah ribuan; koma atau titik untuk desimal.` }); return; }
+    if ('invalid' in form) { setMessage({ kind: 'warning', text: `Kurs ${form.invalid} belum valid. Tulis angka tanpa titik ribuan, misalnya 1000 atau 0,0291; pecahan memakai koma.` }); return; }
     const { rates } = form;
     await store({ base, rates }, Object.keys(rates).length ? 'Kurs acuan tersimpan.' : 'Kurs acuan dihapus.');
   }
@@ -72,7 +72,7 @@ function ReferenceTotal({ balances }: { balances: ReadonlyMap<Currency, number |
         {estimate.kind === 'ok' ? <>
           <span>Perkiraan total dalam {settings!.base}</span>
           <strong data-amount={hidden ? undefined : estimate.total}>≈ <PrivateAmount value={estimate.total} currency={settings!.base} /></strong>
-          <small>Hanya perkiraan dengan kurs acuan yang Anda isi, bukan saldo.</small>
+          <small>Hanya perkiraan dengan kurs acuan yang kamu isi, bukan saldo.</small>
         </> : estimate.kind === 'missing' ? `Perkiraan total belum lengkap: isi kurs ${estimate.currencies.join(', ')} ke ${settings!.base}.`
           : estimate.kind === 'unknown' ? `Perkiraan total belum dapat dihitung karena saldo ${estimate.currencies.join(', ')} belum dapat dipastikan.`
             : 'Perkiraan total terlalu besar untuk ditampilkan.'}

@@ -6944,7 +6944,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     browser `import-history-*` diperluas dengan merchant 5 dari 5.
     *Belum terbukti:* tes browser tidak dijalankan lokal; buktinya dari CI.
 
-- [ ] **MW-178 — Daftar utang dan cicilan**
+- [x] **MW-178 — Daftar utang dan cicilan**
   Permintaan pemilik 15 Desember 2026 (ide 1 dari daftar ide app keuangan
   lain): paylater, pinjaman online, dan cicilan kartu dicatat dengan sisa,
   jatuh tempo berikutnya, dan perkiraan lunas.
@@ -7870,7 +7870,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   - [x] **b.** (S) Kelompok ikut berganti saat kategori diganti namanya.
     *Beres di MW-251* (siap jual D1).
 
-- [ ] **MW-206 — Aturan nabung kecil**
+- [x] **MW-206 — Aturan nabung kecil**
   Permintaan pemilik 16 Desember 2026 (ide 33 dari daftar ide app keuangan
   lain): aturan kecil yang menghitung berapa yang bisa disisihkan ke target
   tabungan, misalnya “tiap beli kopi, sisihkan 10.000”.
@@ -7893,7 +7893,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     browser `save-rules-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
 
-- [ ] **MW-207 — Tantangan nabung 52 minggu**
+- [x] **MW-207 — Tantangan nabung 52 minggu**
   Permintaan pemilik 16 Desember 2026 (ide 34 dari daftar ide app keuangan
   lain): minggu pertama nabung satu bagian, minggu kedua dua bagian, dan
   seterusnya sampai 52 bagian, dengan centang tiap minggu.
@@ -8964,3 +8964,208 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   tetap di samping pilihan bulan seperti sebelumnya.
   *Tes:* tes browser `ux_browser` (di HP tanggal ada di kartu saldo dan
   tidak dobel).
+
+- [x] **MW-276 — kartu "Ikon kategori" dilipat seperti kartu lain** (S)
+  Ditemukan saat periksa standar 3 (konsisten): kartu ini satu-satunya
+  yang memakai lipatan bawaan browser, jadi di HP tampil sebagai kotak
+  berisi satu kata kecil tanpa penjelasan dan tanpa tanda bisa dibuka.
+  Sekarang memakai kepala lipatan yang sama dengan Tren, Kalender dan
+  Tempat belanja teratas: judul, satu baris penjelasan (atau jumlah
+  kategori yang sudah punya emoji), dan panah. Isinya tidak berubah.
+  *Tes:* `CategoryIconsCard.test.tsx` (kepala lipatan, awal tertutup);
+  tes browser `category_icons` membuka kartu lewat judulnya seperti
+  sebelumnya.
+
+- [x] **MW-277 — kartu kosong bilang kosong (Rekap mingguan, Rasio tabungan, Tantangan 52 minggu)** (S)
+  Ditemukan saat periksa standar 4 (keadaan kosong) di HP.
+  Di buku tanpa catatan, Rekap mingguan tidak lagi menggambar 12 batang
+  Rp 0 dan Rasio tabungan tidak lagi menulis "Tanpa pemasukan" di tiap
+  bulan; keduanya cukup satu kalimat. Contoh di Tantangan 52 minggu kini
+  menyebut mata uangnya (Rp 10.000 per bagian, Rp 13.780.000 setahun).
+  *Tes:* `WeeklyRecapCard.test.tsx`, `SavingsRateCard.test.tsx`,
+  `Challenge52Card.test.tsx`.
+
+- [x] **MW-278 — kotak impor di HP dan iPad tidak menyuruh "taruh file"** (S)
+  Ditemukan saat periksa standar 6 (perangkat): layar sentuh tidak bisa
+  menaruh file, jadi di sana judulnya jadi "Impor file Excel mutasi" dan
+  baris "atau pilih file" hilang; tombol pilih file tetap sama. Komputer
+  dengan tetikus tetap melihat teks lama.
+  *Tes:* `importDropTouch.test.ts` (aturan CSS layar sentuh).
+
+- [x] **MW-279 — pilihan "Simpan ke dompet" di HP selebar kartunya** (S)
+  Ditemukan saat periksa standar 2 (tata letak) di 500px: batas lebar
+  330px untuk komputer membuat pilihan dompet lebih sempit dari kotak
+  file di bawahnya. Di bawah 600px batas itu dilepas.
+  *Tes:* `importDropTouch.test.ts`.
+
+- [x] **MW-280 — Transaksi tanpa catatan tidak menawarkan kategori massal** (S)
+  Ditemukan saat periksa standar 4 (keadaan kosong): baris "0 transaksi"
+  masih menulis "Pilih catatan di halaman ini untuk kategori massal."
+  Kalimat itu kini muncul hanya kalau ada catatan yang bisa dipilih.
+  *Tes:* `useHistoryView.test.tsx`.
+
+- [x] **MW-281 — periksa standar: Aturan nabung kecil dan Tantangan 52 minggu** (S)
+  Delapan standar siap jual dicek untuk dua kartu ini: semua sub-tugas
+  beres, keduanya ikut "Cadangkan semuanya", ada di Panduan, menyembunyikan
+  nominal di mode privasi, menolak nominal yang terlalu besar, dan punya tes
+  unit dan browser. Satu temuan: contoh "sisihkan 10.000" tanpa mata uang.
+  Contoh di kedua kartu kini memakai `exampleAmount` (Rp 10.000, atau 10
+  untuk mata uang lain) dan menyebut mata uangnya. Induk MW-206 dan MW-207
+  dicentang karena semua sub-tugasnya sudah selesai.
+  *Tes:* `exampleAmount.test.ts`, `SaveRulesCard.test.tsx`,
+  `Challenge52Card.test.tsx`.
+
+- [x] **MW-282 — periksa standar: Utang dan cicilan** (S)
+  Delapan standar siap jual dicek untuk kartu Utang dan cicilan: semua
+  sub-tugas MW-178 beres, data ikut "Cadangkan semuanya", ada di Panduan,
+  mode privasi menyembunyikan nama, nominal, dan grafik, nama dibatasi 60
+  huruf dan nominal ditolak bila terlalu besar, ada teks kosong dan demo.
+  Di browser (500px, gelap) nama 60 huruf tanpa spasi dipotong rapi dengan
+  elipsis di kartu ini dan di "Jatuh tempo ke kalender", tanpa geser ke
+  samping; nama lengkapnya tetap di label tombol dan di formulir Ubah.
+  Tidak ada yang perlu diubah di kode. Induk MW-178 dicentang.
+
+- [x] **MW-283 — Contoh nominal ikut tersembunyi di mode privasi** (S)
+  Ditemukan oleh tes browser mode privasi: contoh "Rp 10.000" dari MW-277
+  dan MW-281 masih tampil saat nominal disembunyikan. Contoh di Tantangan
+  52 minggu dan Aturan nabung kecil kini memakai `fixedAmountText`, yang di
+  mode privasi menulis "10.000 IDR" tanpa simbol mata uang, sama seperti
+  pilihan pembulatan di Hitungan pembulatan (yang kini memakai fungsi yang
+  sama).
+  *Tes:* `exampleAmount.test.ts`, `Challenge52Card.test.tsx`, tes browser
+  `privacy-mode`.
+
+- [x] **MW-284 — Pesan nominal yang tidak terbaca menyebut sebabnya** (S)
+  Ditemukan saat periksa standar Dompet dan saldo awal (nominal besar):
+  saldo awal 999.999.999.999.999 ditolak dengan saran "angka tanpa
+  pengelompokan", padahal titik ribuan diterima dan masalahnya angka yang
+  terlalu besar. `moneyInputProblem` kini membedakan nominal terlalu besar
+  dari cara tulis yang belum terbaca dan memberi contoh (1.500.000 atau
+  1.500.000,50). Dipakai di formulir dompet dan formulir catat transaksi,
+  yang sebelumnya hanya menulis "Isi dompet dan nominal yang valid."
+  *Tes:* `moneyInputProblem.test.ts`.
+
+- [x] **MW-285 — Nama dompet panjang dipotong rapi di kartu Dompet** (S)
+  Ditemukan saat periksa standar Dompet dan saldo awal (nama panjang): nama
+  60 huruf tanpa spasi menabrak tombol "Atur" dan membuat halaman Dompet
+  bisa digeser ke samping di layar 1440px. Namanya kini dipotong dengan
+  elipsis di kolomnya; nama lengkap tetap di label tombol, di formulir
+  Atur, dan muncul saat kursor diarahkan.
+  *Tes:* `walletCardName.test.ts`.
+
+- [x] **MW-286 — Kata-kata formulir Cek saldo** (S)
+  Ditemukan saat periksa standar Cek saldo: judul kecil formulir masih
+  "Kategori bisa dibereskan nanti" dan contoh keterangannya "makan siang",
+  padahal cek saldo tidak memakai kategori. Kini kalimatnya menyuruh
+  membuka aplikasi bank atau e-wallet, dan contohnya "cek saldo akhir bulan".
+  *Tes:* `entryTypeLabels.test.ts`.
+
+- [x] **MW-287 — Nama mata uang dalam bahasa Indonesia** (S)
+  Ditemukan saat periksa standar Beberapa mata uang: di "Kelola mata uang"
+  dan tab mata uang, selain Rupiah, Lira Turki, dan Dolar AS namanya masih
+  bahasa Inggris dari daftar ISO ("UAE Dirham", "Swiss Franc"), dan daftar
+  tambah memuat kode dana seperti USN dan UYI yang tidak dipakai di dompet.
+  Kini nama memakai bahasa Indonesia dari browser (cadangannya label
+  katalog), pencarian tetap menerima nama Inggris, dan kode dana tidak
+  ditawarkan kecuali sudah dipakai dompet. Data katalog dan data
+  tersimpan tidak berubah.
+  *Tes:* `currencyCatalog.test.ts`; `tests/currency_import_browser.py` visual.
+
+- [x] **MW-288 — Kurs "1.000" tidak lagi terbaca 1** (S)
+  Ditemukan saat periksa standar Beberapa mata uang: kurs acuan "1.000"
+  tersimpan sebagai 1, padahal dalam bahasa Indonesia itu seribu. Kurs di
+  formulir transfer beda mata uang sama ("16.000" jadi 16). Kini titik
+  tunggal dengan tepat tiga angka ditolak karena ambigu, seperti nominal,
+  dan pesannya memberi contoh 16000 atau 0,0291. Juga "Anda" diganti
+  "kamu" di dua kalimat supaya sama dengan bagian lain.
+  *Tes:* `referenceRates.test.ts`.
+
+- [x] **MW-289 — Isian kosong memakai pesan Uangku, bukan pesan browser** (S)
+  Ditemukan saat periksa standar Catat transaksi: menyimpan tanpa nominal
+  memunculkan "Please fill out this field." dari browser, yang mengikuti
+  bahasa perangkat (Inggris atau Turki). Formulir catat transaksi dan dompet
+  kini mematikan pesan browser dan memakai pesannya sendiri: "Isi nominalnya
+  dulu.", "Isi nama dompet terlebih dahulu.", "Pilih dompet tujuan yang
+  tersedia." Atribut required tetap ada untuk pembaca layar.
+  *Tes:* `moneyInputProblem.test.ts`, `formOwnMessages.test.ts`.
+
+- [x] **MW-290 — Kolom nama template langsung terlihat di HP** (S)
+  Ditemukan saat periksa standar Template: di layar HP, menekan "Simpan
+  sebagai template" membuka kolom nama di bawah layar, jadi tombol Simpan
+  template tidak terlihat. Kini bagian itu digeser ke layar. Pesan "klik
+  Simpan transaksi" menjadi "pilih Simpan transaksi", dan Panduan menulis
+  "Ketuk atau klik judul transaksi".
+  *Tes:* `touchWords.test.ts`.
+
+- [x] **MW-291 — "Sudah dicatat" di Rutin bulan ini** (S)
+  Ditemukan saat periksa standar Template dan "Rutin bulan ini": tagihan
+  yang dicatat dengan cara lain (misalnya dari mutasi bank) tetap tampil
+  belum dicatat sebulan penuh, dan "Aman dibelanjakan" mengurangkannya dua
+  kali. Kini tiap rutin yang belum dicatat punya tombol "Sudah dicatat" di
+  samping "Catat". Tombol itu hanya menandai rutin, tanpa membuat transaksi,
+  dan pesannya punya "Urungkan". Tandanya disimpan di template yang sama,
+  jadi ikut "Cadangkan semuanya". Panduan ditambah satu langkah.
+  *Tes:* `transactionTemplates.test.ts`, `MonthlyRoutines.test.tsx`,
+  `tests/category_browser.py` monthly_routines.
+- [x] **MW-292 — Impor CSV umum: saran format tanggal dan pratinjau yang lebih jelas** (S)
+  Ditemukan saat periksa standar Impor mutasi bank dengan file CSV palsu.
+  Format tanggal selalu mulai di YYYY-MM-DD tanpa saran, padahal file bank
+  Indonesia biasanya DD/MM/YYYY; saran urutan file baru muncul setelah format
+  tanggalnya benar. Kini format tanggal ikut diberi "Pakai saran". Bila hari
+  dan bulan sama-sama bisa dibaca, saran memilih bacaan yang tanggalnya paling
+  rapat. Label pembaca layar tiap baris pratinjau tidak lagi memuat kode
+  internal baris, tetapi keterangan dan tanggalnya. Ringkasan sesudah simpan
+  ikut digulir ke layar dan nama dompet panjang tidak lagi melebar ke samping.
+  File yang semuanya sudah pernah diimpor kini mengatakannya dengan jelas.
+  Sekalian: petunjuk kurs di Catat transaksi tidak lagi memberi contoh
+  angka tetap (16000 salah arah untuk pasangan lain), cukup "tanpa titik
+  ribuan; pecahan memakai koma".
+  *Tes:* `genericImportHints.test.ts`, `importRowNames.test.ts`,
+  `tests/browser_smoke.py` (impor ulang Ziraat).
+- [x] **MW-293 — Transfer antar dompet: urungkan gabung, tombol bernama** (S)
+  Ditemukan saat periksa standar Transfer antar dompet dengan dua catatan
+  contoh. "Gabung jadi transfer" langsung mengganti dua catatan tanpa jalan
+  balik; kini pesannya punya "Urungkan" bila kedua catatan tanpa data bank.
+  Pesan itu tampil di dalam dialog, jadi bisa dicapai dengan keyboard. Tombol
+  tiap pasangan menyebut dompet dan tanggalnya untuk pembaca layar, label
+  "Belum dikategorikan" tidak ditampilkan lagi, daftar yang habis diperiksa
+  bilang "Semua pasangan sudah diperiksa.", dan dialog serta Panduan
+  menjelaskan bahwa "Bukan transfer" hanya berlaku sampai Uangku dibuka lagi.
+  *Tes:* `TransferPairFinder.test.tsx`, `tests/wallet_browser.py` transfer_pairs.
+- [x] **MW-294 — Pesan dengan "Urungkan" tidak hilang saat sedang dipakai** (S)
+  Ditemukan saat periksa standar Batalkan hapus atau ubah. Pesan dengan
+  tombol hilang setelah 10 detik walaupun sedang ditunjuk atau dipilih dengan
+  keyboard, jadi "Urungkan" bisa lepas di tengah jalan. Kini waktunya berhenti
+  selama penunjuk ada di atas pesan atau fokus ada di dalamnya, lalu mulai
+  lagi setelah keduanya pergi. Panduan ditambah satu kalimat.
+  *Tes:* `toastHold.test.ts`, `tests/source_browser.py` (tunggu 10,5 detik
+  sambil menunjuk pesan), `tests/ux_browser.py` receipt_keyboard (struk yang
+  sedang dipilih keyboard tetap ada setelah 5,5 detik, lalu ditutup Enter).
+
+- [x] **MW-295 — Pecah struk: baris pertama mengikuti sisa** (S)
+  Periksa standar untuk Pecah struk. Pecahan baru dibuka dengan baris pertama
+  berisi seluruh nominal, jadi begitu baris kedua diisi jumlahnya langsung
+  "lebih" dan pengguna harus mengetik ulang baris pertama. Kini, selama baris
+  pertama belum diketik sendiri, nominalnya mengikuti sisa dari baris lain.
+  Pilihan kategori memakai gaya pilihan yang sama dengan formulir transaksi,
+  dan tombol hapus baris jadi 44px. Panduan ditambah satu kalimat.
+  *Tes:* `receiptSplits.test.ts`, `tests/cashflow_browser.py` (baris pertama
+  mengikuti sisa sebelum diketik).
+
+- [x] **MW-296 — Cek transaksi impor dibuka di pilihan jenis** (S)
+  Periksa standar untuk Cek kerapian. "Cek transaksi ini" meminta satu
+  keputusan, yaitu jenisnya, tetapi fokus jatuh ke Keterangan di bawah,
+  sehingga di layar HP pilihan jenis tergulir keluar. Kini fokus ada di jenis
+  yang sedang terpilih. Nominal mutasi bank di "Asal dan data bank" memakai
+  tanda minus yang sama dengan bagian lain (−Rp, bukan -Rp).
+  *Tes:* `importCheckFocus.test.ts`, `tests/browser_smoke.py` (jenis terpilih
+  difokus saat cek dibuka).
+- [x] **MW-297 — Anggaran bulanan lebih rapi** (S)
+  Ditemukan saat periksa standar Anggaran bulanan. Pilihan "Tambah anggaran"
+  mencampur kategori pemasukan seperti Gaji dengan kategori belanja; kini
+  kategori yang selama ini hanya dipakai untuk pemasukan ada di bawah, dalam
+  kelompok "Biasanya untuk pemasukan". Baris kategori yang sudah 80% terpakai
+  menulis "hampir habis" (atau "habis") di samping sisanya, sama dengan
+  peringatan di atas. Selisih dari garis laju ideal kini dibulatkan ke rupiah
+  utuh, jadi tidak ada lagi "Rp 2.741,94". Panduan ditambah satu kalimat.
+  *Tes:* `budgetTidy.test.tsx`.

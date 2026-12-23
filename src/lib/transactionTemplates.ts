@@ -208,6 +208,24 @@ export function markTemplateRecorded(raw: string | null, id: string, day: string
   return { raw: JSON.stringify(templates), templates };
 }
 
+/**
+ * MW-291: puts back the routine's last recorded date as it was before a
+ * "Sudah dicatat" mark (undefined removes it), for Urungkan. Only a routine is
+ * written to; a template that is gone or no longer a routine is left alone (null).
+ */
+export function restoreRoutineRecorded(raw: string | null, id: string, previous: string | undefined): { raw: string; templates: TransactionTemplate[] } | null {
+  const current = parseStoredTemplates(raw);
+  const target = current.find(template => template.id === id);
+  if (!target || target.dueDay === undefined) return null;
+  if (previous !== undefined && !isValidDate(previous)) throw new Error('Tanggal terakhir dicatat tidak valid.');
+  const templates = validateTemplates(current.map(template => {
+    if (template.id !== id) return template;
+    const { lastRecordedOn: _dropped, ...rest } = template;
+    return previous === undefined ? rest : { ...rest, lastRecordedOn: previous };
+  }));
+  return { raw: JSON.stringify(templates), templates };
+}
+
 export interface TemplateFill {
   type: TransactionTemplate['type'];
   /** '' when the template's wallet is no longer active; the form keeps its own choice. */

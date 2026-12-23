@@ -9,6 +9,7 @@ import { useSavingsGoals } from '../hooks/useSavingsGoals';
 import { useReceiptSplits } from '../hooks/useReceiptSplits';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import { exampleAmount, fixedAmountText } from '../lib/exampleAmount';
 
 interface Props { demo: boolean; data: SourceDocument; today: string; postings?: PostingContext }
 
@@ -98,7 +99,7 @@ function RuleList({ data, today, postings }: Omit<Props, 'demo'>) {
   return <div className="save-rules-body">
     {error && <p className="notice warning" role="alert">{error}</p>}
     {!goals.length && !error && <p className="stat-foot" data-testid="save-rules-no-goal">Buat target tabungan dulu di kartu Target tabungan. Aturan nabung menghitung berapa yang bisa kamu sisihkan untuk target itu.</p>}
-    {goals.length > 0 && !store.rules.length && !form && !error && <p className="stat-foot">Contoh: tiap beli kopi, sisihkan 10.000. Atau kalau belanja makan seminggu lebih hemat dari biasanya, selisihnya ditabung.</p>}
+    {goals.length > 0 && !store.rules.length && !form && !error && <p className="stat-foot">Contoh: tiap beli kopi, sisihkan {fixedAmountText(exampleAmount(goals[0].currency), goals[0].currency, hidden)}. Atau kalau belanja makan seminggu lebih hemat dari biasanya, selisihnya ditabung.</p>}
     {rows.length > 0 && <ul className="routine-list save-rule-list">{rows.map(({ rule, goal, progress }) => {
       const currency = goal?.currency ?? 'IDR';
       return <li key={rule.id} data-testid="save-rule" data-kind={rule.kind}>

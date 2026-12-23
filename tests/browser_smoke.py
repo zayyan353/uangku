@@ -226,6 +226,7 @@ def check_desktop(browser, tmp):
     ip.get_by_label("File mutasi Ziraat", exact=True).set_input_files(fixture)
     expect(ip.get_by_role("button", name="Simpan 0 transaksi", exact=True)).to_be_disabled()
     assert ip.locator(".duplicate-row").count() == 3
+    expect(ip.get_by_test_id("import-all-known")).to_contain_text("Semua 3 mutasi di file ini sudah tercatat")
     assert stored(ip) == imported
 
     # Reviewing an imported credit must retain its fingerprint for future imports.
@@ -328,6 +329,8 @@ def check_regressions(browser, tmp):
     seed(page, paired=False)
     original_arrival_balance = balance(state(page), "ziraat-try")
     page.get_by_role("button", name="Cek Kredit transfer contoh", exact=True).click()
+    # MW-296: the check opens on its one decision, the type, not on the note field below it.
+    expect(dialog(page).get_by_role("group", name="Jenis transaksi", exact=True).locator('[aria-pressed="true"]')).to_be_focused()
     dialog(page).get_by_role("button", name="Transfer", exact=True).click()
     source = dialog(page).get_by_label("Dari dompet", exact=True)
     assert source.locator('option[value="ziraat-try"]').count() == 0

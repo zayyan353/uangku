@@ -20,9 +20,14 @@ export const MAX_REFERENCE_RATES = 200;
 const STORED_RATE = /^(?:0|[1-9]\d{0,14})(?:\.\d{0,11}[1-9])?$/;
 const TYPED_RATE = /^(\d{1,15})(?:[.,](\d{1,12}))?$/;
 
-/** A typed rate ("470", "0,0291", "34.5") as its stored form, or null when it is not a positive decimal without thousands separators. */
+/** MW-288: "1.000" reads as a thousand in Indonesian, so a single dot before exactly three digits is refused as ambiguous, as amounts are. */
+export function isAmbiguousRateText(text: string): boolean { return /^\d+\.\d{3}$/.test(text.trim()); }
+
+/** A typed rate ("470", "0,0291", "34.5") as its stored form, or null when it is not a positive decimal without thousands separators or is ambiguous ("1.000"). */
 export function parseRateText(text: string): string | null {
-  const match = TYPED_RATE.exec(text.trim());
+  const trimmed = text.trim();
+  if (isAmbiguousRateText(trimmed)) return null;
+  const match = TYPED_RATE.exec(trimmed);
   if (!match) return null;
   const whole = match[1].replace(/^0+(?=\d)/, '');
   const fraction = (match[2] ?? '').replace(/0+$/, '');

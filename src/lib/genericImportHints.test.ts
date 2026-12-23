@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { guessCsvSeparator, guessDecimalSeparator, guessStatementOrder } from './genericImportHints';
+import { guessCsvSeparator, guessDateFormat, guessDecimalSeparator, guessStatementOrder } from './genericImportHints';
 
 describe('guessCsvSeparator', () => {
   it('picks the one separator every line agrees on', () => {
@@ -36,5 +36,24 @@ describe('guessStatementOrder', () => {
     expect(guessStatementOrder(['2026-01-01', '2026-01-01'], 'iso')).toBeNull();
     expect(guessStatementOrder(['2026-01-01', 'bukan tanggal'], 'iso')).toBeNull();
     expect(guessStatementOrder(['2026-01-01'], 'iso')).toBeNull();
+  });
+});
+
+describe('guessDateFormat', () => {
+  it('picks the one format that reads every date', () => {
+    expect(guessDateFormat(['2026-12-02', '', '2026-12-04'])).toBe('iso');
+    expect(guessDateFormat(['13/12/2026', '02/12/2026'])).toBe('dmy');
+    expect(guessDateFormat(['12/13/2026', '12/02/2026'])).toBe('mdy');
+    expect(guessDateFormat([46_000, '46001'])).toBe('excel');
+  });
+  it('settles day-first against month-first by the shorter span of dates', () => {
+    expect(guessDateFormat(['02/12/2026', '03/12/2026', '04/12/2026'])).toBe('dmy');
+    expect(guessDateFormat(['12/02/2026', '12/03/2026', '12/04/2026'])).toBe('mdy');
+  });
+  it('gives no suggestion for a tie, mixed formats or no dates', () => {
+    expect(guessDateFormat(['05/05/2026', '05/05/2026'])).toBeNull();
+    expect(guessDateFormat(['2026-12-02', '03/12/2026'])).toBeNull();
+    expect(guessDateFormat(['bukan tanggal'])).toBeNull();
+    expect(guessDateFormat(['', null, undefined])).toBeNull();
   });
 });
