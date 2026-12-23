@@ -25,7 +25,24 @@ function QrFrame({ frame, label }: { frame: string; label: string }) {
  * MW-325a: shows the full backup as a run of QR codes for another device to scan. The codes cycle by themselves;
  * the owner can pause and step. Nothing is sent anywhere: whoever can see the screen can read the codes.
  */
-export function QrSendDialog({ load, onClose }: { load: () => Promise<string>; onClose: () => void }) {
+/** MW-355a: above this many codes the single file is offered first, since scanning that many takes minutes. */
+const MANY_CODES = 8;
+
+/**
+ * MW-355a: the same full backup as one file, photos included, through the system share sheet where the browser has
+ * one, else as a download. AirDrop or a cable moves it straight between the owner's devices; other apps in the share
+ * sheet may keep it on their own servers, so the wording promises nothing about them.
+ */
+function SendAsFile({ onSendFile, many }: { onSendFile: () => void; many: boolean }) {
+  return <section className="qr-transfer-file" data-testid="qr-send-file" aria-labelledby="qr-send-file-title">
+    <h3 id="qr-send-file-title" className="field-label">{many ? 'Paling cepat: kirim sebagai satu file' : 'Bisa juga lewat satu file'}</h3>
+    <p className="field-help">Satu file cadangan lengkap, foto bukti ikut. Di perangkat lain, buka menu akun, pilih “Pulihkan cadangan”, lalu pilih filenya.
+      Lewat AirDrop atau kabel, file pindah langsung antar perangkatmu. Aplikasi lain di menu bagikan, misalnya chat atau penyimpanan awan, bisa menyimpannya di server mereka.</p>
+    <button type="button" className={`button ${many ? 'primary' : 'secondary'}`} onClick={onSendFile}>Kirim sebagai file</button>
+  </section>;
+}
+
+export function QrSendDialog({ load, onClose, onSendFile }: { load: () => Promise<string>; onClose: () => void; /** MW-355a: shares or downloads the full backup file. */ onSendFile?: () => void }) {
   const [set, setSet] = useState<QrFrameSet | null>(null);
   const [error, setError] = useState('');
   const [index, setIndex] = useState(0);
@@ -49,6 +66,9 @@ export function QrSendDialog({ load, onClose }: { load: () => Promise<string>; o
     <div className="modal-body qr-transfer" data-testid="qr-send">
       <p className="confirm-copy">Di perangkat lain, buka Uangku, pilih “Terima dari perangkat lain”, lalu arahkan kameranya ke kode di bawah sampai semuanya terbaca.</p>
       <p className="notice warning" role="note"><span><strong>Kode ini berisi semua catatanmu.</strong> Siapa pun yang bisa memotret layar ini bisa membacanya, jadi tunjukkan hanya ke perangkatmu sendiri.</span></p>
+      {onSendFile && <SendAsFile onSendFile={onSendFile} many={!set || count > MANY_CODES} />}
+      {onSendFile && <h3 className="field-label qr-transfer-or">Atau pindai kode QR</h3>}
+      {onSendFile && <p className="field-help">Foto bukti tidak ikut lewat kode QR.</p>}
       {error && <p className="notice error" role="alert" data-testid="qr-send-error"><span>{error}</span></p>}
       {!set && !error && <p className="field-help" role="status">Menyiapkan kode QR…</p>}
       {set && <>
@@ -78,7 +98,7 @@ function cameraProblem(reason: unknown): string {
  * MW-325a: reads the codes of another device with the camera and hands the joined backup to the usual restore,
  * which still asks before anything is replaced. The camera picture is read on this device only and never stored.
  */
-export function QrReceiveDialog({ onText, onClose }: { onText: (text: string) => void; onClose: () => void }) {
+export function QrReceiveDialog({ onText, onClose, onPickFile }: { onText: (text: string) => void; onClose: () => void; /** MW-355a: opens the usual restore from a backup file. */ onPickFile?: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const [state, setState] = useState<'idle' | 'starting' | 'scanning'>('idle');
   const [progress, setProgress] = useState<{ got: number; total: number } | null>(null);
@@ -132,9 +152,11 @@ export function QrReceiveDialog({ onText, onClose }: { onText: (text: string) =>
       </div>}
       {state === 'scanning' && !progress && <p className="field-help" role="status">Mencari kode QR Uangku…</p>}
       {error && <p className="notice error" role="alert" data-testid="qr-receive-error"><span>{error}</span></p>}
+      {onPickFile && state !== 'scanning' && <p className="field-help" data-testid="qr-receive-file">Dapat file cadangan dari perangkat lain, misalnya lewat AirDrop? Pilih “Pakai file cadangan”.</p>}
     </div>
     <div className="modal-footer">
       <button type="button" className="button secondary" onClick={() => { stop(); onClose(); }}>Batal</button>
+      {onPickFile && state !== 'scanning' && <button type="button" className="button secondary" onClick={() => { stop(); onPickFile(); }}>Pakai file cadangan</button>}
       {state !== 'scanning' && <button type="button" className="button primary" disabled={state === 'starting'} onClick={() => void start()}>{state === 'starting' ? 'Membuka kamera…' : error ? 'Coba lagi' : 'Buka kamera'}</button>}
     </div>
   </Modal>;

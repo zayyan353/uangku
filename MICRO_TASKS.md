@@ -10007,3 +10007,12 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   `merchantKey.test.ts`, `cashflow_browser.py` (tidak ada kartu Ringkasan yang melar lebih dari 96px, kategori dibuka
   dan ditutup).
   *Belum terbukti:* di iPad dan Safari sungguhan; nama toko yang terpotong dari bank ("... KONT") tetap seperti aslinya.
+- [x] **MW-355a — Kirim ke perangkat lain sebagai satu file** (S)
+  "Kirim ke perangkat lain" sekarang menawarkan satu file cadangan lengkap (foto bukti ikut) di atas kode QR, lewat
+  menu bagikan perangkat (AirDrop, Simpan ke File) atau sebagai unduhan kalau browser tidak punya menu itu. Kalau
+  kodenya lebih dari 8, cara file ditaruh paling depan. "Terima dari perangkat lain" punya tombol "Pakai file
+  cadangan" yang membuka pemulihan biasa, jadi salinan sebelum pemulihan tetap dibuat. Teksnya tidak menjanjikan apa
+  pun soal aplikasi lain di menu bagikan: AirDrop atau kabel pindah langsung, aplikasi chat atau penyimpanan awan bisa
+  menyimpannya di server mereka. Fitur bagikan dan unduh yang sudah ada (MW-105c) dipakai ulang.
+  *Tes:* `kerangka_browser.py` (blok file tampil, tombol mengunduh cadangan lengkap, tombol file di penerima).
+  *Belum terbukti:* AirDrop dari laptop Windows tidak ada; di iPad dan iPhone menu bagikan sungguhan.

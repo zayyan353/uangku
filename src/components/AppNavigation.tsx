@@ -74,7 +74,7 @@ export function AccountMenu({ lastBackupText, nickname, initial, onNicknameChang
       {onBackupLocked && <button type="button" title="Cadangan lengkap yang sama, dikunci dengan frasa sandi. Frasa sandi yang terlupa tidak bisa dipulihkan." onClick={run(onBackupLocked)}><Lock size={16} /> Cadangkan dengan frasa sandi</button>}
       <button type="button" onClick={run(onRestore)}><History size={16} /> Pulihkan cadangan</button>
       {undoStep && <><button type="button" data-testid="undo-step" onClick={run(undoStep.run)}><Undo2 size={16} /> {undoStep.reason === 'restore' ? 'Balikin ke sebelum pemulihan' : 'Balikin ke sebelum impor'}</button><p className="account-hint" data-testid="undo-step-detail">{undoStep.detail}</p></>}
-      {onQrSend && <button type="button" title="Cadangan lengkap ditampilkan sebagai kode QR untuk dipindai perangkat lain. Tidak lewat internet." onClick={run(onQrSend)}><QrCode size={16} /> Kirim ke perangkat lain</button>}
+      {onQrSend && <button type="button" title="Cadangan lengkap sebagai satu file lewat menu Bagikan, atau sebagai kode QR untuk dipindai perangkat lain." onClick={run(onQrSend)}><QrCode size={16} /> Kirim ke perangkat lain</button>}
       {onQrReceive && <button type="button" title="Pindai kode QR dari perangkat lain dengan kamera. Uangku bertanya dulu sebelum mengganti isi browser ini." onClick={run(onQrReceive)}><ScanQrCode size={16} /> Terima dari perangkat lain</button>}
       <button type="button" title="Pilih file cadangan yang sudah disimpan untuk diperiksa. File hanya dibaca; catatan di browser ini tidak diubah." onClick={run(onCheckBackup)}><FileCheck size={16} /> Uji file cadangan</button>
       <button type="button" onClick={run(onPrivacy)}><ShieldCheck size={16} /> Privasi</button>

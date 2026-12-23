@@ -1984,8 +1984,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       onAdd={async name => setProfiles({ registry: await changeProfiles(localStorage, browserLocks(), { add: name }) })}
       onRename={async (id, name) => setProfiles({ registry: await changeProfiles(localStorage, browserLocks(), { rename: id, name }) })}
       onClose={() => setProfilesOpen(false)} />}
-    {qrDialog === 'send' && <QrSendDialog load={loadQrBackup} onClose={() => setQrDialog(null)} />}
-    {qrDialog === 'receive' && <QrReceiveDialog onClose={() => setQrDialog(null)} onText={text => { setQrDialog(null); offerRestore(text, 'kode QR'); }} />}
+    {qrDialog === 'send' && <QrSendDialog load={loadQrBackup} onClose={() => setQrDialog(null)} onSendFile={() => { setQrDialog(null); void (canShareBackup ? shareBackupAll() : backupAll()); }} />}
+    {qrDialog === 'receive' && <QrReceiveDialog onClose={() => setQrDialog(null)} onPickFile={() => { setQrDialog(null); restoreRef.current?.click(); }} onText={text => { setQrDialog(null); offerRestore(text, 'kode QR'); }} />}
     {passphrasePrompt &&
     <PassphraseDialog
       key={passphrasePrompt.mode === 'open' ? `open:${passphrasePrompt.name}` : 'create'}
