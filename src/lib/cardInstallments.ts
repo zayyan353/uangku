@@ -137,3 +137,50 @@ export function installmentDeferral(state: State, plans: readonly CardInstallmen
 export function cardCycle(state: State, card: CreditCardSetting, plans: readonly CardInstallment[], today: string, context?: PostingContext): CreditCardCycle {
   return creditCardCycle(state, card, today, context, installmentDeferral(state, plans, card, cycleDates(card, today), today));
 }
+export interface InstallmentRow {
+  entry: Entry;
+  months: number;
+  /** Installments billed on statements up to today. */
+  billedCount: number;
+  /** What is still to be billed after today, in minor units. */
+  remaining: number;
+  /** The next installment, or null when all are billed. */
+  next: InstallmentStep | null;
+}
+
+/** One row per plan of `card`, newest purchase first. */
+export function installmentRows(state: State, plans: readonly CardInstallment[], card: CreditCardSetting, today: string): InstallmentRow[] {
+  return plansOfCard(state, plans, card)
+    .map(({ plan, entry }) => {
+      const steps = installmentSchedule(entry, plan.months, card.statementDay);
+      const billed = steps.filter(step => step.statementOn <= today);
+      return {
+        entry, months: plan.months, billedCount: billed.length,
+        remaining: steps.slice(billed.length).reduce((sum, step) => sum + step.amount, 0),
+        next: steps[billed.length] ?? null,
+      };
+    })
+    .sort((a, b) => b.entry.date.localeCompare(a.entry.date) || a.entry.id.localeCompare(b.entry.id));
+}
+
+/** Adds, changes (`months` a number) or removes (`months` null) the plan of `entryId`. */
+export function setInstallment(plans: readonly CardInstallment[], entryId: string, months: number | null): CardInstallment[] {
+  const rest = plans.filter(plan => plan.entryId !== entryId);
+  return validateCardInstallments(months === null ? rest : [...rest, { entryId, months }]);
+}
+
+/** Parses the months typed in the form, with a message for it. */
+export function monthsInput(text: string): number {
+  const value = text.trim();
+  if (!/^\d{1,2}$/.test(value) || !isMonths(Number(value))) throw new Error(`Isi lama cicilan dengan angka ${MIN_MONTHS} sampai ${MAX_MONTHS} bulan.`);
+  return Number(value);
+}
+
+/** Card purchases that can still become installments, newest first; at most `limit`, so the picker stays short. */
+export function splittableEntries(state: State, plans: readonly CardInstallment[], card: Pick<CreditCardSetting, 'walletId'>, limit = 60): Entry[] {
+  const planned = new Set(plans.map(plan => plan.entryId));
+  return state.entries
+    .filter(entry => entry.walletId === card.walletId && !planned.has(entry.id) && canSplit(entry))
+    .sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id))
+    .slice(0, limit);
+}

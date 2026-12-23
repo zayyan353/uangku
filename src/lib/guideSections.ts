@@ -559,11 +559,13 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Buat satu dompet untuk kartunya. Catat belanja kartu sebagai pengeluaran dari dompet itu, dan pembayaran tagihan sebagai transfer ke dompet itu.',
       'Di kartu “Kartu kredit” di Ringkasan, pilih “Tambah kartu kredit”.',
       'Pilih dompet kartunya, isi tanggal cetak tagihan dan tanggal jatuh tempo, lalu “Simpan kartu”.',
+      'Belanja yang dicicil: di kartunya pilih “Jadikan cicilan”, pilih belanjanya, isi lama cicilan (2 sampai 36 bulan), lalu “Simpan cicilan”.',
     ],
     notes: [
       'Kartu menampilkan tagihan yang dicetak, yang sudah dibayar, sisa tagihan dengan jatuh temponya, dan belanja berjalan yang masuk tagihan berikutnya.',
       'Status tagihan: “Belum dibayar”, “Lunas”, atau “Terlambat” kalau sudah lewat jatuh tempo.',
-      'Uangku tidak membayar apa pun. Pengaturan kartu ikut “Cadangkan semuanya”.',
+      'Belanja yang dicicil tetap satu pengeluaran di catatan. Tagihannya dibagi rata mulai dari tagihan yang mencakup tanggal beli, dan sisanya terlihat di “Sisa cicilan sesudah tagihan itu”. Bunga cicilan dicatat sebagai pengeluaran sendiri.',
+      'Uangku tidak membayar apa pun. Pengaturan kartu dan cicilannya ikut “Cadangkan semuanya”.',
     ],
   },
   {

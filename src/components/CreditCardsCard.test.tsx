@@ -10,6 +10,7 @@ vi.mock('./PrivacyAmounts', async () => {
   const { formatMoney } = await import('../lib/finance');
   return {
     usePrivacyAmounts: () => ({ hidden: privacy.hidden }),
+    maskedMoney: (currency: string) => `${currency} •••••`,
     PrivateAmount: ({ value, currency }: { value: number; currency: import('../lib/finance').Currency }) => privacy.hidden ? `${currency} •••••` : formatMoney(value, currency),
   };
 });
@@ -99,5 +100,23 @@ describe('MW-183a credit cards card', () => {
     expect(render()).toContain('Tagihan dihitung tanpa cicilan');
     expect(render()).not.toContain('card-later');
     plans.error = '';
+  });
+
+  it('MW-332b: lists each installment purchase with the next part, and offers the other card purchases', () => {
+    stored.cards = [card]; stored.error = ''; privacy.hidden = false; plans.plans = [{ entryId: 'e1', months: 5 }]; plans.error = '';
+    const html = render().replace(/\u00a0/g, ' ');
+    expect(html).toContain('Cicilan di kartu ini');
+    expect(html.match(/data-testid="installment-row"/g)).toHaveLength(1);
+    expect(html).toContain('Dibeli 10 Des 2026, Rp 500.000 dibagi ke 5 tagihan.');
+    expect(html).toContain('1 dari 5 sudah ditagih. Berikutnya Rp 100.000 di tagihan 15 Jan 2027, sisanya Rp 400.000.');
+    expect(html).toContain('aria-label="Batalkan cicilan Belanja"');
+    expect(html).toContain('Jadikan cicilan');
+    privacy.hidden = true;
+    expect(render().replace(/\u00a0/g, ' ')).toContain('Dibeli 10 Des 2026, IDR ••••• dibagi ke 5 tagihan.');
+    privacy.hidden = false;
+    // While the stored plans cannot be read, the list stays and nothing can be changed.
+    plans.error = 'Cicilan kartu tersimpan tidak dapat dibaca.';
+    expect(render()).toMatch(/disabled="" aria-label="Batalkan cicilan Belanja"/);
+    plans.plans = []; plans.error = '';
   });
 });
