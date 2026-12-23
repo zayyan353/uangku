@@ -1825,7 +1825,7 @@ def receipt_keyboard_case(browser, args, output, mobile):
         page.get_by_role('button', name='Catat transaksi', exact=True).first.click()
         dialog = page.get_by_role('dialog')
         amount = dialog.get_by_label('Nominal', exact=True)
-        for expires in (True, False):
+        for wait_first in (True, False):
             amount.fill('7')
             dialog.get_by_role('button', name='Simpan & catat lagi', exact=True).click()
             dismiss = dialog.get_by_role('button', name='Tutup pemberitahuan', exact=True)
@@ -1836,10 +1836,11 @@ def receipt_keyboard_case(browser, args, output, mobile):
                     break
                 page.keyboard.press('Shift+Tab')
             expect(dismiss).to_be_focused()
-            if expires:
+            if wait_first:
+                # MW-294: while focus is on the receipt it does not run out, so it is still there to close.
                 page.clock.fast_forward(5_500)
-            else:
-                page.keyboard.press('Enter')
+                expect(dismiss).to_be_focused()
+            page.keyboard.press('Enter')
             expect(dismiss).to_have_count(0)
             expect(amount).to_be_focused(timeout=1_000)
         page.keyboard.press('Escape')

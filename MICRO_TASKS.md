@@ -9139,7 +9139,8 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   selama penunjuk ada di atas pesan atau fokus ada di dalamnya, lalu mulai
   lagi setelah keduanya pergi. Panduan ditambah satu kalimat.
   *Tes:* `toastHold.test.ts`, `tests/source_browser.py` (tunggu 10,5 detik
-  sambil menunjuk pesan).
+  sambil menunjuk pesan), `tests/ux_browser.py` receipt_keyboard (struk yang
+  sedang dipilih keyboard tetap ada setelah 5,5 detik, lalu ditutup Enter).
 
 - [x] **MW-295 — Pecah struk: baris pertama mengikuti sisa** (S)
   Periksa standar untuk Pecah struk. Pecahan baru dibuka dengan baris pertama
