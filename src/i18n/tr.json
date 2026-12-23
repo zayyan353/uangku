@@ -5533,5 +5533,19 @@
 "Saran kategori dari tempat ini": "Bu yerden kategori önerisi",
 "Saran dari tempat ini:": "Bu yerden öneri:",
 "Lokasi transaksi tersimpan tidak dapat dibaca. Daftar tempat tidak ditampilkan, dan lokasi baru tidak disimpan agar isi lama tidak tertimpa.": "Kayıtlı işlem konumları okunamıyor. Yer listesi gösterilmiyor ve eskilerin üzerine yazılmaması için yeni konumlar kaydedilmiyor.",
-"Lokasi transaksi berubah di tab lain. Muat ulang halaman sebelum menyimpan.": "İşlem konumları başka bir sekmede değişti. Kaydetmeden önce sayfayı yenile."
+"Lokasi transaksi berubah di tab lain. Muat ulang halaman sebelum menyimpan.": "İşlem konumları başka bir sekmede değişti. Kaydetmeden önce sayfayı yenile.",
+"Belum ada tempat dengan 3 transaksi atau lebih. Tempat muncul di sini setelah 3 transaksi dicatat dalam jarak 100 m.": "Henüz 3 veya daha fazla işlemi olan bir yer yok. 100 m içinde 3 işlem kaydedildiğinde yer burada görünür.",
+"Belum ada lokasi tersimpan. Saat mencatat pengeluaran atau pemasukan, tekan “Simpan lokasi sekarang” di bagian Lokasi.": "Henüz kayıtlı konum yok. Gider veya gelir kaydederken Konum bölümünde “Konumu şimdi kaydet”e bas.",
+"{0} transaksi · paling sering {1} ({2} dari {3}) · terakhir {4}": "{0} işlem · en çok {1} ({3} işlemden {2}) · son {4}",
+"Tempat yang sering didatangi": "Sık gittiğin yerler",
+"Dari lokasi yang kamu simpan di transaksi · tanpa peta": "İşlemlere kaydettiğin konumlardan · harita yok",
+"Lokasi transaksi": "İşlem konumları",
+"Simpan tempat kamu mencatat, lalu lihat tempat yang paling sering kamu datangi.": "İşlemi nerede kaydettiğini sakla, sonra en sık gittiğin yerleri gör.",
+"Saat mencatat pengeluaran atau pemasukan, tekan “Simpan lokasi sekarang” di bagian “Lokasi”. Browser minta izin dulu; lokasinya ikut tersimpan saat kamu menekan “Simpan transaksi”.": "Gider veya gelir kaydederken “Konum” bölümünde “Konumu şimdi kaydet”e bas. Tarayıcı önce izin ister; konum “İşlemi kaydet”e bastığında kaydedilir.",
+"Di Ringkasan, buka “Tempat yang sering didatangi”. Transaksi yang dicatat dalam jarak 100 m dihitung satu tempat, dan tempat muncul setelah ada 3 transaksi.": "Özet'te “Sık gittiğin yerler”i aç. 100 m içinde kaydedilen işlemler tek yer sayılır ve yer 3 işlemden sonra görünür.",
+"Kalau tempat itu sudah punya minimal 3 transaksi dengan kategori sama, form menampilkan “Saran dari tempat ini”. Ketuk kategorinya untuk memakainya.": "O yerde aynı kategoride en az 3 işlem varsa form “Bu yerden öneri” gösterir. Kullanmak için kategoriye dokun.",
+"Lokasi hanya dibaca saat kamu menekan tombolnya, tidak pernah di latar belakang. Titiknya disimpan persis seperti yang diberi browser, tanpa peta dan tanpa dikirim ke mana pun.": "Konum yalnızca düğmeye bastığında okunur, asla arka planda değil. Nokta tarayıcının verdiği gibi tam olarak saklanır; harita yoktur ve hiçbir yere gönderilmez.",
+"Lokasi ikut file “Cadangkan semuanya”. Siapa pun yang membuka file itu bisa melihat titiknya, jadi simpan filenya di tempat yang aman.": "Konumlar “Her şeyi yedekle” dosyasına girer. Dosyayı açan herkes noktaları görebilir, bu yüzden dosyayı güvenli bir yerde sakla.",
+"Hapus lokasi sebuah transaksi lewat tombol “Hapus lokasi” di formnya. Kalau izin lokasi ditolak, izinkan lagi di pengaturan situs browser.": "Bir işlemin konumunu formundaki “Konumu kaldır” düğmesiyle kaldır. Konum izni reddedildiyse tarayıcının site ayarlarından yeniden izin ver.",
+"Saat mode privasi menyala, nama tempat dan akurasinya tidak ditampilkan.": "Gizlilik modu açıkken yer adları ve doğruluk gösterilmez."
 }
