@@ -6944,7 +6944,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     browser `import-history-*` diperluas dengan merchant 5 dari 5.
     *Belum terbukti:* tes browser tidak dijalankan lokal; buktinya dari CI.
 
-- [ ] **MW-178 — Daftar utang dan cicilan**
+- [x] **MW-178 — Daftar utang dan cicilan**
   Permintaan pemilik 15 Desember 2026 (ide 1 dari daftar ide app keuangan
   lain): paylater, pinjaman online, dan cicilan kartu dicatat dengan sisa,
   jatuh tempo berikutnya, dan perkiraan lunas.
@@ -9014,3 +9014,13 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   dicentang karena semua sub-tugasnya sudah selesai.
   *Tes:* `exampleAmount.test.ts`, `SaveRulesCard.test.tsx`,
   `Challenge52Card.test.tsx`.
+
+- [x] **MW-282 — periksa standar: Utang dan cicilan** (S)
+  Delapan standar siap jual dicek untuk kartu Utang dan cicilan: semua
+  sub-tugas MW-178 beres, data ikut "Cadangkan semuanya", ada di Panduan,
+  mode privasi menyembunyikan nama, nominal, dan grafik, nama dibatasi 60
+  huruf dan nominal ditolak bila terlalu besar, ada teks kosong dan demo.
+  Di browser (500px, gelap) nama 60 huruf tanpa spasi dipotong rapi dengan
+  elipsis di kartu ini dan di "Jatuh tempo ke kalender", tanpa geser ke
+  samping; nama lengkapnya tetap di label tombol dan di formulir Ubah.
+  Tidak ada yang perlu diubah di kode. Induk MW-178 dicentang.

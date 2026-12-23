@@ -203,7 +203,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 
 | Fungsi | Sisa |
 |---|---|
-| Utang dan cicilan | Periksa standar |
+| Utang dan cicilan | ~~Periksa standar~~ beres di MW-282: sudah memenuhi kedelapan standar |
 | Kartu kredit | ~~MW-183b~~ beres (lihat Aman dibelanjakan) |
 | Patungan dan utang teman | ~~MW-196b catat pelunasan langsung dari kartu~~ beres |
 | Target tabungan | ~~MW-182b tagihan tahunan sebagai target~~ beres: tombol “Ulangi tahun depan” |
