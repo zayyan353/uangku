@@ -131,7 +131,8 @@ function monthPostings(data: SourceDocument, lock: MonthLock): string {
 /** The first lock a change would break, with the reason, or null when the change leaves every locked month as it was. */
 export function brokenMonthLock(previous: SourceDocument, next: SourceDocument, locks: readonly MonthLock[]): { lock: MonthLock; reason: 'postings' | 'closing' } | null {
   for (const lock of locks) {
-    if (!previous.state.wallets.some(wallet => wallet.id === lock.walletId)) continue;
+    // Only a wallet with no records can be deleted, so a lock on a wallet that is gone afterwards protects nothing.
+    if (!previous.state.wallets.some(wallet => wallet.id === lock.walletId) || !next.state.wallets.some(wallet => wallet.id === lock.walletId)) continue;
     if (monthPostings(previous, lock) !== monthPostings(next, lock)) return { lock, reason: 'postings' };
     if (monthClosing(previous, lock.walletId, lock.month) !== monthClosing(next, lock.walletId, lock.month)) return { lock, reason: 'closing' };
   }

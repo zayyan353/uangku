@@ -36,6 +36,8 @@ import { budgetAlert, categoryBudgetRows, type BudgetMap, type TotalBudgets } fr
 import { useLanguage } from './hooks/useLanguage';
 import { useBuildUpdate } from './hooks/useBuildUpdate';
 import { useBudgetRollover } from './hooks/useBudgetRollover';
+import { useMonthLocks } from './hooks/useMonthLocks';
+import { assertLockedMonthsUnchanged } from './lib/monthLocks';
 import { rollBudgetLimits, setBudgetRollover } from './lib/budgetRollover';
 import BudgetRolloverToggle from './components/BudgetRolloverToggle';
 import { applySuggestedBudgets, suggestBudgets, type BudgetSuggestions } from './lib/budgetSuggest';
@@ -227,6 +229,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const data = ledger.data;
   const transactionTemplates = useTransactionTemplates();
   const balanceChecks = useBalanceChecks();
+  // MW-343b: months whose balance matched the bank; their money facts cannot change until they are unlocked.
+  const monthLocks = useMonthLocks();
   const visibleCurrencies = useMemo(() => visibleCurrencyCodes(data), [data.metadata, data.state.wallets]);
   const [currencyManager, setCurrencyManager] = useState<{ data: StoredData; token: string | null } | null>(null);
   const storageError = ledger.error;
@@ -332,7 +336,10 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     mutationInFlight.current = true;
     try {
       const { replaceLedger, ...writeOptions } = options ?? {};
-      if (!replaceLedger) assertArchivedWalletsUnchanged(writeOptions.expectedData ?? data, next);
+      if (!replaceLedger) {
+        assertArchivedWalletsUnchanged(writeOptions.expectedData ?? data, next);
+        assertLockedMonthsUnchanged(writeOptions.expectedData ?? data, next, monthLocks.rows);
+      }
       return await ledger.setCandidate(next, undefined, writeOptions);
     }
     finally { mutationInFlight.current = false; }
@@ -995,6 +1002,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       if (isWalletArchived(latest, entry.walletId) || !!entry.toWalletId && isWalletArchived(latest, entry.toWalletId)) throw new Error('Dompet transaksi ini diarsipkan di tab lain.');
       const result = command(latest);
       assertArchivedWalletsUnchanged(latest, result);
+      assertLockedMonthsUnchanged(latest, result, monthLocks.rows);
       return result;
     } : undefined;
     const stored: { token?: string } = {};
