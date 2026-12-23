@@ -139,6 +139,8 @@ import { decryptBackup, encryptBackup, isEncryptedBackup, MAX_ENCRYPTED_BACKUP_B
 import { PassphraseDialog } from './components/PassphraseDialog';
 import { QrReceiveDialog, QrSendDialog } from './components/QrTransferDialogs';
 import { useAutoBackupFile } from './hooks/useAutoBackupFile';
+import { useStepSnapshot } from './hooks/useStepSnapshot';
+import { snapshotDetail } from './lib/stepSnapshot';
 import ThemePicker from './components/ThemePicker';
 import { maskedMoney, PrivateAmount, PrivacyToggle, usePrivacyAmounts } from './components/PrivacyAmounts';
 import CategoryManager from './components/CategoryManager';
@@ -475,6 +477,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   // MW-100d: after a successful save the picked file is rewritten with the same full backup. It runs after the save and
   // apart from it, so a file problem is only reported. Sample data, an empty or unreadable profile and unsaved work never
   // reach the file, and "Cadangan terakhir" is left to the backups the user makes by hand.
+  const stepSnapshot = useStepSnapshot();
   const autoBackup = useAutoBackupFile({
     eligible: !data.demo && !blocked && ledger.supported && !ledger.dirty && !ledger.pending && ledger.revisionToken !== null && state.entries.length > 0,
     ledgerRaw: ledger.revisionToken, settingsRaw: categoryPreferences.raw, budgetsRaw: categoryPreferences.budgetsRaw, templatesRaw: transactionTemplates.raw,
@@ -1080,6 +1083,20 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     if (saved) { const wallet = next.wallets.find(item => item.id === walletId); if (wallet) setCurrency(wallet.currency); }
     return saved;
   }
+  /**
+   * MW-331a (idea 115): keeps what is stored now before a restore replaces it. Resolves true when the step may go
+   * on: the copy is kept, there is nothing of the owner's to keep, or the copy failed but a backup of exactly what
+   * is stored now was already downloaded. Otherwise says why and resolves false.
+   */
+  async function keepBeforeStep(reason: 'restore' | 'import'): Promise<boolean> {
+    if (blocked || data.demo || (data.state.wallets.length === 0 && data.state.entries.length === 0)) return true;
+    try { await stepSnapshot.keep(reason, await ledger.exportFullBackup(categoryPreferences.raw)); return true; }
+    catch {
+      if (lastBackup && lastBackup.fingerprint === currentFingerprint) return true;
+      notifyError('Salinan isi browser ini belum bisa disimpan, jadi cadangan belum dipulihkan. Pilih “Cadangkan semuanya” dulu, lalu pulihkan lagi.');
+      return false;
+    }
+  }
   async function restore(file?: File) {
     if (!file) return;
     // A refusal of the previous file must not stay over the dialog, or pass for the answer to this one.
@@ -1124,13 +1141,14 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           detail: extras.length > 3 ? <>{detail}<details className="restore-extras" data-testid="restore-extras"><summary>Lihat semua {extras.length} isian lain</summary><p className="field-help">{listWords(extras).replace(/^./, first => first.toUpperCase())}.</p></details></> : detail,
           label: 'Pulihkan semuanya', danger: true, extra: backupFirst,
           action: async () => {
+            if (!(await keepBeforeStep('restore'))) return;
             const saved = await persistCandidate(restored, {
               ...options, restoreCategories: { settings, expectedRaw: categoryPreferences.raw, ...(backup.budgets ? { budgets: backup.budgets } : {}), ...(backup.templates ? { templates: backup.templates } : {}),
                 ...(totalBudgets ? { totalBudgets } : {}), ...(referenceRates ? { referenceRates } : {}), ...(investmentValues ? { investmentValues } : {}), ...(debts ? { debts } : {}), ...(savingsGoals ? { savingsGoals } : {}), ...(creditCards ? { creditCards } : {}), ...(assets ? { assets } : {}), ...(categoryIcons ? { categoryIcons } : {}), ...(events ? { events } : {}), ...(payPeriod ? { payPeriod } : {}), ...(budgetRollover ? { budgetRollover } : {}), ...(merchantWatches ? { merchantWatches } : {}), ...(friendSplits ? { friendSplits } : {}), ...(workHours ? { workHours } : {}), ...(emergencyFund ? { emergencyFund } : {}), ...(officialInflation ? { officialInflation } : {}), ...(portfolio ? { portfolio } : {}), ...(kakeibo ? { kakeibo } : {}), ...(saveRules ? { saveRules } : {}), ...(challenge52 ? { challenge52 } : {}), ...(savingTargets ? { savingTargets } : {}), ...(weeklyBudgets ? { weeklyBudgets } : {}), ...(viewMode ? { viewMode } : {}), ...(costPerUse ? { costPerUse } : {}), ...(restoredReceiptSplits ? { receiptSplits: restoredReceiptSplits } : {}), ...(noSpend ? { noSpend } : {}), ...(needsWants ? { needsWants } : {}), ...(walletMinimums ? { walletMinimums } : {}), ...(balanceChecks ? { balanceChecks } : {}), ...(subscriptionMarks ? { subscriptionMarks } : {}), ...(valueHistory ? { valueHistory } : {}), ...(reportExclusions ? { reportExclusions } : {}) },
             });
             if (saved) {
               setLastBackup(readLastBackup());
-              notify('Cadangan lengkap dipulihkan. Transaksi dan pengaturan kategori sudah tersimpan.');
+              notify('Cadangan lengkap dipulihkan. Transaksi dan pengaturan kategori sudah tersimpan. Isi sebelumnya bisa dibalikin dari menu akun.');
             }
             else notifyError('Cadangan lengkap belum dipulihkan. Periksa status penyimpanan sebelum mencoba lagi.');
           },
@@ -1141,7 +1159,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           text: `${counts} akan menggantikan catatan di browser ini. Pengaturan kategori dan aturan pribadi tetap dipakai. Cadangkan catatan saat ini dulu jika masih diperlukan.`,
           detail, label: 'Pulihkan data', danger: true, extra: backupFirst,
           action: async () => {
-            if (await persistCandidate(restored, options)) notify('Cadangan berhasil dipulihkan dan tersimpan.');
+            if (!(await keepBeforeStep('restore'))) return;
+            if (await persistCandidate(restored, options)) notify('Cadangan berhasil dipulihkan dan tersimpan. Isi sebelumnya bisa dibalikin dari menu akun.');
           },
         });
       }
@@ -1493,6 +1512,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             onQrReceive={() => setQrDialog('receive')}
             onBackupCurrent={() => backupCurrent()}
             onRestore={() => restoreRef.current?.click()}
+            undoStep={stepSnapshot.snapshot && !data.demo ? { reason: stepSnapshot.snapshot.reason, detail: snapshotDetail(stepSnapshot.snapshot), run: () => { const text = stepSnapshot.snapshot?.text; if (text) offerRestore(text, 'salinan sebelum langkah terakhir'); } } : undefined}
             onCheckBackup={() => checkBackupRef.current?.click()}
             onPrivacy={() => setPrivacyOpen(true)}
             onGuide={() => navigate('guide')}

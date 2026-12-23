@@ -404,6 +404,30 @@ def round_trip(destination, url, width, *, route=None, verify=None):
     assert stored_document(destination) == ledger
     assert json.loads(raw_pair(destination)[1]) == settings
 
+    # MW-331a (idea 115): what the browser held just before the restore was kept in IndexedDB, and the account
+    # menu offers it back through the usual restore preview. Cancelling that preview changes nothing.
+    snapshot = destination.evaluate('''() => new Promise((resolve, reject) => {
+      const open = indexedDB.open('uangku-salinan');
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const read = open.result.transaction('salinan').objectStore('salinan').get('sebelum');
+        read.onsuccess = () => { open.result.close(); resolve(read.result ?? null); };
+        read.onerror = () => reject(read.error);
+      };
+    })''')
+    assert snapshot and snapshot['reason'] == 'restore' and snapshot['entries'] == 9, 'MW-331a: no copy before the restore'
+    assert json.loads(snapshot['text'])['app'] == 'uangku-full-backup'
+    destination.get_by_role('button', name='Menu akun', exact=True).click()
+    expect(destination.get_by_test_id('undo-step')).to_have_text('Balikin ke sebelum pemulihan')
+    expect(destination.get_by_test_id('undo-step-detail')).to_contain_text(re.compile(r'\d+ dompet, 9 transaksi\.'))
+    destination.get_by_test_id('undo-step').click()
+    back = destination.get_by_role('dialog', name='Pulihkan cadangan lengkap?', exact=True)
+    expect(back).to_be_visible()
+    expect(back).to_contain_text(re.compile(r'\b9\s+transaksi\b'))
+    back.get_by_role('button', name='Batal', exact=True).click()
+    expect(destination.get_by_role('dialog')).to_have_count(0)
+    assert stored_document(destination) == ledger
+
     def ledger_preview(name, value):
         pick_backup(destination, name, json.dumps(value).encode())
         dialog = destination.get_by_role('dialog', name='Pulihkan cadangan?', exact=True)

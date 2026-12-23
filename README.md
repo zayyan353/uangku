@@ -205,6 +205,11 @@ jaringan tidak terjangkau, dan footer lalu menulis "Offline · versi `<commit>`"
   lain** membacanya dengan kamera lalu menampilkan kotak pemulihan yang sama.
   Kodenya dibaca kamera langsung, tanpa internet atau server. Siapa pun yang
   bisa memotret layar pengirim bisa membaca isinya.
+- Sebelum **Pulihkan semuanya** mengganti isi browser, Uangku menyimpan salinan
+  isi yang sekarang di IndexedDB browser ini (satu salinan terakhir, tidak ikut
+  cadangan). Menu akun lalu menawarkan **Balikin ke sebelum pemulihan**, lewat
+  kotak pemulihan yang sama. Kalau salinan gagal disimpan, pemulihan baru jalan
+  setelah ada cadangan dari isi yang sama persis.
 - **Cadangkan transaksi saja** memakai format keuangan sebelumnya. Memulihkan
   file lama ini mengganti catatan keuangan dan mempertahankan pengaturan
   kategori di browser tujuan.
