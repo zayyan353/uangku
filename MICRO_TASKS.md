@@ -9594,3 +9594,13 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   pemulihannya. Isiannya menyusul di MW-334b.
   *Tes:* `walletInterest.test.ts`, `InterestCard.test.tsx`,
   `fullBackup.test.ts` (MW-334a), `persistence.test.ts`.
+- [x] **MW-334b — Isian bunga dompet dan deposito (ide 100, bagian 2)** (S)
+  Kartu "Bunga dan deposito" sekarang selalu tampil dengan penjelasan singkat
+  dan tombol "Tambah bunga dompet". Isiannya: dompet, bunga per tahun (%),
+  potongan pajak (%, boleh kosong), dan tanggal cair untuk deposito (kosong =
+  tabungan biasa). Persen boleh pakai koma atau titik, paling banyak dua angka
+  di belakangnya. Tiap dompet bisa diubah atau dihapus. Panduan baru "Bunga dan
+  deposito".
+  *Tes:* `walletInterest.test.ts` (MW-334b), `InterestCard.test.tsx`,
+  `cashflow_browser.py` (wallet interest).
+  *Belum terbukti:* iPhone dan iPad asli.

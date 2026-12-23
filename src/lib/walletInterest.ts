@@ -139,3 +139,47 @@ export function rateText(bp: number): string {
   const whole = Math.floor(bp / 100), rest = bp % 100;
   return rest ? `${whole},${String(rest).padStart(2, '0').replace(/0$/, '')}` : String(whole);
 }
+
+/** MW-334b: the text of the interest form. `maturesOn` is blank for a savings wallet. */
+export interface InterestInput { walletId: string; rate: string; tax: string; maturesOn: string }
+
+export function interestInput(row: WalletInterest | undefined, walletId: string): InterestInput {
+  return { walletId: row?.walletId ?? walletId, rate: row ? rateText(row.rate) : '', tax: row?.tax ? rateText(row.tax) : '', maturesOn: row?.maturesOn ?? '' };
+}
+
+/** A percentage with up to two decimals, comma or dot, as basis points. Blank is null. */
+function readPercent(text: string, label: string, max: number): number | null {
+  const value = text.trim().replace(/%$/, '').trim();
+  if (!value) return null;
+  const match = /^(\d{1,4})(?:[.,](\d{1,2}))?$/.exec(value);
+  if (!match) throw new Error(`${label}: tulis persennya, misalnya 4,5.`);
+  const bp = Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0') || 0);
+  if (bp > max) throw new Error(`${label} paling tinggi ${rateText(max)}%.`);
+  return bp;
+}
+
+/**
+ * The list with the form's row in place of `editing` (or added when `editing` is undefined). Throws, with the field
+ * named, when a value cannot be read or the wallet is already listed.
+ */
+export function applyInterestInput(rows: readonly WalletInterest[], editing: string | undefined, input: InterestInput, walletIds: ReadonlySet<string>): WalletInterest[] {
+  if (!walletIds.has(input.walletId)) throw new Error('Pilih dompetnya dulu.');
+  if (input.walletId !== editing && rows.some(row => row.walletId === input.walletId)) throw new Error('Dompet ini sudah punya bunga. Ubah yang sudah ada.');
+  const rate = readPercent(input.rate, 'Bunga per tahun', MAX_RATE);
+  if (rate === null) throw new Error('Isi bunga per tahunnya dulu, misalnya 4,5.');
+  const tax = readPercent(input.tax, 'Potongan pajak', MAX_TAX);
+  const row: WalletInterest = { walletId: input.walletId, rate };
+  if (tax) row.tax = tax;
+  const date = input.maturesOn.trim();
+  if (date) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !isValidDate(date)) throw new Error('Tanggal cair belum valid.');
+    row.maturesOn = date;
+  }
+  const next = rows.map(item => item.walletId === editing ? row : item);
+  return validateWalletInterest(editing === undefined ? [...next, row] : next);
+}
+
+/** The list without `walletId`'s row. */
+export function removeInterest(rows: readonly WalletInterest[], walletId: string): WalletInterest[] {
+  return rows.filter(row => row.walletId !== walletId);
+}
