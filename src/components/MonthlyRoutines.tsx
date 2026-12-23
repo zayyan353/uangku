@@ -5,8 +5,9 @@ import { monthLabel } from '../lib/historyView';
 import type { MonthlyRoutine, TransactionTemplate } from '../lib/transactionTemplates';
 import { useDebts } from '../hooks/useDebts';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import { dateLocale } from '../lib/language';
 
-const shortDay = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const shortDay = new Intl.DateTimeFormat(dateLocale(), { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const dayText = (date: string) => shortDay.format(new Date(`${date}T12:00:00Z`));
 
 /**

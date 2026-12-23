@@ -6,10 +6,11 @@ import { buildMonthlyTrend, trendDifference, type MonthlyTrend } from '../lib/mo
 import { readTrendRange, trendRangeLabel, trendRangeSpan, TREND_RANGES, trendStorage, writeTrendRange, type TrendRange } from '../lib/trendRange';
 import type { SourceDocument } from '../lib/sourceModel';
 import { useReportExclusions } from '../hooks/useReportExclusions';
+import { dateLocale } from '../lib/language';
 
 interface Props { data: SourceDocument; currency: Currency; today: string }
-const monthName = new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric', timeZone: 'UTC' });
-const shortMonth = new Intl.DateTimeFormat('id-ID', { month: 'short', timeZone: 'UTC' });
+const monthName = new Intl.DateTimeFormat(dateLocale(), { month: 'short', year: 'numeric', timeZone: 'UTC' });
+const shortMonth = new Intl.DateTimeFormat(dateLocale(), { month: 'short', timeZone: 'UTC' });
 
 /**
  * MW-201a: the same months as bars, oldest on the left. Without a category, income and spending side by side; with

@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { NICKNAME_MAX } from '../lib/nickname';
 import type { OverviewMode } from '../lib/viewMode';
 import { useReadability } from '../hooks/useReadability';
+import LanguageSetting from './LanguageSetting';
 import ReadabilitySettings from './ReadabilitySettings';
 import { buildLabel, servedFromCache } from '../lib/offlineMode';
 
@@ -65,6 +66,7 @@ export function AccountMenu({ lastBackupText, nickname, initial, onNicknameChang
       <p className="account-heading"><strong>Ruang pribadi</strong><span>Data di browser ini</span></p>
       <label className="account-nickname"><span>Nama panggilan</span><input className="field-input" aria-label="Nama panggilan" placeholder="Belum diisi" maxLength={NICKNAME_MAX} autoComplete="off" value={nickname} onChange={event => onNicknameChange(event.target.value)} /><small>Untuk sapaan di Ringkasan. Hanya tersimpan di browser ini.</small></label>
       {onOverviewModeChange && <div className="account-view-mode" role="group" aria-label="Tampilan Ringkasan"><span>Tampilan Ringkasan</span><div className="tab-group">{OVERVIEW_MODE_LABELS.map(([mode, label]) => <button key={mode} type="button" className={overviewMode === mode ? 'active' : undefined} aria-pressed={overviewMode === mode} data-testid={`overview-mode-${mode}`} onClick={() => onOverviewModeChange(mode)}>{label}</button>)}</div><small>{overviewMode === 'sederhana' ? 'Saldo, arus uang, aman dibelanjakan, tagihan, kategori dan transaksi terbaru.' : 'Semua kartu tampil.'}</small></div>}
+      <LanguageSetting />
       <ReadabilitySettings value={readability.value} onChange={readability.choose} />
       <button type="button" onClick={run(onBackupAll)}><Download size={16} /> Cadangkan semuanya</button>
       {onShareBackup && <button type="button" title="Cadangan lengkap yang sama, lewat menu Bagikan perangkat. Pilih “Simpan ke File” atau aplikasi pribadi." onClick={run(onShareBackup)}><Share2 size={16} /> Bagikan / simpan ke Files</button>}

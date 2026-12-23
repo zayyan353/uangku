@@ -3,6 +3,7 @@ export * from './transferPostings';
 import { formatMinorMoney } from './moneyFormatting';
 import { currencyDigits, currencyScale, isCurrencyCode, isCurrencyConversionConsistent, type Currency } from './currencyCatalog';
 import { deviceDay } from './today';
+import { dateLocale } from './language';
 export { currencyInfo } from './currencyCatalog';
 export type { Currency } from './currencyCatalog';
 
@@ -169,7 +170,7 @@ export function formatMoney(minor: number | bigint, currency: Currency): string 
 export function formatDate(date: string): string {
   if (!isValidDate(date)) return date;
   // Explicit UTC keeps date-only values stable across the browser's time zone.
-  return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+  return new Intl.DateTimeFormat(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
     .format(new Date(`${date}T12:00:00Z`));
 }
 
@@ -177,7 +178,7 @@ export function formatDate(date: string): string {
 export function formatDateTime(instant: string, timeZone?: string): string {
   const time = new Date(instant);
   if (!/^\d{4}-\d{2}-\d{2}T/.test(instant) || Number.isNaN(time.getTime())) return instant;
-  return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', ...(timeZone ? { timeZone } : {}) }).format(time);
+  return new Intl.DateTimeFormat(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', ...(timeZone ? { timeZone } : {}) }).format(time);
 }
 
 export function isValidDate(date: string): boolean {
