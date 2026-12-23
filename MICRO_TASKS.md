@@ -9937,6 +9937,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   berturut-turut, tiap minggu atau tiap bulan, dengan status bulan ini, total setahun, kenaikan harga, dan tanda
   langganan. Fungsinya tidak diganti. Tes baru mengunci aturannya: dua kali belum dianggap rutin, bulan yang terlewat
   memulai hitungan dari awal, dan tagihan mingguan juga baru muncul di minggu ketiga.
+- [x] **MW-349c — Pencarian panduan: judul yang cocok tampil duluan** (S)
+  Kotak "Cari di panduan" cuma menampilkan 8 hasil pertama. Bagian "Rekap bulanan" ikut menyebut cadangan, jadi
+  bagian "Cadangan" terdorong keluar dari 8 itu. Sekarang bagian yang judulnya memuat semua kata tampil duluan,
+  sisanya tetap urut halaman. Halaman Panduan sendiri tidak berubah urutannya.
 - [x] **MW-329b — Beberapa profil, bagian 2: menu Profil (ide 50)** (M)
   “Profil” di menu akun membuka daftar profil di browser ini: tambah profil
   kosong, ganti nama profil yang terbuka, dan buka profil lain (halaman dimuat
