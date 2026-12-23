@@ -229,6 +229,24 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'foto-bukti',
+    title: 'Foto bukti',
+    summary: 'Tempel foto struk atau bukti transfer ke transaksi yang sudah tercatat.',
+    open: 'transactions',
+    steps: [
+      'Di Transaksi, ketuk judul transaksi yang ingin diberi foto, lalu pilih “Tambah foto” di bagian “Foto bukti”.',
+      'Ambil foto atau pilih dari galeri. Fotonya langsung tersimpan, tanpa menunggu “Simpan transaksi”.',
+      'Ketuk foto kecilnya untuk melihat ukuran besar, atau tombol tempat sampah di sebelahnya untuk menghapusnya.',
+    ],
+    notes: [
+      'Paling banyak 3 foto per transaksi. Tiap foto dikecilkan di browser ini sampai paling besar 200 KB, jadi tulisan di struk tetap terbaca tetapi ruangnya hemat. Lokasi dan data kamera di dalam foto ikut terbuang.',
+      'Semua foto bersama paling besar 24 MiB, cukup untuk paling sedikit sekitar 90 foto. Foto struk biasa lebih kecil, jadi biasanya muat lebih banyak. Bagian “Foto bukti” menulis berapa yang sudah terpakai.',
+      'Foto disimpan di browser ini, terpisah dari catatan, dan ikut file “Cadangkan semuanya”. Memulihkan file yang berisi foto mengganti semua foto di browser ini dengan foto dari file. Kirim lewat kode QR tidak membawa foto.',
+      'Saat mode privasi menyala, fotonya tidak ditampilkan, hanya jumlahnya.',
+      'Kalau sebuah foto ditolak karena formatnya, misalnya HEIC, simpan ulang sebagai JPEG lalu pilih lagi.',
+    ],
+  },
+  {
     id: 'kecualikan-laporan',
     title: 'Kecualikan dari laporan',
     summary: 'Transaksi yang jarang terjadi, misalnya beli laptop, tiket pulang, atau uang titipan, tidak mengacaukan kategori, anggaran, dan tren.',
@@ -919,7 +937,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
     ],
     notes: [
-      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, mode tampilan, harga per pakai, pecahan struk, pilihan hari tanpa jajan, pilihan kebutuhan/keinginan pembagian 50/30/20, saldo minimum dompet, tanggal cek saldo, dan tanda langganan.',
+      'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, mode tampilan, harga per pakai, pecahan struk, pilihan hari tanpa jajan, pilihan kebutuhan/keinginan pembagian 50/30/20, saldo minimum dompet, tanggal cek saldo, tanda langganan, dan foto bukti transaksi.',
       'Sebelum memulihkan, kotaknya menyebut beberapa isian lain dari file dan menghitung sisanya. Daftar lengkapnya bisa dibuka di bawah kalimat itu.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
