@@ -57,8 +57,12 @@ def dialog(page):
     return page.get_by_role("dialog")
 
 
-def own_data(page):
+def own_data(page, pack=None):
     page.get_by_role("button", name="Mulai pakai data sendiri").click()
+    if pack:
+        # MW-338b: a ready-made category pack chosen at the start.
+        dialog(page).get_by_label("Paket kategori siap pakai", exact=True).select_option(pack)
+        expect(dialog(page).get_by_test_id("start-pack")).to_contain_text("Biaya kuliah")
     dialog(page).get_by_role("button", name="Mulai dari kosong", exact=True).click()
     expect(page.locator(".demo-banner")).to_have_count(0)
     assert not stored(page)["demo"]
@@ -119,7 +123,10 @@ def check_desktop(browser, tmp):
     assert stored(page) is None
     assert not page.evaluate("document.documentElement.scrollWidth > innerWidth")
     page.screenshot(path=str(tmp / "desktop.png"), full_page=True, caret="initial")
-    own_data(page)
+    own_data(page, pack="pelajar")
+    expect(page.get_by_text("6 kategori dari paket Pelajar ditambahkan.", exact=False)).to_be_visible()
+    names = page.evaluate("JSON.parse(localStorage.getItem('uangku:categories:v1')).names")
+    assert names[-6:] == ["Biaya kuliah", "Buku & alat tulis", "Fotokopi & cetak", "Kegiatan kampus", "Uang saku", "Kiriman keluarga"], names
     assert len(state(page)["wallets"]) == 10
     assert all(wallet['kind'] != 'cash' for wallet in state(page)['wallets'])
     assert state(page)["entries"] == []

@@ -5207,5 +5207,11 @@
 "Kartu SIM & roaming": "SIM kart ve dolaşım",
 "Paket kategori tidak dikenal.": "Bilinmeyen kategori paketi.",
 "Paket {0} butuh {1} tempat, tetapi kategori paling banyak {2}. Hapus beberapa kategori dulu.": "{0} paketi {1} yer gerektiriyor, ama en fazla {2} kategori olabilir. Önce birkaç kategoriyi silin.",
-"Baru mulai? Di tab Kategori, pilih paket Pelajar, Pekerja, atau Perantau lalu “Tambahkan paket” dan “Simpan pengaturan”.": "Yeni mi başlıyorsun? Kategoriler sekmesinde Öğrenci, Çalışan veya Yurt dışında yaşayan paketini seç, sonra “Paketi ekle” ve “Ayarları kaydet”."
+"Baru mulai? Di tab Kategori, pilih paket Pelajar, Pekerja, atau Perantau lalu “Tambahkan paket” dan “Simpan pengaturan”.": "Yeni mi başlıyorsun? Kategoriler sekmesinde Öğrenci, Çalışan veya Yurt dışında yaşayan paketini seç, sonra “Paketi ekle” ve “Ayarları kaydet”.",
+"{0} kategori dari paket {1} ditambahkan.": "{1} paketinden {0} kategori eklendi.",
+"{0} Paket kategori belum ditambahkan: {1} Tambahkan lewat Kelola kategori.": "{0} Kategori paketi eklenmedi: {1} Kategorileri yönet'ten ekleyin.",
+"pengaturan kategori belum dapat disimpan.": "kategori ayarları kaydedilemedi.",
+"Tanpa paket": "Paket yok",
+"Menambahkan {0} ke daftar kategori.": "Kategori listesine {0} ekler.",
+"Kategori bawaan tetap ada. Paket bisa ditambah nanti di Kelola kategori.": "Yerleşik kategoriler kalır. Paket daha sonra Kategorileri yönet'ten eklenebilir."
 }

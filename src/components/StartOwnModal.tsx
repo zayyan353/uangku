@@ -4,15 +4,17 @@ import { maskedMoney, usePrivacyAmounts } from './PrivacyAmounts';
 import { formatDate, formatMoney } from '../lib/finance';
 import { reviewDemo } from '../lib/demoTransition';
 import { createEmptyState, type StoredData } from '../lib/storage';
+import { CATEGORY_PACKS, type CategoryPackId } from '../lib/categoryPacks';
 
 interface Props {
   data: StoredData;
   persisted: boolean;
   busy: boolean;
   onClose: () => void;
-  onCarry: (included: ReadonlySet<string>) => void;
+  /** MW-338b: `pack` is the ready-made category pack chosen here, or null for none. */
+  onCarry: (included: ReadonlySet<string>, pack: CategoryPackId | null) => void;
   /** Starts an empty ledger with the chosen starting wallets (ids from the built-in list). */
-  onEmpty: (walletIds: readonly string[]) => void;
+  onEmpty: (walletIds: readonly string[], pack: CategoryPackId | null) => void;
 }
 
 export default function StartOwnModal({ data, persisted, busy, onClose, onCarry, onEmpty }: Props) {
@@ -23,7 +25,9 @@ export default function StartOwnModal({ data, persisted, busy, onClose, onCarry,
   // The built-in starting wallets; all are kept unless the user unticks the ones they do not use.
   const starters = useMemo(() => createEmptyState().wallets, []);
   const [walletIds, setWalletIds] = useState(() => starters.map(wallet => wallet.id));
-  const startEmpty = () => onEmpty(starters.filter(wallet => walletIds.includes(wallet.id)).map(wallet => wallet.id));
+  const [pack, setPack] = useState<CategoryPackId | ''>('');
+  const chosenPack = pack || null;
+  const startEmpty = () => onEmpty(starters.filter(wallet => walletIds.includes(wallet.id)).map(wallet => wallet.id), chosenPack);
   const count = additional + included.size;
   const savingStatus = busy && <span className="field-help" role="status">Sedang menyimpan…</span>;
   function toggle(id: string, checked: boolean) {
@@ -44,6 +48,12 @@ export default function StartOwnModal({ data, persisted, busy, onClose, onCarry,
         <div className="start-wallet-grid">{starters.map(wallet => <label key={wallet.id} className="checkbox-row"><input type="checkbox" disabled={busy} checked={walletIds.includes(wallet.id)} onChange={event => setWalletIds(current => event.target.checked ? [...current, wallet.id] : current.filter(id => id !== wallet.id))} /><span>{wallet.name} · {wallet.currency}</span></label>)}</div>
         {!walletIds.length && <p className="notice warning">Pilih setidaknya satu dompet awal.</p>}
       </details>
+      <label className="field start-pack" data-testid="start-pack"><span className="field-label">Paket kategori siap pakai</span>
+        <select className="select-input" aria-label="Paket kategori siap pakai" disabled={busy} value={pack} onChange={event => setPack(event.target.value as CategoryPackId | '')}>
+          <option value="">Tanpa paket</option>{CATEGORY_PACKS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+        </select>
+        <span className="field-help">{pack ? `Menambahkan ${CATEGORY_PACKS.find(item => item.id === pack)?.names.join(', ')} ke daftar kategori.` : 'Kategori bawaan tetap ada. Paket bisa ditambah nanti di Kelola kategori.'}</span>
+      </label>
       {samples.length > 0 && <details className="demo-sample-review">
         <summary>Tinjau {samples.length} transaksi dari contoh</summary>
         <p className="field-help">Centang catatan contoh yang ingin kamu bawa. Perubahan yang terdeteksi sudah dicentang. Catatan dengan riwayat terkait selalu ikut.</p>
@@ -60,7 +70,7 @@ export default function StartOwnModal({ data, persisted, busy, onClose, onCarry,
       {savingStatus}
       <button className="button secondary" data-autofocus disabled={busy} onClick={onClose}>Batal</button>
       <button className={`button ${count === 0 ? 'primary' : 'secondary'}`} disabled={busy || !walletIds.length} onClick={() => persisted || count ? setConfirmDiscard(true) : startEmpty()}>Mulai dari kosong</button>
-      {count > 0 && <button className="button primary" disabled={busy} onClick={() => onCarry(included)}>Bawa transaksi saya</button>}
+      {count > 0 && <button className="button primary" disabled={busy} onClick={() => onCarry(included, chosenPack)}>Bawa transaksi saya</button>}
     </div>
   </Modal>;
 }

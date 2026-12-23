@@ -5207,5 +5207,11 @@
 "Kartu SIM & roaming": "SIM card & roaming",
 "Paket kategori tidak dikenal.": "Unknown category pack.",
 "Paket {0} butuh {1} tempat, tetapi kategori paling banyak {2}. Hapus beberapa kategori dulu.": "The {0} pack needs {1} places, but there can be at most {2} categories. Remove some categories first.",
-"Baru mulai? Di tab Kategori, pilih paket Pelajar, Pekerja, atau Perantau lalu “Tambahkan paket” dan “Simpan pengaturan”.": "Just starting? In the Categories tab, choose the Student, Worker or Living abroad pack, then “Add the pack” and “Save settings”."
+"Baru mulai? Di tab Kategori, pilih paket Pelajar, Pekerja, atau Perantau lalu “Tambahkan paket” dan “Simpan pengaturan”.": "Just starting? In the Categories tab, choose the Student, Worker or Living abroad pack, then “Add the pack” and “Save settings”.",
+"{0} kategori dari paket {1} ditambahkan.": "{0} categories from the {1} pack were added.",
+"{0} Paket kategori belum ditambahkan: {1} Tambahkan lewat Kelola kategori.": "{0} The category pack wasn't added: {1} Add it from Manage categories.",
+"pengaturan kategori belum dapat disimpan.": "the category settings couldn't be saved.",
+"Tanpa paket": "No pack",
+"Menambahkan {0} ke daftar kategori.": "Adds {0} to the category list.",
+"Kategori bawaan tetap ada. Paket bisa ditambah nanti di Kelola kategori.": "The built-in categories stay. A pack can be added later in Manage categories."
 }
