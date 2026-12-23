@@ -38,6 +38,7 @@ import { BALANCE_CHECKS_KEY } from './balanceChecks';
 import { SUBSCRIPTION_MARKS_KEY } from './subscriptionMarks';
 import { REPORT_EXCLUSIONS_KEY } from './reportExclusions';
 import { WALLET_GROUPS_KEY } from './walletGroups';
+import { CARD_INSTALLMENTS_KEY } from './cardInstallments';
 import { VALUE_HISTORY_KEY } from './valueHistory';
 import { parseRestoreFile } from './fullBackup';
 import { TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
@@ -1095,6 +1096,8 @@ describe('coordinated full restore', () => {
     { key: REPORT_EXCLUSIONS_KEY, section: { reportExclusions: ['laptop-contoh'] }, replacement: { reportExclusions: [] } },
     // MW-327a: and the wallet groups.
     { key: WALLET_GROUPS_KEY, section: { walletGroups: [{ walletId: 'bank-contoh', group: 'Indonesia' }] }, replacement: { walletGroups: [] } },
+    // MW-332a: and the card installment plans.
+    { key: CARD_INSTALLMENTS_KEY, section: { cardInstallments: [{ entryId: 'tv-contoh', months: 6 }] }, replacement: { cardInstallments: [] } },
     // MW-184b: and the value history.
     { key: VALUE_HISTORY_KEY, section: { valueHistory: [{ currency: 'IDR' as const, month: '2026-12', date: '2026-12-22', investments: 2000000, assets: 500000, portfolio: 120000, portfolioCost: 100000, debts: 300000 }] }, replacement: { valueHistory: [] } },
   ])('MW-164c: stale $key after a restore changed that section alone', ({ key, section, replacement }) => {

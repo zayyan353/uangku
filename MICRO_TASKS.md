@@ -9549,6 +9549,22 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   transaksi tetap di bagian yang terlihat saat keyboard tiruan menutup 45% layar).
   *Belum terbukti:* keyboard iOS asli; browser uji tidak punya keyboard layar,
   jadi pembacaan `visualViewport` ditiru (`docs/cek-perangkat-asli.md`).
+- [x] **MW-332a — Tagihan kartu kredit menghitung cicilan (ide 98, bagian 1)** (S)
+  Belanja kartu yang dicicil bank tetap satu pengeluaran utuh di dompet kartu,
+  jadi saldo dan laporan tetap menghitungnya sekali. Rencana cicilan (kunci
+  `uangku:card-installments:v1`, isi `entryId` dan `months` 2–36) hanya
+  menentukan berapa yang masuk tiap tagihan: dibagi rata dalam satuan terkecil,
+  cicilan pertama membawa sisanya dan biaya transaksinya, ditagih mulai cetak
+  tagihan pertama pada atau sesudah tanggal belanja. Kartu kredit dan strip
+  "Akan datang" memakai tagihan yang sudah dikurangi cicilan yang belum
+  ditagih, dan kartu menampilkan "Sisa cicilan sesudah tagihan itu". Bunga atau
+  biaya cicilan dari bank dicatat sebagai pengeluaran sendiri. Ikut "Cadangkan
+  semuanya" dan pemulihannya; nilai yang rusak mengunci daftarnya. Menandai
+  belanja sebagai cicilan menyusul di MW-332b.
+  *Tes:* `cardInstallments.test.ts`, `CreditCardsCard.test.tsx` (MW-332a),
+  `fullBackup.test.ts` (MW-332a), `persistence.test.ts`.
+  *Belum terbukti:* cara tiap bank membulatkan cicilan bisa berbeda dari
+  pembagian rata di sini; bandingkan dengan lembar tagihan asli.
 - [x] **MW-328a — Jarak dan tepi kartu Ringkasan** (S)
   Laporan pemilik dari iPhone (23 Des 2026): kartu “Setahun uangmu” menempel di
   bawah kartu “Pembagian 50/30/20”, dan teksnya mulai lebih ke kiri dari kartu
