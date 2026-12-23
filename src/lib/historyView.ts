@@ -1,5 +1,6 @@
 import type { Currency, Entry, State } from './finance';
 import { needsEntryReview, type ReviewReason } from './reviewStatus';
+import { noteTags, tagQuery } from './tags';
 import { createPostingDateIndex, entryPostings, type PostingContext } from './transferPostings';
 
 export const HISTORY_PAGE_SIZE = 50;
@@ -35,6 +36,8 @@ interface HistoryRow {
   entry: Entry;
   ordinal: number;
   text: string;
+  /** MW-322: tags written as #word in the note. */
+  tags: string[];
   /** Digits of the entry's amounts, for a search typed as a number. */
   amounts: string[];
   /** The amount the entry moves in each currency it touches, always positive. */
@@ -111,6 +114,7 @@ export function createHistoryIndex(state: State, context?: PostingContext): Hist
     if (destination) currencyAmounts[destination.currency] = Math.abs(entry.toAmount ?? entry.amount);
     if (source) currencyAmounts[source.currency] = Math.abs(entry.amount);
     return { entry, ordinal: 0, currencies, currencyAmounts, dates, allDates, undatedCurrencies, walletDates, undatedWalletIds, amounts: [entry.amount, entry.toAmount, entry.fee].flatMap(value => value ? [String(Math.abs(value)).replace(/\D/g, '')] : []),
+      tags: noteTags(entry.note),
       text: `${entry.note} ${entry.category} ${entry.subcategory ?? ''} ${source?.name ?? ''} ${destination?.name ?? ''}`.toLocaleLowerCase('id-ID') };
   }
   rows.sort((a, b) => (b.allDates.at(-1) ?? '').localeCompare(a.allDates.at(-1) ?? '') || b.ordinal - a.ordinal);
@@ -140,6 +144,8 @@ export function createHistoryIndex(state: State, context?: PostingContext): Hist
 export function queryHistory(index: HistoryIndex, options: HistoryQuery): Entry[] {
   const needle = options.query.trim().toLocaleLowerCase('id-ID');
   // "35.000" or "35000" also finds entries by amount; two digits at least, so a day number does not match every amount.
+  // MW-322: "#bali" alone finds that tag exactly, so #bal does not also list #bali.
+  const tag = tagQuery(needle);
   const digits = /^[\d.,\s]+$/.test(needle) ? needle.replace(/\D/g, '') : '';
   const amountNeedle = digits.length >= 2 ? digits : '';
   const rows = options.reviewQueue ? index.rows : index.rowsByCurrency.get(options.currency) ?? [];
@@ -159,7 +165,8 @@ export function queryHistory(index: HistoryIndex, options: HistoryQuery): Entry[
     if (!ranged && !options.reviewQueue && options.period === 'month'
       && !(options.walletId ? row.walletDates[options.walletId] : row.dates[options.currency])?.some(date => date.startsWith(options.month))
       && !(options.walletId ? row.undatedWalletIds.has(options.walletId) : row.undatedCurrencies.has(options.currency))) return false;
-    if (needle && !row.text.includes(needle) && !(amountNeedle && row.amounts.some(amount => amount.startsWith(amountNeedle)))
+    if (tag !== null && !row.tags.includes(tag)) return false;
+    if (tag === null && needle && !row.text.includes(needle) && !(amountNeedle && row.amounts.some(amount => amount.startsWith(amountNeedle)))
       && !(options.shownText && index.searchTitle(row.entry, options.shownText).includes(needle))) return false;
     if (options.category && (row.entry.type === 'transfer' || row.entry.type === 'adjustment' || (row.entry.category.trim() || 'Belum dikategorikan') !== options.category)) return false;
     if (options.category && options.subcategory !== undefined && (row.entry.subcategory ?? '') !== options.subcategory) return false;

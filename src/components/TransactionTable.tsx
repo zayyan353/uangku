@@ -14,6 +14,8 @@ import { useCategoryIcons } from '../hooks/useCategoryIcons';
 import { categoryIconMap } from '../lib/categoryIcons';
 import { useReceiptSplits } from '../hooks/useReceiptSplits';
 import { activeReceiptSplit } from '../lib/receiptSplits';
+import { categoryPickerOrder, type OrderedCategories } from '../lib/categoryOrder';
+import CategoryOptionGroups from './CategoryOptionGroups';
 
 /** Icons for the built-in expense categories; a renamed or personal category keeps the plain arrow. */
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
@@ -37,6 +39,14 @@ export default function TransactionTable({ entries, state, data, onEdit, onDetai
 }) {
   'use memo';
   const { hidden } = usePrivacyAmounts();
+  // MW-318: like the record form, the quick picker puts first the categories already used for that kind of entry, so a spending row opens on spending categories, not Gaji.
+  const quickOrder = useMemo(() => {
+    if (!quickCategory) return null;
+    const names = quickCategory.names.filter(name => name !== 'Belum dikategorikan');
+    const byType = new Map<string, OrderedCategories>();
+    const order = (type: string) => categoryPickerOrder(names, state.entries, type);
+    return (type: string) => byType.get(type) ?? byType.set(type, order(type)).get(type)!;
+  }, [quickCategory, state.entries]);
   const categoryIcons = useCategoryIcons().icons;
   const emojis = useMemo(() => categoryIconMap(categoryIcons), [categoryIcons]);
   const splits = useReceiptSplits().setting;
@@ -70,6 +80,8 @@ export default function TransactionTable({ entries, state, data, onEdit, onDetai
     // MW-235a: a split receipt names its lines' categories; the transaction keeps its own category.
     const split = quickCategory ? null : activeReceiptSplit(splits, entry);
     if (split) subtitle = `Dipecah: ${[...new Set(split.map(line => line.category))].join(', ')}`;
+    // MW-317: when the line above already reads “BCA → BCA Digital”, the small line under it gives only the date.
+    const routeShown = entry.type === 'transfer' && !quickCategory && !split;
     const archived = isCashLinkedEntry(state, entry) || readOnlyEntryIds.has(entry.id);
     const Icon = entry.type === 'transfer' ? ArrowLeftRight : entry.type === 'adjustment' ? SlidersHorizontal : positive ? ArrowDownLeft : CATEGORY_ICONS[entry.category] ?? ArrowUpRight;
     // MW-198a: the owner's own emoji for the category, where one is set, in place of the arrow or built-in icon.
@@ -91,8 +103,8 @@ export default function TransactionTable({ entries, state, data, onEdit, onDetai
         {selection && <label className="selection-hit"><input className="selection-checkbox" type="checkbox" aria-label={`Pilih ${rowLabel} untuk kategori`} title={canCategorize(entry) ? 'Pilih untuk kategori massal' : 'Transfer dan penyesuaian tidak memakai kategori belanja'} disabled={!canCategorize(entry) || archived} checked={canCategorize(entry) && !archived && selection.ids.has(entry.id)} onChange={() => selection.toggle(entry.id)} /></label>}
         <span className={`transaction-icon ${entry.type}`}>{emoji ? <span className="transaction-emoji" aria-hidden="true">{emoji}</span> : <Icon size={18} />}</span><div><button type="button" className="transaction-title transaction-open" title="Lihat rincian" onClick={() => onDetail(entry)}>{hidden ? privateTitle : presentation.title}</button>
           {subtitle && <span className="transaction-note">{subtitle}</span>}
-          {!quickCategory && review.category && !review.type && <span className="field-help review-reason">Kategori belum diisi; jenis pengeluaran/pemasukan sudah diketahui.</span>}
-          {bank.kind !== "none" && <span className="field-help bank-operation-hint" data-bank-operation={bank.kind}>{bank.label}{bank.kind === 'card-purchase' && (review.category || entry.category === 'Belanja') ? ' · tujuan belanja belum spesifik' : ''}</span>}{!hidden && presentation.description && presentation.title !== presentation.description && <details className="bank-wording"><summary>Keterangan bank asli</summary><p>{presentation.description}</p></details>}{quickCategory && review.category && !archived && canCategorize(entry) && <select className="select-input quick-category" aria-label={`Kategori untuk ${rowLabel}`} value="" onChange={event => { if (event.target.value) quickCategory.apply(entry, event.target.value); }}><option value="" disabled>Pilih kategori…</option>{quickCategory.names.filter(name => name !== 'Belum dikategorikan').map(name => <option key={name}>{name}</option>)}</select>}<span className="transaction-mobile-meta">{wallet.name} · {formatDate(entry.date)}</span></div>
+          {/* MW-320: the line above already reads “Belum dikategorikan”, so no second sentence repeats it. */}
+          {bank.kind !== "none" && <span className="field-help bank-operation-hint" data-bank-operation={bank.kind}>{bank.label}{bank.kind === 'card-purchase' && (review.category || entry.category === 'Belanja') ? ' · tujuan belanja belum spesifik' : ''}</span>}{!hidden && presentation.description && presentation.title !== presentation.description && <details className="bank-wording"><summary>Keterangan bank asli</summary><p>{presentation.description}</p></details>}{quickCategory && review.category && !archived && canCategorize(entry) && <select className="select-input quick-category" aria-label={`Kategori untuk ${rowLabel}`} value="" onChange={event => { if (event.target.value) quickCategory.apply(entry, event.target.value); }}><option value="" disabled>Pilih kategori…</option><CategoryOptionGroups order={quickOrder!(entry.type)} type={entry.type} /></select>}<span className="transaction-mobile-meta">{routeShown ? formatDate(entry.date) : `${wallet.name} · ${formatDate(entry.date)}`}</span></div>
       </div></td>
       <td className="wallet-column"><span className="wallet-table-name">{wallet.name}</span>{mixedCurrencies && <span className="transaction-note">{wallet.currency}</span>}</td><td className="date-cell date-column">{dates ? sameDay ? <>{formatDate(dates.source!)}{legacyNote}</> : <><span>Debit: {dates.source ? formatDate(dates.source) : 'Belum diketahui'}</span><span className="transaction-note">Kredit: {dates.destination ? formatDate(dates.destination) : 'Belum diketahui'}</span>{legacyNote}</> : formatDate(entry.date)}</td>
       <td className="amount-cell amount-column">{hidden ? <div>{amounts}</div> : <button type="button" className="amount-detail-button" aria-label={`Rincian transaksi ${rowLabel}`} onClick={() => onDetail(entry)}>
@@ -105,3 +117,4 @@ export default function TransactionTable({ entries, state, data, onEdit, onDetai
     </tr>;
   })}</tbody></table></div>;
 }
+

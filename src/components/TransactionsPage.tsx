@@ -9,6 +9,7 @@ import { createBankEntryPresentationLookup } from '../lib/bankEntryHints';
 import { historyCsv, historyCsvRows } from '../lib/csvExport';
 import { downloadText } from '../lib/downloadText';
 import { deviceDay } from '../lib/today';
+import { tagsInUse } from '../lib/tags';
 import { useHistoryView } from '../hooks/useHistoryView';
 import type { HistoryStore } from '../hooks/historyStore';
 import { TidyCheck } from './TidyCheck';
@@ -67,6 +68,8 @@ export default function TransactionsPage({
   // MW-233b: the sub-categories already used in the chosen category, for its own filter.
   const subcategoryOptions = useMemo(() => historyCategory === 'all' ? [] : subcategoriesOf(state.entries, historyCategory), [state.entries, historyCategory]);
   // Older category names that records still carry stay filterable after they leave the settings.
+  // MW-322: tags come from notes, which privacy mode hides, so the picker hides with them.
+  const tagOptions = useMemo(() => tagsInUse(state.entries.map(entry => entry.note)).map(item => item.tag), [state.entries]);
   const oldCategoryOptions = useMemo(() => unlistedCategoriesOf(state.entries, categoryNames), [state.entries, categoryNames]);
   function downloadHistoryCsv() {
     // Every row matching the current filters, not only the visible page.
@@ -92,6 +95,7 @@ export default function TransactionsPage({
         rangeActive={rangeActive}
         currencyLabel={currency === 'TRY' ? 'TL' : currency}
         onRangeChange={setHistoryRange}
+        tagOptions={hidden ? [] : tagOptions}
         category={historyCategory}
         categoryOptions={categoryNames}
         oldCategoryOptions={oldCategoryOptions}

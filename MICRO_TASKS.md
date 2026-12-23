@@ -9317,3 +9317,85 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `NeedsWantsCard.test.tsx` (MW-315), `YearRecap.test.tsx`,
   `styles.test.ts` (nama Uangku di bilah atas boleh tebal seperti logo).
   *Belum terbukti:* tampilan di iPhone asli; dicek di emulasi Chromium/WebKit.
+
+- [x] **MW-316 — Huruf besar tidak memotong bulan dan nama dompet** (S)
+  Dengan ukuran huruf Besar atau Lebih besar, di HP pilihan bulan laporan kini
+  memakai satu baris penuh di antara dua panahnya, jadi “Desember 2026” tidak
+  terpotong jadi “Desember 202”. Kartu dompet jadi satu kolom, jadi nama seperti
+  “BCA Digital” atau “ShopeePay” tidak dipendekkan. Lebar pilihan bulan di layar
+  lain kini ikut ukuran huruf (13em), bukan angka tetap.
+  *Tes:* `theme_browser.py` (keterbacaan juga di lebar 500px; bulan yang dipilih
+  dan semua nama dompet utuh).
+  *Belum terbukti:* tampilan di iPhone dan iPad asli dengan huruf besar.
+
+- [x] **MW-317 — Teks saldo, tanda minus, dan baris transfer lebih jelas** (S)
+  Pesan saat laporan meminta tanggal sebelum catatan dimulai kini memakai tanggal
+  biasa (“30 Sep 2026”) dan bilang langkahnya: impor mutasi atau cek saldo dari
+  sebelum tanggal awal. Jumlah negatif memakai tanda minus asli (−), sama seperti
+  angka lain di tabel. Di baris transfer, baris kecil di bawah rute “BCA → BCA
+  Digital” kini hanya tanggal, jadi nama dompet tidak muncul dua kali.
+  *Tes:* `cashflowReport.test.ts`, `localSourceFoundation.test.ts`,
+  `TransactionTable.test.tsx` (baru).
+  *Belum terbukti:* tampilan di iPhone asli.
+
+- [x] **MW-318 — Pilihan kategori cepat di Cek mengikuti jenis transaksi** (S)
+  Di antrean Cek, pilihan kategori untuk satu baris kini disusun seperti di
+  formulir catat: kategori yang sudah sering dipakai untuk jenis itu di atas,
+  sisanya di “Kategori lain”. Untuk pengeluaran, kategori yang selama ini hanya
+  dipakai untuk pemasukan (misalnya Gaji) ditaruh paling bawah. Tidak ada
+  kategori yang dihapus dari pilihan.
+  *Tes:* `TransactionTable.test.tsx`.
+  *Belum terbukti:* tampilan daftar pilihan di Safari iPhone asli.
+
+- [x] **MW-319 — Grafik laju belanja punya keterangan garis** (S)
+  Di bawah grafik laju belanja utama kini ada keterangan: garis penuh untuk
+  pengeluaran sebenarnya, garis putus-putus untuk laju ideal sampai batas. Grafik
+  kecil di bawah tiap kategori memakai keterangan yang sama, jadi tidak diulang.
+  Dalam mode privasi keterangan ikut tersembunyi bersama grafiknya.
+  *Tes:* `SpendingPaceChart.test.tsx`.
+  *Belum terbukti:* tampilan di iPhone dan iPad asli.
+
+- [x] **MW-320 — “Isi kategori otomatis” lebih mudah dipakai** (S)
+  Ringkasan di atas daftar hanya menyebut yang ada (“1 menunggu pilihanmu”),
+  bukan “0 cocok dengan aturan otomatis”. Baris yang punya saran kini punya
+  tombol “Pakai Transportasi”, jadi saran tidak perlu dicari lagi di daftar.
+  Pilihan kategorinya disusun seperti di formulir catat (sering dipakai untuk
+  jenis itu di atas; untuk pengeluaran, kategori khusus pemasukan di bawah).
+  Bilah halaman hanya muncul kalau ada lebih dari satu halaman. Judul kecil dan
+  pesan kosong memakai kata biasa (“nama tempat belanja”, bukan “merchant”).
+  Di daftar Transaksi, kalimat “Kategori belum diisi; jenis
+  pengeluaran/pemasukan sudah diketahui.” dibuang karena baris di atasnya sudah
+  menulis “Belum dikategorikan”. Pemilih kategori dipakai bersama lewat
+  `CategoryOptionGroups` dan `categoryPickerOrder`.
+  *Tes:* `CategoryAutomation.test.tsx` (baru), `TransactionTable.test.tsx`.
+  *Belum terbukti:* daftar pilihan bawaan di Safari iPhone asli.
+
+- [x] **MW-321 — Halaman tentang Uangku (ide 64)** (S)
+  `public/tentang.html` dan `public/tentang.css` disalin apa adanya ke dist.
+  Halaman berdiri sendiri: tanpa skrip, tanpa gaya inline, CSP
+  `default-src 'none'; style-src 'self'; img-src 'self'`. Warna dan ukuran dari
+  token aplikasi, terang dan gelap mengikuti perangkat, tombol 48px. Isinya
+  diambil dari Panduan supaya tidak menjanjikan yang tidak ada: impor Ziraat,
+  Bank Jago, CSV/Excel; transfer sendiri dicatat sebagai pindah uang; kategori
+  dari kata kunci dan riwayat; laporan; anggaran, target, dana darurat, utang;
+  privasi; cara mulai; dan yang belum bisa. Footer aplikasi menautkan
+  “Tentang Uangku”.
+  *Tes:* `src/lib/aboutPage.test.ts` (CSP, tanpa skrip, tautan lokal, tanpa
+  harga atau testimoni, tautan footer), `kerangka_browser.py` `run_about`
+  (dari footer, 360/390/820/1440px tanpa geser ke samping, kembali ke aplikasi).
+  *Belum terbukti:* Safari iPhone dan iPad asli.
+
+- [x] **MW-322 — Tag bebas lewat #kata di keterangan (ide 36)** (S)
+  Tag ditulis di keterangan, mis. “Makan malam #bali”. Tidak ada kolom baru,
+  jadi format penyimpanan tidak berubah dan tag ikut cadangan bersama
+  catatannya. `src/lib/tags.ts` membaca tag (harus ada huruf, jadi “#2” bukan
+  tag; tidak di tengah kata atau alamat web). Di Transaksi ada “Filter tag”
+  (tag paling sering dulu) yang menulis “#tag” ke pencarian; pencarian satu tag
+  mencocokkan tag persis, jadi #bal tidak ikut menampilkan #bali. Total masuk
+  dan keluar yang sudah ada di atas daftar jadi total per tag. Di formulir,
+  begitu kata terakhir diawali “#”, tag yang pernah dipakai muncul untuk
+  diketuk. Mode privasi menyembunyikan daftar tag bersama keterangan. Panduan
+  punya bagian “Tag”.
+  *Tes:* `tags.test.ts` (baru), `historyView.test.ts`, `HistoryFilters.test.ts`,
+  `browser_smoke.py` (saran tag di formulir, Filter tag).
+  *Belum terbukti:* keyboard Safari iPhone asli saat mengetik “#”.

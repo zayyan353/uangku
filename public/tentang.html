@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#173b31">
+  <meta name="description" content="Uangku mencatat pemasukan, pengeluaran, dan uang yang pindah antar rekening. Tanpa akun, dan catatanmu tetap di perangkatmu sendiri.">
+  <title>Tentang Uangku</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="tentang.css">
+</head>
+<body>
+  <!-- MW-321 (ide 64): halaman tentang Uangku. Hanya fakta yang ada di aplikasi dan Panduan;
+       tidak ada harga, testimoni, atau angka karangan. Tanpa skrip. -->
+  <header class="top">
+    <a class="brand" href="./"><img src="favicon.svg" alt="" width="32" height="32"><span>Uangku</span></a>
+    <a class="top-link" href="./">Buka Uangku</a>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="judul">
+      <h1 id="judul">Catat uangmu tanpa bikin akun.</h1>
+      <p class="lead">Uangku mencatat pemasukan, pengeluaran, dan uang yang pindah antar rekening. Catatannya tersimpan di browser-mu sendiri dan tidak dikirim ke server mana pun.</p>
+      <p class="actions"><a class="button primary" href="./">Buka Uangku</a><a class="button" href="#cara-mulai">Cara mulai</a></p>
+      <p class="hint">Uangku dibuka dengan data contoh fiktif, jadi kamu bisa lihat-lihat dulu sebelum mencatat uangmu sendiri.</p>
+    </section>
+
+    <section class="features" aria-labelledby="bisa">
+      <h2 id="bisa">Yang bisa dilakukan</h2>
+      <dl>
+        <div>
+          <dt>Catat dan impor</dt>
+          <dd>Catat satu per satu, atau impor file mutasi bank: Ziraat (XLSX), Bank Jago (PDF), atau CSV dan Excel dari bank lain. File dibaca di browser, dan baris yang sudah pernah diimpor ditandai supaya tidak dobel.</dd>
+        </div>
+        <div>
+          <dt>Uang yang cuma pindah</dt>
+          <dd>Transfer dari rekening ke e-wallet milikmu sendiri dicatat sebagai pindah uang, jadi tidak terhitung belanja atau pemasukan.</dd>
+        </div>
+        <div>
+          <dt>Kategori ikut kebiasaanmu</dt>
+          <dd>Kategori diisi dari kata kunci yang kamu atur. Kalau lima transaksi terakhir di tempat yang sama selalu berkategori sama, transaksi berikutnya ikut terisi.</dd>
+        </div>
+        <div>
+          <dt>Ke mana uangmu pergi</dt>
+          <dd>Ringkasan bulan ini, tren beberapa bulan, laju belanja dibanding anggaran, tempat belanja teratas, dan kalender pengeluaran setahun.</dd>
+        </div>
+        <div>
+          <dt>Rencana ke depan</dt>
+          <dd>Anggaran bulanan dan mingguan, target tabungan bertanggal, dana darurat, serta utang dan cicilan lengkap dengan perkiraan lunasnya.</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="privacy" aria-labelledby="punyamu">
+      <h2 id="punyamu">Catatanmu tetap punyamu</h2>
+      <ul>
+        <li><strong>Tanpa akun, tanpa server.</strong> Semua tersimpan di browser yang kamu pakai.</li>
+        <li><strong>Mode privasi.</strong> Satu ketukan menyamarkan semua nominal, misalnya saat layar dilihat orang lain.</li>
+        <li><strong>Satu file cadangan.</strong> “Cadangkan semuanya” menyimpan seluruh catatan dan pengaturan ke satu file, yang bisa dipulihkan di perangkat lain.</li>
+        <li><strong>Seperti aplikasi.</strong> Bisa dipasang di Layar Utama HP dan tetap terbuka tanpa internet setelah pernah dibuka.</li>
+      </ul>
+    </section>
+
+    <section class="steps" id="cara-mulai" aria-labelledby="mulai">
+      <h2 id="mulai">Cara mulai</h2>
+      <ol>
+        <li>Buka Uangku dan pilih “Mulai pakai data sendiri”.</li>
+        <li>Tambah dompet untuk tiap rekening atau e-wallet, lalu isi saldonya sekarang.</li>
+        <li>Catat transaksi, atau impor file mutasi dari bank.</li>
+        <li>Cadangkan secara berkala dan simpan filenya di tempat yang aman.</li>
+      </ol>
+    </section>
+
+    <section class="limits" aria-labelledby="belum">
+      <h2 id="belum">Yang belum bisa</h2>
+      <ul>
+        <li>Belum menyamakan catatan antar perangkat sendiri. Pindahkan lewat file cadangan.</li>
+        <li>Belum terhubung langsung ke bank. Mutasi masuk lewat file yang kamu unduh dari bank.</li>
+        <li>Kalau data browser dihapus, catatan ikut hilang. Itu sebabnya file cadangan penting.</li>
+      </ul>
+    </section>
+
+    <section class="closing">
+      <p>Siap mencoba?</p>
+      <a class="button primary" href="./">Buka Uangku</a>
+    </section>
+  </main>
+
+  <footer class="foot"><p>Uangku · catatan uang pribadi yang tinggal di perangkatmu.</p></footer>
+</body>
+</html>

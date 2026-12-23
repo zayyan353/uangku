@@ -3,7 +3,8 @@ import {
   createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore,
   type Dispatch, type ReactNode, type SetStateAction,
 } from 'react';
-import { formatMoney, type Currency } from '../lib/finance';
+import { type Currency } from '../lib/finance';
+import { formatMinorMoney } from '../lib/moneyFormatting';
 import { readPrivacyMode, subscribePrivacyMode, writePrivacyMode } from '../lib/privacyMode';
 
 type Peek = { id: string; text: string } | null;
@@ -120,5 +121,6 @@ export function PrivateValue({ text, currency }: { text: string; currency: Curre
 }
 
 export function PrivateAmount({ value, currency }: { value: number | bigint; currency: Currency }) {
-  return <PrivateValue text={formatMoney(value, currency)} currency={currency} />;
+  // MW-317: a real minus sign (−), the same as in the source details and the AI summary, instead of a hyphen.
+  return <PrivateValue text={formatMinorMoney(value, currency, 'unicode')} currency={currency} />;
 }

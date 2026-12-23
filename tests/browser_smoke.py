@@ -242,6 +242,28 @@ def check_desktop(browser, tmp):
     expect(ip.get_by_role("button", name="Simpan 0 transaksi", exact=True)).to_be_disabled()
     assert ip.locator(".duplicate-row").count() == 3
 
+    # MW-322: a #tag in the note, the tag hint in the form, and the tag filter in Transaksi.
+    nav(ip, "Ringkasan")
+    for note in ["Makan malam #Bali", "Tiket #ba"]:
+        ip.get_by_role("button", name="Catat transaksi", exact=True).click()
+        dialog(ip).get_by_label("Dompet", exact=True).select_option(credit_before["walletId"])
+        dialog(ip).get_by_label("Nominal", exact=True).fill("10")
+        note_field = dialog(ip).get_by_label(re.compile("^Keterangan"))
+        note_field.fill(note)
+        if note.endswith("#ba"):
+            hints = dialog(ip).get_by_role("group", name="Tag yang pernah dipakai")
+            hints.get_by_role("button", name="#bali", exact=True).click()
+            expect(note_field).to_have_value("Tiket #bali ")
+        else:
+            expect(dialog(ip).get_by_role("group", name="Tag yang pernah dipakai")).to_have_count(0)
+        dialog(ip).get_by_role("button", name="Simpan transaksi", exact=True).click()
+    nav(ip, "Transaksi")
+    ip.get_by_label("Filter tag", exact=True).select_option("bali")
+    expect(ip.get_by_label("Cari transaksi", exact=True)).to_have_value("#bali")
+    expect(ip.locator(".transactions-table [data-entry-id]")).to_have_count(2)
+    ip.get_by_label("Filter tag", exact=True).select_option("all")
+    expect(ip.get_by_label("Cari transaksi", exact=True)).to_have_value("")
+
     # Restore a malformed local storage payload must not silently overwrite it.
     bad_context = browser.new_context(timezone_id="Europe/Istanbul")
     bp = new_page(bad_context)
@@ -253,7 +275,7 @@ def check_desktop(browser, tmp):
 
     assert errors == [], errors
     bad_context.close(); import_context.close(); context.close()
-    return ["demo and own-data setup", "wallet creation/opening balance", "bank expense/category optional", "same-currency transfer and fees", "manual FX confirmation", "reload persistence", "backup download/valid+invalid restore", "synthetic XLSX import/reimport", "reviewed imported credit deduplication", "signed pending balances", "corrupt storage preservation", "zero browser page errors"]
+    return ["demo and own-data setup", "wallet creation/opening balance", "bank expense/category optional", "same-currency transfer and fees", "manual FX confirmation", "reload persistence", "backup download/valid+invalid restore", "synthetic XLSX import/reimport", "reviewed imported credit deduplication", "signed pending balances", "corrupt storage preservation", "MW-322 tags", "zero browser page errors"]
 
 
 def check_mobile(browser, tmp):

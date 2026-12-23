@@ -402,6 +402,49 @@ def run_guide(browser, args, output, mobile):
         context.close()
 
 
+def run_about(browser, args, output, mobile):
+    """MW-321 (idea 64): the static about page, reached from the app footer, at phone, tablet and desktop widths."""
+    label = 'mobile' if mobile else 'desktop'
+    context, page, _raw = open_context(browser, mobile, main_fixture())
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    page.on('console', lambda msg: errors.append(msg.text) if msg.type == 'error' else None)
+    try:
+        page.goto(args.url, wait_until='networkidle')
+        link = page.locator('.bottom-note').get_by_role('link', name='Tentang Uangku', exact=True)
+        link.scroll_into_view_if_needed()
+        link.click()
+        page.wait_for_load_state('networkidle')
+        assert page.url.endswith('/tentang.html'), page.url
+        expect(page.get_by_role('heading', level=1)).to_have_text('Catat uangmu tanpa bikin akun.')
+        checks = []
+        for width in ([360, 390] if mobile else [820, 1440]):
+            page.set_viewport_size({'width': width, 'height': 844 if mobile else 1000})
+            overflow = page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')
+            assert overflow <= 0, f'About page is {overflow}px wider than a {width}px screen'
+            # The stylesheet loaded under the page's own CSP: the main button is a 48px target.
+            height = page.locator('.hero .button.primary').evaluate('el => el.getBoundingClientRect().height')
+            assert height >= 44, f'Main button is {height}px tall at {width}px'
+            page.screenshot(path=str(output / f'{label}-about-{width}.png'), full_page=True)
+            checks.append(f'{width}px')
+        page.get_by_role('link', name='Cara mulai', exact=True).click()
+        assert page.evaluate('location.hash') == '#cara-mulai'
+        page.locator('.closing').get_by_role('link', name='Buka Uangku', exact=True).click()
+        page.wait_for_load_state('networkidle')
+        expect(title(page)).to_be_visible()
+        # WebKit reports the <style> Playwright itself inserts for clicks and screenshots; it has no source
+        # file (same rule as check_csp in browser_smoke.py). The page has no inline style: aboutPage.test.ts.
+        playwright_style = re.compile(r"CSP-VIOLATION style-src-elem inline\s+@:\d+|Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive")
+        errors = [e for e in errors if not playwright_style.match(e)]
+        assert not errors, errors
+        return {'name': f'{label}-about', 'status': 'passed', 'checks': ['MW-321 about page', *checks]}
+    except Exception:
+        page.screenshot(path=str(output / f'{label}-about-failure.png'), full_page=True)
+        raise
+    finally:
+        context.close()
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output', type=Path, required=True)
@@ -416,7 +459,7 @@ def main():
         version = browser.version
         try:
             for mobile in [False, True]:
-                for case in [run_main, run_start_guide, run_currency_search, run_guide]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:
@@ -428,7 +471,7 @@ def main():
                     print(json.dumps(result, ensure_ascii=False), flush=True)
         finally:
             browser.close()
-    report = {'scope': 'docs/archive/KERANGKA_HALAMAN.md 1.1.1, 1.6.2, 1.7.2, 1.7.3, 1.10.2, 2.3.3, 3.4.7, 3.6.3; MW-230 Panduan; '
+    report = {'scope': 'docs/archive/KERANGKA_HALAMAN.md 1.1.1, 1.6.2, 1.7.2, 1.7.3, 1.10.2, 2.3.3, 3.4.7, 3.6.3; MW-230 Panduan; MW-321 about page; '
                        'desktop and phone emulation, synthetic data only',
               'synthetic_only': True, 'browser_version': version, 'dist_sha256': dist_sha,
               'results': results, 'passed': all(r['status'] == 'passed' for r in results)}

@@ -40,7 +40,7 @@ export function AppSidebar({ page, pendingCount, lastBackupText, initial, onNavi
 export function MobileFooter({ onBackupAll }: { onBackupAll?: () => void }) {
   const build = typeof __UANGKU_BUILD__ === 'string' ? __UANGKU_BUILD__ : 'lokal';
   const offline = servedFromCache(typeof document === 'undefined' ? undefined : document);
-  return <footer className="bottom-note"><span><Leaf size={16} /> Nggak harus rapi sekaligus. Yang penting mulai.</span><span className="bottom-note-end">{onBackupAll ? <button type="button" className="text-link" title="Unduh cadangan lengkap sekarang" onClick={onBackupAll}>Cadangkan secara berkala</button> : 'Cadangkan secara berkala'}<span className="build-version" data-testid="build-version" data-offline={offline || undefined} title={offline ? 'Dibuka dari salinan terakhir di perangkat ini karena jaringan tidak tersedia' : 'Versi build ini'}>{buildLabel(build, offline)}</span></span></footer>;
+  return <footer className="bottom-note"><span><Leaf size={16} /> Nggak harus rapi sekaligus. Yang penting mulai.</span><span className="bottom-note-end">{onBackupAll ? <button type="button" className="text-link" title="Unduh cadangan lengkap sekarang" onClick={onBackupAll}>Cadangkan secara berkala</button> : 'Cadangkan secara berkala'}<a className="text-link" href="tentang.html">Tentang Uangku</a><span className="build-version" data-testid="build-version" data-offline={offline || undefined} title={offline ? 'Dibuka dari salinan terakhir di perangkat ini karena jaringan tidak tersedia' : 'Versi build ini'}>{buildLabel(build, offline)}</span></span></footer>;
 }
 
 /** Avatar button in the topbar that opens backup, restore and privacy actions. */

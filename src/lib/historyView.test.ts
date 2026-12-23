@@ -388,3 +388,18 @@ describe('MW-236a: rows reused after a save', () => {
     expect(moved.byId.get('t')?.walletDates.second).toEqual(['2026-12-05']);
   });
 });
+
+describe('MW-322 tag search', () => {
+  it('finds a tag exactly, in any case, and leaves other searches as they were', () => {
+    const index = createHistoryIndex(makeState([
+      entry('a', '2026-10-01', { note: 'Makan malam #Bali' }),
+      entry('b', '2026-10-02', { note: 'Tiket #bali-2027' }),
+      entry('c', '2026-10-03', { note: 'Oleh-oleh dari bali' }),
+    ]));
+    expect(queryHistory(index, query({ query: '#bali' })).map(e => e.id)).toEqual(['a']);
+    expect(queryHistory(index, query({ query: '#BALI-2027' })).map(e => e.id)).toEqual(['b']);
+    expect(queryHistory(index, query({ query: '#bal' }))).toEqual([]);
+    expect(queryHistory(index, query({ query: 'bali' })).map(e => e.id).sort()).toEqual(['a', 'b', 'c']);
+  });
+});
+

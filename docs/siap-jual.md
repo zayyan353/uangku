@@ -148,7 +148,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Catat cepat dari iPhone | ~~MW-185b tombol "Salin alamat Catat cepat"~~ beres |
 | Template dan "Rutin bulan ini" | ~~Periksa standar~~ beres di MW-290 dan MW-291: kolom nama template terlihat di HP, "Sudah dicatat" untuk tagihan yang dicatat dengan cara lain |
 | Impor mutasi bank | ~~Periksa standar~~ beres di MW-292: saran format tanggal, nama baris pratinjau, pesan file yang sudah diimpor (ide 19 tetap menunggu contoh file) |
-| Kategori otomatis | Periksa standar |
+| Kategori otomatis | ~~Periksa standar~~ beres di MW-320: dicek di 500px, gelap, privasi menyala, huruf Lebih besar; ringkasan tidak lagi menulis “0 cocok”, saran bisa dipakai dengan satu tombol, pilihan kategori ikut jenis transaksi, kata “merchant” diganti |
 | Transfer antar dompet | ~~Periksa standar~~ beres di MW-293: gabung bisa diurungkan, tombol menyebut pasangannya. "Bukan transfer" belum diingat setelah dibuka lagi (perlu keputusan pemilik soal format simpan) |
 
 ### Transaksi
@@ -225,7 +225,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Fungsi | Sisa |
 |---|---|
 | Mode sederhana | ~~Periksa apa saja yang disembunyikan~~ beres di MW-255 dan MW-272: Pembagi gaji, 50/30/20 dan Rekap tahunan ikut disembunyikan |
-| Ukuran huruf dan kontras | Periksa standar di semua halaman |
+| Ukuran huruf dan kontras | ~~Periksa standar di semua halaman~~ beres di MW-316: Ringkasan, Dompet, Transaksi, Impor dan Catat transaksi dicek di 500px dengan Lebih besar dan Kontras tinggi; bulan laporan tidak lagi terpotong jadi “Desember 202”, dan nama dompet tidak lagi dipendekkan jadi “BCA D…” |
 | Tampilan iPad | iPad tegak tetap satu kolom; periksa di iPad asli |
 | Tema, sapaan, privasi | ~~Periksa standar~~ beres di MW-305: dicek di 500px dan 1440px, terang dan gelap, nama panggilan 24 huruf tanpa spasi tetap terbungkus, semua nominal tersamar di mode privasi; tombol tema di HP kini kotak 44px seperti tombol cari dan privasi di sebelahnya |
 | Cadangan dan pindah perangkat | ~~D2, D4~~ beres; ~~periksa standar~~ beres di MW-313: kotak “Pulihkan cadangan lengkap?” tidak lagi memuat daftar 31 isian dalam satu kalimat; tiga disebut, sisanya dihitung, daftar lengkap dilipat |
@@ -237,3 +237,11 @@ standar di atas, termasuk melihat tampilannya di browser.
 ## Tahap 4: halaman jualan
 
 Ide 64, sesudah tahap 1 sampai 3 selesai.
+
+~~Ide 64~~ beres di MW-321: `public/tentang.html` dan `tentang.css`, halaman terpisah
+tanpa skrip dengan CSP ketat, ditautkan dari footer aplikasi (“Tentang Uangku”).
+Isinya hanya fitur yang ada di Panduan: impor mutasi, pindah uang, kategori,
+laporan, rencana, privasi, cara mulai, dan yang belum bisa (sinkron antar
+perangkat, sambungan langsung ke bank). Tanpa harga, testimoni, atau angka
+karangan. Halaman tidak ikut tersimpan untuk dibuka tanpa internet, karena
+halaman ini untuk pengunjung baru.

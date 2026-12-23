@@ -189,10 +189,10 @@ describe('dates and approved baseline availability', () => {
     const source = data([ordinary('income', 100, 'income')]);
     source.metadata = { ...metadata(), baselines: [{ id: 'anchor', walletId: 'a', boundary: { kind: 'before-source', date: '2026-10-01' }, origin: 'bank', status: 'confirmed' }],
       baselineDecisions: [{ baselineId: 'anchor', reason: 'Synthetic approved baseline', at: AT }] };
-    expect(() => walletBalanceAt(source.state, 'a', '2026-09-30', source.metadata)).toThrow('sebelum batas baseline');
+    expect(() => walletBalanceAt(source.state, 'a', '2026-09-30', source.metadata)).toThrow('Saldo per 30 Sep 2026 belum bisa dipastikan');
     const result = report(source);
     expect(result).toMatchObject({ openingBalance: null, closingBalance: 1_100, inflow: 100, difference: null, isComplete: false });
-    expect(result.balanceWarning).toContain('2026-09-30');
+    expect(result.balanceWarning).toContain('30 Sep 2026');
     // All-period starts from the stored book opening, without fabricating that prior day.
     const all = report(source, { period: 'all' });
     expect(all).toMatchObject({ openingBalance: 1_000, closingBalance: 1_100, periodStart: null }); reconciles(all);
@@ -204,7 +204,7 @@ describe('dates and approved baseline availability', () => {
       baselineDecisions: [{ baselineId: 'anchor', reason: 'Synthetic approved baseline', at: AT }] };
     const result = report(source, { today: '2026-10-10', period: 'all' });
     expect(result).toMatchObject({ openingBalance: 1_000, closingBalance: null, allRecordsBalance: 1_000, difference: null, isComplete: false });
-    expect(result.balanceWarning).toContain('2026-10-15');
+    expect(result.balanceWarning).toContain('15 Okt 2026');
   });
 });
 
