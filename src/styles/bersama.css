@@ -150,7 +150,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .recap-ranks strong { white-space: nowrap; }
 .recap-controls { align-items: center; justify-content: space-between; }
 
-.age-of-money, .top-merchants-card, .fi-target, .kakeibo, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card, .interest-card, .semester-card, .portfolio-card, .save-rules, .challenge-card, .saving-targets, .weekly-budget-card, .cost-per-use-card, .no-spend-card, .due-calendar-card, .unusual-card, .daily-cost-card, .income-forecast-card, .income-sources-card, .wallet-minimum-card, .own-data-card { margin-top: var(--block-gap); }
+.age-of-money, .top-merchants-card, .fi-target, .kakeibo, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card, .interest-card, .semester-card, .portfolio-card, .save-rules, .challenge-card, .saving-targets, .weekly-budget-card, .cost-per-use-card, .no-spend-card, .due-calendar-card, .unusual-card, .daily-cost-card, .income-forecast-card, .income-sources-card, .custom-reports-card, .wallet-minimum-card, .own-data-card { margin-top: var(--block-gap); }
 .fi-investment { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 .fi-investment > .button, .fi-investment > .notice { margin-top: 8px; }
 .fi-investment-form { display: grid; gap: 8px; min-width: 0; }
@@ -762,3 +762,15 @@ fieldset.fieldset-contents { display: contents; }
 .profiles-open { color: var(--text-muted); font-size: var(--text-sm); }
 .profiles-form { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px; }
 .profiles-form .field { flex: 1 1 200px; margin: 0; }
+/* MW-339b (idea 107): custom reports. The fields wrap into as many columns as fit; each bar row is name, amount, then the bar. */
+.custom-report-open { margin-top: 8px; max-width: 360px; }
+.custom-report-form { display: grid; gap: 12px; margin-top: 8px; }
+.custom-report-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 8px 12px; }
+.custom-report-result { display: grid; gap: 8px; min-width: 0; }
+.custom-report-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.custom-report-bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; }
+.custom-report-bars .spending-pattern-bar { grid-column: 1 / -1; }
+.custom-report-bars .spending-pattern-bar.negative > span { background: var(--danger-text, #a2473b); }
+.custom-report-label { overflow-wrap: anywhere; }
+.custom-report-amount { font-variant-numeric: tabular-nums; text-align: right; }
+.custom-report-save { display: grid; gap: 8px; max-width: 360px; }

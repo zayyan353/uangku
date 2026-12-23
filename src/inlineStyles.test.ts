@@ -10,6 +10,7 @@ const ALLOWED: Record<string, number> = {
   'components/PaySplitCard.tsx': 1, // lebar bagian di bilah pembagi gaji
   'components/WeeklyRecapCard.tsx': 1, // tinggi bilah rekap mingguan
   'components/SpendingCalendar.tsx': 1, // panjang bilah pola hari boros
+  'components/CustomReportsCard.tsx': 1, // panjang bilah laporan buatan sendiri
   'components/WeeklyBudgetCard.tsx': 1, // panjang bilah anggaran mingguan
   'components/ValueHistoryList.tsx': 1, // panjang batang riwayat kekayaan bersih dan portofolio (MW-184b)
 };

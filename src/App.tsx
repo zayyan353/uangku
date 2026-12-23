@@ -111,6 +111,7 @@ import RecurringPanel from './components/RecurringPanel';
 import BalanceForecastCard from './components/BalanceForecastCard';
 import IncomeForecastCard from './components/IncomeForecastCard';
 import IncomeSourcesCard from './components/IncomeSourcesCard';
+import CustomReportsCard from './components/CustomReportsCard';
 import WalletMinimumCard from './components/WalletMinimumCard';
 import WalletMinimumWarning from './components/WalletMinimumWarning';
 import SpendingCalendar from './components/SpendingCalendar';
@@ -1756,6 +1757,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           <BalanceForecastCard data={data} currency={currency} today={clockDay} postings={postingContext} routines={routines} />
           <IncomeForecastCard data={data} currency={currency} today={clockDay} />
           <IncomeSourcesCard data={data} currency={currency} today={clockDay} />
+          {!data.demo && <CustomReportsCard data={data} currency={currency} today={clockDay} splits={reportSplits} excluded={reportExcluded} />}
           <SpendingCalendar data={data} currency={currency} today={clockDay} onOpenMonth={targetMonth => {
             if (mutationInFlight.current) return;
             openHistory('all', 'month');
