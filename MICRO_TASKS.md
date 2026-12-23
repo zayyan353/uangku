@@ -9052,3 +9052,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   elipsis di kolomnya; nama lengkap tetap di label tombol, di formulir
   Atur, dan muncul saat kursor diarahkan.
   *Tes:* `walletCardName.test.ts`.
+
+- [x] **MW-286 — Kata-kata formulir Cek saldo** (S)
+  Ditemukan saat periksa standar Cek saldo: judul kecil formulir masih
+  "Kategori bisa dibereskan nanti" dan contoh keterangannya "makan siang",
+  padahal cek saldo tidak memakai kategori. Kini kalimatnya menyuruh
+  membuka aplikasi bank atau e-wallet, dan contohnya "cek saldo akhir bulan".
+  *Tes:* `entryTypeLabels.test.ts`.

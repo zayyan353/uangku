@@ -134,9 +134,9 @@ standar di atas, termasuk melihat tampilannya di browser.
 
 | Fungsi | Sisa |
 |---|---|
-| Dompet dan saldo awal | Periksa standar |
-| Cek saldo | ~~D2~~ beres; periksa standar |
-| Grafik saldo per dompet | ~~D4~~ beres; periksa standar |
+| Dompet dan saldo awal | ~~Periksa standar~~ beres di MW-284 dan MW-285: pesan nominal yang terlalu besar, nama panjang dipotong rapi |
+| Cek saldo | ~~D2~~ beres; ~~periksa standar~~ beres di MW-286: kata-kata formulirnya khusus cek saldo |
+| Grafik saldo per dompet | ~~D4~~ beres; ~~periksa standar~~ beres di MW-286: sudah memenuhi kedelapan standar (nama panjang dan saldo besar tetap muat) |
 | Saldo minimum dompet | ~~Kartunya hilang di mode sederhana~~ beres di MW-255: peringatannya tetap tampil di mode sederhana |
 | Beberapa mata uang | Periksa standar |
 

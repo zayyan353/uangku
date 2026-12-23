@@ -15,3 +15,16 @@ export const typeHints: Record<Exclude<EntryType, 'unreviewed'>, string> = {
   transfer: 'Pindah uang antara dua dompetmu sendiri. Jumlah seluruh uangmu tidak berubah.',
   adjustment: 'Cocokkan catatan dengan saldo yang sebenarnya ada hari ini.',
 };
+
+/** MW-286: the line under the form's title and the note's example, so a balance check doesn't speak of categories or lunch. */
+export function entryFormSubtitle(type: Exclude<EntryType, 'unreviewed'>, importedPending: boolean): string {
+  if (importedPending) return 'Pilih jenis yang benar. Dompet, tanggal, dan nominal mengikuti mutasi bank.';
+  if (type === 'movement') return 'Satu sisi rekening. Tidak dihitung sebagai belanja atau pemasukan; cash tidak dibukukan.';
+  if (type === 'transfer') return 'Uangnya berpindah. Total belanja tetap sama.';
+  if (type === 'adjustment') return 'Buka aplikasi bank atau e-wallet, lalu ketik saldo yang terlihat di sana.';
+  return 'Catat secukupnya. Kategori bisa dibereskan nanti.';
+}
+
+export function entryNotePlaceholder(type: Exclude<EntryType, 'unreviewed'>): string {
+  return type === 'adjustment' ? 'Contoh: cek saldo akhir bulan' : 'Contoh: makan siang, pembayaran tagihan…';
+}
