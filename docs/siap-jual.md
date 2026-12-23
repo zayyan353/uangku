@@ -138,7 +138,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Cek saldo | ~~D2~~ beres; ~~periksa standar~~ beres di MW-286: kata-kata formulirnya khusus cek saldo |
 | Grafik saldo per dompet | ~~D4~~ beres; ~~periksa standar~~ beres di MW-286: sudah memenuhi kedelapan standar (nama panjang dan saldo besar tetap muat) |
 | Saldo minimum dompet | ~~Kartunya hilang di mode sederhana~~ beres di MW-255: peringatannya tetap tampil di mode sederhana |
-| Beberapa mata uang | Periksa standar |
+| Beberapa mata uang | ~~Periksa standar~~ beres di MW-287 dan MW-288: nama mata uang berbahasa Indonesia, kurs "1.000" tidak terbaca 1 |
 
 ### Catat dan impor
 

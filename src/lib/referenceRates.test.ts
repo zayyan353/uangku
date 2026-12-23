@@ -3,7 +3,7 @@ import type { Currency } from './currencyCatalog';
 import { CATEGORY_LOCK, RESTORE_JOURNAL } from './fullRestoreStorage';
 import type { PersistenceLocks } from './persistence';
 import {
-  MAX_REFERENCE_RATES, REFERENCE_RATES_KEY, estimateReferenceTotal, parseRateText, parseStoredReferenceRates,
+  MAX_REFERENCE_RATES, REFERENCE_RATES_KEY, estimateReferenceTotal, isAmbiguousRateText, parseRateText, parseStoredReferenceRates,
   rateInputText, ratesFromForm, serializeReferenceRates, validateReferenceRates,
 } from './referenceRates';
 import { saveReferenceRates } from './backupExtrasStore';
@@ -36,10 +36,15 @@ describe('MW-132b reference rates', () => {
     expect(parseRateText(' 0,0291 ')).toBe('0.0291');
     expect(parseRateText('34.50')).toBe('34.5');
     expect(parseRateText('007,000')).toBe('7');
-    for (const bad of ['', '0', '0,000', '-1', '1.000.000', '1,5,0', '1e3', 'abc', '1 000', '1'.repeat(16)]) {
+    expect(parseRateText('1,000')).toBe('1');
+    expect(parseRateText('34.5000')).toBe('34.5');
+    for (const bad of ['', '0', '0,000', '-1', '1.000', '16.500', '1.000.000', '1,5,0', '1e3', 'abc', '1 000', '1'.repeat(16)]) {
       expect(parseRateText(bad), bad).toBeNull();
     }
     expect(rateInputText('0.0291')).toBe('0,0291');
+    expect(isAmbiguousRateText(' 16.000 ')).toBe(true);
+    expect(isAmbiguousRateText('16000')).toBe(false);
+    expect(isAmbiguousRateText('34.5')).toBe(false);
   });
 
   it('validates stored settings and rejects anything else instead of dropping it', () => {

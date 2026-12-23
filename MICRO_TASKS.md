@@ -9070,3 +9070,12 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   ditawarkan kecuali sudah dipakai dompet. Data katalog dan data
   tersimpan tidak berubah.
   *Tes:* `currencyCatalog.test.ts`; `tests/currency_import_browser.py` visual.
+
+- [x] **MW-288 — Kurs "1.000" tidak lagi terbaca 1** (S)
+  Ditemukan saat periksa standar Beberapa mata uang: kurs acuan "1.000"
+  tersimpan sebagai 1, padahal dalam bahasa Indonesia itu seribu. Kurs di
+  formulir transfer beda mata uang sama ("16.000" jadi 16). Kini titik
+  tunggal dengan tepat tiga angka ditolak karena ambigu, seperti nominal,
+  dan pesannya memberi contoh 16000 atau 0,0291. Juga "Anda" diganti
+  "kamu" di dua kalimat supaya sama dengan bagian lain.
+  *Tes:* `referenceRates.test.ts`.

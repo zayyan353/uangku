@@ -73,6 +73,6 @@ export default function MonthlyRoutines({ demo = false, routines, today, onRecor
       </li>;
     })}</ul>}
     {message && <p className={`notice ${message.ok ? 'success' : 'warning'}`} role={message.ok ? 'status' : 'alert'} data-testid="routine-message">{message.text}</p>}
-    <p className="field-help">Tidak ada yang dicatat otomatis. Catat membuka formulir yang sudah terisi; transaksi baru tersimpan setelah Anda menyimpannya. Tagihan yang dicatat tanpa lewat template tetap tampil belum dicatat.{installments.length > 0 && ' Sudah bayar hanya menghitung cicilan di “Utang dan cicilan”; transaksinya tetap dicatat sendiri.'}</p>
+    <p className="field-help">Tidak ada yang dicatat otomatis. Catat membuka formulir yang sudah terisi; transaksi baru tersimpan setelah kamu menyimpannya. Tagihan yang dicatat tanpa lewat template tetap tampil belum dicatat.{installments.length > 0 && ' Sudah bayar hanya menghitung cicilan di “Utang dan cicilan”; transaksinya tetap dicatat sendiri.'}</p>
   </section>;
 }
