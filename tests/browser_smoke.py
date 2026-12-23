@@ -219,6 +219,8 @@ def check_desktop(browser, tmp):
     ip.get_by_label("File mutasi Ziraat", exact=True).set_input_files(fixture)
     expect(ip.get_by_role("button", name="Simpan 3 transaksi", exact=True)).to_be_visible()
     ip.get_by_role("button", name="Simpan 3 transaksi", exact=True).click()
+    # MW-331b: a copy of what is stored is kept first, so the import is written once its preview closes.
+    expect(ip.get_by_role("heading", name="Periksa sebelum disimpan", exact=True)).to_have_count(0)
     assert len(state(ip)["entries"]) == 3
     assert balance(state(ip), "ziraat-try") == 17_450
     assert any(e["type"] == "unreviewed" and e["amount"] == 10_000 for e in state(ip)["entries"])
@@ -603,6 +605,8 @@ def check_daily_use(browser, tmp):
     expect(page.get_by_role("button", name="Simpan 3 transaksi", exact=True)).to_be_visible()
     expect(page.get_by_label("Dompet impor", exact=True)).to_have_value("papara-try")
     page.get_by_role("button", name="Simpan 3 transaksi", exact=True).click()
+    # MW-331b: a copy of what is stored is kept first, so the import is written once its preview closes.
+    expect(page.get_by_role("heading", name="Periksa sebelum disimpan", exact=True)).to_have_count(0)
     assert len(state(page)["entries"]) == 3
     assert all(entry["walletId"] == "papara-try" for entry in state(page)["entries"])
     assert balance(state(page), "papara-try") == 17_450
@@ -788,6 +792,8 @@ def check_import_cleanup(browser, tmp):
     page.get_by_label("Kategori mutasi terpilih", exact=True).select_option("Makan & minum")
     page.get_by_role("button", name="Terapkan kategori ke 3 mutasi", exact=True).click()
     page.get_by_role("button", name="Simpan 3 transaksi", exact=True).click()
+    # MW-331b: a copy of what is stored is kept first, so the import is written once its preview closes.
+    expect(page.get_by_role("heading", name="Periksa sebelum disimpan", exact=True)).to_have_count(0)
     imported = state(page)
     assert len(imported["entries"]) == 3
     assert all(e["category"] == "Makan & minum" for e in imported["entries"])
@@ -824,6 +830,8 @@ def check_import_cleanup(browser, tmp):
     page.get_by_label("Tampilkan mutasi", exact=True).select_option("selected")
     expect(page.locator(".import-table tbody tr")).to_have_count(2)
     page.get_by_role("button", name="Simpan 2 transaksi", exact=True).click()
+    # MW-331b: a copy of what is stored is kept first, so the import is written once its preview closes.
+    expect(page.get_by_role("heading", name="Periksa sebelum disimpan", exact=True)).to_have_count(0)
     assert len(state(page)["entries"]) == 5
     second_saved = next(e for e in state(page)["entries"] if e["note"] == "POS tambahan kedua")
     assert second_saved["category"] == "Transportasi"

@@ -1083,12 +1083,15 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     } });
   }
   async function importState(next: State, sourceDocument?: StoredData, walletId?: string): Promise<boolean> {
-    // The import view shows a thrown message under its preview and keeps the preview, so the import can be saved again.
-    const waits = await keepBeforeStep('import');
-    if (waits) throw new Error(waits);
-    const saved = sourceDocument ? await saveDocument(sourceDocument) : await update(next);
-    if (saved) { const wallet = next.wallets.find(item => item.id === walletId); if (wallet) setCurrency(wallet.currency); }
-    return saved;
+    setStepBusy(true);
+    try {
+      // The import view shows a thrown message under its preview and keeps the preview, so the import can be saved again.
+      const waits = await keepBeforeStep('import');
+      if (waits) throw new Error(waits);
+      const saved = sourceDocument ? await saveDocument(sourceDocument) : await update(next);
+      if (saved) { const wallet = next.wallets.find(item => item.id === walletId); if (wallet) setCurrency(wallet.currency); }
+      return saved;
+    } finally { setStepBusy(false); }
   }
   /**
    * MW-331a/b (idea 115): keeps what is stored now before a restore replaces it or an import adds to it. Resolves
