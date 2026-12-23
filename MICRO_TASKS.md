@@ -9612,6 +9612,16 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   IndexedDB setelah pemulihan, tombol menu membuka kotak pemulihannya, Batal
   tidak mengubah apa pun).
   *Belum terbukti:* Safari iPhone dengan penyimpanan hampir penuh.
+- [x] **MW-331b — Salinan sebelum impor mutasi (ide 115)** (S)
+  Sebelum impor mutasi (file bank atau catatan biasa) disimpan, Uangku menyimpan
+  salinan isi sekarang dengan cara yang sama seperti MW-331a, lalu menu akun
+  menampilkan "Balikin ke sebelum impor". Kalau salinan gagal disimpan, impor
+  ditahan dengan pratinjau tetap ada, kecuali cadangan terakhir sudah sama
+  persis dengan isi sekarang. Panduan "Balikin pemulihan atau impor" menjelaskan
+  bahwa membalikin impor juga membuang catatan sesudah impor itu.
+  *Tes:* `browser_smoke.py` (salinan berisi 10 dompet dan 0 transaksi setelah
+  impor pertama, tombol menu muncul).
+  *Belum terbukti:* Safari iPhone dengan penyimpanan hampir penuh.
 - [x] **MW-329a — Beberapa profil, bagian 1: mesin penukar profil (ide 50)** (M)
   Profil yang terbuka tetap memakai kunci penyimpanan biasa, jadi semua bagian
   app (termasuk “Cadangkan semuanya” dan pemulihannya) otomatis hanya membaca
