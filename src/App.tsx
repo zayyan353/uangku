@@ -1,5 +1,6 @@
 import Modal, { ModalConflictContext, ModalOpenedContext } from './components/Modal';
 import StartOwnModal from './components/StartOwnModal';
+import { addCategoryPack, type CategoryPackId } from './lib/categoryPacks';
 import ManualMergeModal from './components/ManualMergeModal';
 import TransferPairFinder from './components/TransferPairFinder';
 import { findTransferPairs, pairKey, transferFromPair, type TransferPairSuggestion } from './lib/transferPairFinder';
@@ -849,7 +850,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     }
     setConfirm({ title: 'Ganti data tersimpan yang tidak dapat dibaca?', text: 'Data asli di penyimpanan browser tidak dapat dibaca oleh versi ini. Yang terlihat hanyalah contoh sementara. Unduh data asli melalui tombol pemulihan terlebih dahulu. Jika dikonfirmasi, data tersimpan tersebut akan diganti dengan dompet kosong.', label: 'Ganti data tersimpan dengan dompet kosong', danger: true, action: () => finishStartOwn(base, undefined, true) });
   }
-  async function finishStartOwn(base: { data: StoredData; token: string | null }, included?: ReadonlySet<string>, replaceBlocked = false, starterWalletIds?: readonly string[]) {
+  async function finishStartOwn(base: { data: StoredData; token: string | null }, included?: ReadonlySet<string>, replaceBlocked = false, starterWalletIds?: readonly string[], pack: CategoryPackId | null = null) {
     if (mutationInFlight.current) return;
     if (data !== base.data || base.token !== ledger.revisionToken || blocked !== replaceBlocked) {
       setDemoReview(null);
@@ -863,7 +864,18 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       if (!included && !starters.length) throw new Error('Pilih setidaknya satu dompet awal.');
       const next: StoredData = included ? carryDemo(base.data, included) : { app: 'uangku', version: 1, demo: false, state: { ...empty, wallets: starters } };
       const ok = await persistCandidate(next, { replaceBlocked, replaceLedger: true, expectedData: base.data, expectedToken: base.token });
-      if (ok) notify(included ? `${next.state.entries.length} transaksi dibawa ke catatan pribadi.` : 'Dompet kosong berhasil tersimpan.');
+      if (!ok) return;
+      const started = included ? `${next.state.entries.length} transaksi dibawa ke catatan pribadi.` : 'Dompet kosong berhasil tersimpan.';
+      if (!pack) { notify(started); return; }
+      // MW-338b: the pack chosen at the start goes into the category settings once the ledger is saved.
+      try {
+        if (categoryPreferences.error) throw new Error(categoryPreferences.error);
+        const { settings: withPack, added, label } = addCategoryPack(categoryPreferences.settings, pack);
+        if (added) await categoryPreferences.save(withPack, categoryPreferences.raw);
+        notify(`${started} ${added ? `${added} kategori dari paket ${label} ditambahkan.` : `Semua kategori paket ${label} sudah ada.`}`);
+      } catch (error) {
+        notifyError(`${started} Paket kategori belum ditambahkan: ${error instanceof Error ? error.message : 'pengaturan kategori belum dapat disimpan.'} Tambahkan lewat Kelola kategori.`);
+      }
     } catch (error) { notifyError(error instanceof Error ? error.message : 'Catatan belum dapat disimpan.'); }
     finally { setDemoReview(null); }
   }
@@ -1873,7 +1885,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     </ModalConflictContext.Provider>
     {cashArchiveOpen && <CashArchive data={data} onClose={() => setCashArchiveOpen(false)} />}
     {privacyOpen && <PrivacyNotice persistence={persistence} usage={storageUsage} autoBackup={autoBackup && { state: autoBackup.state, eligible: autoBackup.eligible, onChoose: () => void chooseAutoBackup(), onAllow: () => void allowAutoBackup(), onRetry: () => void autoBackup.retry(), onStop: () => void stopAutoBackup() }} onClose={() => setPrivacyOpen(false)} />}
-    {demoReview && <StartOwnModal data={demoReview.data} persisted={demoReview.token !== null} busy={ledger.pending} onClose={() => { if (!mutationInFlight.current) setDemoReview(null); }} onCarry={ids => void finishStartOwn(demoReview, ids)} onEmpty={walletIds => void finishStartOwn(demoReview, undefined, false, walletIds)} />}
+    {demoReview && <StartOwnModal data={demoReview.data} persisted={demoReview.token !== null} busy={ledger.pending} onClose={() => { if (!mutationInFlight.current) setDemoReview(null); }} onCarry={(ids, pack) => void finishStartOwn(demoReview, ids, false, undefined, pack)} onEmpty={(walletIds, pack) => void finishStartOwn(demoReview, undefined, false, walletIds, pack)} />}
     {pairFinderOpen && <TransferPairFinder data={data} receipt={inPairFinder ? notification : null} pairs={transferPairs} busy={ledger.pending || ledger.dirty || blocked || !ledger.supported} onJoin={pair => void joinTransferPair(pair)} onSkip={pair => setSkippedPairs(previous => new Set(previous).add(pairKey(pair.debitId, pair.creditId)))} onClose={() => { if (!mutationInFlight.current) setPairFinderOpen(false); }} />}
     {manualMerge && <ManualMergeModal browser={manualMerge.base} file={manualMerge.file} fileName={manualMerge.fileName} busy={ledger.pending} onClose={() => { if (!mutationInFlight.current) setManualMerge(null); }} onMerge={ids => void mergeManual(ids)} />}
     {confirm &&
