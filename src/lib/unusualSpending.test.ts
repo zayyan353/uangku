@@ -45,11 +45,20 @@ describe('MW-224a: unusualExpenses', () => {
     expect(unusualExpenses(doc([...usual, ...run]), 'IDR', '2026-12', '2026-12-16').total).toBe(6);
   });
 
-  it('lists the largest differences first, five at most, and counts the rest', () => {
+  it('lists the largest differences first and counts what was compared', () => {
     const many: Row[] = Array.from({ length: 7 }, (_, index) => [`b${index}`, `2026-12-0${index + 1}`, 150_000 + index * 10_000]);
     const result = unusualExpenses(doc([...usual, ...many]), 'IDR', '2026-12', '2026-12-16');
     expect(result.total).toBe(7);
-    expect(result.items.map(item => item.id)).toEqual(['b6', 'b5', 'b4', 'b3', 'b2']);
+    expect(result.items.map(item => item.id)).toEqual(['b6', 'b5', 'b4', 'b3', 'b2', 'b1', 'b0']);
+    expect([result.checked, result.compared]).toEqual([7, 7]);
+  });
+
+  it('MW-301: tells a month with no history to compare against apart from a month with nothing unusual', () => {
+    const fresh = unusualExpenses(doc([['n1', '2026-12-05', 200_000, 'Hobi'], ['n2', '2026-12-06', 30_000]]), 'IDR', '2026-12', '2026-12-16');
+    expect([fresh.total, fresh.checked, fresh.compared]).toEqual([0, 2, 0]);
+    const calm = unusualExpenses(doc([...usual, ['c1', '2026-12-05', 55_000], ['c2', '2026-12-06', 30_000, 'Hobi']]), 'IDR', '2026-12', '2026-12-16');
+    expect([calm.total, calm.checked, calm.compared]).toEqual([0, 2, 1]);
+    expect(unusualExpenses(doc(usual), 'IDR', '2026-12', '2026-12-16')).toEqual({ items: [], total: 0, checked: 0, compared: 0 });
   });
 
   it('refuses a month or day that is not a date', () => {

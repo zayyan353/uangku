@@ -12,8 +12,6 @@ export const UNUSUAL_FACTOR = 3;
 export const UNUSUAL_MIN_SAMPLES = 5;
 /** How far back, in days before the month starts, the category's usual cost is read. */
 const UNUSUAL_LOOKBACK_DAYS = 180;
-/** At most this many are listed; the rest are counted. */
-const UNUSUAL_LIMIT = 5;
 
 interface UnusualExpense {
   id: string;
@@ -28,9 +26,14 @@ interface UnusualExpense {
 }
 
 export interface UnusualResult {
+  /** Every flagged expense, the largest difference first. */
   items: UnusualExpense[];
-  /** All flagged expenses, listed or not. */
+  /** Number of flagged expenses (the length of `items`). */
   total: number;
+  /** MW-301: this month's expenses read so far, flagged or not. */
+  checked: number;
+  /** MW-301: of those, how many had a category with enough history to compare against. */
+  compared: number;
 }
 
 const DAY = 86_400_000;
@@ -72,13 +75,15 @@ export function unusualExpenses(data: SourceDocument, currency: Currency, month:
     return typicals.get(category) ?? null;
   };
   const flagged: UnusualExpense[] = [];
+  let compared = 0;
   for (const candidate of candidates) {
     const typical = typicalOf(candidate.category);
     if (typical === null) continue;
+    compared += 1;
     if (typical <= 0 || candidate.amount < typical * UNUSUAL_FACTOR) continue;
     flagged.push({ id: candidate.id, date: candidate.date, category: candidate.category, note: candidate.note,
       amount: candidate.amount, typical, times: Math.round(candidate.amount / typical * 10) / 10 });
   }
   flagged.sort((a, b) => b.times - a.times || b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
-  return { items: flagged.slice(0, UNUSUAL_LIMIT), total: flagged.length };
+  return { items: flagged, total: flagged.length, checked: candidates.length, compared };
 }
