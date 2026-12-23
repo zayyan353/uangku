@@ -42,6 +42,7 @@ import { WALLET_INTEREST_KEY, parseStoredWalletInterest, serializeWalletInterest
 import { SEMESTER_COSTS_KEY, parseStoredSemesterCosts, serializeSemesterCosts } from './semesterCosts';
 import { CUSTOM_REPORTS_KEY, parseStoredCustomReports, serializeCustomReports } from './customReports';
 import { SCOPE_BUDGETS_KEY, parseStoredScopeBudgets, serializeScopeBudgets } from './scopeBudgets';
+import { MONTH_LOCKS_KEY, parseStoredMonthLocks, serializeMonthLocks } from './monthLocks';
 import { parseStoredTemplates, serializeTemplates, TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 import { BASE_CLAIM_MS, LEDGER_LOCK, CATEGORY_LOCK, RESTORE_JOURNAL, baseClaimName, recoverProfile, restorePending, withProfileLocks, writeRestoredProfile } from './fullRestoreStorage';
 import { recordBackup } from './backupReminder';
@@ -425,6 +426,7 @@ export class LedgerPersistenceController {
     let nextSemesterCosts: string | null | undefined;
     let nextCustomReports: string | null | undefined;
     let nextScopeBudgets: string | null | undefined;
+    let nextMonthLocks: string | null | undefined;
     try {
       if (categories.totalBudgets) nextTotals = serializeTotalBudgets(categories.totalBudgets);
       if (categories.referenceRates) nextRates = serializeReferenceRates(categories.referenceRates);
@@ -465,6 +467,7 @@ export class LedgerPersistenceController {
       if (categories.semesterCosts) nextSemesterCosts = serializeSemesterCosts(categories.semesterCosts);
       if (categories.customReports) nextCustomReports = serializeCustomReports(categories.customReports);
       if (categories.scopeBudgets) nextScopeBudgets = serializeScopeBudgets(categories.scopeBudgets);
+      if (categories.monthLocks) nextMonthLocks = serializeMonthLocks(categories.monthLocks);
     } catch (error) { this.update({ error: error instanceof Error ? error.message : 'Isian pada cadangan tidak valid.' }); return false; }
     const unsavedSections: string[] = [];
     const expectedSettings = categories.expectedRaw;
@@ -528,6 +531,7 @@ export class LedgerPersistenceController {
             { key: SEMESTER_COSTS_KEY, label: 'biaya awal semester', next: nextSemesterCosts },
             { key: CUSTOM_REPORTS_KEY, label: 'laporan buatan sendiri', next: nextCustomReports },
             { key: SCOPE_BUDGETS_KEY, label: 'anggaran per tag atau dompet', next: nextScopeBudgets },
+            { key: MONTH_LOCKS_KEY, label: 'kunci bulan', next: nextMonthLocks },
           ];
           const sections = listed.map(section => ({ ...section, raw: locks.claim && section.next !== undefined ? storage.getItem(section.key) : undefined }));
           const bases = [{ key: CATEGORY_SETTINGS_KEY, raw: expectedSettings, message: profileChangedMessage }];
@@ -623,6 +627,7 @@ export class LedgerPersistenceController {
       const semesterCosts = storage.getItem(SEMESTER_COSTS_KEY);
       const customReports = storage.getItem(CUSTOM_REPORTS_KEY);
       const scopeBudgets = storage.getItem(SCOPE_BUDGETS_KEY);
+      const monthLocks = storage.getItem(MONTH_LOCKS_KEY);
       const serialize = () => {
         // MW-174: an unreadable stored value refuses the backup, as an unreadable budget does, rather than leaving it out unseen.
         let extras: FullBackupExtras;
@@ -644,7 +649,8 @@ export class LedgerPersistenceController {
             walletInterest: parseStoredWalletInterest(walletInterest),
             semesterCosts: parseStoredSemesterCosts(semesterCosts),
             customReports: parseStoredCustomReports(customReports),
-            scopeBudgets: parseStoredScopeBudgets(scopeBudgets) };
+            scopeBudgets: parseStoredScopeBudgets(scopeBudgets),
+            monthLocks: parseStoredMonthLocks(monthLocks) };
         } catch (error) {
           throw new Error(`Cadangan lengkap belum dapat dibuat. ${error instanceof Error ? error.message : 'Isian tersimpan tidak dapat dibaca.'} Nilai itu tidak ditimpa. Sementara itu, “Cadangkan transaksi saja” tetap bisa dipakai.`);
         }
@@ -697,6 +703,7 @@ export class LedgerPersistenceController {
         { key: SEMESTER_COSTS_KEY, raw: semesterCosts, message },
         { key: CUSTOM_REPORTS_KEY, raw: customReports, message },
         { key: SCOPE_BUDGETS_KEY, raw: scopeBudgets, message },
+        { key: MONTH_LOCKS_KEY, raw: monthLocks, message },
       ], serialize);
     };
     if (!locks) return exportCurrent();
