@@ -9117,5 +9117,8 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   internal baris, tetapi keterangan dan tanggalnya. Ringkasan sesudah simpan
   ikut digulir ke layar dan nama dompet panjang tidak lagi melebar ke samping.
   File yang semuanya sudah pernah diimpor kini mengatakannya dengan jelas.
+  Sekalian: petunjuk kurs di Catat transaksi tidak lagi memberi contoh
+  angka tetap (16000 salah arah untuk pasangan lain), cukup "tanpa titik
+  ribuan; pecahan memakai koma".
   *Tes:* `genericImportHints.test.ts`, `importRowNames.test.ts`,
   `tests/browser_smoke.py` (impor ulang Ziraat).

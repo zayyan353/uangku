@@ -272,7 +272,7 @@ def run_case(browser, args, output, mobile):
             dlg.get_by_label('Ke dompet', exact=True).select_option(target)
             rate = dlg.get_by_role('textbox', name=f'1 {sent} = berapa {received}?', exact=True)
             expect(rate).to_have_attribute('placeholder', f'Jumlah {received} untuk 1 {sent}')
-            expect(dlg.locator('#fx-input-help')).to_contain_text('tanpa pemisah ribuan')
+            expect(dlg.locator('#fx-input-help')).to_contain_text('tanpa titik ribuan')
             expect(dlg.locator('.fx-section')).not_to_contain_text('16000')
         methods = dlg.get_by_role('group', name='Cara mengisi kurs', exact=True)
         for active, inactive in [('Isi kurs', 'Isi jumlah diterima'), ('Isi jumlah diterima', 'Isi kurs')]:
