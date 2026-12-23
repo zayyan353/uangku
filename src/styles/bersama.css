@@ -464,6 +464,8 @@ fieldset.fieldset-contents { display: contents; }
 
 /* MW-198a: ikon kategori */
 .category-icon-list { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 0 0 12px; padding: 0; list-style: none; overflow-wrap: anywhere; }
+.restore-extras { margin-top: 8px; }
+.restore-extras > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--forest); font-weight: 600; }
 .category-icon-item { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: transparent; color: inherit; font: inherit; cursor: pointer; overflow-wrap: anywhere; text-align: left; }
 .category-icon-item[aria-pressed="true"] { border-color: var(--forest); }
 .category-icon-pick { display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); min-width: 0; }

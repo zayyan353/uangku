@@ -9283,3 +9283,11 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   Panduan dibetulkan: ikon ikut pindah saat kategori diganti namanya
   (sudah begitu sejak `categoryRenameExtras`), bukan dipilih lagi.
   *Tes:* `CategoryIconsCard.test.tsx` (MW-312), `styles.test.ts`.
+
+- [x] **MW-313 — Cadangan dan pindah perangkat: periksa standar** (S)
+  Kotak "Pulihkan cadangan lengkap?" dulu memuat semua isian lain dalam satu
+  kalimat panjang (31 nama untuk cadangan lengkap), sehingga di HP tombolnya
+  jauh di bawah. Kini kalimatnya menyebut tiga dan menghitung sisanya, dan
+  daftar lengkapnya dilipat di "Lihat semua N isian lain". Tiga isian atau
+  kurang tetap disebut semua.
+  *Tes:* `fullBackup.test.ts` (MW-313), `tests/full_backup_browser.py`.
