@@ -4972,5 +4972,17 @@
 "Penyimpanan browser penuh, jadi profil belum diganti. Isi profil yang terbuka tidak berubah. Cadangkan lalu kosongkan profil yang tidak dipakai untuk memberi ruang.": "The browser storage is full, so the profile was not switched. The open profile is unchanged. Back up and then empty a profile you do not use to make room.",
 "Profil itu tidak ada di browser ini.": "That profile is not in this browser.",
 "Catatan sedang memakai salinan penyimpanan lain, jadi profil belum bisa diganti.": "The records are using another storage copy, so the profile cannot be switched yet.",
-"Paling banyak {0} profil di satu browser.": "At most {0} profiles in one browser."
+"Paling banyak {0} profil di satu browser.": "At most {0} profiles in one browser.",
+"Sisa cicilan sesudah tagihan itu": "Installments left after that statement",
+"Cicilan kartu tersimpan tidak dapat dibaca. Tagihan dihitung tanpa cicilan, dan daftarnya dikunci agar isi lama tidak tertimpa.": "The saved card installments cannot be read. The bill is worked out without installments, and the list is locked so the old content is not overwritten.",
+"Cicilan kartu berubah di tab lain. Muat ulang halaman sebelum menyimpan.": "The card installments changed in another tab. Reload the page before saving.",
+"Cicilan kartu: {0}": "Card installments: {0}",
+"paling banyak {0} cicilan.": "at most {0} installment plans.",
+"transaksi cicilan tidak valid.": "the installment transaction is not valid.",
+"lama cicilan harus {0} sampai {1} bulan.": "the installment length must be {0} to {1} months.",
+"Cicilan kartu tersimpan melewati batas 32 KiB.": "The saved card installments exceed the 32 KiB limit.",
+"Cicilan kartu tersimpan tidak dapat dibaca.": "The saved card installments cannot be read.",
+"Nominalnya terlalu kecil untuk dicicil.": "The amount is too small to split into installments.",
+"Tanggal transaksi tidak valid.": "The transaction date is not valid.",
+"cicilan kartu": "card installments"
 }
