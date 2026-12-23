@@ -9484,6 +9484,23 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `language.test.ts`, `src/i18n/kamus.test.ts` (kunci sama di dua bahasa,
   tidak ada kunci basi, bagian {n} tidak hilang), `kerangka_browser.py`
   `run_language`.
+- [x] **MW-326b — Terjemahan Inggris dan Turki untuk seluruh app dan Panduan (ide 49)** (M)
+  Kamus `en.json` dan `tr.json` kini memuat 4.933 teks layar: semua halaman,
+  kartu, dialog, pesan, petunjuk, dan seluruh Panduan. Yang sengaja tidak
+  diterjemahkan adalah kata kunci yang dicocokkan dengan mutasi bank (BCA, Jago,
+  Ziraat, Papara, kolom impor umum), nama bank, kode, dan teks file SankeyMATIC.
+  Istilah: Ringkasan = Overview / Özet, Dompet = Wallets / Cüzdanlar,
+  Transaksi = Transactions / İşlemler; ejaan Inggris Amerika.
+  `scripts/teks-layar.mjs` kini membaca aria-* dan entitas HTML di JSX dan
+  melewati data uji serta katalog mata uang. Pola pendek (kurang dari 16 huruf
+  tetap) tidak dipakai kalau isian slotnya empat kata atau lebih, supaya
+  "{0} lagi" tidak menelan satu kalimat panjang.
+  *Butuh keputusan (diambil agen, mudah dibalik):* kamus dimuat statis di file
+  app, jadi `dist/index.html` naik sekitar 1,06 MB (sekitar 300 KB setelah
+  gzip). Memuat kamus terpisah butuh file kedua atau fetch, yang mengubah cara
+  app dibuka offline; ukuran ini dipilih dulu dan bisa diganti nanti.
+  Pilihan bahasanya masih tersembunyi sampai MW-326c.
+  *Tes:* `language.test.ts` (pola pendek), `src/i18n/kamus.test.ts`.
 - [x] **MW-327a — Kelompok dompet dengan subtotal (ide 110)** (S–M)
   Di halaman Dompet, “Kelompokkan dompet” membuka satu formulir: tiap dompet aktif
   mendapat nama kelompok, misalnya Indonesia, Turki, atau Tabungan. Nama yang sudah
