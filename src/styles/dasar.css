@@ -78,7 +78,7 @@ button:active:not(:disabled) { transform: translateY(1px); }
 ::selection { background: var(--lime); color: var(--forest); }
 
 .app-shell { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: var(--sidebar-width) minmax(0, 1fr); }
-.sidebar { background: var(--forest); color: #f4f8ed; padding: 36px 20px 24px; display: flex; flex-direction: column; position: fixed; inset: 0 auto 0 0; width: var(--sidebar-width); z-index: var(--z-sidebar); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #ffffff2e transparent; }
+.sidebar { background: var(--forest); color: #f4f8ed; padding: 36px 20px 24px; display: flex; flex-direction: column; position: fixed; inset: 0 auto 0 0; width: var(--sidebar-width); z-index: var(--z-sidebar); overflow-y: auto; overscroll-behavior: none; scrollbar-width: thin; scrollbar-color: #ffffff2e transparent; }
 .brand { display: flex; align-items: center; gap: 12px; padding: 0 12px; margin-bottom: 48px; text-decoration: none; }
 .brand-mark svg { width: 23px; height: 23px; }
 .brand-copy { font-size: 25px; font-weight: 700; letter-spacing: -1px; }

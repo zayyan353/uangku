@@ -206,6 +206,8 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .installment-list { margin: 4px 0 0; }
 .goal-chart-dot { stroke: var(--text); stroke-width: 8; stroke-linecap: round; }
 .goal-form, .goals-body > .button, .goals-body > .notice, .cards-body > .button, .cards-body > .notice, .net-worth-body > .button, .net-worth-body > .notice, .events-body > .button, .events-body > .notice, .pay-period-body > .button, .pay-period-body > .notice, .portfolio-body > .button, .portfolio-body > .notice, .weekly-budget-body > .button, .weekly-budget-body > .notice, .cost-per-use-body > .button, .cost-per-use-body > .notice, .no-spend-body > .button, .no-spend-body > .notice, .due-calendar-body > .button, .due-calendar-body > .notice { margin-top: 8px; }
+/* MW-328c: the other card bodies give their main button and notices the same room under the text above them. */
+:is(.merchant-watch-body, .work-hours-body, .wallet-minimum-body, .splits-body, .saving-targets-body, .save-rules-body, .safe-spend-body, .emergency-body, .challenge-body, .kakeibo-body, .recap-body) > :is(.button, .notice) { margin-top: 8px; }
 .net-worth-total { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px; }
 .net-worth-total strong { color: var(--text); font-size: var(--text-lg); font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .event-totals .forecast-steps { margin: 6px 0; }
@@ -263,8 +265,10 @@ html[data-theme="dark"] .spending-calendar {
 .spending-pattern h3 { font-size: var(--text-lg); margin: 0; }
 .spending-pattern h4 { font-size: var(--text-md); font-weight: 600; margin: 12px 0 6px; }
 .spending-pattern-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 24px; }
-.spending-pattern-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.spending-pattern-list li { display: grid; grid-template-columns: minmax(84px, auto) 1fr auto; align-items: center; gap: 8px; font-size: var(--text-sm); }
+/* MW-328c: the rows share one set of columns (subgrid), so every bar starts and ends at the same place and the bars
+   compare by length; browsers without subgrid keep a grid per row. */
+.spending-pattern-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(84px, max-content) minmax(0, 1fr) max-content; gap: 6px 8px; }
+.spending-pattern-list li { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(84px, auto) 1fr auto; grid-template-columns: subgrid; align-items: center; gap: 8px; font-size: var(--text-sm); }
 .spending-pattern-label { color: var(--text-muted); }
 .spending-pattern-bar { height: 8px; border-radius: var(--radius-xs); background: var(--spend-1); overflow: hidden; }
 .spending-pattern-bar > span { display: block; height: 100%; background: var(--spend-4); border-radius: var(--radius-xs); }
@@ -705,10 +709,14 @@ fieldset.fieldset-contents { display: contents; }
 .overview-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--block-gap); margin-top: var(--block-gap); align-items: start; }
 .overview-cards:empty { display: none; }
 .overview-cards > .panel { margin-top: 0; min-width: 0; font-size: var(--text-base); }
-.overview-cards > :is(.monthly-trend, .forecast-panel, .spending-calendar) { grid-column: 1 / -1; }
-/* T14: in two columns each card spans the 4px rows its height needs (set by masonryGrid), so a short card leaves no gap. */
+.overview-cards > :is(.monthly-trend, .forecast-panel, .spending-calendar) { grid-column: 1 / -1; --masonry-wide: 1; }
+/* T14/MW-328c: in two columns masonryGrid places each card on 4px rows (column, first row, rows spanned), so a short
+   card leaves no gap; a lone half-width card is shown wide, and the last card of a shorter column is stretched to meet
+   the other column, keeping the usual gap under it. */
 .overview-cards.is-masonry { grid-auto-rows: 4px; row-gap: 0; }
-.overview-cards.is-masonry > * { grid-row-end: span var(--masonry-rows, 1); }
+.overview-cards.is-masonry > * { grid-column: var(--masonry-column, auto); grid-row: var(--masonry-row, auto) / span var(--masonry-rows, 1); }
+.overview-cards.is-masonry > [data-masonry-lone] { grid-column: 1 / -1; }
+.overview-cards.is-masonry > [data-masonry-fill] { min-height: var(--masonry-fill, auto); }
 @media (max-width: 1000px) {
   .overview-cards { grid-template-columns: minmax(0, 1fr); }
 }
