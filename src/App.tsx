@@ -1529,7 +1529,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           />
         </div>
       </header>
-      <div className="page-content">{page === 'overview' && categoryPreferences.newerVersion &&
+      <div className={`page-content${page === 'overview' ? ' overview-stack' : ''}`}>{page === 'overview' && categoryPreferences.newerVersion &&
         <p
           className="notice warning"
           role="alert"
