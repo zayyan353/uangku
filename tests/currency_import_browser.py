@@ -784,7 +784,7 @@ def pasted_without_balance(case):
     expect(p.get_by_test_id('import-result')).to_contain_text('2 transaksi tersimpan')
     saved=case.saved()
     added=[row for row in saved['state']['entries'] if row['id'] not in {item['id'] for item in before['state']['entries']}]
-    assert sorted(row['note'] for row in added)==['SYNTHETIC pasted | debit','SYNTHETIC pasted credit'],added
+    assert sorted(row['note'] for row in added)==['SYNTHETIC pasted credit','SYNTHETIC pasted | debit'],added
     assert saved['state']['wallets']==before['state']['wallets'],'Opening balance changed'
     assert balance(saved,'eur')==balance(before,'eur')+10000-500
     case.semantic_checks+=5
