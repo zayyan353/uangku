@@ -5205,5 +5205,12 @@
 "Perkiraan jumlah terlalu besar untuk dihitung dengan tepat.": "The expected amount is too large to count exactly.",
 "Isi tanggal jatuh temponya dulu.": "Fill in the due date first.",
 "Tanggal semester lalu belum valid.": "Last semester's date is not valid yet.",
-"Tanggal semester lalu harus sebelum tanggal jatuh tempo.": "Last semester's date must be before the due date."
+"Tanggal semester lalu harus sebelum tanggal jatuh tempo.": "Last semester's date must be before the due date.",
+"Target tabungan biaya awal semester disamakan dengan total biayanya.": "The savings goal for the start-of-semester costs now matches their total.",
+"Target tabungan biaya awal semester dibuat. Setorannya diatur di kartu Target tabungan.": "A savings goal for the start-of-semester costs was made. Its deposits are set on the Savings goals card.",
+"Sudah jadi target tabungan.": "Already a savings goal.",
+"Samakan target tabungan": "Match the savings goal",
+"Jadikan target tabungan": "Make it a savings goal",
+"Yang sudah disisihkan di target tabungan ini lebih besar dari total biayanya. Ubah targetnya di kartu Target tabungan.": "More is already set aside in this savings goal than the costs add up to. Change the goal on the Savings goals card.",
+"Pilih “Jadikan target tabungan” supaya totalnya bisa dicicil dari sekarang di kartu “Target tabungan”.": "Choose “Make it a savings goal” so the total can be put aside from now on the “Savings goals” card."
 }

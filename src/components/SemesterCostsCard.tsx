@@ -1,7 +1,8 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { formatDate, formatMoney, makeId, type Currency, type State } from '../lib/finance';
-import { applySemesterCostInput, removeSemesterCost, semesterCategories, semesterCostInput, semesterCostView, semesterTotals, SEMESTER_WINDOW_DAYS,
-  type SemesterCost, type SemesterCostInput } from '../lib/semesterCosts';
+import { applySemesterCostInput, removeSemesterCost, semesterCategories, semesterCostInput, semesterCostView, semesterGoalFor, semesterTotals, SEMESTER_WINDOW_DAYS,
+  withSemesterGoal, type SemesterCost, type SemesterCostInput, type SemesterTotal } from '../lib/semesterCosts';
+import { useSavingsGoals } from '../hooks/useSavingsGoals';
 import type { SourceDocument } from '../lib/sourceModel';
 import { useSemesterCosts } from '../hooks/useSemesterCosts';
 import { maskedMoney, PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
@@ -16,6 +17,7 @@ type Form = { id: string; isNew: boolean; input: SemesterCostInput };
  */
 export default function SemesterCostsCard({ data, today }: Props) {
   const store = useSemesterCosts();
+  const goals = useSavingsGoals();
   const { hidden } = usePrivacyAmounts();
   const [form, setForm] = useState<Form | null>(null);
   const [pending, setPending] = useState(false);
@@ -45,6 +47,19 @@ export default function SemesterCostsCard({ data, today }: Props) {
     void persist(() => applySemesterCostInput(store.rows, form.id, form.input),
       form.isNew ? 'Biaya semester tersimpan di browser ini.' : 'Perubahan biaya semester tersimpan.');
   }
+  /** MW-335c: a savings goal for the total, due on the earliest cost, or the existing one brought up to the total. */
+  async function toGoal(total: SemesterTotal) {
+    if (pending) return;
+    const existed = !!semesterGoalFor(goals.goals, total);
+    setPending(true);
+    try {
+      await goals.save(withSemesterGoal(goals.goals, total, today, makeId().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64)));
+      setMessage({ text: existed ? 'Target tabungan biaya awal semester disamakan dengan total biayanya.'
+        : 'Target tabungan biaya awal semester dibuat. Setorannya diatur di kartu Target tabungan.', ok: true });
+    } catch (error) {
+      setMessage({ text: error instanceof Error ? error.message : 'Target tabungan belum tersimpan.', ok: false });
+    } finally { setPending(false); }
+  }
   const set = (patch: Partial<SemesterCostInput>) => { if (form) { setForm({ ...form, input: { ...form.input, ...patch } }); setMessage(null); } };
   const open = (row?: SemesterCost) => {
     setForm(row ? { id: row.id, isNew: false, input: semesterCostInput(row, row.currency) }
@@ -62,6 +77,7 @@ export default function SemesterCostsCard({ data, today }: Props) {
         <dd data-testid="semester-total" data-amount={hidden ? undefined : total.amount}><PrivateAmount value={total.amount} currency={total.currency} /></dd>
         {total.known > 0 && <dd className="stat-foot" data-testid="semester-total-last" data-amount={hidden ? undefined : total.last}>
           {`Semester lalu ${hidden ? maskedMoney(total.currency) : formatMoney(total.last, total.currency)} untuk ${total.known} dari ${total.costs} biaya`}</dd>}
+        <dd><GoalAction total={total} goal={semesterGoalFor(goals.goals, total)} disabled={locked || !!goals.error} onPress={() => void toGoal(total)} /></dd>
       </div>)}
     </dl>}
     {store.rows.length > 0 && <ul className="goal-list" data-testid="semester-list">
@@ -74,6 +90,12 @@ export default function SemesterCostsCard({ data, today }: Props) {
       : !store.error && <button type="button" className="button secondary small" disabled={pending} onClick={() => open()}>Tambah biaya semester</button>}
     {message && <p className={`notice ${message.ok ? 'success' : 'warning'}`} role={message.ok ? 'status' : 'alert'} data-testid="semester-message">{message.text}</p>}
   </section>;
+}
+
+function GoalAction({ total, goal, disabled, onPress }: { total: SemesterTotal; goal?: { target: number }; disabled: boolean; onPress: () => void }) {
+  if (goal && goal.target === total.amount) return <span className="stat-foot" data-testid="semester-goal">Sudah jadi target tabungan.</span>;
+  return <button type="button" className="button secondary small" disabled={disabled} onClick={onPress}
+    aria-label={`${goal ? 'Samakan target tabungan' : 'Jadikan target tabungan'} ${total.currency}`}>{goal ? 'Samakan target tabungan' : 'Jadikan target tabungan'}</button>;
 }
 
 function SemesterForm({ form, currencies, categories, pending, onChange, onSubmit, onCancel, onRemove }: {
