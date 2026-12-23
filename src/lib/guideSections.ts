@@ -576,7 +576,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     open: 'overview',
     steps: [
       'Lihat kartu “Hari tanpa jajan” di Ringkasan: jumlah hari bulan ini tanpa jajan, berapa hari berturut-turut sampai hari ini, dan rekor terpanjang bulan ini.',
-      'Kotak hijau berarti hari itu tanpa jajan, kotak biasa berarti ada jajan, kotak bergaris putus-putus belum lewat. Kotak tanpa garis ada sebelum catatan pertamamu dan tidak ikut dihitung.',
+      'Kotak hijau berarti hari itu tanpa jajan, kotak biasa berarti ada jajan, kotak bergaris putus-putus belum lewat. Kotak tanpa garis ada sebelum catatan pertamamu dan tidak ikut dihitung. Tiap kolom satu hari dalam minggu, mulai Senin, dan keterangan warnanya ada di bawah kotak.',
       'Pilih “Pilih yang dihitung jajan”, centang kategorinya (misalnya Makan & minum atau Belanja), lalu “Simpan pilihan jajan”.',
       'Mau lihat bulan lalu? Pilih di “Bulan”. Pilihan ini muncul kalau catatanmu sudah ada sejak bulan sebelumnya, sampai 12 bulan ke belakang.',
     ],

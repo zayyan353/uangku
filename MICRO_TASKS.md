@@ -9269,3 +9269,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   "Tanpa pemasukan". Kini di bawahnya tertulis berapa yang keluar, kecuali saat
   mode privasi.
   *Tes:* `SavingsRateCard.test.tsx` (MW-310).
+
+- [x] **MW-311 — Hari tanpa jajan: periksa standar** (S)
+  Kotak hari dulu selalu mulai dari kolom pertama, jadi kolomnya bukan hari
+  dalam minggu, dan arti warnanya hanya ada di Panduan. Kini ada baris nama
+  hari Senin sampai Minggu, tanggal 1 jatuh di kolom harinya, dan di bawah kotak
+  ada keterangan "Tanpa jajan", "Ada jajan", dan "Belum lewat".
+  *Tes:* `NoSpendCard.test.tsx` (MW-311), `styles.test.ts`.

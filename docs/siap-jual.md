@@ -215,7 +215,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Kekayaan bersih | ~~MW-184b grafik per bulan~~ beres: “Per bulan” dari riwayat nilai |
 | Portofolio | ~~MW-203b grafik nilai dari waktu ke waktu~~ beres: “Nilai per bulan” |
 | Harga per pakai | ~~MW-214b isi dari transaksi pembelian~~ beres |
-| Hari tanpa jajan | ~~MW-215b pilih bulan lain; D1~~ beres; ~~buku kosong tampil 22 hari tanpa jajan~~ beres di MW-268; periksa standar |
+| Hari tanpa jajan | ~~MW-215b pilih bulan lain; D1~~ beres; ~~buku kosong tampil 22 hari tanpa jajan~~ beres di MW-268; ~~periksa standar~~ beres di MW-311: kotak hari berjajar di bawah nama hari Senin sampai Minggu; keterangan warna di bawah kotak |
 | Jatuh tempo ke Kalender iPhone | ~~MW-216b langganan kalender butuh server; tulis sebagai batas~~ batas ditulis (MW-267) |
 | Acara dan trip | ~~MW-188b refund mengurangi total acara~~ beres: refund dan transaksi di luar tanggal |
 | Ikon kategori | ~~D1~~ beres; periksa standar |

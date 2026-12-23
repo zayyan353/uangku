@@ -9,6 +9,12 @@ import { useReceiptSplits } from '../hooks/useReceiptSplits';
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; today: string; categoryNames: readonly string[] }
 
 const STATE_WORDS = { clear: 'tanpa jajan', spent: 'ada jajan', ahead: 'belum lewat', before: 'sebelum catatan pertama' } as const;
+const WEEKDAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] as const;
+
+/** MW-311: the column of the month's first day, Monday first, so each column is one weekday. */
+function firstColumn(month: string): number {
+  return (new Date(`${month}-01T12:00:00Z`).getUTCDay() + 6) % 7 + 1;
+}
 
 /**
  * MW-215a “Hari tanpa jajan”: how many days this month had no expense in the categories the owner counts as jajan,
@@ -79,12 +85,18 @@ function NoSpendBody({ data, currency, today, categoryNames }: Omit<Props, 'demo
         <div><dt>{current ? 'Berturut-turut sampai hari ini' : 'Berturut-turut di akhir bulan'}</dt><dd data-testid="no-spend-streak">{result.month.streak} hari</dd></div>
         <div><dt>{current ? 'Terpanjang bulan ini' : 'Terpanjang bulan itu'}</dt><dd data-testid="no-spend-best">{result.month.best} hari</dd></div>
       </dl>
+      <div className="no-spend-weekdays" aria-hidden="true">{WEEKDAYS.map(name => <span key={name}>{name}</span>)}</div>
       <ol className="no-spend-days" aria-label={`Hari di ${monthLabel(month)}`}>
-        {result.month.days.map(day => <li key={day.date} className={`no-spend-day is-${day.state}`} data-state={day.state}
+        {result.month.days.map((day, index) => <li key={day.date} className={`no-spend-day is-${day.state}${index === 0 ? ` starts-${firstColumn(month)}` : ''}`} data-state={day.state}
           aria-label={`${formatDate(day.date)}: ${STATE_WORDS[day.state]}`} title={`${formatDate(day.date)}: ${STATE_WORDS[day.state]}`}>
           {Number(day.date.slice(8))}
         </li>)}
       </ol>
+      <p className="no-spend-legend" aria-hidden="true">
+        <span><i className="no-spend-key is-clear" />Tanpa jajan</span>
+        <span><i className="no-spend-key is-spent" />Ada jajan</span>
+        {result.month.days.some(day => day.state === 'ahead') && <span><i className="no-spend-key is-ahead" />Belum lewat</span>}
+      </p>
       <p className="stat-foot" data-testid="no-spend-counted">Dihitung jajan: {counted}. Hanya pengeluaran dari bank dan e-wallet.</p>
     </>}
     {picking ? <form className="goal-form no-spend-form" onSubmit={submit} noValidate data-testid="no-spend-form">
