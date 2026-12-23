@@ -201,6 +201,9 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .goal-list > li { flex-wrap: wrap; }
 .goal-meter { max-width: 260px; margin: 4px 0; }
 .goal-deposit, .goal-chart, .card-cycle, .event-totals { flex-basis: 100%; }
+.card-installments { flex-basis: 100%; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.card-installments > .button, .card-installments > .notice { margin-top: 8px; }
+.installment-list { margin: 4px 0 0; }
 .goal-chart-dot { stroke: var(--text); stroke-width: 8; stroke-linecap: round; }
 .goal-form, .goals-body > .button, .goals-body > .notice, .cards-body > .button, .cards-body > .notice, .net-worth-body > .button, .net-worth-body > .notice, .events-body > .button, .events-body > .notice, .pay-period-body > .button, .pay-period-body > .notice, .portfolio-body > .button, .portfolio-body > .notice, .weekly-budget-body > .button, .weekly-budget-body > .notice, .cost-per-use-body > .button, .cost-per-use-body > .notice, .no-spend-body > .button, .no-spend-body > .notice, .due-calendar-body > .button, .due-calendar-body > .notice { margin-top: 8px; }
 /* MW-328c: the other card bodies give their main button and notices the same room under the text above them. */

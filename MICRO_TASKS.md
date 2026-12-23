@@ -9642,6 +9642,17 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `profiles.test.ts` (bolak-balik persis per byte, penyimpanan penuh,
   pemulihan tab yang tertutup di tengah jalan, nama dan batas, daftar rusak,
   semua kunci tergolong).
+- [x] **MW-332b — Menandai belanja kartu sebagai cicilan (ide 98, bagian 2)** (S)
+  Di tiap kartu di "Kartu kredit" ada "Cicilan di kartu ini": "Jadikan
+  cicilan" memilih belanja kartu yang belum dicicil (60 terbaru) dan lama
+  cicilannya 2–36 bulan. Tiap cicilan menampilkan tanggal beli, berapa yang
+  sudah ditagih, cicilan berikutnya dengan tanggal tagihannya, dan sisanya;
+  "Batalkan" mengembalikan belanjanya utuh ke tagihannya. Saat nilai tersimpan
+  rusak, daftarnya tetap tampil tapi tidak bisa diubah. Panduan "Kartu kredit"
+  menjelaskan langkahnya.
+  *Tes:* `cardInstallments.test.ts` (MW-332b), `CreditCardsCard.test.tsx`
+  (MW-332b), `cashflow_browser.py` credit-cards (desktop, 390 px, 320 px).
+  *Belum terbukti:* iPhone dan iPad asli.
 
 - [x] **MW-329b — Beberapa profil, bagian 2: menu Profil (ide 50)** (M)
   “Profil” di menu akun membuka daftar profil di browser ini: tambah profil

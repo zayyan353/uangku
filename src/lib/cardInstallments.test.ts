@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { Entry, State } from './finance';
 import { cycleDates, statementOnOrAfter, type CreditCardSetting } from './creditCards';
 import {
-  canSplit, cardCycle, installmentDeferral, installmentSchedule, parseStoredCardInstallments,
-  serializeCardInstallments, validateCardInstallments, type CardInstallment,
+  canSplit, cardCycle, installmentDeferral, installmentRows, installmentSchedule, monthsInput, parseStoredCardInstallments,
+  serializeCardInstallments, setInstallment, splittableEntries, validateCardInstallments, type CardInstallment,
 } from './cardInstallments';
 
 // Sample data only: statement on the 15th, due on the 5th of the next month.
@@ -105,5 +105,29 @@ describe('MW-332a the card bill with installments', () => {
     for (const ledger of [state([coffee]), state([{ ...tv, walletId: 'bank' }, coffee]), state([{ ...tv, type: 'income' } as Entry, coffee])])
       expect(installmentDeferral(ledger, plans, card, cycleDates(card, '2026-03-20'), '2026-03-20')).toEqual({ atStatement: 0, later: 0 });
   });
+  it('lists each purchase with what is left, the next installment and its statement', () => {
+    const rows = installmentRows(state([tv, spend('hp', '2026-03-18', 600_00)]), [...plans, { entryId: 'hp', months: 3 }], card, '2026-04-20');
+    expect(rows.map(row => [row.entry.id, row.billedCount, row.remaining, row.next])).toEqual([
+      ['hp', 1, 400_00, { statementOn: '2026-05-15', amount: 200_00 }],
+      ['tv', 2, 1_000_000_00, { statementOn: '2026-05-15', amount: 1_000_000_00 }],
+    ]);
+    expect(installmentRows(state([tv]), plans, card, '2026-05-15')[0]).toMatchObject({ billedCount: 3, remaining: 0, next: null });
+  });
+});
 
+describe('MW-332b changing the plans', () => {
+  it('adds, changes and removes a plan, and reads the months typed', () => {
+    let plans = setInstallment([], 'tv', 3);
+    plans = setInstallment(plans, 'tv', 6);
+    expect(plans).toEqual([{ entryId: 'tv', months: 6 }]);
+    expect(setInstallment(plans, 'tv', null)).toEqual([]);
+    expect(monthsInput(' 12 ')).toBe(12);
+    for (const text of ['1', '37', 'abc', '']) expect(() => monthsInput(text)).toThrow('Isi lama cicilan dengan angka 2 sampai 36 bulan.');
+  });
+
+  it('offers only card purchases without a plan, newest first', () => {
+    const ledger = state([spend('a', '2026-03-01', 100_00), spend('b', '2026-03-05', 100_00), spend('c', '2026-03-03', 1), { ...spend('d', '2026-03-04', 100_00), walletId: 'bank' }, pay('p', '2026-03-06', 100_00)]);
+    expect(splittableEntries(ledger, [{ entryId: 'a', months: 2 }], card).map(entry => entry.id)).toEqual(['b']);
+    expect(splittableEntries(state([spend('x', '2026-03-01', 100_00), spend('y', '2026-03-02', 100_00)]), [], card, 1).map(entry => entry.id)).toEqual(['y']);
+  });
 });
