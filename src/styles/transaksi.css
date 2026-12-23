@@ -56,6 +56,7 @@ button.transaction-open { border: 0; background: none; padding: 0; font-family: 
 .routine-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-base); }
 .routine-name > span { font-size: var(--text-sm); color: var(--text-muted); overflow-wrap: anywhere; }
 .routine-panel .field-help { margin: 0; }
+.routine-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
 @media (max-width: 640px) {
   .routine-list li { flex-wrap: wrap; }
   .routine-name { flex-basis: 100%; }

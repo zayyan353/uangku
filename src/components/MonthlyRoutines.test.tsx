@@ -65,3 +65,22 @@ describe('MW-178b installments in "Rutin bulan ini"', () => {
     stored.error = '';
   });
 });
+
+describe('MW-291 Sudah dicatat', () => {
+  it('offers Sudah dicatat beside Catat for an unrecorded routine, and only when the caller can mark it', () => {
+    stored.debts = []; stored.error = ''; privacy.hidden = false;
+    const html = renderToStaticMarkup(<MonthlyRoutines routines={monthlyRoutines([internet], today)} today={today} onRecord={() => {}} onMarkRecorded={async () => {}} />);
+    expect(html).toContain('aria-label="Tandai Internet rumah sudah dicatat"');
+    expect(html).toContain('aria-label="Catat rutin Internet rumah"');
+    expect(html).toContain('misalnya dari mutasi bank, bisa ditandai dengan Sudah dicatat');
+    expect(render()).not.toContain('Tandai Internet rumah sudah dicatat');
+    const done = renderToStaticMarkup(<MonthlyRoutines routines={monthlyRoutines([{ ...internet, lastRecordedOn: '2026-12-02' }], today)} today={today} onRecord={() => {}} onMarkRecorded={async () => {}} />);
+    expect(done).not.toContain('Tandai Internet rumah sudah dicatat');
+  });
+  it('names the routine by number in privacy mode', () => {
+    stored.debts = []; privacy.hidden = true;
+    const html = renderToStaticMarkup(<MonthlyRoutines routines={monthlyRoutines([internet], today)} today={today} onRecord={() => {}} onMarkRecorded={async () => {}} />);
+    expect(html).toContain('aria-label="Tandai Rutin 1 sudah dicatat"');
+    privacy.hidden = false;
+  });
+});

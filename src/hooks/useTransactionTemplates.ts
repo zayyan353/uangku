@@ -1,6 +1,6 @@
 import { withMetadataClaims } from '../lib/metadataClaims';
 import { useEffect, useState } from 'react';
-import { appendTemplate, markRoutineRecorded, parseStoredTemplates, removeTemplate, renameTemplate, setTemplateDueDay, TEMPLATES_KEY, type TransactionTemplate } from '../lib/transactionTemplates';
+import { appendTemplate, markRoutineRecorded, restoreRoutineRecorded, parseStoredTemplates, removeTemplate, renameTemplate, setTemplateDueDay, TEMPLATES_KEY, type TransactionTemplate } from '../lib/transactionTemplates';
 import { renameCategoryInTemplates } from '../lib/categoryRename';
 import { browserLocks, CATEGORY_LOCK, finishInterruptedRestore, PROFILE_CHANGED, RESTORE_JOURNAL, restorePending } from '../lib/fullRestoreStorage';
 
@@ -63,5 +63,7 @@ export function useTransactionTemplates() {
     if (!snapshot.templates.some(template => template.id === id && template.dueDay !== undefined)) return;
     await change(raw => markRoutineRecorded(raw, id, day));
   };
-  return { ...snapshot, add, remove, rename, renameCategory, setDueDay, markRecorded };
+  /** MW-291: puts back the date a "Sudah dicatat" mark replaced, for Urungkan. */
+  const restoreRecorded = (id: string, previous: string | undefined) => change(raw => restoreRoutineRecorded(raw, id, previous));
+  return { ...snapshot, add, remove, rename, renameCategory, setDueDay, markRecorded, restoreRecorded };
 }

@@ -1529,7 +1529,12 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           : cashflowResult.report && !cashflowResult.report.notStarted && <NeedsWantsCard demo={data.demo} currency={currency} income={cashflowResult.report.incomeTotal} totals={categoryTotals} />)}
         {shownOverviewMode !== 'sederhana' && isYearRecapVisible(clockDay) && <YearRecap data={data} currency={currency} today={clockDay} />}
         {mobileOverview && overviewRecent}
-        <MonthlyRoutines demo={data.demo} routines={routines} today={clockDay} onRecord={template => openTx(template.type, undefined, template)} />
+        <MonthlyRoutines demo={data.demo} routines={routines} today={clockDay} onRecord={template => openTx(template.type, undefined, template)}
+          onMarkRecorded={async (template, label) => {
+            await transactionTemplates.markRecorded(template.id, clockDay);
+            const previous = template.lastRecordedOn;
+            notify(`${label} ditandai sudah dicatat bulan ini. Tidak ada transaksi baru.`, { label: 'Urungkan', run: () => void transactionTemplates.restoreRecorded(template.id, previous).catch(error => notifyError(error instanceof Error ? error.message : 'Tanda rutin belum dibatalkan.')) });
+          }} />
         <div className="dashboard-columns">
           <section className="panel wallet-panel">
             <div className="panel-header">

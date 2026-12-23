@@ -9096,3 +9096,14 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   Simpan transaksi" menjadi "pilih Simpan transaksi", dan Panduan menulis
   "Ketuk atau klik judul transaksi".
   *Tes:* `touchWords.test.ts`.
+
+- [x] **MW-291 — "Sudah dicatat" di Rutin bulan ini** (S)
+  Ditemukan saat periksa standar Template dan "Rutin bulan ini": tagihan
+  yang dicatat dengan cara lain (misalnya dari mutasi bank) tetap tampil
+  belum dicatat sebulan penuh, dan "Aman dibelanjakan" mengurangkannya dua
+  kali. Kini tiap rutin yang belum dicatat punya tombol "Sudah dicatat" di
+  samping "Catat". Tombol itu hanya menandai rutin, tanpa membuat transaksi,
+  dan pesannya punya "Urungkan". Tandanya disimpan di template yang sama,
+  jadi ikut "Cadangkan semuanya". Panduan ditambah satu langkah.
+  *Tes:* `transactionTemplates.test.ts`, `MonthlyRoutines.test.tsx`,
+  `tests/category_browser.py` monthly_routines.

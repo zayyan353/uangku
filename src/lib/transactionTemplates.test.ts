@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appendTemplate, markRoutineRecorded, markTemplateRecorded, monthlyRoutines, removeTemplate, setTemplateDueDay, renameTemplate, templateFill, MAX_TEMPLATES, parseStoredTemplates, serializeTemplates, TEMPLATES_LIMIT, validateTemplates, type TransactionTemplate } from './transactionTemplates';
+import { appendTemplate, markRoutineRecorded, restoreRoutineRecorded, markTemplateRecorded, monthlyRoutines, removeTemplate, setTemplateDueDay, renameTemplate, templateFill, MAX_TEMPLATES, parseStoredTemplates, serializeTemplates, TEMPLATES_LIMIT, validateTemplates, type TransactionTemplate } from './transactionTemplates';
 
 const coffee: TransactionTemplate = { id: 't1', name: 'Kopi pagi', type: 'expense', walletId: 'bank', currency: 'TRY', category: 'Makan & minum', amount: 4500, note: 'Kopi dekat kampus' };
 const salary: TransactionTemplate = { id: 't2', name: 'Gaji', type: 'income', walletId: 'bank', currency: 'IDR', category: 'Gaji', note: '' };
@@ -202,6 +202,19 @@ describe('monthlyRoutines (MW-133b)', () => {
     expect(marked.templates).toEqual([coffee, { ...rent, lastRecordedOn: '2026-12-02' }]);
     expect(monthlyRoutines(parseStoredTemplates(marked.raw), '2026-12-10')[0]).toMatchObject({ recorded: true, overdue: false });
     expect(() => markRoutineRecorded('{bad', rent.id, '2026-12-02')).toThrow(/tidak dapat dibaca/);
+  });
+
+  it('MW-291: Urungkan puts back the date a Sudah dicatat mark replaced', () => {
+    const raw = serializeTemplates([coffee, rent]);
+    const marked = markRoutineRecorded(raw, rent.id, '2026-12-02')!;
+    const back = restoreRoutineRecorded(marked.raw, rent.id, undefined)!;
+    expect(back.raw).toBe(raw);
+    const earlier = markRoutineRecorded(raw, rent.id, '2026-11-03')!;
+    const again = markRoutineRecorded(earlier.raw, rent.id, '2026-12-02')!;
+    expect(restoreRoutineRecorded(again.raw, rent.id, '2026-11-03')!.templates).toEqual([coffee, { ...rent, lastRecordedOn: '2026-11-03' }]);
+    expect(restoreRoutineRecorded(raw, coffee.id, undefined)).toBeNull();
+    expect(restoreRoutineRecorded(raw, 'gone', undefined)).toBeNull();
+    expect(() => restoreRoutineRecorded(marked.raw, rent.id, '2026-13-01')).toThrow(/tidak valid/);
   });
 
   it('clearing the due day forgets the record too, restoring the bytes from before the routine', () => {

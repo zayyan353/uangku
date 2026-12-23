@@ -1669,6 +1669,17 @@ def monthly_routines(case):
     case.unchanged()
     assert json.loads(stored()) == with_due
     expect(record).to_be_visible()
+    # MW-291: "Sudah dicatat" marks a bill recorded another way without touching the ledger, and Urungkan puts it back.
+    panel.get_by_role('button', name='Tandai Sewa kamar sudah dicatat', exact=True).click()
+    p.wait_for_function('(key) => JSON.parse(localStorage.getItem(key)).some(row => row.lastRecordedOn)', arg=TEMPLATES)
+    assert json.loads(stored()) == [{**templates[0], 'dueDay': 5, 'lastRecordedOn': '2026-10-31'}, templates[1]]
+    expect(panel).to_contain_text('Semua sudah dicatat')
+    case.unchanged()
+    p.get_by_role('button', name='Urungkan', exact=True).click()
+    p.wait_for_function('(key) => !JSON.parse(localStorage.getItem(key)).some(row => row.lastRecordedOn)', arg=TEMPLATES)
+    assert json.loads(stored()) == with_due
+    expect(panel).to_contain_text('1 belum dicatat')
+    case.unchanged()
     # Saving the transaction is what marks the routine.
     record.click()
     dialog = p.get_by_role('dialog')

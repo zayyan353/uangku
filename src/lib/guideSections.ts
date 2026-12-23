@@ -92,6 +92,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Di formulir Catat transaksi, pilih “Simpan sebagai template”.',
       'Beri tanggal jatuh tempo tiap bulan kalau perlu (mis. kos tanggal 5).',
       'Template bertanggal muncul di “Rutin bulan ini” di Ringkasan. Pilih Catat untuk membuka formulirnya yang sudah terisi.',
+      'Sudah mencatat tagihannya dengan cara lain, misalnya dari mutasi bank? Pilih “Sudah dicatat”. Tidak ada transaksi baru yang dibuat, dan “Urungkan” membatalkan tandanya.',
     ],
     notes: ['Tidak ada yang dicatat otomatis. Transaksi baru tersimpan setelah kamu menekan Simpan.'],
   },
