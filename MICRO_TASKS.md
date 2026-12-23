@@ -9484,6 +9484,23 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `language.test.ts`, `src/i18n/kamus.test.ts` (kunci sama di dua bahasa,
   tidak ada kunci basi, bagian {n} tidak hilang), `kerangka_browser.py`
   `run_language`.
+- [x] **MW-326b — Terjemahan Inggris dan Turki untuk seluruh app dan Panduan (ide 49)** (M)
+  Kamus `en.json` dan `tr.json` kini memuat 4.933 teks layar: semua halaman,
+  kartu, dialog, pesan, petunjuk, dan seluruh Panduan. Yang sengaja tidak
+  diterjemahkan adalah kata kunci yang dicocokkan dengan mutasi bank (BCA, Jago,
+  Ziraat, Papara, kolom impor umum), nama bank, kode, dan teks file SankeyMATIC.
+  Istilah: Ringkasan = Overview / Özet, Dompet = Wallets / Cüzdanlar,
+  Transaksi = Transactions / İşlemler; ejaan Inggris Amerika.
+  `scripts/teks-layar.mjs` kini membaca aria-* dan entitas HTML di JSX dan
+  melewati data uji serta katalog mata uang. Pola pendek (kurang dari 16 huruf
+  tetap) tidak dipakai kalau isian slotnya empat kata atau lebih, supaya
+  "{0} lagi" tidak menelan satu kalimat panjang.
+  *Butuh keputusan (diambil agen, mudah dibalik):* kamus dimuat statis di file
+  app, jadi `dist/index.html` naik sekitar 1,06 MB (sekitar 300 KB setelah
+  gzip). Memuat kamus terpisah butuh file kedua atau fetch, yang mengubah cara
+  app dibuka offline; ukuran ini dipilih dulu dan bisa diganti nanti.
+  Pilihan bahasanya masih tersembunyi sampai MW-326c.
+  *Tes:* `language.test.ts` (pola pendek), `src/i18n/kamus.test.ts`.
 - [x] **MW-328a — Jarak dan tepi kartu Ringkasan** (S)
   Laporan pemilik dari iPhone (23 Des 2026): kartu “Setahun uangmu” menempel di
   bawah kartu “Pembagian 50/30/20”, dan teksnya mulai lebih ke kiri dari kartu
