@@ -1,5 +1,7 @@
 import { isCurrencyCode, type Currency } from './currencyCatalog';
+import { addMonths } from './debts';
 import { isValidDate } from './finance';
+import { monthLabel } from './historyView';
 
 /**
  * A reusable starting point for a new expense, income or transfer entry. A
@@ -28,6 +30,11 @@ export interface TransactionTemplate {
    */
   dueDay?: number;
   /**
+   * MW-323 (idea 101): the last month (YYYY-MM) a routine is due, for example the end of a
+   * three-month promo. Only with `dueDay`; omitted for a routine without an end.
+   */
+  endMonth?: string;
+  /**
    * Date (YYYY-MM-DD) of the latest transaction filled from this template and
    * saved. Omitted until that happens; it is never derived from the ledger.
    */
@@ -39,7 +46,8 @@ export const TEMPLATES_LIMIT = 64 * 1024;
 export const MAX_TEMPLATES = 50;
 const FIELDS = ['id', 'name', 'type', 'walletId', 'currency', 'category', 'note'];
 // Written only when set, so a list without them stays byte-identical to what earlier versions wrote and read.
-const OPTIONAL = ['toWalletId', 'amount', 'fee', 'dueDay', 'lastRecordedOn'];
+const OPTIONAL = ['toWalletId', 'amount', 'fee', 'dueDay', 'endMonth', 'lastRecordedOn'];
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 function plainRecord(value: unknown, label: string): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value) || ![Object.prototype, null].includes(Object.getPrototypeOf(value))) {
@@ -103,6 +111,11 @@ function validateTemplate(value: unknown, label = 'Template'): TransactionTempla
       throw new Error(`${name}: tanggal jatuh tempo harus angka 1–31.`);
     }
     template.dueDay = source.dueDay;
+  }
+  if (Object.hasOwn(source, 'endMonth')) {
+    if (typeof source.endMonth !== 'string' || !MONTH.test(source.endMonth)) throw new Error(`${name}: bulan terakhir rutin tidak valid.`);
+    if (template.dueDay === undefined) throw new Error(`${name}: bulan terakhir hanya untuk rutin bulanan.`);
+    template.endMonth = source.endMonth;
   }
   if (Object.hasOwn(source, 'lastRecordedOn')) {
     if (typeof source.lastRecordedOn !== 'string' || !isValidDate(source.lastRecordedOn)) {
@@ -178,7 +191,7 @@ export function renameTemplate(raw: string | null, id: string, name: string): { 
 
 /**
  * Sets or clears (null) the monthly due day of one template. Clearing removes
- * the field and the routine's `lastRecordedOn` with it, so the template is
+ * the field and the routine's `lastRecordedOn` and `endMonth` with it, so the template is
  * stored exactly as before it was a routine: earlier versions of the app can
  * read the list again, and a mark that came from a wrongly dated entry is undone.
  */
@@ -187,8 +200,8 @@ export function setTemplateDueDay(raw: string | null, id: string, dueDay: number
   if (!current.some(template => template.id === id)) throw new Error('Template sudah tidak ada. Daftar terbaru dimuat.');
   const templates = validateTemplates(current.map(template => {
     if (template.id !== id) return template;
-    const { dueDay: _removed, ...rest } = template;
-    if (dueDay !== null) return { ...rest, dueDay };
+    const { dueDay: _removed, endMonth, ...rest } = template;
+    if (dueDay !== null) return { ...rest, dueDay, ...(endMonth ? { endMonth } : {}) };
     const { lastRecordedOn: _forgotten, ...plain } = rest;
     return plain;
   }));
@@ -224,6 +237,43 @@ export function restoreRoutineRecorded(raw: string | null, id: string, previous:
     return previous === undefined ? rest : { ...rest, lastRecordedOn: previous };
   }));
   return { raw: JSON.stringify(templates), templates };
+}
+
+/**
+ * MW-323: sets or clears (null) the last month a routine is due. Only a routine
+ * (a template with a due day) takes one.
+ */
+export function setRoutineEndMonth(raw: string | null, id: string, endMonth: string | null): { raw: string; templates: TransactionTemplate[] } {
+  const current = parseStoredTemplates(raw);
+  const target = current.find(template => template.id === id);
+  if (!target) throw new Error('Template sudah tidak ada. Daftar terbaru dimuat.');
+  if (target.dueDay === undefined) throw new Error('Pilih dulu tanggal jatuh temponya; hanya rutin bulanan yang punya bulan terakhir.');
+  if (endMonth !== null && !MONTH.test(endMonth)) throw new Error('Bulan terakhir rutin tidak valid.');
+  const templates = validateTemplates(current.map(template => {
+    if (template.id !== id) return template;
+    const { endMonth: _old, lastRecordedOn, ...rest } = template;
+    // Same field order as validateTemplate writes, so the stored bytes do not churn.
+    return { ...rest, ...(endMonth ? { endMonth } : {}), ...(lastRecordedOn ? { lastRecordedOn } : {}) };
+  }));
+  return { raw: JSON.stringify(templates), templates };
+}
+
+/**
+ * MW-323: the choices for a routine's last month, from this month up to two years on, each with how many
+ * months it still runs counting this one. A stored month outside that range (one already past, or later)
+ * stays a choice so the picker never shows something else.
+ */
+export function routineEndOptions(today: string, current?: string): Array<{ value: string; label: string }> {
+  const month = today.slice(0, 7);
+  const options = Array.from({ length: 24 }, (_, index) => {
+    const value = addMonths(month, index);
+    return { value, label: index === 0 ? 'Berakhir bulan ini' : `Sampai ${monthLabel(value)} · ${index + 1} bulan` };
+  });
+  if (current && !options.some(option => option.value === current)) {
+    const extra = { value: current, label: current < month ? `Sudah berakhir ${monthLabel(current)}` : `Sampai ${monthLabel(current)}` };
+    return current < month ? [extra, ...options] : [...options, extra];
+  }
+  return options;
 }
 
 export interface TemplateFill {
@@ -283,11 +333,13 @@ export interface MonthlyRoutine {
   recorded: boolean;
   /** Not recorded and the due date has passed. */
   overdue: boolean;
+  /** MW-323: this month is the routine's last one. */
+  last: boolean;
 }
 
 /**
- * The templates that are monthly routines (they carry `dueDay`), for the month
- * of `day`. Unrecorded ones come first, by due date; the list order breaks ties.
+ * The templates that are monthly routines (they carry `dueDay`) and have not
+ * ended before it (`endMonth`), for the month of `day`. Unrecorded ones come first, by due date; the list order breaks ties.
  * Nothing here reads the ledger: "recorded" is only what `lastRecordedOn` says.
  */
 export function monthlyRoutines(templates: readonly TransactionTemplate[], day: string): MonthlyRoutine[] {
@@ -297,9 +349,11 @@ export function monthlyRoutines(templates: readonly TransactionTemplate[], day: 
   const lastDay = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
   const rows = templates.flatMap((template, index) => {
     if (template.dueDay === undefined) return [];
+    // MW-323: a routine past its last month is not due any more, here or in what reads these rows.
+    if (template.endMonth !== undefined && template.endMonth < month) return [];
     const dueOn = `${month}-${String(Math.min(template.dueDay, lastDay)).padStart(2, '0')}`;
     const recorded = template.lastRecordedOn !== undefined && template.lastRecordedOn >= `${month}-01`;
-    return [{ index, row: { template, dueOn, recorded, overdue: !recorded && dueOn < day } }];
+    return [{ index, row: { template, dueOn, recorded, overdue: !recorded && dueOn < day, last: template.endMonth === month } }];
   });
   rows.sort((a, b) => Number(a.row.recorded) - Number(b.row.recorded) || a.row.dueOn.localeCompare(b.row.dueOn) || a.index - b.index);
   return rows.map(item => item.row);

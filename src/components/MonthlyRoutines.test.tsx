@@ -84,3 +84,12 @@ describe('MW-291 Sudah dicatat', () => {
     privacy.hidden = false;
   });
 });
+
+describe('MW-323 routine with a last month', () => {
+  it('says this is the last month, and an ended routine is gone', () => {
+    stored.debts = []; stored.error = ''; privacy.hidden = false;
+    expect(render([{ ...internet, endMonth: '2026-12' }])).toContain('· Bulan terakhir');
+    expect(render([{ ...internet, endMonth: '2027-03' }])).not.toContain('Bulan terakhir');
+    expect(render([{ ...internet, endMonth: '2026-11' }])).toBe('');
+  });
+});
