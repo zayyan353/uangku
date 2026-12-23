@@ -150,7 +150,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .recap-ranks strong { white-space: nowrap; }
 .recap-controls { align-items: center; justify-content: space-between; }
 
-.age-of-money, .top-merchants-card, .fi-target, .kakeibo, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card, .interest-card, .portfolio-card, .save-rules, .challenge-card, .saving-targets, .weekly-budget-card, .cost-per-use-card, .no-spend-card, .due-calendar-card, .unusual-card, .daily-cost-card, .income-forecast-card, .wallet-minimum-card, .own-data-card { margin-top: var(--block-gap); }
+.age-of-money, .top-merchants-card, .fi-target, .kakeibo, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card, .interest-card, .semester-card, .portfolio-card, .save-rules, .challenge-card, .saving-targets, .weekly-budget-card, .cost-per-use-card, .no-spend-card, .due-calendar-card, .unusual-card, .daily-cost-card, .income-forecast-card, .wallet-minimum-card, .own-data-card { margin-top: var(--block-gap); }
 .fi-investment { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 .fi-investment > .button, .fi-investment > .notice { margin-top: 8px; }
 .fi-investment-form { display: grid; gap: 8px; min-width: 0; }
@@ -200,7 +200,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .goal-list { margin: 4px 0 12px; }
 .goal-list > li { flex-wrap: wrap; }
 .goal-meter { max-width: 260px; margin: 4px 0; }
-.goal-deposit, .goal-chart, .card-cycle, .interest-steps, .event-totals { flex-basis: 100%; }
+.goal-deposit, .goal-chart, .card-cycle, .interest-steps, .semester-steps, .semester-note, .event-totals { flex-basis: 100%; }
 .card-installments { flex-basis: 100%; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .card-installments > .button, .card-installments > .notice { margin-top: 8px; }
 .card-extras { flex-basis: 100%; margin-top: 8px; }

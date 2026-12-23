@@ -41,6 +41,7 @@ import { WALLET_GROUPS_KEY } from './walletGroups';
 import { CARD_INSTALLMENTS_KEY } from './cardInstallments';
 import { CARD_EXTRAS_KEY } from './cardExtras';
 import { WALLET_INTEREST_KEY } from './walletInterest';
+import { SEMESTER_COSTS_KEY } from './semesterCosts';
 import { VALUE_HISTORY_KEY } from './valueHistory';
 import { parseRestoreFile } from './fullBackup';
 import { TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
@@ -1104,6 +1105,8 @@ describe('coordinated full restore', () => {
     { key: CARD_EXTRAS_KEY, section: { cardExtras: [{ walletId: 'kartu-contoh', limit: 1_000_000_00 }] }, replacement: { cardExtras: [] } },
     // MW-334a: and the wallet interest rates.
     { key: WALLET_INTEREST_KEY, section: { walletInterest: [{ walletId: 'tabungan-contoh', rate: 450 }] }, replacement: { walletInterest: [] } },
+    // MW-335a: and the semester costs.
+    { key: SEMESTER_COSTS_KEY, section: { semesterCosts: [{ id: 'buku-contoh', name: 'Buku contoh', currency: 'IDR' as const, amount: 600_000_00, dueOn: '2027-02-15' }] }, replacement: { semesterCosts: [] } },
     // MW-184b: and the value history.
     { key: VALUE_HISTORY_KEY, section: { valueHistory: [{ currency: 'IDR' as const, month: '2026-12', date: '2026-12-22', investments: 2000000, assets: 500000, portfolio: 120000, portfolioCost: 100000, debts: 300000 }] }, replacement: { valueHistory: [] } },
   ])('MW-164c: stale $key after a restore changed that section alone', ({ key, section, replacement }) => {

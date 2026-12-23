@@ -9604,3 +9604,14 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `walletInterest.test.ts` (MW-334b), `InterestCard.test.tsx`,
   `cashflow_browser.py` (wallet interest).
   *Belum terbukti:* iPhone dan iPad asli.
+- [x] **MW-335a — Hitungan dan kartu biaya awal semester (ide 102, bagian 1)** (S)
+  Daftar biaya yang datang tiap awal semester (kuliah, buku, alat, izin tinggal)
+  disimpan di kunci sendiri `uangku:semester-costs:v1`, ikut "Cadangkan
+  semuanya". Tiap biaya punya perkiraan jumlah, tanggal jatuh tempo, dan boleh
+  punya tanggal semester lalu dan kategori. Angka semester lalu = pengeluaran di
+  kategori itu, di dompet dengan mata uang yang sama, 30 hari sebelum sampai 30
+  hari sesudah tanggal semester lalu. Kartu "Biaya awal semester" di Ringkasan
+  menunjukkan total per mata uang, sisa hari, dan bedanya dengan semester lalu.
+  Kartu tersembunyi sampai ada biaya; isiannya di MW-335b.
+  *Tes:* `semesterCosts.test.ts`, `SemesterCostsCard.test.tsx`,
+  `fullBackup.test.ts` (MW-335a), `persistence.test.ts`.
