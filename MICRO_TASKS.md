@@ -9737,3 +9737,11 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   otomatis dan peninjauan tetap jalan. Kunci ikut "Cadangkan semuanya" dan pemulihannya.
   *Tes:* `monthLocks.test.ts`, `fullBackup.test.ts`, `persistence.test.ts`.
   *Belum terbukti:* penjagaan di App dan kartu "Kunci bulan" menyusul di MW-343b dan MW-343c.
+- [x] **MW-343b — Kunci bulan dijaga saat menyimpan (ide 114, bagian 2)** (S)
+  `useMonthLocks` dan `monthLockStore` menyimpan kunci di kunci samping dengan kunci tulis yang
+  sama seperti nilai samping lain. Setiap simpanan buku lewat `persistCandidate` (dan transaksi baru
+  yang ditambahkan ulang setelah tab lain menyimpan) sekarang memanggil `assertLockedMonthsUnchanged`
+  di samping penjagaan dompet arsip. Pemulihan cadangan utuh tidak dijaga, karena ia mengganti
+  seluruh buku. Kunci untuk dompet yang dihapus (hanya dompet tanpa transaksi) tidak menjaga apa pun.
+  *Tes:* `monthLocks.test.ts` (dompet terhapus).
+  *Belum terbukti:* alur di browser menyusul bersama kartu "Kunci bulan" di MW-343c.

@@ -38,6 +38,10 @@ describe('MW-343a: locking a month that matched the bank', () => {
     expect(() => assertLockedMonthsUnchanged(before, change({ amount: 60_000 }), locks)).toThrow(/Oktober 2026 di Bank sintetis dikunci.*kategori dan catatannya tetap bisa/);
     expect(() => assertLockedMonthsUnchanged(before, change({ amount: 90_000 }, 'sep'), locks)).toThrow('menggeser saldo akhir Oktober 2026 di Bank sintetis');
     expect(lockStillMatches(before, locks[0])).toBe(true);
+    // An unused wallet can be deleted; its lock no longer guards anything.
+    const cashLock = makeMonthLock(before, 'cash', '2026-10', '2026-12-10', 'l2');
+    const noCash = { ...before, state: { ...before.state, wallets: before.state.wallets.filter(w => w.id !== 'cash') } };
+    expect(brokenMonthLock(before, noCash, [cashLock])).toBeNull();
   });
 
   it('covers both sides of a transfer into a locked wallet', () => {
