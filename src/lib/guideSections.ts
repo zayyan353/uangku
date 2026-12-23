@@ -1090,3 +1090,11 @@ export function filterGuideSections(query: string, sections: readonly GuideSecti
     return words.every(word => text.includes(word));
   });
 }
+
+/** MW-349c: the quick search shows only its first few hits, so a section whose title holds every word comes before one that only mentions it, else adding a section can push the obvious match out of view. */
+export function rankGuideSections(query: string, sections: readonly GuideSection[] = GUIDE_SECTIONS): readonly GuideSection[] {
+  const words = query.toLocaleLowerCase('id-ID').split(/\s+/).filter(Boolean);
+  const found = filterGuideSections(query, sections);
+  const inTitle = (section: GuideSection) => words.every(word => section.title.toLocaleLowerCase('id-ID').includes(word));
+  return [...found.filter(inTitle), ...found.filter(section => !inTitle(section))];
+}

@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { filterGuideSections, GUIDE_SECTIONS, QUICK_START } from './guideSections';
+import { filterGuideSections, GUIDE_SECTIONS, QUICK_START, rankGuideSections } from './guideSections';
 
 const allText = (section: typeof GUIDE_SECTIONS[number]) => [section.title, section.summary, ...section.steps, ...(section.notes ?? [])].join('\n');
 
@@ -50,6 +50,11 @@ describe('MW-230 guide sections', () => {
     expect(filterGuideSections('   ')).toBe(GUIDE_SECTIONS);
     expect(filterGuideSections('CICILAN').map(section => section.id)).toContain('utang');
     expect(filterGuideSections('frasa sandi').map(section => section.id)).toEqual(['cadangan']);
+    // MW-349c: the section named by the words comes first, whatever its place on the page, and the rest keep page order.
+    const ranked = rankGuideSections('cadangan').map(section => section.id);
+    expect(ranked[0]).toBe('cadangan');
+    expect([...ranked].sort()).toEqual(filterGuideSections('cadangan').map(section => section.id).sort());
+    expect(ranked.slice(1)).toEqual(filterGuideSections('cadangan').map(section => section.id).filter(id => id !== 'cadangan'));
     expect(filterGuideSections('tidak-ada-kata-ini')).toEqual([]);
   });
 });
