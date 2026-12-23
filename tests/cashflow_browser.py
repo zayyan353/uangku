@@ -2538,7 +2538,8 @@ def overview_two_columns(case):
     # MW-328c: the full side menu fits a short screen (iPad mendatar as an installed app, and in Safari with its bars)
     # without scrolling on its own; the encouragement card is left out there.
     if case.width > 1000:
-        for height in (case.height, 760):
+        start = page.viewport_size['height']
+        for height in (start, 760):
             page.set_viewport_size({'width': case.width, 'height': height})
             page.wait_for_timeout(100)
             sidebar = page.evaluate('''() => { const s = document.querySelector('.sidebar');
@@ -2547,7 +2548,7 @@ def overview_two_columns(case):
             assert sidebar['scroll'] <= sidebar['client'] + 1, (height, sidebar)
             assert sidebar['overscroll'] == 'none', sidebar
             assert sidebar['tip'] == (height > 960), (height, sidebar)
-        page.set_viewport_size({'width': case.width, 'height': case.height})
+        page.set_viewport_size({'width': case.width, 'height': start})
     case.assert_unchanged()
 
 

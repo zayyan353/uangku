@@ -85,7 +85,7 @@ describe('T14 masonry card grid', () => {
     const slots = planMasonry([{ wide: false, rows: 10 }, { wide: false, rows: 30 }, { wide: false, rows: 5 }, { wide: true, rows: 8 }]);
     expect(slots).toEqual([
       { column: '1', row: 1, rows: 10, fill: false },
-      { column: '2', row: 1, rows: 30, fill: false },
+      { column: '2', row: 1, rows: 30, fill: true },
       { column: '1', row: 11, rows: 20, fill: true },
       { column: '1 / -1', row: 31, rows: 8, fill: false },
     ]);

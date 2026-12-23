@@ -713,7 +713,7 @@ fieldset.fieldset-contents { display: contents; }
 .overview-cards.is-masonry { grid-auto-rows: 4px; row-gap: 0; }
 .overview-cards.is-masonry > * { grid-column: var(--masonry-column, auto); grid-row: var(--masonry-row, auto) / span var(--masonry-rows, 1); }
 .overview-cards.is-masonry > [data-masonry-lone] { grid-column: 1 / -1; }
-.overview-cards.is-masonry > [data-masonry-fill] { align-self: stretch; margin-bottom: var(--block-gap); }
+.overview-cards.is-masonry > [data-masonry-fill] { min-height: var(--masonry-fill, auto); }
 @media (max-width: 1000px) {
   .overview-cards { grid-template-columns: minmax(0, 1fr); }
 }

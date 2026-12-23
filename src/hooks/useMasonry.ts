@@ -3,8 +3,8 @@
  * While the grid shows more than one column, each card spans as many 4px rows as its height needs.
  * MW-328c: cards are placed by `planMasonry`: a half-width card goes to the shorter column, a wide card (CSS
  * `--masonry-wide: 1`) starts under both columns, a half-width card with no half-width neighbour before the next wide
- * card is shown wide, and where the two columns end at different heights the last card of the shorter column is
- * stretched to meet the other. Cards keep their DOM order, so keyboard order does not change, and the next card always
+ * card is shown wide, and where two columns end before a wide card or at the end, the last card of each is given
+ * a minimum height that ends both on the same line (a minimum, not a stretch, so a card that grows is measured again). Cards keep their DOM order, so keyboard order does not change, and the next card always
  * goes to the column that ends higher, so reading order stays close to it.
  * In one column, or where ResizeObserver is missing, the grid stays as the stylesheet lays it out.
  */
@@ -30,9 +30,11 @@ export function planMasonry(cards: readonly { wide: boolean; rows: number }[]): 
   const last: (number | undefined)[] = [undefined, undefined];
   const even = () => {
     const end = Math.max(bottom[0], bottom[1]);
+    const both = last[0] !== undefined && last[1] !== undefined;
     for (const side of [0, 1]) {
       const index = last[side];
-      if (index !== undefined && bottom[side] < end) {
+      // Both last cards are filled to the same grid line, since a card's own height rarely ends on a 4px row.
+      if (index !== undefined && both) {
         slots[index].rows += end - bottom[side];
         slots[index].fill = true;
       }
@@ -56,7 +58,7 @@ export function planMasonry(cards: readonly { wide: boolean; rows: number }[]): 
   return slots;
 }
 
-const PROPS = ['--masonry-rows', '--masonry-row', '--masonry-column'];
+const PROPS = ['--masonry-rows', '--masonry-row', '--masonry-column', '--masonry-fill'];
 
 function clear(card: HTMLElement) {
   for (const prop of PROPS) card.style.removeProperty(prop);
@@ -87,6 +89,7 @@ export function masonryGrid(grid: HTMLElement | null): (() => void) | undefined 
       if (lone[index]) card.dataset.masonryLone = '';
       else delete card.dataset.masonryLone;
       delete card.dataset.masonryFill;
+      card.style.removeProperty('--masonry-fill');
     });
     grid.classList.add('is-masonry');
     const gap = Number.parseFloat(style.columnGap) || 0;
@@ -97,7 +100,10 @@ export function masonryGrid(grid: HTMLElement | null): (() => void) | undefined 
       card.style.setProperty('--masonry-rows', String(slot.rows));
       card.style.setProperty('--masonry-row', String(slot.row));
       card.style.setProperty('--masonry-column', slot.column);
-      if (slot.fill) card.dataset.masonryFill = '';
+      if (slot.fill) {
+        card.style.setProperty('--masonry-fill', `${slot.rows * MASONRY_ROW - gap}px`);
+        card.dataset.masonryFill = '';
+      }
     });
   };
   const schedule = () => { if (!frame) frame = requestAnimationFrame(layout); };
