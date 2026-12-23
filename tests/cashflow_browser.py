@@ -3618,6 +3618,82 @@ def needs_wants(case):
     case.assert_unchanged()
 
 
+def wallet_interest(case):
+    """MW-334b (idea 100): interest rates under their own key; the estimates are only read, ledger bytes never change."""
+    page = case.page
+    page.clock.set_system_time('2026-12-23T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    key = 'uangku:wallet-interest:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('wallet-interest')
+    message = card.get_by_test_id('interest-message')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    card.get_by_role('button', name='Tambah bunga dompet', exact=True).click()
+    card.get_by_label('Dompet yang berbunga', exact=True).select_option('savings')
+    rate = card.get_by_label('Bunga per tahun (%)', exact=True)
+    rate.fill('empat')
+    card.get_by_role('button', name='Simpan bunga', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    expect(message).to_contain_text('Bunga per tahun: tulis persennya')
+    assert stored() is None
+    rate.fill('36,5')
+    card.get_by_label('Potongan pajak (%)', exact=True).fill('15')
+    form = card.get_by_test_id('interest-form')
+    for target_box in [card, form, rate]:
+        area = target_box.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.get_by_role('button', name='Simpan bunga', exact=True).click()
+    expect(message).to_contain_text('Bunga dompet tersimpan di browser ini.')
+    assert json.loads(stored()) == [{'walletId': 'savings', 'rate': 3650, 'tax': 1500}], stored()
+    case.assert_unchanged()
+    # The balance at the end of 23 December is 10.000 + 10 of interest = 10.010. At 36,5% for the 31 days of
+    # December that is 310,31 gross and 263,77 after 15% tax; 10 is recorded, so 253,77 is still to come.
+    row = card.get_by_test_id('interest-row')
+    expect(row).to_contain_text('36,5% per tahun · pajak 15%')
+    expect(card.get_by_test_id('interest-month')).to_have_attribute('data-amount', '26377')
+    expect(card.get_by_test_id('interest-received')).to_have_attribute('data-amount', '1000')
+    expect(card.get_by_test_id('interest-status')).to_contain_text('masih kurang')
+    # A deposit runs from today to its maturity date: 5.000 for the 10 days to 2 January earns 50 with no tax.
+    card.get_by_role('button', name='Tambah bunga dompet', exact=True).click()
+    card.get_by_label('Dompet yang berbunga', exact=True).select_option('depo')
+    rate.fill('36,5')
+    card.get_by_label('Tanggal cair deposito', exact=True).fill('2027-01-02')
+    card.get_by_role('button', name='Simpan bunga', exact=True).click()
+    expect(message).to_contain_text('Bunga dompet tersimpan di browser ini.')
+    expect(card.get_by_test_id('interest-deposit')).to_have_attribute('data-amount', '5000')
+    expect(card.get_by_test_id('interest-total')).to_have_attribute('data-amount', '505000')
+    expect(card.get_by_test_id('interest-row').nth(1)).to_contain_text('cair 2 Jan 2027')
+    for target_box in [card, *card.get_by_test_id('interest-row').all()]:
+        area = target_box.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(card.get_by_test_id('interest-month')).to_have_attribute('data-amount', '26377')
+    # Hidden amounts hide the wallet names and the numbers.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(card.get_by_test_id('interest-row').first).to_contain_text('Dompet 1')
+    assert 'Synthetic savings' not in card.inner_text()
+    expect(card.get_by_test_id('interest-month')).not_to_have_attribute('data-amount', re.compile('.'))
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    # Removing both rates removes the key.
+    for name in ['Synthetic savings', 'Synthetic deposit']:
+        card.get_by_role('button', name=f'Ubah bunga {name}', exact=True).click()
+        card.get_by_role('button', name='Hapus bunga', exact=True).click()
+        expect(message).to_contain_text('Bunga dompet dihapus.')
+    assert stored() is None
+    expect(card.get_by_test_id('interest-row')).to_have_count(0)
+    case.assert_unchanged()
+
+
 def credit_cards(case):
     """MW-183a: credit card settings under their own key; the bill and the running spending never change ledger bytes."""
     page = case.page
@@ -5183,6 +5259,11 @@ def cases():
     ], [wallet(opening=1_000_000), wallet('card', 'Synthetic card', opening=0)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'credit-cards-{width}-{theme}', {'width': width, 'theme': theme, 'data': card_data}, credit_cards))
+    interest_data = document([
+        entry('interest-1', 1_000, 'income', wallet_id='savings', date='2026-12-15', category='Bunga'),
+    ], [wallet(opening=1_000_000), wallet('savings', 'Synthetic savings', opening=1_000_000), wallet('depo', 'Synthetic deposit', opening=500_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'wallet-interest-{width}-{theme}', {'width': width, 'theme': theme, 'data': interest_data}, wallet_interest))
     worth_data = document([], [wallet(opening=1_000_000), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash')])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'net-worth-{width}-{theme}', {'width': width, 'theme': theme, 'data': worth_data}, net_worth))

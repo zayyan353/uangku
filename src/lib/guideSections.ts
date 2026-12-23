@@ -571,6 +571,24 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'bunga-deposito',
+    title: 'Bunga dan deposito',
+    summary: 'Lihat perkiraan bunga tabungan bulan ini dan hasil deposito sampai tanggal cair.',
+    open: 'overview',
+    steps: [
+      'Di kartu “Bunga dan deposito” di Ringkasan, pilih “Tambah bunga dompet”.',
+      'Pilih dompetnya, isi bunga per tahun dan potongan pajaknya (boleh kosong), lalu “Simpan bunga”.',
+      'Untuk deposito, isi juga tanggal cairnya. Kosongkan untuk tabungan biasa.',
+      'Saat bunganya masuk, catat sebagai pemasukan di dompet itu dengan kategori atau catatan “Bunga”.',
+    ],
+    notes: [
+      'Perkiraan bulan ini memakai saldo akhir hari ini dikali bunga per tahun untuk jumlah hari di bulan ini, dikurangi pajak. Bunga yang dihitung harian dari saldo yang naik-turun bisa sedikit berbeda.',
+      'Pemasukan yang kategori, subkategori, atau catatannya memuat bunga, bagi hasil, interest, faiz, atau getiri dihitung sebagai bunga yang sudah masuk.',
+      'Deposito menampilkan perkiraan bunga bersih dari hari ini sampai tanggal cair dan totalnya. Setelah lewat tanggal cair, ubah tanggalnya kalau depositonya diperpanjang.',
+      'Uangku tidak mencatat atau memindahkan uang di sini. Bunga dompet ikut “Cadangkan semuanya”.',
+    ],
+  },
+  {
     id: 'kekayaan-bersih',
     title: 'Kekayaan bersih',
     summary: 'Semua yang kamu punya dikurangi semua utang, per mata uang, dalam satu angka.',

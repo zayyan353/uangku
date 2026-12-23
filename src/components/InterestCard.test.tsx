@@ -34,9 +34,12 @@ const render = () => renderToStaticMarkup(<InterestCard data={data} today="2026-
 const plain = (html: string) => html.replace(/[\u00a0\u202f]/g, ' ');
 
 describe('MW-334a interest card', () => {
-  it('shows nothing until a rate is stored', () => {
-    stored.rows = []; stored.error = '';
-    expect(render()).toBe('');
+  it('explains itself and offers to add a rate before one is stored', () => {
+    stored.rows = []; stored.error = ''; privacy.hidden = false;
+    const html = render();
+    expect(html).toContain('Isi bunga per tahun dan potongan pajak dompet tabungan atau deposito.');
+    expect(html).toContain('>Tambah bunga dompet</button>');
+    expect(html).not.toContain('interest-list');
   });
 
   it("sets this month's estimate against the interest recorded, and runs a deposit to its maturity", () => {
@@ -53,6 +56,9 @@ describe('MW-334a interest card', () => {
     expect(html).toContain('Perkiraan bunga bersih sampai cair · 10 hari');
     expect(html).toContain('data-testid="interest-deposit" data-amount="5000000"');
     expect(html).toContain('data-testid="interest-total" data-amount="505000000"');
+    expect(html).toContain('aria-label="Ubah bunga Tabungan contoh"');
+    // Both wallets have a rate, so there is nothing left to add.
+    expect(html).not.toContain('Tambah bunga dompet');
   });
 
   it('hides the wallet names and amounts while amounts are hidden, and says when the stored rates are unreadable', () => {
@@ -63,7 +69,9 @@ describe('MW-334a interest card', () => {
     expect(html).not.toContain('data-amount=');
     expect(html).toContain('masih kurang IDR ••••• dari perkiraan.');
     privacy.hidden = false; stored.rows = []; stored.error = 'Bunga dompet tersimpan tidak dapat dibaca.';
-    expect(render()).toContain('role="alert">Bunga dompet tersimpan tidak dapat dibaca.');
+    const broken = render();
+    expect(broken).toContain('role="alert">Bunga dompet tersimpan tidak dapat dibaca.');
+    expect(broken).not.toContain('Tambah bunga dompet');
     stored.error = '';
   });
 });

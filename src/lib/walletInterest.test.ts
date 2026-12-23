@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Entry, State } from './finance';
-import { interestFor, interestView, isInterestEntry, parseStoredWalletInterest, serializeWalletInterest, validateWalletInterest } from './walletInterest';
+import { applyInterestInput, interestFor, interestInput, rateText, removeInterest, interestView, isInterestEntry, parseStoredWalletInterest, serializeWalletInterest, validateWalletInterest } from './walletInterest';
 
 // Sample wallets, rates and amounts only.
 const entry = (id: string, amount: number, type: Entry['type'], date: string, category = '', note = ''): Entry =>
@@ -63,5 +63,30 @@ describe('MW-334a wallet interest', () => {
       .toEqual({ maturesOn: '2027-01-02', days: 10, net: 8_500_00, total: 1_008_500_00, matured: false });
     expect(interestView(data, { walletId: 'tabungan', rate: 3650, maturesOn: '2026-12-01' }, '2026-12-23'))
       .toMatchObject({ monthNet: 0, deposit: { days: 0, net: 0, total: 1_000_000_00, matured: true } });
+  });
+});
+
+describe('MW-334b the interest form', () => {
+  const ids = new Set(['tabungan', 'deposito']);
+  it('reads percentages with a comma or a dot, and fills the form back from a row', () => {
+    const rows = applyInterestInput([], undefined, { walletId: 'tabungan', rate: '4,5', tax: '15%', maturesOn: '' }, ids);
+    expect(rows).toEqual([{ walletId: 'tabungan', rate: 450, tax: 1500 }]);
+    expect(interestInput(rows[0], 'x')).toEqual({ walletId: 'tabungan', rate: '4,5', tax: '15', maturesOn: '' });
+    expect(interestInput(undefined, 'deposito')).toEqual({ walletId: 'deposito', rate: '', tax: '', maturesOn: '' });
+    const both = applyInterestInput(rows, undefined, { walletId: 'deposito', rate: '42.25', tax: '', maturesOn: '2027-03-01' }, ids);
+    expect(both[1]).toEqual({ walletId: 'deposito', rate: 4225, maturesOn: '2027-03-01' });
+    expect(rateText(4225)).toBe('42,25');
+    expect(applyInterestInput(both, 'tabungan', { walletId: 'tabungan', rate: '5', tax: '0', maturesOn: '' }, ids)[0]).toEqual({ walletId: 'tabungan', rate: 500 });
+    expect(removeInterest(both, 'tabungan')).toEqual([both[1]]);
+  });
+  it('names what it cannot read', () => {
+    const blank = { walletId: 'tabungan', rate: '', tax: '', maturesOn: '' };
+    expect(() => applyInterestInput([], undefined, blank, ids)).toThrow('Isi bunga per tahunnya dulu');
+    expect(() => applyInterestInput([], undefined, { ...blank, rate: 'empat' }, ids)).toThrow('Bunga per tahun: tulis persennya');
+    expect(() => applyInterestInput([], undefined, { ...blank, rate: '4,555' }, ids)).toThrow('Bunga per tahun: tulis persennya');
+    expect(() => applyInterestInput([], undefined, { ...blank, rate: '4', tax: '101' }, ids)).toThrow('Potongan pajak paling tinggi 100%.');
+    expect(() => applyInterestInput([], undefined, { ...blank, rate: '4', maturesOn: '2027-02-30' }, ids)).toThrow('Tanggal cair belum valid.');
+    expect(() => applyInterestInput([], undefined, { ...blank, walletId: 'lain', rate: '4' }, ids)).toThrow('Pilih dompetnya dulu.');
+    expect(() => applyInterestInput([{ walletId: 'tabungan', rate: 1 }], undefined, { ...blank, rate: '4' }, ids)).toThrow('sudah punya bunga');
   });
 });
