@@ -9820,6 +9820,15 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   setelah dibaca, dan memilih file baru membuang teks lama. Catatan di panduan impor.
   *Tes:* `GenericImportMapper.test.tsx`, `currency_import_browser.py` (pasted-table, 1440 dan 320 gelap).
   *Belum terbukti:* menempel dari app Catatan atau chat di iPhone dan iPad asli.
+- [x] **MW-343a — Kunci bulan: hitungan, penjagaan, dan cadangan (ide 114, bagian 1)** (S)
+  `lib/monthLocks.ts` menyimpan kunci per dompet dan bulan di kunci samping baru
+  `uangku:month-locks:v1`, dengan saldo akhir bulan saat dikunci. Hanya bulan yang sudah lewat
+  yang bisa dikunci. `brokenMonthLock` menolak perubahan nominal, tanggal, arah, atau dompet
+  transaksi di bulan itu, dan perubahan apa pun yang menggeser saldo akhirnya (misalnya bulan
+  sebelumnya atau saldo awal dompet). Kategori dan catatan tetap bisa diubah, jadi kategori
+  otomatis dan peninjauan tetap jalan. Kunci ikut "Cadangkan semuanya" dan pemulihannya.
+  *Tes:* `monthLocks.test.ts`, `fullBackup.test.ts`, `persistence.test.ts`.
+  *Belum terbukti:* penjagaan di App dan kartu "Kunci bulan" menyusul di MW-343b dan MW-343c.
 
 - [x] **MW-329b — Beberapa profil, bagian 2: menu Profil (ide 50)** (M)
   “Profil” di menu akun membuka daftar profil di browser ini: tambah profil

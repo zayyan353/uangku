@@ -5403,5 +5403,18 @@
 "Baca teks yang ditempel": "Read the pasted text",
 "Ditebak dari isinya: {0}. Ubah bila tabel contoh di bawah tampak salah.": "Guessed from the content: {0}. Change it if the sample table below looks wrong.",
 "Ditebak dari isinya:": "Guessed from the content:",
-"Dompet yang tidak punya file mutasi bisa diisi lewat “Atau tempel tabel sebagai teks” di impor CSV / Excel umum: tempel tabel dari spreadsheet, catatan, chat, atau tabel Markdown, lalu pilih kolomnya seperti file. Teksnya hanya dibaca di browser.": "A wallet with no statement file can be filled through “Or paste a table as text” in the general CSV / Excel import: paste a table from a spreadsheet, a note, a chat or a Markdown table, then pick its columns as for a file. The text is only read in the browser."
+"Dompet yang tidak punya file mutasi bisa diisi lewat “Atau tempel tabel sebagai teks” di impor CSV / Excel umum: tempel tabel dari spreadsheet, catatan, chat, atau tabel Markdown, lalu pilih kolomnya seperti file. Teksnya hanya dibaca di browser.": "A wallet with no statement file can be filled through “Or paste a table as text” in the general CSV / Excel import: paste a table from a spreadsheet, a note, a chat or a Markdown table, then pick its columns as for a file. The text is only read in the browser.",
+"kunci bulan": "month locks",
+"Kunci bulan: {0}": "Month locks: {0}",
+"tanggal kunci harus sesudah bulannya.": "the lock date must come after its month.",
+"saldo akhir tidak valid.": "the closing balance is not valid.",
+"ada dua kunci untuk bulan dan dompet yang sama.": "there are two locks for the same month and wallet.",
+"Kunci bulan tersimpan melewati batas 64 KiB.": "The saved month locks go over the 64 KiB limit.",
+"Kunci bulan tersimpan tidak dapat dibaca.": "The saved month locks can't be read.",
+"Hanya bulan yang sudah lewat yang bisa dikunci.": "Only months that have ended can be locked.",
+"Saldo akhir bulan itu belum bisa dihitung tepat, jadi bulannya belum bisa dikunci.": "That month's closing balance can't be worked out exactly yet, so the month can't be locked yet.",
+"Kunci bulan paling banyak {0}. Buka satu dulu.": "You can have at most {0} month locks. Unlock one first.",
+"dompet ini": "this wallet",
+"{0} di {1} dikunci karena saldonya sudah cocok dengan bank. Nominal, tanggal, dan dompet transaksi bulan itu tidak bisa diubah, tapi kategori dan catatannya tetap bisa. Buka kuncinya dulu di “Kunci bulan”, lalu ulangi.": "{0} in {1} is locked because its balance already matched the bank. The amount, date and wallet of that month's transactions can't be changed, but their category and note still can. Unlock it first in “Kunci bulan”, then try again.",
+"Perubahan ini menggeser saldo akhir {0} di {1}, padahal bulan itu dikunci karena saldonya sudah cocok dengan bank. Buka kuncinya dulu di “Kunci bulan”, lalu ulangi.": "This change would move the closing balance of {0} in {1}, but that month is locked because its balance already matched the bank. Unlock it first in “Kunci bulan”, then try again."
 }

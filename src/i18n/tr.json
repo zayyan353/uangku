@@ -5403,5 +5403,18 @@
 "Baca teks yang ditempel": "Yapıştırılan metni oku",
 "Ditebak dari isinya: {0}. Ubah bila tabel contoh di bawah tampak salah.": "İçerikten tahmin edildi: {0}. Aşağıdaki örnek tablo yanlış görünüyorsa değiştir.",
 "Ditebak dari isinya:": "İçerikten tahmin edildi:",
-"Dompet yang tidak punya file mutasi bisa diisi lewat “Atau tempel tabel sebagai teks” di impor CSV / Excel umum: tempel tabel dari spreadsheet, catatan, chat, atau tabel Markdown, lalu pilih kolomnya seperti file. Teksnya hanya dibaca di browser.": "Hesap dökümü dosyası olmayan bir cüzdan, genel CSV / Excel içe aktarmadaki “Ya da tabloyu metin olarak yapıştır” ile doldurulabilir: bir elektronik tablodan, nottan, sohbetten ya da Markdown tablosu yapıştır, sonra sütunları dosyadaki gibi seç. Metin yalnızca tarayıcıda okunur."
+"Dompet yang tidak punya file mutasi bisa diisi lewat “Atau tempel tabel sebagai teks” di impor CSV / Excel umum: tempel tabel dari spreadsheet, catatan, chat, atau tabel Markdown, lalu pilih kolomnya seperti file. Teksnya hanya dibaca di browser.": "Hesap dökümü dosyası olmayan bir cüzdan, genel CSV / Excel içe aktarmadaki “Ya da tabloyu metin olarak yapıştır” ile doldurulabilir: bir elektronik tablodan, nottan, sohbetten ya da Markdown tablosu yapıştır, sonra sütunları dosyadaki gibi seç. Metin yalnızca tarayıcıda okunur.",
+"kunci bulan": "ay kilitleri",
+"Kunci bulan: {0}": "Ay kilitleri: {0}",
+"tanggal kunci harus sesudah bulannya.": "kilit tarihi aydan sonra olmalı.",
+"saldo akhir tidak valid.": "kapanış bakiyesi geçerli değil.",
+"ada dua kunci untuk bulan dan dompet yang sama.": "aynı ay ve cüzdan için iki kilit var.",
+"Kunci bulan tersimpan melewati batas 64 KiB.": "Kayıtlı ay kilitleri 64 KiB sınırını aşıyor.",
+"Kunci bulan tersimpan tidak dapat dibaca.": "Kayıtlı ay kilitleri okunamıyor.",
+"Hanya bulan yang sudah lewat yang bisa dikunci.": "Yalnızca bitmiş aylar kilitlenebilir.",
+"Saldo akhir bulan itu belum bisa dihitung tepat, jadi bulannya belum bisa dikunci.": "O ayın kapanış bakiyesi henüz tam hesaplanamıyor, bu yüzden ay henüz kilitlenemiyor.",
+"Kunci bulan paling banyak {0}. Buka satu dulu.": "En fazla {0} ay kilidi olabilir. Önce birini açın.",
+"dompet ini": "bu cüzdan",
+"{0} di {1} dikunci karena saldonya sudah cocok dengan bank. Nominal, tanggal, dan dompet transaksi bulan itu tidak bisa diubah, tapi kategori dan catatannya tetap bisa. Buka kuncinya dulu di “Kunci bulan”, lalu ulangi.": "{1} içindeki {0} kilitli, çünkü bakiyesi bankayla zaten eşleşti. O ayın işlemlerinin tutarı, tarihi ve cüzdanı değiştirilemez ama kategorisi ve notu değiştirilebilir. Önce “Kunci bulan” bölümünde kilidi açın, sonra tekrar deneyin.",
+"Perubahan ini menggeser saldo akhir {0} di {1}, padahal bulan itu dikunci karena saldonya sudah cocok dengan bank. Buka kuncinya dulu di “Kunci bulan”, lalu ulangi.": "Bu değişiklik {1} içindeki {0} kapanış bakiyesini kaydırır, ama o ay bakiyesi bankayla eşleştiği için kilitli. Önce “Kunci bulan” bölümünde kilidi açın, sonra tekrar deneyin."
 }

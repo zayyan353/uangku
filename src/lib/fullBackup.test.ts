@@ -40,6 +40,7 @@ import { serializeWalletInterest } from './walletInterest';
 import { serializeSemesterCosts } from './semesterCosts';
 import { serializeCustomReports } from './customReports';
 import { serializeScopeBudgets } from './scopeBudgets';
+import { serializeMonthLocks } from './monthLocks';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -1259,6 +1260,31 @@ describe('MW-341a: limits per tag or wallet in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, scopeBudgets: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian anggaran per tag atau dompet di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-343a: locked months in full backups', () => {
+  // Sample wallet only.
+  const monthLocks = [{ id: 'kunci-okt', walletId: 'bank-contoh', month: '2026-10', lockedOn: '2026-11-03', closing: 125_000_000 }];
+
+  it('writes the locks last, in their stored text, and reads them back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { monthLocks });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'monthLocks']);
+    expect(text).toContain(`"monthLocks":${serializeMonthLocks(monthLocks)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.monthLocks).toEqual(monthLocks);
+    expect(fullBackupExtraLabels(restored)).toEqual(['kunci bulan']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { monthLocks: [] })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the locks are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [{ id: 'a' }], [{ ...monthLocks[0], month: '2026-13' }], [{ ...monthLocks[0], lockedOn: '2026-10-31' }], [monthLocks[0], { ...monthLocks[0], id: 'dua' }]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, monthLocks: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian kunci bulan di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });
