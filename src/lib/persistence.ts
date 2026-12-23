@@ -37,6 +37,7 @@ import { VALUE_HISTORY_KEY, parseStoredValueHistory, serializeValueHistory } fro
 import { REPORT_EXCLUSIONS_KEY, parseStoredReportExclusions, serializeReportExclusions } from './reportExclusions';
 import { WALLET_GROUPS_KEY, parseStoredWalletGroups, serializeWalletGroups } from './walletGroups';
 import { CARD_INSTALLMENTS_KEY, parseStoredCardInstallments, serializeCardInstallments } from './cardInstallments';
+import { CARD_EXTRAS_KEY, parseStoredCardExtras, serializeCardExtras } from './cardExtras';
 import { parseStoredTemplates, serializeTemplates, TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 import { BASE_CLAIM_MS, LEDGER_LOCK, CATEGORY_LOCK, RESTORE_JOURNAL, baseClaimName, recoverProfile, restorePending, withProfileLocks, writeRestoredProfile } from './fullRestoreStorage';
 import { recordBackup } from './backupReminder';
@@ -415,6 +416,7 @@ export class LedgerPersistenceController {
     let nextExclusions: string | null | undefined;
     let nextWalletGroups: string | null | undefined;
     let nextCardInstallments: string | null | undefined;
+    let nextCardExtras: string | null | undefined;
     try {
       if (categories.totalBudgets) nextTotals = serializeTotalBudgets(categories.totalBudgets);
       if (categories.referenceRates) nextRates = serializeReferenceRates(categories.referenceRates);
@@ -450,6 +452,7 @@ export class LedgerPersistenceController {
       if (categories.reportExclusions) nextExclusions = serializeReportExclusions(categories.reportExclusions);
       if (categories.walletGroups) nextWalletGroups = serializeWalletGroups(categories.walletGroups);
       if (categories.cardInstallments) nextCardInstallments = serializeCardInstallments(categories.cardInstallments);
+      if (categories.cardExtras) nextCardExtras = serializeCardExtras(categories.cardExtras);
     } catch (error) { this.update({ error: error instanceof Error ? error.message : 'Isian pada cadangan tidak valid.' }); return false; }
     const unsavedSections: string[] = [];
     const expectedSettings = categories.expectedRaw;
@@ -508,6 +511,7 @@ export class LedgerPersistenceController {
             { key: REPORT_EXCLUSIONS_KEY, label: 'transaksi dikecualikan dari laporan', next: nextExclusions },
             { key: WALLET_GROUPS_KEY, label: 'kelompok dompet', next: nextWalletGroups },
             { key: CARD_INSTALLMENTS_KEY, label: 'cicilan kartu', next: nextCardInstallments },
+            { key: CARD_EXTRAS_KEY, label: 'limit dan poin kartu', next: nextCardExtras },
           ];
           const sections = listed.map(section => ({ ...section, raw: locks.claim && section.next !== undefined ? storage.getItem(section.key) : undefined }));
           const bases = [{ key: CATEGORY_SETTINGS_KEY, raw: expectedSettings, message: profileChangedMessage }];
@@ -598,6 +602,7 @@ export class LedgerPersistenceController {
       const exclusions = storage.getItem(REPORT_EXCLUSIONS_KEY);
       const walletGroups = storage.getItem(WALLET_GROUPS_KEY);
       const cardInstallments = storage.getItem(CARD_INSTALLMENTS_KEY);
+      const cardExtras = storage.getItem(CARD_EXTRAS_KEY);
       const serialize = () => {
         // MW-174: an unreadable stored value refuses the backup, as an unreadable budget does, rather than leaving it out unseen.
         let extras: FullBackupExtras;
@@ -615,7 +620,7 @@ export class LedgerPersistenceController {
             walletMinimums: parseStoredWalletMinimums(minimums), balanceChecks: parseStoredBalanceChecks(balanceChecks),
             subscriptionMarks: parseStoredSubscriptionMarks(subscriptionMarks), valueHistory: parseStoredValueHistory(valueHistory),
             reportExclusions: [...parseStoredReportExclusions(exclusions)], walletGroups: parseStoredWalletGroups(walletGroups),
-            cardInstallments: parseStoredCardInstallments(cardInstallments) };
+            cardInstallments: parseStoredCardInstallments(cardInstallments), cardExtras: parseStoredCardExtras(cardExtras) };
         } catch (error) {
           throw new Error(`Cadangan lengkap belum dapat dibuat. ${error instanceof Error ? error.message : 'Isian tersimpan tidak dapat dibaca.'} Nilai itu tidak ditimpa. Sementara itu, “Cadangkan transaksi saja” tetap bisa dipakai.`);
         }
@@ -663,6 +668,7 @@ export class LedgerPersistenceController {
         { key: REPORT_EXCLUSIONS_KEY, raw: exclusions, message },
         { key: WALLET_GROUPS_KEY, raw: walletGroups, message },
         { key: CARD_INSTALLMENTS_KEY, raw: cardInstallments, message },
+        { key: CARD_EXTRAS_KEY, raw: cardExtras, message },
       ], serialize);
     };
     if (!locks) return exportCurrent();

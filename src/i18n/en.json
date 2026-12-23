@@ -5049,5 +5049,18 @@
 "Isi lama cicilan dengan angka {0} sampai {1} bulan.": "Enter the installment length as a number from {0} to {1} months.",
 "Belanja yang dicicil: di kartunya pilih “Jadikan cicilan”, pilih belanjanya, isi lama cicilan (2 sampai 36 bulan), lalu “Simpan cicilan”.": "Purchases in installments: on the card, choose “Split into installments”, pick the purchase, enter the length (2 to 36 months), then “Save installments”.",
 "Belanja yang dicicil tetap satu pengeluaran di catatan. Tagihannya dibagi rata mulai dari tagihan yang mencakup tanggal beli, dan sisanya terlihat di “Sisa cicilan sesudah tagihan itu”. Bunga cicilan dicatat sebagai pengeluaran sendiri.": "A purchase in installments stays one expense in your records. Its billing is split evenly starting with the bill that covers its date, and what is left shows under “Installments left after that statement”. Record installment interest as its own expense.",
-"Uangku tidak membayar apa pun. Pengaturan kartu dan cicilannya ikut “Cadangkan semuanya”.": "Uangku pays nothing. The card settings and their installments are part of “Back up everything”."
+"Uangku tidak membayar apa pun. Pengaturan kartu dan cicilannya ikut “Cadangkan semuanya”.": "Uangku pays nothing. The card settings and their installments are part of “Back up everything”.",
+"Nilai poin kartu ini belum dapat dihitung.": "The points of this card cannot be valued yet.",
+"Lewat dari limit": "Over the limit",
+"Sisa limit": "Limit left",
+"· {0}% terpakai": "· {0}% used",
+"Nilai poin dan cashback": "Points and cashback worth",
+"Limit dan poin kartu tersimpan tidak dapat dibaca. Sisa limit dan nilai poin tidak ditampilkan, dan isiannya dikunci agar isi lama tidak tertimpa.": "The saved card limits and points cannot be read. The limit left and the points value are not shown, and the form is locked so the old values are not overwritten.",
+"Limit dan poin kartu berubah di tab lain. Muat ulang halaman sebelum menyimpan.": "The card limits and points changed in another tab. Reload the page before saving.",
+"Limit dan poin kartu: {0}": "Card limits and points: {0}",
+"nominal atau jumlah poin tidak valid.": "the amount or the number of points is not valid.",
+"Limit dan poin kartu tersimpan melewati batas 16 KiB.": "The saved card limits and points exceed the 16 KiB limit.",
+"Limit dan poin kartu tersimpan tidak dapat dibaca.": "The saved card limits and points cannot be read.",
+"Nilai poin kartu terlalu besar untuk dihitung dengan tepat.": "The card points value is too large to calculate exactly.",
+"limit dan poin kartu": "card limits and points"
 }
