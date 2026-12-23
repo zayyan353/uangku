@@ -4994,5 +4994,18 @@
 "Isi lama cicilan dengan angka {0} sampai {1} bulan.": "Taksit süresini {0} ile {1} ay arasında bir sayı olarak girin.",
 "Belanja yang dicicil: di kartunya pilih “Jadikan cicilan”, pilih belanjanya, isi lama cicilan (2 sampai 36 bulan), lalu “Simpan cicilan”.": "Taksitli harcamalar: kartta “Taksitlendir”i seçin, harcamayı seçin, süreyi girin (2 ile 36 ay), sonra “Taksiti kaydet”e basın.",
 "Belanja yang dicicil tetap satu pengeluaran di catatan. Tagihannya dibagi rata mulai dari tagihan yang mencakup tanggal beli, dan sisanya terlihat di “Sisa cicilan sesudah tagihan itu”. Bunga cicilan dicatat sebagai pengeluaran sendiri.": "Taksitli harcama kayıtlarda tek bir gider olarak kalır. Faturalandırması, alım tarihini kapsayan ekstreden başlayarak eşit bölünür ve kalan kısım “O ekstreden sonra kalan taksitler” altında görünür. Taksit faizini ayrı bir gider olarak kaydedin.",
-"Uangku tidak membayar apa pun. Pengaturan kartu dan cicilannya ikut “Cadangkan semuanya”.": "Uangku hiçbir ödeme yapmaz. Kart ayarları ve taksitleri “Her şeyi yedekle”ye dahildir."
+"Uangku tidak membayar apa pun. Pengaturan kartu dan cicilannya ikut “Cadangkan semuanya”.": "Uangku hiçbir ödeme yapmaz. Kart ayarları ve taksitleri “Her şeyi yedekle”ye dahildir.",
+"Nilai poin kartu ini belum dapat dihitung.": "Bu kartın puanlarının değeri henüz hesaplanamıyor.",
+"Lewat dari limit": "Limit aşıldı",
+"Sisa limit": "Kalan limit",
+"· {0}% terpakai": "· %{0} kullanıldı",
+"Nilai poin dan cashback": "Puan ve nakit iade değeri",
+"Limit dan poin kartu tersimpan tidak dapat dibaca. Sisa limit dan nilai poin tidak ditampilkan, dan isiannya dikunci agar isi lama tidak tertimpa.": "Kayıtlı kart limitleri ve puanları okunamıyor. Kalan limit ve puan değeri gösterilmiyor; eski değerlerin üzerine yazılmaması için form kilitlendi.",
+"Limit dan poin kartu berubah di tab lain. Muat ulang halaman sebelum menyimpan.": "Kart limitleri ve puanları başka bir sekmede değişti. Kaydetmeden önce sayfayı yeniden yükleyin.",
+"Limit dan poin kartu: {0}": "Kart limitleri ve puanları: {0}",
+"nominal atau jumlah poin tidak valid.": "tutar veya puan sayısı geçerli değil.",
+"Limit dan poin kartu tersimpan melewati batas 16 KiB.": "Kayıtlı kart limitleri ve puanları 16 KiB sınırını aşıyor.",
+"Limit dan poin kartu tersimpan tidak dapat dibaca.": "Kayıtlı kart limitleri ve puanları okunamıyor.",
+"Nilai poin kartu terlalu besar untuk dihitung dengan tepat.": "Kart puanı değeri tam olarak hesaplanamayacak kadar büyük.",
+"limit dan poin kartu": "kart limitleri ve puanları"
 }

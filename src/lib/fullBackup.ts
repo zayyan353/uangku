@@ -36,6 +36,7 @@ import { VALUE_HISTORY_LIMIT, serializeValueHistory, validateValueHistory, type 
 import { REPORT_EXCLUSIONS_LIMIT, serializeReportExclusions, validateReportExclusions } from './reportExclusions';
 import { WALLET_GROUPS_LIMIT, serializeWalletGroups, validateWalletGroups, type WalletGroup } from './walletGroups';
 import { CARD_INSTALLMENTS_LIMIT, serializeCardInstallments, validateCardInstallments, type CardInstallment } from './cardInstallments';
+import { CARD_EXTRAS_LIMIT, serializeCardExtras, validateCardExtras, type CardExtra } from './cardExtras';
 import { NewerVersionError, rejectNewerVersion } from './newerVersion';
 import { sourceKeys } from './sourceModel';
 import { MAX_RESTORE_BYTES, serializeBackup, readLedgerEnvelope, type StoredData } from './storage';
@@ -46,7 +47,7 @@ const FULL_BACKUP_FIELDS = ['app', 'version', 'ledger', 'categorySettings'] as c
 // templates stay byte-identical to earlier backups.
 // MW-174: the overall spending limit, the reference rates and the investment values follow the same rule.
 // MW-178c: so does the debt list, and MW-182a the savings goals.
-const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'categoryIcons', 'events', 'payPeriod', 'budgetRollover', 'merchantWatches', 'friendSplits', 'workHours', 'emergencyFund', 'officialInflation', 'portfolio', 'kakeibo', 'saveRules', 'challenge52', 'savingTargets', 'weeklyBudgets', 'viewMode', 'costPerUse', 'receiptSplits', 'noSpend', 'needsWants', 'walletMinimums', 'balanceChecks', 'subscriptionMarks', 'valueHistory', 'reportExclusions', 'walletGroups', 'cardInstallments'] as const;
+const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'categoryIcons', 'events', 'payPeriod', 'budgetRollover', 'merchantWatches', 'friendSplits', 'workHours', 'emergencyFund', 'officialInflation', 'portfolio', 'kakeibo', 'saveRules', 'challenge52', 'savingTargets', 'weeklyBudgets', 'viewMode', 'costPerUse', 'receiptSplits', 'noSpend', 'needsWants', 'walletMinimums', 'balanceChecks', 'subscriptionMarks', 'valueHistory', 'reportExclusions', 'walletGroups', 'cardInstallments', 'cardExtras'] as const;
 
 /**
  * MW-174: values kept under their own keys beside the ledger. Each is undefined when the file has no such section
@@ -91,6 +92,8 @@ export interface FullBackupExtras {
   walletGroups?: WalletGroup[];
   /** MW-332a: credit card purchases split into installments. */
   cardInstallments?: CardInstallment[];
+  /** MW-333a: credit card limits, points and cashback. */
+  cardExtras?: CardExtra[];
 }
 
 export type RestoreFile =
@@ -150,6 +153,7 @@ export function fullBackupExtraLabels(file: FullBackupExtras): string[] {
     ...(file.reportExclusions ? ['transaksi dikecualikan dari laporan'] : []),
     ...(file.walletGroups ? ['kelompok dompet'] : []),
     ...(file.cardInstallments ? ['cicilan kartu'] : []),
+    ...(file.cardExtras ? ['limit dan poin kartu'] : []),
   ];
 }
 
@@ -197,7 +201,8 @@ export function serializeFullBackup(ledger: StoredData, categorySettings: Catego
     + section('valueHistory', serializeValueHistory(extras.valueHistory ?? []))
     + section('reportExclusions', serializeReportExclusions(extras.reportExclusions ?? []))
     + section('walletGroups', serializeWalletGroups(extras.walletGroups ?? []))
-    + section('cardInstallments', serializeCardInstallments(extras.cardInstallments ?? []));
+    + section('cardInstallments', serializeCardInstallments(extras.cardInstallments ?? []))
+    + section('cardExtras', serializeCardExtras(extras.cardExtras ?? []));
   // Embed the existing financial wire JSON directly, including its codec version.
   return `{"app":"${FULL_BACKUP_APP}","version":1,"ledger":${serializeBackup(ledger)},"categorySettings":${JSON.stringify(settings)}${budgetSection}${templateSection}${extraSections}}`;
 }
@@ -320,5 +325,7 @@ export function parseRestoreFile(text: string): RestoreFile {
   if (walletGroups) extras.walletGroups = walletGroups;
   const cardInstallments = extra('cardInstallments', CARD_INSTALLMENTS_LIMIT, 'cicilan kartu', validateCardInstallments);
   if (cardInstallments) extras.cardInstallments = cardInstallments;
+  const cardExtras = extra('cardExtras', CARD_EXTRAS_LIMIT, 'limit dan poin kartu', validateCardExtras);
+  if (cardExtras) extras.cardExtras = cardExtras;
   return { kind: 'full', ledger: readLedgerEnvelope(full.ledger), categorySettings, ...(budgets ? { budgets } : {}), ...(templates ? { templates } : {}), ...extras };
 }

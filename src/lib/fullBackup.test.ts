@@ -35,6 +35,7 @@ import { serializeValueHistory, type ValueHistoryEntry } from './valueHistory';
 import { serializeReportExclusions } from './reportExclusions';
 import { serializeWalletGroups } from './walletGroups';
 import { serializeCardInstallments } from './cardInstallments';
+import { serializeCardExtras } from './cardExtras';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -1123,6 +1124,31 @@ describe('MW-332a: card installments in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, cardInstallments: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian cicilan kartu di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-333a: card limits, points and cashback in full backups', () => {
+  // Sample wallet ids and amounts only.
+  const cardExtras = [{ walletId: 'kartu-contoh', limit: 5_000_000_00, points: 1200, pointValue: 100 }, { walletId: 'kartu-dua', cashback: 25_000_00 }];
+
+  it('writes the rows last, in their stored text, and reads them back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { cardExtras });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'cardExtras']);
+    expect(text).toContain(`"cardExtras":${serializeCardExtras(cardExtras)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.cardExtras).toEqual(cardExtras);
+    expect(fullBackupExtraLabels(restored)).toEqual(['limit dan poin kartu']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { cardExtras: [] })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the rows are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [{ limit: 10 }], [{ walletId: 'kartu-contoh', limit: -1 }], [{ walletId: 'kartu-contoh', bonus: 1 }]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, cardExtras: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian limit dan poin kartu di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });

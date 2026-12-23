@@ -21,6 +21,10 @@ const plans = vi.hoisted(() => ({ plans: [] as import('../lib/cardInstallments')
 vi.mock('../hooks/useCardInstallments', () => ({
   useCardInstallments: () => ({ plans: plans.plans, raw: null, error: plans.error, save: vi.fn() }),
 }));
+const extras = vi.hoisted(() => ({ rows: [] as import('../lib/cardExtras').CardExtra[], error: '' }));
+vi.mock('../hooks/useCardExtras', () => ({
+  useCardExtras: () => ({ rows: extras.rows, raw: null, error: extras.error, save: vi.fn() }),
+}));
 const { default: CreditCardsCard } = await import('./CreditCardsCard');
 
 // Sample data only.
@@ -118,5 +122,25 @@ describe('MW-183a credit cards card', () => {
     plans.error = 'Cicilan kartu tersimpan tidak dapat dibaca.';
     expect(render()).toMatch(/disabled="" aria-label="Batalkan cicilan Belanja"/);
     plans.plans = []; plans.error = '';
+  });
+
+  it('MW-333a: shows what is left of the limit and what the points and cashback are worth', () => {
+    stored.cards = [card]; stored.error = ''; privacy.hidden = false; plans.plans = []; plans.error = '';
+    extras.rows = [{ walletId: 'card', limit: 200_000_000, points: 500, pointValue: 10_000, cashback: 1_000_000 }];
+    // The card owes 500 000 + 150 000 − 200 000 = 450 000 today.
+    let html = render();
+    expect(html).toContain('Sisa limit · 23% terpakai');
+    expect(html).toContain('data-testid="card-limit-left" data-amount="155000000"');
+    expect(html).toContain('data-testid="card-rewards" data-amount="6000000"');
+    extras.rows = [{ walletId: 'card', limit: 30_000_000 }];
+    html = render();
+    expect(html).toContain('Lewat dari limit · 150% terpakai');
+    expect(html).toContain('data-testid="card-limit-left" data-amount="-15000000"');
+    expect(html).not.toContain('card-rewards');
+    extras.rows = []; extras.error = 'Limit dan poin kartu tersimpan tidak dapat dibaca.';
+    html = render();
+    expect(html).toContain('Limit dan poin kartu tersimpan tidak dapat dibaca.');
+    expect(html).not.toContain('card-limit-left');
+    extras.error = '';
   });
 });

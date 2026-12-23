@@ -8,6 +8,8 @@ import type { SourceDocument } from '../lib/sourceModel';
 import type { PostingContext } from '../lib/transferPostings';
 import { useCreditCards } from '../hooks/useCreditCards';
 import { useCardInstallments } from '../hooks/useCardInstallments';
+import { useCardExtras } from '../hooks/useCardExtras';
+import { cardExtraView } from '../lib/cardExtras';
 import { cardCycle } from '../lib/cardInstallments';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import CardInstallments from './CardInstallments';
@@ -41,6 +43,7 @@ function CardList({ data, today, postings }: Omit<Props, 'demo'>) {
   const { hidden } = usePrivacyAmounts();
   const store = useCreditCards();
   const installments = useCardInstallments();
+  const extras = useCardExtras();
   const [form, setForm] = useState<Form | null>(null);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
@@ -81,6 +84,7 @@ function CardList({ data, today, postings }: Omit<Props, 'demo'>) {
   return <div className="cards-body">
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
     {installments.error && <p className="notice warning" role="alert">{installments.error}</p>}
+    {extras.error && <p className="notice warning" role="alert">{extras.error}</p>}
     {store.cards.length === 0 && !form && <p className="stat-foot">Catat belanja kartu sebagai pengeluaran dari satu dompet, dan pembayaran tagihan sebagai transfer ke dompet itu. Lalu isi tanggal cetak tagihan dan jatuh temponya di sini.</p>}
     {store.cards.length > 0 && <ul className="goal-list" data-testid="card-list">{store.cards.map((card, index) => {
       const name = label(card, index);
@@ -91,6 +95,9 @@ function CardList({ data, today, postings }: Omit<Props, 'demo'>) {
       const state = cycle ? STATE_TEXT[cycle.state] : null;
       const amount = (value: number) => currency ? <PrivateAmount value={value} currency={currency} /> : null;
       const shown = (value: number) => hidden ? undefined : value;
+      let extra = cardExtraView(undefined, 0);
+      try { if (cycle) extra = cardExtraView(extras.rows.find(row => row.walletId === card.walletId), cycle.owed); }
+      catch (error) { problem = error instanceof Error ? error.message : 'Nilai poin kartu ini belum dapat dihitung.'; }
       return <li key={card.walletId} data-testid="card-row" data-state={cycle?.state}>
         <span className="routine-name"><strong>{name}</strong>
           <span>Cetak tagihan tiap tanggal {card.statementDay} · jatuh tempo tiap tanggal {card.dueDay}</span>
@@ -107,6 +114,9 @@ function CardList({ data, today, postings }: Omit<Props, 'demo'>) {
           <div><dt>Sisa tagihan · jatuh tempo {formatDate(cycle.dueOn)}</dt><dd data-testid="card-due" data-amount={shown(cycle.due)}>{amount(cycle.due)}</dd></div>
           <div><dt>Belanja berjalan · masuk tagihan {formatDate(cycle.nextStatementOn)}</dt><dd data-testid="card-current" data-amount={shown(cycle.current)}>{amount(cycle.current)}</dd></div>
           {cycle.later > 0 && <div><dt>Sisa cicilan sesudah tagihan itu</dt><dd data-testid="card-later" data-amount={shown(cycle.later)}>{amount(cycle.later)}</dd></div>}
+          {extra.limitLeft !== null && <div><dt>{extra.limitLeft < 0 ? 'Lewat dari limit' : 'Sisa limit'}{extra.usedPercent !== null ? ` · ${extra.usedPercent}% terpakai` : ''}</dt>
+            <dd data-testid="card-limit-left" data-amount={shown(extra.limitLeft)}>{amount(Math.abs(extra.limitLeft))}</dd></div>}
+          {extra.rewards !== null && <div><dt>Nilai poin dan cashback</dt><dd data-testid="card-rewards" data-amount={shown(extra.rewards)}>{amount(extra.rewards)}</dd></div>}
         </dl>}
         {currency && <CardInstallments state={data.state} card={card} cardName={name} currency={currency} plans={installments.plans} today={today}
           locked={!!installments.error} onSave={installments.save} />}
