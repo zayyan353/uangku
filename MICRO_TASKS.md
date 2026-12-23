@@ -9720,3 +9720,11 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   dengan file CSV. Maksimal 2 MiB dan 50.000 transaksi. Tidak ada yang dikirim ke server.
   *Tes:* `pastedTable.test.ts`.
   *Belum terbukti:* kolom tempel di layar menyusul di MW-342b.
+- [x] **MW-342b — Kolom "Atau tempel tabel sebagai teks" di impor umum (ide 111, bagian 2)** (S)
+  Di bawah pemilih file CSV / Excel umum ada kotak lipat untuk menempel tabel. "Baca teks yang
+  ditempel" memakai `readPastedTable`, lalu tabelnya masuk langkah pemetaan yang sama dengan file
+  (baris judul, kolom, format, mata uang, pratinjau, dan pilihan tanpa kolom saldo). Pemisah yang
+  ditebak bisa diganti untuk teks biasa; tabel Markdown tidak butuh pemisah. Kotak dikosongkan
+  setelah dibaca, dan memilih file baru membuang teks lama. Catatan di panduan impor.
+  *Tes:* `GenericImportMapper.test.tsx`, `currency_import_browser.py` (pasted-table, 1440 dan 320 gelap).
+  *Belum terbukti:* menempel dari app Catatan atau chat di iPhone dan iPad asli.
