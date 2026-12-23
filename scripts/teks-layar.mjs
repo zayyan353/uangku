@@ -11,6 +11,9 @@ const TEXT_PROPS = new Set(['title', 'aria-label', 'placeholder', 'alt', 'aria-d
 const CODE_PROPS = new Set(['className', 'class', 'id', 'key', 'type', 'name', 'role', 'href', 'src', 'data-testid', 'htmlFor', 'value', 'inputMode', 'autoComplete', 'pattern', 'accept', 'rel', 'target', 'lang', 'd', 'viewBox', 'fill', 'stroke', 'transform', 'points']);
 const CODE_CALLS = /^(querySelector(All)?|closest|matches|getItem|setItem|removeItem|addEventListener|removeEventListener|matchMedia|createElement|getElementById|getAttribute|setAttribute|startsWith|endsWith|includes|indexOf|split|test|replace|replaceAll|match|matchAll|RegExp|describe|it|require|import|Symbol|localeCompare|toLocaleString|toLocaleDateString|Intl|DateTimeFormat|NumberFormat|postMessage|dispatchEvent|Event|CustomEvent|has|get|delete)$/;
 
+/** Files whose strings are data, not screen text: synthetic test documents and the ISO currency list (English names). */
+const NOT_SCREEN = /^lib\/testing\/|^lib\/currencyCatalogData\.ts$/;
+
 function files(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? files(join(dir, entry.name))
     : /\.tsx?$/.test(entry.name) && !/\.(test|d)\.tsx?$/.test(entry.name) ? [join(dir, entry.name)] : []);
@@ -55,6 +58,7 @@ export function collectScreenText() {
   };
   for (const path of files(SRC)) {
     const file = relative(SRC, path);
+    if (NOT_SCREEN.test(file)) continue;
     const source = ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true, path.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
     const visit = node => {
       if ((ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) && !isCode(node)) add(node.text, file);
