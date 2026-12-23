@@ -222,6 +222,21 @@ def check_desktop(browser, tmp):
     assert len(state(ip)["entries"]) == 3
     assert balance(state(ip), "ziraat-try") == 17_450
     assert any(e["type"] == "unreviewed" and e["amount"] == 10_000 for e in state(ip)["entries"])
+    # MW-331b (idea 115): what was stored before the import is kept in this browser and offered back from the account menu.
+    snapshot = ip.evaluate('''() => new Promise((resolve, reject) => {
+      const open = indexedDB.open('uangku-salinan');
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const read = open.result.transaction('salinan').objectStore('salinan').get('sebelum');
+        read.onsuccess = () => { open.result.close(); resolve(read.result ?? null); };
+        read.onerror = () => reject(read.error);
+      };
+    })''')
+    assert snapshot and snapshot["reason"] == "import" and snapshot["entries"] == 0 and snapshot["wallets"] == 10, "MW-331b: no copy before the import"
+    ip.get_by_role("button", name="Menu akun", exact=True).click()
+    expect(ip.get_by_test_id("undo-step")).to_have_text("Balikin ke sebelum impor")
+    expect(ip.get_by_test_id("undo-step-detail")).to_contain_text("10 dompet, 0 transaksi.")
+    ip.keyboard.press("Escape")
     imported = stored(ip)
     ip.get_by_label("File mutasi Ziraat", exact=True).set_input_files(fixture)
     expect(ip.get_by_role("button", name="Simpan 0 transaksi", exact=True)).to_be_disabled()

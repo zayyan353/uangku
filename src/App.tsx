@@ -1079,23 +1079,32 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     } });
   }
   async function importState(next: State, sourceDocument?: StoredData, walletId?: string): Promise<boolean> {
+    // The import view shows a thrown message under its preview and keeps the preview, so the import can be saved again.
+    const waits = await keepBeforeStep('import');
+    if (waits) throw new Error(waits);
     const saved = sourceDocument ? await saveDocument(sourceDocument) : await update(next);
     if (saved) { const wallet = next.wallets.find(item => item.id === walletId); if (wallet) setCurrency(wallet.currency); }
     return saved;
   }
   /**
-   * MW-331a (idea 115): keeps what is stored now before a restore replaces it. Resolves true when the step may go
-   * on: the copy is kept, there is nothing of the owner's to keep, or the copy failed but a backup of exactly what
-   * is stored now was already downloaded. Otherwise says why and resolves false.
+   * MW-331a/b (idea 115): keeps what is stored now before a restore replaces it or an import adds to it. Resolves
+   * null when the step may go on: the copy is kept, there is nothing of the owner's to keep, or the copy failed but
+   * a backup of exactly what is stored now was already downloaded. Otherwise resolves the reason the step waits.
    */
-  async function keepBeforeStep(reason: 'restore' | 'import'): Promise<boolean> {
-    if (blocked || data.demo || (data.state.wallets.length === 0 && data.state.entries.length === 0)) return true;
-    try { await stepSnapshot.keep(reason, await ledger.exportFullBackup(categoryPreferences.raw)); return true; }
+  async function keepBeforeStep(reason: 'restore' | 'import'): Promise<string | null> {
+    if (blocked || data.demo || (data.state.wallets.length === 0 && data.state.entries.length === 0)) return null;
+    try { await stepSnapshot.keep(reason, await ledger.exportFullBackup(categoryPreferences.raw)); return null; }
     catch {
-      if (lastBackup && lastBackup.fingerprint === currentFingerprint) return true;
-      notifyError('Salinan isi browser ini belum bisa disimpan, jadi cadangan belum dipulihkan. Pilih “Cadangkan semuanya” dulu, lalu pulihkan lagi.');
-      return false;
+      if (lastBackup && lastBackup.fingerprint === currentFingerprint) return null;
+      return reason === 'restore'
+        ? 'Salinan isi browser ini belum bisa disimpan, jadi cadangan belum dipulihkan. Pilih “Cadangkan semuanya” dulu, lalu pulihkan lagi.'
+        : 'Salinan isi browser ini belum bisa disimpan, jadi impor belum disimpan. Pilih “Cadangkan semuanya” dulu, lalu simpan impornya lagi.';
     }
+  }
+  async function restoreMayGo(): Promise<boolean> {
+    const waits = await keepBeforeStep('restore');
+    if (waits) notifyError(waits);
+    return !waits;
   }
   async function restore(file?: File) {
     if (!file) return;
@@ -1141,7 +1150,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           detail: extras.length > 3 ? <>{detail}<details className="restore-extras" data-testid="restore-extras"><summary>Lihat semua {extras.length} isian lain</summary><p className="field-help">{listWords(extras).replace(/^./, first => first.toUpperCase())}.</p></details></> : detail,
           label: 'Pulihkan semuanya', danger: true, extra: backupFirst,
           action: async () => {
-            if (!(await keepBeforeStep('restore'))) return;
+            if (!(await restoreMayGo())) return;
             const saved = await persistCandidate(restored, {
               ...options, restoreCategories: { settings, expectedRaw: categoryPreferences.raw, ...(backup.budgets ? { budgets: backup.budgets } : {}), ...(backup.templates ? { templates: backup.templates } : {}),
                 ...(totalBudgets ? { totalBudgets } : {}), ...(referenceRates ? { referenceRates } : {}), ...(investmentValues ? { investmentValues } : {}), ...(debts ? { debts } : {}), ...(savingsGoals ? { savingsGoals } : {}), ...(creditCards ? { creditCards } : {}), ...(assets ? { assets } : {}), ...(categoryIcons ? { categoryIcons } : {}), ...(events ? { events } : {}), ...(payPeriod ? { payPeriod } : {}), ...(budgetRollover ? { budgetRollover } : {}), ...(merchantWatches ? { merchantWatches } : {}), ...(friendSplits ? { friendSplits } : {}), ...(workHours ? { workHours } : {}), ...(emergencyFund ? { emergencyFund } : {}), ...(officialInflation ? { officialInflation } : {}), ...(portfolio ? { portfolio } : {}), ...(kakeibo ? { kakeibo } : {}), ...(saveRules ? { saveRules } : {}), ...(challenge52 ? { challenge52 } : {}), ...(savingTargets ? { savingTargets } : {}), ...(weeklyBudgets ? { weeklyBudgets } : {}), ...(viewMode ? { viewMode } : {}), ...(costPerUse ? { costPerUse } : {}), ...(restoredReceiptSplits ? { receiptSplits: restoredReceiptSplits } : {}), ...(noSpend ? { noSpend } : {}), ...(needsWants ? { needsWants } : {}), ...(walletMinimums ? { walletMinimums } : {}), ...(balanceChecks ? { balanceChecks } : {}), ...(subscriptionMarks ? { subscriptionMarks } : {}), ...(valueHistory ? { valueHistory } : {}), ...(reportExclusions ? { reportExclusions } : {}) },
@@ -1159,7 +1168,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           text: `${counts} akan menggantikan catatan di browser ini. Pengaturan kategori dan aturan pribadi tetap dipakai. Cadangkan catatan saat ini dulu jika masih diperlukan.`,
           detail, label: 'Pulihkan data', danger: true, extra: backupFirst,
           action: async () => {
-            if (!(await keepBeforeStep('restore'))) return;
+            if (!(await restoreMayGo())) return;
             if (await persistCandidate(restored, options)) notify('Cadangan berhasil dipulihkan dan tersimpan. Isi sebelumnya bisa dibalikin dari menu akun.');
           },
         });
