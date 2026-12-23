@@ -168,11 +168,11 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Anggaran bulanan | ~~Periksa standar~~ beres di MW-297: kategori pemasukan di bawah pilihan, baris 80% bilang hampir habis, selisih laju dibulatkan |
 | Isi anggaran dari riwayat | ~~MW-193b tombol yang sama di tab Anggaran~~ beres |
 | Anggaran berlanjut | ~~MW-192b sisa anggaran di formulir pengeluaran~~ beres |
-| Anggaran mingguan | ~~D1~~ beres; periksa standar |
+| Anggaran mingguan | ~~D1~~ beres; ~~periksa standar~~ beres di MW-307: per hari dibulatkan ke rupiah utuh; kalimat untuk pas di batas dan untuk hari Minggu |
 | Target hemat | ~~Pembulatan ke bawah dijelaskan di kartu~~ beres di MW-258 |
 | Periode gajian | ~~MW-189b anggaran di Ringkasan ikut periode gajian; MW-189c sisa anggaran di formulir pengeluaran~~ beres |
 | Pembagi gaji | ~~MW-191b ikut periode gajian~~ beres |
-| Pembagian 50/30/20 | ~~MW-220b ikut periode gajian; D1~~ beres; periksa standar |
+| Pembagian 50/30/20 | ~~MW-220b ikut periode gajian; D1~~ beres; ~~periksa standar~~ beres di MW-308: target dibulatkan ke rupiah utuh; kalimat pemasukan ikut periode gajian; baris kategori belum dipilih mulai dengan "Pengeluaran" supaya terbaca saat mode privasi |
 
 ### Kartu Ringkasan
 
@@ -184,7 +184,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Perkiraan saldo akhir bulan | ~~Periksa standar~~ beres di MW-298: rutin dan cicilan ikut dihitung (sekali saja), proyeksi akhir tahun dibulatkan |
 | Kalender pengeluaran dan pola hari boros | Pola hanya per hari (jam tidak tercatat di data); ikut rentang tahun kalender |
 | Rekap mingguan | ~~MW-204b notifikasi Senin butuh server; tulis sebagai batas di Panduan~~ batas ditulis (MW-267) |
-| Refleksi bulanan | ~~D1~~ beres; periksa standar |
+| Refleksi bulanan | ~~D1~~ beres; ~~periksa standar~~ beres di MW-309: kalimat, label isian, dan tombol hapus menyebut bulan yang dibuka; uang keluar lebih besar ditulis sebagai selisih, bukan angka minus |
 | Tempat belanja teratas | ~~Periksa standar~~ beres di MW-299: pilihan rentang bulan ini, 3 bulan, 12 bulan, semua; rata-rata dibulatkan |
 | Pantau tempat belanja | ~~MW-195b peringatan saat mencatat~~ beres |
 | Langganan | ~~MW-187b tandai sendiri mana yang langganan~~ beres |
@@ -194,7 +194,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Pengeluaran gak biasa | ~~Periksa standar~~ beres di MW-301: bulan yang dibaca tertulis, kosong karena riwayat kurang dibedakan dari kosong karena aman, sisa daftar bisa dibuka |
 | Biaya hidup per hari | ~~Periksa standar~~ beres di MW-302: rupiah utuh, bulan yang dilewati tidak disebut, kenaikan 10× dengan kata, catatan di minggu pertama |
 | Perkiraan pemasukan | ~~Baru dari pemasukan rutin; sebut di kartu~~ beres di MW-259 |
-| Rasio tabungan | ~~D4~~ beres; periksa standar |
+| Rasio tabungan | ~~D4~~ beres; ~~periksa standar~~ beres di MW-310: bulan tanpa pemasukan tapi ada pengeluaran kini menulis berapa yang keluar |
 | Skenario kebebasan finansial | ~~D4~~ beres; MW-159c simulasi Monte Carlo tidak dikerjakan |
 | Inflasi pribadi | ~~MW-202b isi otomatis imbal hasil setelah inflasi~~ beres |
 | Umur uang | ~~Periksa standar~~ beres di MW-304: angkanya dijelaskan; “Belum cukup data” kini bilang sudah berapa dari sepuluh, atau transfer mana yang tanggalnya belum ada |
@@ -215,10 +215,10 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Kekayaan bersih | ~~MW-184b grafik per bulan~~ beres: “Per bulan” dari riwayat nilai |
 | Portofolio | ~~MW-203b grafik nilai dari waktu ke waktu~~ beres: “Nilai per bulan” |
 | Harga per pakai | ~~MW-214b isi dari transaksi pembelian~~ beres |
-| Hari tanpa jajan | ~~MW-215b pilih bulan lain; D1~~ beres; ~~buku kosong tampil 22 hari tanpa jajan~~ beres di MW-268; periksa standar |
+| Hari tanpa jajan | ~~MW-215b pilih bulan lain; D1~~ beres; ~~buku kosong tampil 22 hari tanpa jajan~~ beres di MW-268; ~~periksa standar~~ beres di MW-311: kotak hari berjajar di bawah nama hari Senin sampai Minggu; keterangan warna di bawah kotak |
 | Jatuh tempo ke Kalender iPhone | ~~MW-216b langganan kalender butuh server; tulis sebagai batas~~ batas ditulis (MW-267) |
 | Acara dan trip | ~~MW-188b refund mengurangi total acara~~ beres: refund dan transaksi di luar tanggal |
-| Ikon kategori | ~~D1~~ beres; periksa standar |
+| Ikon kategori | ~~D1~~ beres; ~~periksa standar~~ beres di MW-312: ikon di daftar bisa ditekan untuk diubah; label Kategori memakai id unik; Panduan dibetulkan (ikon ikut ganti nama) |
 
 ### Tampilan, cadangan, dan lain-lain
 

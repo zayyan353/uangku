@@ -18,6 +18,14 @@ export default function WeeklyBudgetCard({ demo, ...props }: Props) {
   </section>;
 }
 
+/** MW-307: the line under the figures, worded for an exact hit and for Sunday too. */
+function dayText(status: WeekStatus, currency: Currency) {
+  if (status.left < 0) return 'Minggu ini sudah lewat batas. Minggu depan mulai dari nol lagi.';
+  if (status.left === 0) return 'Batas minggu ini sudah terpakai semua. Minggu depan mulai dari nol lagi.';
+  if (status.daysLeft === 1) return <>Hari ini hari terakhir minggu ini, jadi sisanya untuk hari ini: <PrivateAmount value={status.left} currency={currency} />.</>;
+  return <>Sekitar <PrivateAmount value={status.perDay} currency={currency} /> per hari untuk {status.daysLeft} hari lagi, termasuk hari ini.</>;
+}
+
 function WeeklyBody({ data, currency, today }: Omit<Props, 'demo'>) {
   const { hidden } = usePrivacyAmounts();
   const store = useWeeklyBudget();
@@ -62,9 +70,7 @@ function WeeklyBody({ data, currency, today }: Omit<Props, 'demo'>) {
         <div><dt>Batas per minggu</dt><dd data-testid="weekly-budget-limit" data-amount={shown(status.limit)}><PrivateAmount value={status.limit} currency={currency} /></dd></div>
         <div><dt>{status.left < 0 ? 'Lewat dari batas' : 'Sisa minggu ini'}</dt><dd data-testid="weekly-budget-left" data-over={status.left < 0} data-amount={shown(Math.abs(status.left))}><PrivateAmount value={Math.abs(status.left)} currency={currency} /></dd></div>
       </dl>
-      <p className="stat-foot" data-testid="weekly-budget-day">{status.left < 0
-        ? 'Minggu ini sudah lewat batas. Minggu depan mulai dari nol lagi.'
-        : <>Sekitar <PrivateAmount value={status.perDay} currency={currency} /> per hari untuk {status.daysLeft} hari lagi, termasuk hari ini.</>}</p>
+      <p className="stat-foot" data-testid="weekly-budget-day">{dayText(status, currency)}</p>
     </>}
     {problem && <p className="notice warning" role="status">{problem}</p>}
     {form !== null ? <form className="fi-investment-form goal-form" onSubmit={event => void submit(event)} noValidate data-testid="weekly-budget-form">

@@ -42,7 +42,7 @@
 /* 5: target sentuh >= 44px di HP tanpa membesarkan ikon atau teks. */
 @media (max-width: 760px) {
   .button.small, :is(.demo-banner, .backup-reminder) .button, .tab-group > button,
-  .segmented-control button, .theme-picker select { min-height: 44px; }
+  .segmented-control button, .theme-picker select, .category-icon-item { min-height: 44px; }
   .modal-close, .wallet-card .icon-button,
   .transactions-table:not(.import-table) .row-actions .icon-button { min-width: 44px; min-height: 44px; }
   .text-link, .account-trigger, .type-scroll { position: relative; }

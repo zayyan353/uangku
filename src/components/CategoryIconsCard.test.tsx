@@ -27,6 +27,16 @@ describe('MW-198a: CategoryIconsCard', () => {
     expect(html).toContain('aria-label="Pakai 🍜" aria-pressed="true"');
   });
 
+  it('MW-312: each saved icon is a button that opens it in the form, and the label points at its own select', () => {
+    store.icons = [{ name: 'Makan & minum', icon: '🍜' }, { name: 'Transportasi', icon: '🚌' }];
+    const html = renderToStaticMarkup(<CategoryIconsCard names={names} />);
+    expect(html).toContain('aria-pressed="true" aria-label="Ubah ikon Makan &amp; minum"');
+    expect(html).toContain('aria-pressed="false" aria-label="Ubah ikon Transportasi"');
+    expect(html).not.toContain('id="category-icon-name"');
+    const id = html.match(/<label for="([^"]+)">Kategori<\/label><select id="([^"]+)"/);
+    expect(id?.[1]).toBe(id?.[2]);
+  });
+
   it('folds with the same header as the other folded cards (MW-276)', () => {
     store.icons = [{ name: 'Makan & minum', icon: '🍜' }];
     const html = renderToStaticMarkup(<CategoryIconsCard names={names} />);

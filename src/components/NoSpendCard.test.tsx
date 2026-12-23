@@ -30,6 +30,16 @@ describe('MW-215a no-spend card', () => {
     expect(render(true)).toContain('setelah kamu memakai data sendiri');
   });
 
+  it('MW-311: lines the days up under weekday names and explains the colours', () => {
+    stored.categories = []; stored.error = '';
+    const html = render();
+    expect(html).toContain('<span>Sen</span><span>Sel</span>');
+    // 1 December 2026 is a Tuesday, the second column.
+    expect(html).toContain('class="no-spend-day is-before starts-2"');
+    expect(html).toContain('Tanpa jajan</span>');
+    expect(html).toContain('Belum lewat</span>');
+  });
+
   it('MW-268: an empty ledger shows where counting starts instead of a run', () => {
     stored.categories = []; stored.error = '';
     const empty = { ...data, state: { ...data.state, entries: [] } } as unknown as SourceDocument;

@@ -9240,3 +9240,46 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   kalau bulan itu belum punya pemasukan atau pengeluaran terkonfirmasi, jadi
   diagramnya kosong.
   *Tes:* `aiSummaryText.test.ts`, `sankeyText.test.ts` (MW-306).
+
+- [x] **MW-307 — Anggaran mingguan: periksa standar** (S)
+  Periksa standar kartu Anggaran mingguan. Angka per hari kini dibulatkan ke
+  bawah ke rupiah utuh, seperti Aman dibelanjakan. Kalimat di bawah angka kini
+  pas untuk dua keadaan yang dulu janggal: batas yang terpakai tepat habis
+  (dulu "Sekitar Rp 0 per hari"), dan hari Minggu (dulu "untuk 1 hari lagi,
+  termasuk hari ini").
+  *Tes:* `weeklyBudget.test.ts`, `WeeklyBudgetCard.test.tsx` (MW-307).
+
+- [x] **MW-308 — Pembagian 50/30/20: periksa standar** (S)
+  Target 50% dan 30% dibulatkan ke rupiah utuh, dan target ditabung tetap
+  sisanya. Kalimat "Dari pemasukan terkonfirmasi" kini menulis "periode ini"
+  saat tanggal gajian dipasang. Baris kategori yang belum dipilih mulai dengan
+  "Pengeluaran", jadi saat mode privasi tidak terbaca "IDR ••••• dari 1
+  kategori".
+  *Tes:* `needsWants.test.ts`, `NeedsWantsCard.test.tsx` (MW-308).
+
+- [x] **MW-309 — Refleksi bulanan: periksa standar** (S)
+  Kartu ini mengikuti bulan yang dipilih, tapi kalimatnya selalu menulis
+  "bulan ini". Kalimat sisa, label target, dan tombol hapus kini menyebut
+  bulannya, misalnya "Hapus refleksi November 2026". Saat uang keluar lebih
+  besar dari uang masuk, kartu menulis selisihnya, bukan "-Rp".
+  *Tes:* `KakeiboCard.test.tsx` (MW-309), `tests/cashflow_browser.py` kakeibo.
+
+- [x] **MW-310 — Rasio tabungan: periksa standar** (S)
+  Bulan yang ada pengeluarannya tapi tidak ada pemasukan dulu hanya menulis
+  "Tanpa pemasukan". Kini di bawahnya tertulis berapa yang keluar, kecuali saat
+  mode privasi.
+  *Tes:* `SavingsRateCard.test.tsx` (MW-310).
+
+- [x] **MW-311 — Hari tanpa jajan: periksa standar** (S)
+  Kotak hari dulu selalu mulai dari kolom pertama, jadi kolomnya bukan hari
+  dalam minggu, dan arti warnanya hanya ada di Panduan. Kini ada baris nama
+  hari Senin sampai Minggu, tanggal 1 jatuh di kolom harinya, dan di bawah kotak
+  ada keterangan "Tanpa jajan", "Ada jajan", dan "Belum lewat".
+  *Tes:* `NoSpendCard.test.tsx` (MW-311), `styles.test.ts`.
+
+- [x] **MW-312 — Ikon kategori: periksa standar** (S)
+  Tiap ikon di daftar atas kartu kini tombol yang membuka kategori itu di
+  isian, 44px di HP. Label "Kategori" memakai id dari `useId`, bukan id tetap.
+  Panduan dibetulkan: ikon ikut pindah saat kategori diganti namanya
+  (sudah begitu sejak `categoryRenameExtras`), bukan dipilih lagi.
+  *Tes:* `CategoryIconsCard.test.tsx` (MW-312), `styles.test.ts`.

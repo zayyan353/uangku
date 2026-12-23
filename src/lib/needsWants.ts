@@ -94,9 +94,9 @@ export interface NeedsWantsSplit {
 
 /**
  * Sets a month's confirmed expense by category against its confirmed income. `totals` are the category totals of
- * the month's report, every amount a positive count of minor units.
+ * the month's report, every amount a positive count of minor units. `unit` is the currency's minor units per whole unit.
  */
-export function needsWantsSplit(income: number, totals: ReadonlyArray<readonly [string, number]>, marks: readonly NeedsWantsMark[]): NeedsWantsSplit {
+export function needsWantsSplit(income: number, totals: ReadonlyArray<readonly [string, number]>, marks: readonly NeedsWantsMark[], unit = 1): NeedsWantsSplit {
   if (!Number.isSafeInteger(income) || income < 0) throw new RangeError('Pembagian 50/30/20 belum dapat dihitung.');
   const kinds = new Map(marks.map(mark => [mark.name, mark.kind]));
   const split: NeedsWantsSplit = { income, needs: 0, wants: 0, unsorted: 0, unsortedNames: [], saved: 0, targets: { needs: 0, wants: 0, saved: 0 } };
@@ -108,7 +108,9 @@ export function needsWantsSplit(income: number, totals: ReadonlyArray<readonly [
     else { split.unsorted += amount; if (amount > 0) split.unsortedNames.push(name); }
   }
   split.saved = income - split.needs - split.wants - split.unsorted;
-  const needs = Math.round(income / 2), wants = Math.round(income * 3 / 10);
+  // MW-308: targets in whole units of the currency (`unit` minor units), so 50% of Rp 3.333.333 is Rp 1.666.667, not Rp 1.666.666,50.
+  const whole = (value: number) => Math.round(value / unit) * unit;
+  const needs = whole(income / 2), wants = whole(income * 3 / 10);
   split.targets = { needs, wants, saved: income - needs - wants };
   if (![split.needs, split.wants, split.unsorted, split.saved].every(Number.isSafeInteger)) throw new RangeError('Pembagian 50/30/20 belum dapat dihitung.');
   return split;

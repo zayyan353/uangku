@@ -257,7 +257,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Belum tahu angkanya? Buka “Isi batas anggaran dari riwayat” di bawah daftar kategori, pilih rata-rata 3 bulan atau bulan lalu, lalu “Pakai batas ini”. Di tab Anggaran pada Kelola kategori ada tombol yang sama di “Isi dari riwayat”; kolomnya terisi, tapi baru tersimpan setelah “Simpan pengaturan”.',
       'Kalau batas seluruh pengeluaran diisi, di bawahnya ada grafik laju belanja: garis putus-putus adalah laju ideal sampai akhir bulan, garis penuh adalah belanja yang sudah terjadi. Kalimat di bawahnya bilang lebih cepat, sesuai, atau di bawah laju. Kategori yang punya anggaran sendiri juga dapat grafik laju yang lebih kecil di bawah barisnya.',
       'Centang “Sisa anggaran bulan lalu ikut ke bulan ini” di bawah daftar kategori kalau sisa bulan lalu mau menambah batas bulan ini. Yang lewat bulan lalu ikut mengurangi. Hanya satu bulan yang ikut, dan batas yang kamu atur tidak berubah. Sisa anggaran di formulir pengeluaran dan Salin ringkasan untuk AI memakai batas yang sama.',
-      'Kartu “Anggaran mingguan” di Ringkasan memasang satu batas belanja per minggu, Senin sampai Minggu. Kartu itu menunjukkan yang sudah terpakai, sisa minggu ini, dan kira-kira berapa per hari sampai Minggu.',
+      'Kartu “Anggaran mingguan” di Ringkasan memasang satu batas belanja per minggu, Senin sampai Minggu. Kartu itu menunjukkan yang sudah terpakai, sisa minggu ini, dan kira-kira berapa per hari sampai Minggu, dibulatkan ke bawah ke rupiah utuh. Di hari Minggu, sisanya ditulis untuk hari itu saja.',
     ],
   },
   {
@@ -268,11 +268,12 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     steps: [
       'Di Ringkasan, buka “Ikon kategori”.',
       'Pilih kategorinya, lalu ketik satu emoji atau tekan salah satu pilihan di bawahnya.',
-      'Pilih “Simpan ikon”. Emojinya muncul di laporan kategori di baris transaksi pengeluaran, dan batas yang kamu atur tidak berubah.',
+      'Pilih “Simpan ikon”. Emojinya muncul di laporan kategori dan di baris transaksi pengeluaran, dan batas yang kamu atur tidak berubah.',
     ],
     notes: [
       'Kosongkan isian lalu simpan untuk kembali ke ikon bawaan.',
-      'Kalau nama kategori diganti, pilih ikonnya lagi untuk nama yang baru.',
+      'Kalau nama kategori diganti, ikonnya ikut pindah ke nama baru.',
+      'Tekan salah satu ikon di daftar atas kartu untuk langsung mengubahnya.',
       'Ikon kategori ikut “Cadangkan semuanya”.',
     ],
   },
@@ -298,7 +299,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Perkiraan pemasukan bulan depan”: pemasukan yang tampak rutin dihitung untuk bulan depan (yang mingguan dihitung berapa kali jatuhnya), beserta rata-rata pemasukan tiga bulan penuh terakhir sebagai pembanding. Pemasukan sekali-sekali seperti bonus tidak masuk perkiraan. Kalau belum ada yang rutin, perkiraannya memakai rata-rata itu.',
       '“Tren” dan “Kalender pengeluaran”: naik turunnya belanja dari bulan ke bulan dan dari hari ke hari. Di “Tren”, pilih “Rentang” 1 bulan, 3 bulan, 6 bulan, 1 tahun, 2 tahun, atau semua catatan; grafiknya ada di atas tabel, dan pilihan rentang diingat di perangkat ini. Garis di bawah grafik menunjukkan selisih pemasukan dikurangi pengeluaran tiap bulan: di atas garis putus-putus berarti pemasukan lebih besar, di bawahnya berarti pengeluaran lebih besar.',
       'Di bawah “Kalender pengeluaran” ada pola belanja: rata-rata per hari dalam seminggu (hari paling boros) dan per bagian bulan (tanggal 1–10, 11–20, 21 sampai akhir).',
-      '“Rasio tabungan”: berapa persen pemasukan tiap bulan yang tidak terpakai, untuk 6 atau 12 bulan, dengan rata-rata bulan yang sudah selesai. Pilihan rentangnya diingat di perangkat ini. Persennya tetap tampil saat nominal disembunyikan, rupiahnya tidak.',
+      '“Rasio tabungan”: berapa persen pemasukan tiap bulan yang tidak terpakai, untuk 6 atau 12 bulan, dengan rata-rata bulan yang sudah selesai. Pilihan rentangnya diingat di perangkat ini. Persennya tetap tampil saat nominal disembunyikan, rupiahnya tidak. Bulan tanpa pemasukan menulis berapa yang keluar.',
       '“Umur uang”: rata-rata waktu dari uang diterima sampai dipakai, dari sepuluh pengeluaran terakhir yang bisa ditelusuri. Pengeluaran yang masih memakai saldo awal belum bisa ditelusuri karena tanggal masuk uangnya tidak diketahui; selama kurang dari sepuluh, kartunya menyebut sudah berapa.',
       '“Angka kebebasan finansial”: perkiraan kasar, dan nilai investasimu bisa diisi di kartu itu. Pilih “Lihat kontribusi per bulan” untuk melihat berapa yang kamu sisihkan tiap bulan ke arah angka itu: pemasukan dikurangi biaya hidup, dan uang yang masuk kategori Investasi ikut dihitung sebagai disisihkan.',
       'Pada Desember dan Januari muncul rekap tahunan.',
@@ -576,7 +577,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     open: 'overview',
     steps: [
       'Lihat kartu “Hari tanpa jajan” di Ringkasan: jumlah hari bulan ini tanpa jajan, berapa hari berturut-turut sampai hari ini, dan rekor terpanjang bulan ini.',
-      'Kotak hijau berarti hari itu tanpa jajan, kotak biasa berarti ada jajan, kotak bergaris putus-putus belum lewat. Kotak tanpa garis ada sebelum catatan pertamamu dan tidak ikut dihitung.',
+      'Kotak hijau berarti hari itu tanpa jajan, kotak biasa berarti ada jajan, kotak bergaris putus-putus belum lewat. Kotak tanpa garis ada sebelum catatan pertamamu dan tidak ikut dihitung. Tiap kolom satu hari dalam minggu, mulai Senin, dan keterangan warnanya ada di bawah kotak.',
       'Pilih “Pilih yang dihitung jajan”, centang kategorinya (misalnya Makan & minum atau Belanja), lalu “Simpan pilihan jajan”.',
       'Mau lihat bulan lalu? Pilih di “Bulan”. Pilihan ini muncul kalau catatanmu sudah ada sejak bulan sebelumnya, sampai 12 bulan ke belakang.',
     ],
@@ -696,6 +697,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     notes: [
       'Uang masuk dan keluar dihitung dari catatanmu bulan itu, dari semua rekening dan dompet mata uang yang dipilih, termasuk biaya transfer.',
       'Jawabanmu muncul lagi di atas kartu bulan berikutnya sebagai pengingat.',
+      'Kalau uang keluar lebih besar dari uang masuk, kartu menulis selisihnya. Saat mode privasi, angka dan jawabanmu disembunyikan.',
       'Kelompok kategori berlaku untuk semua bulan. Kalau kategori diganti namanya, kelompoknya ikut pindah ke nama baru.',
       'Isiannya tersimpan terpisah dari transaksi dan ikut “Cadangkan semuanya”.',
     ],
@@ -713,6 +715,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     notes: [
       'Kartu tampil saat periode bulanan dan semua rekening dipilih. Yang dihitung hanya pemasukan dan pengeluaran terkonfirmasi.',
       'Pengeluaran di kategori yang belum dipilih ditulis terpisah, jadi belum masuk kebutuhan atau keinginan, tapi tetap mengurangi yang ditabung.',
+      'Target 50% dan 30% dibulatkan ke rupiah utuh, dan sisanya jadi target ditabung, jadi ketiganya selalu pas dengan pemasukan.',
       'Pilihan berlaku di semua bulan dan mata uang, dan ikut “Cadangkan semuanya”. Kalau kategori diganti namanya, pilihannya ikut pindah ke nama baru.',
       'Kalau tanggal gajian diatur di “Periode gajian”, kartu menghitung satu periode gajian, bukan bulan kalender, dan menyebut rentang tanggalnya.',
     ],

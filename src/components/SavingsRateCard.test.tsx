@@ -52,6 +52,14 @@ describe('SavingsRateCard', () => {
     expect(html).not.toContain('data-testid="savings-rate-row"');
   });
 
+  it('says what went out in a month with spending and no income (MW-310)', () => {
+    const spent = { ...data, state: { ...data.state, entries: [...data.state.entries, entry('out-09', 750_000, 'expense', '2026-09-10')] } } as SourceDocument;
+    const html = renderToStaticMarkup(<SavingsRateCard data={spent} currency="IDR" today="2026-12-15" />);
+    expect(html).toContain(`Keluar ${formatMoney(750_000, 'IDR')} tanpa pemasukan`);
+    privacy.hidden = true;
+    expect(renderToStaticMarkup(<SavingsRateCard data={spent} currency="IDR" today="2026-12-15" />)).not.toContain('Keluar');
+  });
+
   it('words a month without income', () => {
     expect(rateText({ rate: null, income: 0 })).toBe('Tanpa pemasukan');
     expect(rateText({ rate: null, income: null })).toBe('Belum terhitung');

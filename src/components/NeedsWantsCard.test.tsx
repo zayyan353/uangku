@@ -69,6 +69,10 @@ describe('MW-220a needs and wants card', () => {
     expect(html).toContain('Belum ada pemasukan TRY terkonfirmasi di periode ini.');
     expect(html).toContain('Kategori periode ini yang ada pengeluarannya.');
     expect(render(0)).not.toContain('needs-wants-period');
+    // MW-308: with income, the line under the title names the pay period too.
+    const paid = renderToStaticMarkup(<NeedsWantsCard demo={false} currency="TRY" income={1_000_000} totals={totals} period={period} />);
+    expect(paid).toContain('Dari pemasukan terkonfirmasi periode ini');
+    expect(paid).not.toContain('Dari pemasukan terkonfirmasi bulan ini');
   });
 
   it('locks the picker and says why when the stored marks cannot be read', () => {

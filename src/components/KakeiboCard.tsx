@@ -94,11 +94,15 @@ function KakeiboBody({ data, currency, month, postings }: Omit<Props, 'demo'>) {
       <li data-testid="kakeibo-save" data-goal={hidden || goal === null ? undefined : goal} data-left={hidden ? undefined : report.left}>
         <h3 className="forecast-heading">Berapa yang mau ditabung?</h3>
         {goal === null
-          ? <p className="stat-foot">Belum ada target. Uang masuk dikurangi keluar bulan ini: <PrivateAmount value={report.left} currency={currency} />.</p>
+          ? <p className="stat-foot">Belum ada target. {report.left < 0
+            ? <>Uang keluar {label} lebih besar <PrivateAmount value={-report.left} currency={currency} /> dari uang masuk.</>
+            : <>Uang masuk dikurangi keluar {label}: <PrivateAmount value={report.left} currency={currency} />.</>}</p>
           : <><strong><PrivateAmount value={goal} currency={currency} /></strong>
             <p className="stat-foot">{report.left >= goal
-              ? <>Tercapai: sisa bulan ini <PrivateAmount value={report.left} currency={currency} />.</>
-              : <>Sisa bulan ini <PrivateAmount value={report.left} currency={currency} />, kurang <PrivateAmount value={goal - report.left} currency={currency} /> dari target.</>}</p></>}
+              ? <>Tercapai: sisa {label} <PrivateAmount value={report.left} currency={currency} />.</>
+              : report.left < 0
+                ? <>Uang keluar {label} lebih besar <PrivateAmount value={-report.left} currency={currency} /> dari uang masuk, jadi belum ada yang ditabung.</>
+                : <>Sisa {label} <PrivateAmount value={report.left} currency={currency} />, kurang <PrivateAmount value={goal - report.left} currency={currency} /> dari target.</>}</p></>}
       </li>
       <li data-testid="kakeibo-expense" data-amount={hidden ? undefined : report.expense}>
         <h3 className="forecast-heading">Berapa yang keluar?</h3>
@@ -120,8 +124,8 @@ function KakeiboBody({ data, currency, month, postings }: Omit<Props, 'demo'>) {
     </button>}
     {draft && <form className="fi-investment-form kakeibo-form" data-testid="kakeibo-form" noValidate onSubmit={event => save(event)}>
       <h3 className="forecast-heading">Refleksi {label}</h3>
-      <label className="field"><span className="field-label">Target menabung bulan ini ({currency})</span>
-        <input className="field-input" aria-label={`Target menabung bulan ini (${currency})`} inputMode="decimal" autoComplete="off" maxLength={24}
+      <label className="field"><span className="field-label">Target menabung {label} ({currency})</span>
+        <input className="field-input" aria-label={`Target menabung ${label} (${currency})`} inputMode="decimal" autoComplete="off" maxLength={24}
           placeholder="Kosongkan bila tidak ada" value={draft.goal} disabled={pending} onChange={event => setDraft({ ...draft, goal: event.target.value })} /></label>
       {report.categories.length > 0 && <fieldset className="kakeibo-grouping">
         <legend className="field-label">Kelompok tiap kategori</legend>
@@ -139,7 +143,7 @@ function KakeiboBody({ data, currency, month, postings }: Omit<Props, 'demo'>) {
       <div className="fi-investment-actions">
         <button type="submit" className="button primary small" disabled={pending}>Simpan refleksi</button>
         <button type="button" className="button ghost small" disabled={pending} onClick={() => { setDraft(null); setMessage(null); }}>Batal</button>
-        {answer && <button type="button" className="button ghost small" disabled={pending} onClick={event => save(event, true)}>Hapus refleksi bulan ini</button>}
+        {answer && <button type="button" className="button ghost small" disabled={pending} onClick={event => save(event, true)}>Hapus refleksi {label}</button>}
       </div>
     </form>}
     {message && <p className={message.ok ? 'stat-foot' : 'notice warning'} role={message.ok ? 'status' : 'alert'} data-testid="kakeibo-message">{message.text}</p>}

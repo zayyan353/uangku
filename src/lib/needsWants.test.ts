@@ -42,6 +42,13 @@ describe('MW-220a: the split', () => {
     expect(shareOfIncome(1, 0)).toBeNull();
   });
 
+  it('sets the targets in whole units of the currency (MW-308)', () => {
+    // Rp 3.333.333 (sen): 50% and 30% round to whole rupiah, and the three still add up to the income.
+    const split = needsWantsSplit(333_333_300, [], marks, 100);
+    expect(split.targets).toEqual({ needs: 166_666_700, wants: 100_000_000, saved: 66_666_600 });
+    expect(split.targets.needs + split.targets.wants + split.targets.saved).toBe(333_333_300);
+  });
+
   it('refuses amounts it cannot add safely', () => {
     expect(() => needsWantsSplit(-1, [], marks)).toThrow(RangeError);
     expect(() => needsWantsSplit(1, [['Sewa', 0.5]], marks)).toThrow(RangeError);

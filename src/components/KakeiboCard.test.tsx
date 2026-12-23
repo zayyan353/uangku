@@ -62,6 +62,20 @@ describe('MW-205a KakeiboCard', () => {
     expect(html).toContain('Ubah refleksi Desember 2026');
   });
 
+  it('names the month shown and says plainly when more went out than came in (MW-309)', () => {
+    stored.setting = { months: [{ month: '2026-12', currency: 'TRY', saveGoal: 180_000, improve: '' }], groups: [] };
+    const html = render();
+    expect(html).toContain('Sisa Desember 2026');
+    expect(html).not.toContain('bulan ini');
+    // Sample data: more went out than came in.
+    const over: SourceDocument = { ...data, state: { ...data.state, entries: [...data.state.entries, entry('rent', 250_000, '2026-12-08', { category: 'Sewa' })] } };
+    const short = renderToStaticMarkup(<KakeiboCard demo={false} data={over} currency="TRY" month="2026-12" />);
+    expect(short).toContain('lebih besar ₺920 dari uang masuk, jadi belum ada yang ditabung.');
+    expect(short).not.toContain('-₺');
+    stored.setting = null;
+    expect(renderToStaticMarkup(<KakeiboCard demo={false} data={over} currency="TRY" month="2026-12" />)).toContain('Belum ada target. Uang keluar Desember 2026 lebih besar ₺920 dari uang masuk.');
+  });
+
   it('hides amounts and written answers in privacy mode', () => {
     privacy.hidden = true;
     stored.setting = { months: [{ month: '2026-11', currency: 'TRY', saveGoal: null, improve: 'Kurangi kopi' },

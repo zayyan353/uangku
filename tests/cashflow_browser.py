@@ -3765,7 +3765,7 @@ def kakeibo(case):
 
     # A bad target is refused in words and nothing is stored.
     card.get_by_role('button', name='Isi refleksi Desember 2026', exact=True).click()
-    goal = card.get_by_label('Target menabung bulan ini (TRY)', exact=True)
+    goal = card.get_by_label('Target menabung Desember 2026 (TRY)', exact=True)
     goal.fill('abc')
     card.get_by_role('button', name='Simpan refleksi', exact=True).click()
     expect(message).to_have_attribute('role', 'alert')
@@ -3823,8 +3823,8 @@ def kakeibo(case):
 
     # Removing this month's answers keeps last month and the groups.
     card.get_by_role('button', name='Ubah refleksi Desember 2026', exact=True).click()
-    expect(card.get_by_label('Target menabung bulan ini (TRY)', exact=True)).to_have_value('1800')
-    card.get_by_role('button', name='Hapus refleksi bulan ini', exact=True).click()
+    expect(card.get_by_label('Target menabung Desember 2026 (TRY)', exact=True)).to_have_value('1800')
+    card.get_by_role('button', name='Hapus refleksi Desember 2026', exact=True).click()
     expect(message).to_have_text('Refleksi Desember 2026 dihapus.')
     assert json.loads(stored())['months'] == [{'month': '2026-11', 'currency': 'TRY', 'saveGoal': None, 'improve': 'Kurangi kopi sintetis'}]
     expect(card.get_by_test_id('kakeibo-improve')).to_contain_text('Belum dijawab.')
