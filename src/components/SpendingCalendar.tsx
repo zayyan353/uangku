@@ -4,6 +4,7 @@ import { FoldHeader } from './CashflowOverview';
 import { formatDate, formatMoney, type Currency, type Entry } from '../lib/finance';
 import { buildSpendingCalendar, spendingCalendarYears, spendingPattern, summarizeSpendingCalendar, type CalendarDay, type SpendingPatternRow } from '../lib/spendingCalendar';
 import type { SourceDocument } from '../lib/sourceModel';
+import { useReportExclusions } from '../hooks/useReportExclusions';
 
 interface Props { data: SourceDocument; currency: Currency; today: string; onOpenMonth: (month: string) => void }
 interface GridProps extends Props { year?: number }
@@ -59,14 +60,15 @@ function SpendingPatternView({ days, currency }: { days: readonly CalendarDay[];
 
 function CalendarGrid({ data, currency, today, onOpenMonth, year }: GridProps) {
   const { hidden } = usePrivacyAmounts();
+  const excluded = useReportExclusions().exclusions ?? undefined;
   const model = useMemo(() => {
     try {
-      const days = buildSpendingCalendar(data, currency, today, year);
+      const days = buildSpendingCalendar(data, currency, today, year, excluded);
       return { days, entries: new Map(data.state.entries.map(entry => [entry.id, entry])) };
     } catch (error) {
       return { error: error instanceof Error ? error.message : 'Pengeluaran harian belum dapat dihitung.' };
     }
-  }, [data, currency, today, year]);
+  }, [data, currency, today, year, excluded]);
   const labels = useMemo(() => model.days?.map(day =>
     `${formatDate(day.date)}: ${hidden ? maskedMoney(currency) : formatMoney(day.total, currency)}`) ?? [], [model.days, hidden, currency]);
   const scroll = useRef<HTMLDivElement>(null);

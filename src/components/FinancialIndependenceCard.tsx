@@ -1,5 +1,6 @@
 import { useId, useMemo, useState, type FormEvent } from 'react';
 import { FI_MIN_MONTHS, fiContributions, financialIndependenceTarget } from '../lib/financialIndependence';
+import { useReportExclusions } from '../hooks/useReportExclusions';
 import { formatDate, type Currency } from '../lib/finance';
 import { monthLabel } from '../lib/historyView';
 import { applyInvestmentInput, crossoverProjection, investmentInput, returnAfterInflation, returnPercentText, type CrossoverProjection, type InvestmentValue } from '../lib/investmentValues';
@@ -14,9 +15,10 @@ import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 /** MW-159a: a rough financial-independence number per currency, read-only. MW-159b: the owner's investment value against it. */
 export default function FinancialIndependenceCard({ data, currency, today, postings }: { data: SourceDocument; currency: Currency; today: string; postings?: PostingContext }) {
   const { hidden } = usePrivacyAmounts();
+  const excluded = useReportExclusions().exclusions ?? undefined;
   const result = useMemo(() => {
-    try { return financialIndependenceTarget(data, currency, today); } catch { return null; }
-  }, [data, currency, today]);
+    try { return financialIndependenceTarget(data, currency, today, excluded); } catch { return null; }
+  }, [data, currency, today, excluded]);
   const months = result?.months ?? [];
   const range = months.length ? `${monthLabel(months[0])}–${monthLabel(months[months.length - 1])}` : '';
 
@@ -44,11 +46,12 @@ function ContributionPart({ data, currency, today }: { data: SourceDocument; cur
   const { hidden } = usePrivacyAmounts();
   const [open, setOpen] = useState(false);
   const id = useId();
+  const excluded = useReportExclusions().exclusions ?? undefined;
   const result = useMemo(() => {
     if (!open) return null;
-    try { return { value: fiContributions(data, currency, today) }; }
+    try { return { value: fiContributions(data, currency, today, excluded) }; }
     catch (error) { return { error: error instanceof Error ? error.message : 'Kontribusi belum dapat dihitung.' }; }
-  }, [open, data, currency, today]);
+  }, [open, data, currency, today, excluded]);
   return <div className="fi-contributions" data-testid="fi-contributions">
     <button type="button" className="text-link" aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>
       {open ? 'Sembunyikan kontribusi per bulan' : 'Lihat kontribusi per bulan'}</button>
@@ -141,9 +144,10 @@ function RealReturnHelper({ data, postings, currency, today, disabled, nominal, 
   data: SourceDocument; postings?: PostingContext; currency: Currency; today: string; disabled: boolean; nominal: string;
   onNominal: (text: string) => void; onFill: (returnPct: string, message: string) => void; onError: (message: string) => void;
 }) {
+  const excluded = useReportExclusions().exclusions ?? undefined;
   const inflation = useMemo(() => {
-    try { return personalInflation(data, currency, today, postings)?.annual ?? null; } catch { return null; }
-  }, [data, currency, today, postings]);
+    try { return personalInflation(data, currency, today, postings, excluded)?.annual ?? null; } catch { return null; }
+  }, [data, currency, today, postings, excluded]);
   if (inflation === null) return null;
   const rate = percentText(inflation);
   function fill() {

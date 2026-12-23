@@ -3,6 +3,7 @@ import { isValidDate, type Currency } from './finance';
 import { merchantKey } from './merchantKey';
 import type { SourceDocument } from './sourceModel';
 import { createPostingDateIndex, entryPostings, isExpensePosting, type PostingContext } from './transferPostings';
+import { isExcludedFromReport, type ReportExclusions } from './reportExclusions';
 import { UNCATEGORIZED } from './categorySettings';
 
 /**
@@ -75,11 +76,12 @@ function median(values: number[]): number {
   return sorted.length % 2 ? sorted[middle] : Math.round((sorted[middle - 1] + sorted[middle]) / 2);
 }
 
-function collect(data: SourceDocument, wallets: Set<string>, range: Window, context?: PostingContext): WindowTotals | null {
+function collect(data: SourceDocument, wallets: Set<string>, range: Window, context?: PostingContext,
+  excluded?: ReportExclusions): WindowTotals | null {
   const result: WindowTotals = { places: new Map(), categories: new Map(), total: 0 };
   const index = createPostingDateIndex(context ?? data.metadata);
   for (const entry of data.state.entries) {
-    if (entry.type !== 'expense') continue;
+    if (entry.type !== 'expense' || isExcludedFromReport(excluded, entry)) continue;
     for (const posting of entryPostings(entry, index)) {
       if (posting.role !== 'ordinary' || !wallets.has(posting.walletId) || !isExpensePosting(entry, posting)) continue;
       if (posting.date === null || posting.date < range.from || posting.date > range.to) continue;
@@ -105,16 +107,17 @@ function collect(data: SourceDocument, wallets: Set<string>, range: Window, cont
  * The owner's own price change in one currency, or null when fewer than three places were bought from in both
  * windows (or the totals pass the safe integer range).
  */
-export function personalInflation(data: SourceDocument, currency: Currency, today: string, context?: PostingContext): PersonalInflation | null {
+export function personalInflation(data: SourceDocument, currency: Currency, today: string, context?: PostingContext,
+  excluded?: ReportExclusions): PersonalInflation | null {
   if (!isCurrencyCode(currency) || !isValidDate(today)) throw new RangeError('Mata uang atau tanggal inflasi pribadi tidak valid.');
   const wallets = new Set(data.state.wallets.filter(w => w.kind !== 'cash' && w.currency === currency).map(w => w.id));
   const current = monthIndex(today);
   const after = span(current - 3);
-  const recent = collect(data, wallets, after, context);
+  const recent = collect(data, wallets, after, context, excluded);
   if (!recent || !recent.total) return null;
   for (const gap of [12, 3] as const) {
     const before = span(current - 3 - gap);
-    const earlier = collect(data, wallets, before, context);
+    const earlier = collect(data, wallets, before, context, excluded);
     if (!earlier) return null;
     const result = compare(recent, earlier);
     if (!result) continue;

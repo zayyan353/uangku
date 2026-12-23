@@ -1,6 +1,7 @@
 import { currencyScale, isCurrencyCode } from './currencyCatalog';
 import { isValidDate, parseMoney, type Currency } from './finance';
 import { dailySpending } from './spendingCalendar';
+import type { ReportExclusions } from './reportExclusions';
 import type { SourceDocument } from './sourceModel';
 
 /**
@@ -81,13 +82,13 @@ export interface WeekStatus {
 }
 
 /** Monday to Sunday around `today`, with the spending so far measured against the weekly limit. Read-only. */
-export function weekStatus(data: SourceDocument, currency: Currency, today: string, limit: number): WeekStatus {
+export function weekStatus(data: SourceDocument, currency: Currency, today: string, limit: number, excluded?: ReportExclusions): WeekStatus {
   if (!isValidDate(today)) throw new RangeError('Tanggal acuan anggaran mingguan tidak valid.');
   if (!Number.isSafeInteger(limit) || limit <= 0) throw new RangeError('Batas mingguan tidak valid.');
   const weekday = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7; // Monday 0 … Sunday 6
   const start = shift(today, -weekday), end = shift(start, 6);
   let spent = 0;
-  for (const day of dailySpending(data, currency, start, today).values()) spent += day.total;
+  for (const day of dailySpending(data, currency, start, today, excluded).values()) spent += day.total;
   if (!Number.isSafeInteger(spent)) throw new RangeError('Total pengeluaran minggu ini melewati batas nominal aman.');
   const left = limit - spent, daysLeft = 7 - weekday;
   const unit = currencyScale(currency);

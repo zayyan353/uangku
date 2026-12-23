@@ -1,5 +1,6 @@
 import type { Currency } from './finance';
 import { buildMonthlyTrend } from './monthlyTrend';
+import type { ReportExclusions } from './reportExclusions';
 import type { SourceDocument } from './sourceModel';
 import { deviceDay } from './today';
 
@@ -30,8 +31,10 @@ const isInvestment = (category: string) => category.trim().toLocaleLowerCase('id
  * so a ledger started recently is not pulled down by empty months; the current
  * month is never counted because it is not over. Read-only.
  */
-export function financialIndependenceTarget(data: SourceDocument, currency: Currency, today = deviceDay()): FinancialIndependenceTarget {
-  const trend = buildMonthlyTrend(data, { currency, today, months: FI_WINDOW_MONTHS + 1 });
+export function financialIndependenceTarget(data: SourceDocument, currency: Currency, today = deviceDay(),
+  excluded?: ReportExclusions): FinancialIndependenceTarget {
+  // MW-324b: one-off rows left out of reports do not set the usual monthly spending.
+  const trend = buildMonthlyTrend(data, { currency, today, months: FI_WINDOW_MONTHS + 1, excluded });
   const full = trend.months.slice(0, FI_WINDOW_MONTHS);
   const first = full.findIndex(month => month.income !== 0 || month.expense !== 0);
   const counted = first < 0 ? [] : full.slice(first);
@@ -69,8 +72,9 @@ interface FiContribution {
  * minus its living spending, so money moved into "Investasi" counts as put aside. Same months, wallets and rows as the
  * target. Read-only.
  */
-export function fiContributions(data: SourceDocument, currency: Currency, today = deviceDay()) {
-  const { months, target } = financialIndependenceTarget(data, currency, today);
+export function fiContributions(data: SourceDocument, currency: Currency, today = deviceDay(), excluded?: ReportExclusions) {
+  // The target leaves excluded rows out; what was put aside each month is the real money, so it counts them.
+  const { months, target } = financialIndependenceTarget(data, currency, today, excluded);
   const trend = buildMonthlyTrend(data, { currency, today, months: FI_WINDOW_MONTHS + 1 });
   const byMonth = new Map(trend.months.map(month => [month.month, month]));
   let total = 0n;

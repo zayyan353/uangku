@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { parseMoney, type Currency } from '../lib/finance';
+import { useReportExclusions } from '../hooks/useReportExclusions';
 import { formatMoneyInput } from '../lib/moneyFormatting';
 import { monthLabel } from '../lib/historyView';
 import {
@@ -40,10 +41,11 @@ function KakeiboBody({ data, currency, month, postings }: Omit<Props, 'demo'>) {
   const setting = store.setting;
   // MW-253: receipt split lines count under their own categories, as on the main report.
   const splits = useReceiptSplits().setting ?? undefined;
+  const excluded = useReportExclusions().exclusions ?? undefined;
   const model = useMemo(() => {
-    try { return { report: kakeiboReport(data, currency, month, setting, postings, splits) }; }
+    try { return { report: kakeiboReport(data, currency, month, setting, postings, splits, excluded) }; }
     catch (error) { return { error: error instanceof Error ? error.message : 'Refleksi bulanan belum dapat dihitung.' }; }
-  }, [data, currency, month, setting, postings, splits]);
+  }, [data, currency, month, setting, postings, splits, excluded]);
   const answer = kakeiboMonth(setting, month, currency);
   const last = kakeiboMonth(setting, previousMonthOf(month), currency);
   const label = monthLabel(month);

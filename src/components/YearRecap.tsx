@@ -7,14 +7,16 @@ import { subscribePrivacyMode } from '../lib/privacyMode';
 import type { SourceDocument } from '../lib/sourceModel';
 import { buildYearRecap, type YearRecap as Recap } from '../lib/yearRecap';
 import Modal from './Modal';
+import { useReportExclusions } from '../hooks/useReportExclusions';
 
 interface Props { data: SourceDocument; currency: Currency; today: string }
 
 function RecapDialog({ data, currency, today, onClose }: Props & { onClose: () => void }) {
+  const excluded = useReportExclusions().exclusions ?? undefined;
   const result = useMemo(() => {
-    try { return { recap: buildYearRecap(data, currency, today) }; }
+    try { return { recap: buildYearRecap(data, currency, today, excluded) }; }
     catch (error) { return { error: error instanceof Error ? error.message : 'Rekap belum dapat dihitung.' }; }
-  }, [data, currency, today]);
+  }, [data, currency, today, excluded]);
   // A preference can already exist when this dialog opens, even if no event reached the app shell.
   const { readHidden } = usePrivacyAmounts();
   const hidden = useSyncExternalStore(subscribePrivacyMode, readHidden);

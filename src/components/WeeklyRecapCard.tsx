@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { maskedMoney, PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import { useReportExclusions } from '../hooks/useReportExclusions';
 import { formatDate, formatMoney, type Currency } from '../lib/finance';
 import type { SourceDocument } from '../lib/sourceModel';
 import type { PostingContext } from '../lib/transferPostings';
@@ -50,10 +51,11 @@ export default function WeeklyRecapCard({ data, currency, today, postings }: Pro
   const { hidden } = usePrivacyAmounts();
   // MW-253: receipt split lines count under their own categories, as on the main report.
   const splits = useReceiptSplits().setting ?? undefined;
+  const excluded = useReportExclusions().exclusions ?? undefined;
   const model = useMemo(() => {
-    try { return { weeks: weeklyRecap(data, currency, today, postings, splits) }; }
+    try { return { weeks: weeklyRecap(data, currency, today, postings, splits, excluded) }; }
     catch (error) { return { error: error instanceof Error ? error.message : 'Rekap mingguan belum dapat dihitung.' }; }
-  }, [data, currency, today, postings, splits]);
+  }, [data, currency, today, postings, splits, excluded]);
   const [picked, setPicked] = useState<string | null>(null);
   return <section className="panel weekly-recap" aria-labelledby="weekly-recap-title" data-testid="weekly-recap">
     <h2 className="stat-label" id="weekly-recap-title">Rekap mingguan · {currency}</h2>

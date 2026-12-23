@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { emergencyProgress, EMERGENCY_MAX_MONTHS, setEmergencyFund, type EmergencyProgress } from '../lib/emergencyFund';
+import { useReportExclusions } from '../hooks/useReportExclusions';
 import { FI_MIN_MONTHS, financialIndependenceTarget } from '../lib/financialIndependence';
 import type { Currency, Wallet } from '../lib/finance';
 import type { SourceDocument } from '../lib/sourceModel';
@@ -44,9 +45,10 @@ function FundBody({ data, currency, today, postings, onRecord }: Omit<Props, 'de
   const [form, setForm] = useState<{ months: number; wallets: string[] } | null>(null);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
+  const excluded = useReportExclusions().exclusions ?? undefined;
   const spending = useMemo(() => {
-    try { return financialIndependenceTarget(data, currency, today).monthlyMedian; } catch { return null; }
-  }, [data, currency, today]);
+    try { return financialIndependenceTarget(data, currency, today, excluded).monthlyMedian; } catch { return null; }
+  }, [data, currency, today, excluded]);
   const progress = useMemo((): EmergencyProgress | null => {
     if (!setting || spending === null) return null;
     try { return emergencyProgress(data, currency, setting, spending, postings); } catch { return null; }
