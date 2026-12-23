@@ -832,18 +832,19 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
   },
   {
     id: 'balikin',
-    title: 'Balikin pemulihan cadangan',
-    summary: 'Salah pilih file cadangan? Isi sebelumnya disimpan dulu dan bisa dibalikin.',
+    title: 'Balikin pemulihan atau impor',
+    summary: 'Salah pilih file cadangan atau mutasi? Isi sebelumnya disimpan dulu dan bisa dibalikin.',
     steps: [
-      'Sebelum “Pulihkan semuanya” mengganti isi browser, Uangku menyimpan salinan isi yang sekarang.',
-      'Buka menu akun, lalu pilih “Balikin ke sebelum pemulihan”. Di bawahnya tertulis kapan salinannya dibuat.',
+      'Sebelum “Pulihkan semuanya” mengganti isi browser, dan sebelum impor mutasi disimpan, Uangku menyimpan salinan isi yang sekarang.',
+      'Buka menu akun, lalu pilih “Balikin ke sebelum pemulihan” atau “Balikin ke sebelum impor”. Di bawahnya tertulis kapan salinannya dibuat.',
       'Periksa jumlah dan bedanya di kotak yang muncul, lalu pilih “Pulihkan semuanya”.',
     ],
     notes: [
-      'Hanya salinan terakhir yang disimpan. Pemulihan berikutnya menggantinya.',
+      'Hanya salinan terakhir yang disimpan. Pemulihan atau impor berikutnya menggantinya.',
       'Membalikin juga menyimpan salinan isi sebelumnya, jadi langkahnya bisa dibalikin lagi.',
       'Salinan ini disimpan di browser ini saja dan ikut hilang kalau data browser dihapus. Untuk cadangan rutin tetap pakai “Cadangkan semuanya”.',
-      'Kalau salinan belum bisa disimpan, pemulihan baru jalan setelah kamu memilih “Cadangkan semuanya”.',
+      'Membalikin impor juga membuang catatan yang dibuat sesudah impor itu. Bedanya terlihat di kotak pemulihan sebelum kamu memilih.',
+      'Kalau salinan belum bisa disimpan, pemulihan atau impor baru jalan setelah kamu memilih “Cadangkan semuanya”.',
     ],
   },
   {
