@@ -3694,6 +3694,69 @@ def wallet_interest(case):
     case.assert_unchanged()
 
 
+def semester_costs(case):
+    """MW-335b (idea 102): start-of-semester costs under their own key; last semester's figure is only read, ledger bytes never change."""
+    page = case.page
+    page.clock.set_system_time('2027-02-01T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    key = 'uangku:semester-costs:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('semester-costs')
+    message = card.get_by_test_id('semester-message')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    card.get_by_role('button', name='Tambah biaya semester', exact=True).click()
+    card.get_by_role('button', name='Simpan biaya', exact=True).click()
+    expect(message).to_have_attribute('role', 'alert')
+    expect(message).to_contain_text('Isi nama biayanya dulu')
+    assert stored() is None
+    card.get_by_label('Nama biaya', exact=True).fill('Buku sintetis')
+    card.get_by_label('Perkiraan jumlah', exact=True).fill('600')
+    card.get_by_label('Jatuh tempo berikutnya', exact=True).fill('2027-02-15')
+    card.get_by_label('Tanggal semester lalu', exact=True).fill('2026-09-15')
+    card.get_by_label('Kategori pengeluaran', exact=True).select_option('Buku')
+    for target_box in [card, card.get_by_test_id('semester-form')]:
+        area = target_box.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.get_by_role('button', name='Simpan biaya', exact=True).click()
+    expect(message).to_contain_text('Biaya semester tersimpan di browser ini.')
+    rows = json.loads(stored())
+    assert [{k: v for k, v in row.items() if k != 'id'} for row in rows] == [
+        {'name': 'Buku sintetis', 'currency': 'TRY', 'amount': 60000, 'dueOn': '2027-02-15', 'lastDueOn': '2026-09-15', 'category': 'Buku'}], rows
+    case.assert_unchanged()
+    # Only the Buku expense from 10 September is within 30 days of 15 September; the August one and the food are not.
+    expect(card.get_by_test_id('semester-total')).to_have_attribute('data-amount', '60000')
+    expect(card.get_by_test_id('semester-total-last')).to_have_attribute('data-amount', '50000')
+    expect(card.get_by_test_id('semester-row')).to_contain_text('14 hari lagi · Buku')
+    expect(card.get_by_test_id('semester-status')).to_contain_text('lebih tinggi')
+    for target_box in [card, card.get_by_test_id('semester-row')]:
+        area = target_box.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(card.get_by_test_id('semester-total')).to_have_attribute('data-amount', '60000')
+    card.get_by_role('button', name='Ubah biaya Buku sintetis', exact=True).click()
+    card.get_by_label('Tanggal semester lalu', exact=True).fill('2027-03-01')
+    card.get_by_role('button', name='Simpan biaya', exact=True).click()
+    expect(message).to_contain_text('Tanggal semester lalu harus sebelum tanggal jatuh tempo.')
+    card.get_by_label('Tanggal semester lalu', exact=True).fill('2026-09-15')
+    card.get_by_label('Perkiraan jumlah', exact=True).fill('450')
+    card.get_by_role('button', name='Simpan biaya', exact=True).click()
+    expect(message).to_contain_text('Perubahan biaya semester tersimpan.')
+    expect(card.get_by_test_id('semester-status')).to_contain_text('lebih rendah')
+    case.assert_unchanged()
+    card.get_by_role('button', name='Ubah biaya Buku sintetis', exact=True).click()
+    card.get_by_role('button', name='Hapus biaya', exact=True).click()
+    expect(message).to_contain_text('Biaya semester dihapus.')
+    assert stored() is None
+    expect(card.get_by_test_id('semester-row')).to_have_count(0)
+    case.assert_unchanged()
+
+
 def credit_cards(case):
     """MW-183a: credit card settings under their own key; the bill and the running spending never change ledger bytes."""
     page = case.page
@@ -5264,6 +5327,13 @@ def cases():
     ], [wallet(opening=1_000_000), wallet('savings', 'Synthetic savings', opening=1_000_000), wallet('depo', 'Synthetic deposit', opening=500_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'wallet-interest-{width}-{theme}', {'width': width, 'theme': theme, 'data': interest_data}, wallet_interest))
+    semester_data = document([
+        entry('book-sept', 50_000, 'expense', date='2026-09-10', category='Buku'),
+        entry('book-aug', 9_000, 'expense', date='2026-08-01', category='Buku'),
+        entry('food-sept', 7_000, 'expense', date='2026-09-12', category='Makan'),
+    ], [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'semester-costs-{width}-{theme}', {'width': width, 'theme': theme, 'data': semester_data}, semester_costs))
     worth_data = document([], [wallet(opening=1_000_000), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash')])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'net-worth-{width}-{theme}', {'width': width, 'theme': theme, 'data': worth_data}, net_worth))

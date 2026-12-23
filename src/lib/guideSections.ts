@@ -589,6 +589,23 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'biaya-semester',
+    title: 'Biaya awal semester',
+    summary: 'Kumpulkan biaya yang datang tiap awal semester dan bandingkan dengan semester lalu.',
+    open: 'overview',
+    steps: [
+      'Di kartu “Biaya awal semester” di Ringkasan, pilih “Tambah biaya semester”.',
+      'Isi nama biaya, perkiraan jumlah, dan tanggal jatuh tempo berikutnya, lalu “Simpan biaya”.',
+      'Supaya ada patokan, isi juga tanggal semester lalu dan kategori pengeluarannya.',
+      'Setelah semester lewat, pilih “Ubah” lalu geser kedua tanggalnya ke semester berikutnya.',
+    ],
+    notes: [
+      'Angka semester lalu adalah pengeluaran di kategori itu, di dompet dengan mata uang yang sama, dari 30 hari sebelum sampai 30 hari sesudah tanggal semester lalu.',
+      'Totalnya hanya menghitung biaya yang tanggalnya belum lewat, per mata uang.',
+      'Uangku tidak mencatat atau memindahkan uang di sini. Biaya awal semester ikut “Cadangkan semuanya”.',
+    ],
+  },
+  {
     id: 'kekayaan-bersih',
     title: 'Kekayaan bersih',
     summary: 'Semua yang kamu punya dikurangi semua utang, per mata uang, dalam satu angka.',

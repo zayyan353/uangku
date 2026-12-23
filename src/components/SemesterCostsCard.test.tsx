@@ -32,9 +32,12 @@ const render = () => renderToStaticMarkup(<SemesterCostsCard data={data} today="
 const plain = (html: string) => html.replace(/[\u00a0\u202f]/g, ' ');
 
 describe('MW-335a semester costs card', () => {
-  it('shows nothing until a cost is stored', () => {
+  it('explains itself and offers the form until a cost is stored (MW-335b)', () => {
     stored.rows = []; stored.error = '';
-    expect(render()).toBe('');
+    const html = render();
+    expect(html).toContain('Catat biaya yang datang tiap awal semester');
+    expect(html).toContain('>Tambah biaya semester</button>');
+    expect(html).not.toContain('semester-totals');
   });
 
   it('lists each cost with the days left and last semester, and totals the costs still to come', () => {
@@ -51,6 +54,7 @@ describe('MW-335a semester costs card', () => {
     expect(html).toContain('Semester lalu Rp 500.000 (30 hari sebelum dan sesudah');
     expect(html).toContain('Perkiraan sekarang Rp 100.000 lebih tinggi.');
     expect(html).toContain('Isi kategori dan tanggal semester lalu untuk melihat angka semester lalu.');
+    expect(html).toContain('aria-label="Ubah biaya Buku contoh"');
   });
 
   it('hides the names, categories and amounts when amounts are hidden', () => {
@@ -70,6 +74,7 @@ describe('MW-335a semester costs card', () => {
     const html = render();
     expect(html).toContain('role="alert"');
     expect(html).not.toContain('semester-row');
+    expect(html).not.toContain('Tambah biaya semester');
     stored.error = '';
   });
 });

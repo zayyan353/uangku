@@ -1,5 +1,8 @@
 import { isCurrencyCode } from './currencyCatalog';
-import { isValidDate, type Currency, type State } from './finance';
+import { UNCATEGORIZED } from './categorySettings';
+import { isValidDate, parseMoney, type Currency, type State } from './finance';
+import { formatMoneyInput } from './moneyFormatting';
+import { moneyInputProblem } from './moneyInputProblem';
 
 /**
  * MW-335a (idea 102): the costs that come at the start of every semester, such as tuition, books, tools and a
@@ -138,4 +141,51 @@ export function semesterTotals(state: State, rows: readonly SemesterCost[], toda
     totals.set(row.currency, total);
   }
   return [...totals.values()];
+}
+
+/** MW-335b: the text of the cost form. The last due day and the category may stay blank. */
+export interface SemesterCostInput { name: string; currency: Currency; amount: string; dueOn: string; lastDueOn: string; category: string }
+
+export function semesterCostInput(row: SemesterCost | undefined, currency: Currency): SemesterCostInput {
+  if (!row) return { name: '', currency, amount: '', dueOn: '', lastDueOn: '', category: '' };
+  return { name: row.name, currency: row.currency, amount: formatMoneyInput(row.amount, row.currency), dueOn: row.dueOn, lastDueOn: row.lastDueOn ?? '', category: row.category ?? '' };
+}
+
+/** The categories with expenses, for the form's list, in alphabetical order. */
+export function semesterCategories(state: State): string[] {
+  const names = new Set<string>();
+  for (const entry of state.entries) if (entry.type === 'expense' && entry.category && entry.category !== UNCATEGORIZED) names.add(entry.category);
+  return [...names].sort((a, b) => a.localeCompare(b, 'id-ID'));
+}
+
+/**
+ * The list with the form's cost in place of `id` (or added when no cost has that id). Throws, with the field named,
+ * when a value cannot be read.
+ */
+export function applySemesterCostInput(rows: readonly SemesterCost[], id: string, input: SemesterCostInput): SemesterCost[] {
+  const name = cleanText(input.name);
+  if (!name) throw new Error('Isi nama biayanya dulu, misalnya Buku.');
+  if (name.length > MAX_NAME) throw new Error(`Nama biaya paling panjang ${MAX_NAME} huruf.`);
+  if (!input.amount.trim()) throw new Error('Isi perkiraan jumlahnya dulu.');
+  const amount = parseMoney(input.amount, input.currency);
+  if (amount === null) throw new Error(`Perkiraan jumlah: ${moneyInputProblem(input.amount, input.currency) ?? 'nominal belum terbaca.'}`);
+  if (amount <= 0) throw new Error('Perkiraan jumlah harus lebih dari nol.');
+  if (amount > MAX_AMOUNT) throw new Error('Perkiraan jumlah terlalu besar untuk dihitung dengan tepat.');
+  if (!validDay(input.dueOn.trim())) throw new Error('Isi tanggal jatuh temponya dulu.');
+  const row: SemesterCost = { id, name, currency: input.currency, amount, dueOn: input.dueOn.trim() };
+  const last = input.lastDueOn.trim();
+  if (last) {
+    if (!validDay(last)) throw new Error('Tanggal semester lalu belum valid.');
+    if (last >= row.dueOn) throw new Error('Tanggal semester lalu harus sebelum tanggal jatuh tempo.');
+    row.lastDueOn = last;
+  }
+  const category = cleanText(input.category);
+  if (category) row.category = category;
+  const exists = rows.some(item => item.id === id);
+  return validateSemesterCosts(exists ? rows.map(item => item.id === id ? row : item) : [...rows, row]);
+}
+
+/** The list without the cost `id`. */
+export function removeSemesterCost(rows: readonly SemesterCost[], id: string): SemesterCost[] {
+  return rows.filter(row => row.id !== id);
 }
