@@ -9501,3 +9501,19 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   app dibuka offline; ukuran ini dipilih dulu dan bisa diganti nanti.
   Pilihan bahasanya masih tersembunyi sampai MW-326c.
   *Tes:* `language.test.ts` (pola pendek), `src/i18n/kamus.test.ts`.
+- [x] **MW-326c — Pilihan Bahasa di menu akun dan tanggal ikut bahasa (ide 49)** (S)
+  Menu akun punya pilihan Bahasa (Bahasa Indonesia, English, Türkçe), di atas
+  Ukuran huruf. Nama tiap bahasa ditulis dalam bahasanya sendiri dan tidak ikut
+  diterjemahkan. Memilih bahasa memuat ulang halaman, supaya nama bulan dan hari
+  dari `Intl.DateTimeFormat` ikut bahasa itu (`dateLocale()` di `language.ts`).
+  *Butuh keputusan (diambil agen, mudah dibalik):* angka dan nominal tetap
+  berformat Indonesia (titik ribuan, koma desimal) di semua bahasa, karena
+  nominal diketik dan dibaca balik dengan format itu; mengganti format angka
+  per bahasa butuh pengurai nominal yang ikut berubah. Pilihan bahasa adalah
+  pilihan perangkat dan tidak ikut cadangan. Tab lain yang terbuka ganti bahasa
+  langsung, tanggalnya ikut setelah dimuat ulang.
+  Kalimat "lebih tinggi/rendah" di kartu biaya harian kini dua kalimat utuh.
+  *Tes:* `language.test.ts` (`dateLocale`), `LanguageSetting.test.tsx`,
+  `kamus.test.ts` (setiap teks layar punya terjemahan kecuali kata kunci bank
+  dan kode yang tercatat; tombol yang dikutip “…” memakai kata yang sama dengan
+  tombolnya), `kerangka_browser.py` `run_language_picker`.
