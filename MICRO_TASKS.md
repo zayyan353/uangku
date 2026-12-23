@@ -9837,6 +9837,16 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   seluruh buku. Kunci untuk dompet yang dihapus (hanya dompet tanpa transaksi) tidak menjaga apa pun.
   *Tes:* `monthLocks.test.ts` (dompet terhapus).
   *Belum terbukti:* alur di browser menyusul bersama kartu "Kunci bulan" di MW-343c.
+- [x] **MW-343c — Kartu "Kunci bulan" di Ringkasan (ide 114, bagian 3)** (S)
+  Kartu di Ringkasan (tampilan lengkap) memilih dompet dan satu dari dua belas bulan terakhir yang
+  sudah lewat, lalu menunjukkan saldo akhir bulan itu di catatan sebelum dikunci, supaya dicocokkan
+  dulu dengan rekening koran. Setiap kunci tampil dengan saldo saat dikunci dan apakah catatan masih
+  sama (misalnya setelah cadangan lama dipulihkan), dengan tombol "Buka kunci". Mode privasi
+  menyembunyikan nominal dan nama dompet. Catatan di panduan "Cek saldo".
+  *Tes:* `MonthLocksCard.test.tsx`, `monthLocks.test.ts`, `cashflow_browser.py` (month-locks, 1440,
+  390 gelap, 320): kunci November, nominal transaksi November ditolak dengan alasannya dan buku
+  tidak berubah, keterangan tetap bisa diubah, lalu kunci dibuka.
+  *Belum terbukti:* Safari di iPhone dan iPad asli.
 
 - [x] **MW-329b — Beberapa profil, bagian 2: menu Profil (ide 50)** (M)
   “Profil” di menu akun membuka daftar profil di browser ini: tambah profil

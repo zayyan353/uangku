@@ -115,6 +115,7 @@ import IncomeForecastCard from './components/IncomeForecastCard';
 import IncomeSourcesCard from './components/IncomeSourcesCard';
 import CustomReportsCard from './components/CustomReportsCard';
 import ScopeBudgetsCard from './components/ScopeBudgetsCard';
+import MonthLocksCard from './components/MonthLocksCard';
 import WalletMinimumCard from './components/WalletMinimumCard';
 import WalletMinimumWarning from './components/WalletMinimumWarning';
 import SpendingCalendar from './components/SpendingCalendar';
@@ -1746,6 +1747,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           {!data.demo && <PortfolioCard demo={false} currency={currency} currencies={visibleCurrencies} today={clockDay} />}
           {!data.demo && <CostPerUseCard demo={false} currency={currency} currencies={visibleCurrencies} today={clockDay} state={data.state} />}
           {!data.demo && <WalletMinimumCard demo={false} data={data} postings={postingContext} />}
+          {!data.demo && <MonthLocksCard data={data} today={clockDay} />}
           {!data.demo && <PayPeriodCard demo={false} data={data} currency={currency} today={clockDay} budgets={monthlyBudgets} totalLimit={totalLimit} />}
           {!data.demo && <KakeiboCard demo={false} data={data} currency={currency} month={month} postings={postingContext} />}
           {!data.demo && <SavingTargetsCard demo={false} data={data} currency={currency} today={clockDay} />}

@@ -154,3 +154,15 @@ export function assertLockedMonthsUnchanged(previous: SourceDocument, next: Sour
 export function lockStillMatches(data: SourceDocument, lock: MonthLock): boolean {
   return monthClosing(data, lock.walletId, lock.month) === lock.closing;
 }
+
+/** MW-343c: the ended months offered for a lock, newest first: the `count` months before the month of `today`. */
+export function lockableMonths(today: string, count = 12): string[] {
+  let year = Number(today.slice(0, 4)), month = Number(today.slice(5, 7));
+  const months: string[] = [];
+  for (let index = 0; index < count; index += 1) {
+    month -= 1;
+    if (month === 0) { month = 12; year -= 1; }
+    months.push(`${year}-${String(month).padStart(2, '0')}`);
+  }
+  return months;
+}
