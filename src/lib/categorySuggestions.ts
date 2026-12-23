@@ -4,7 +4,7 @@ import { entrySignedAmount, type Entry } from './finance';
 import type { SourceDocument, SourceFact } from './sourceModel';
 import { entryFingerprintVersion, indexBankWording } from './bankWording';
 import { confirmedBankEntryType, interpretBankDescription, type BankDescriptionInterpretation } from './bankDescription';
-import { createHistorySuggester } from './categoryLearning';
+import { createHistorySuggester, SAMPLE_SIZE } from './categoryLearning';
 import { archivedReadOnlyEntryIds } from './walletLifecycle';
 
 export function createCategorySuggester(settings: CategorySettings) {
@@ -57,6 +57,16 @@ export function entryCategorySuggestions(data: SourceDocument, settings: Categor
       if (!learned) return [];
       return [{ entry, historyMerchant: learned.merchant, bank: interpretBankDescription(description, { signedAmount, fingerprintVersion }),
         match: { kind: 'suggestions', suggestions: [{ category: learned.category, reason: learned.reason, ruleId: 'merchant-history' }] } }];
+    }
+    // MW-347b (idea 118): a keyword rule's guess gives way to the owner's own corrections at the same place.
+    if (match.kind === 'auto' && !confirmation && entry.type !== 'unreviewed' && isUncategorized(entry.category) && match.suggestions[0] && !match.suggestions[0].ruleId.startsWith('bank-')) {
+      history ??= createHistorySuggester(eligible, row => wording.get(row.id)?.description ?? row.note, settings.names);
+      const learned = history(description, entry.date), rule = match.suggestions[0];
+      if (learned && learned.category !== rule.category) {
+        const corrected = { category: learned.category, reason: `${learned.reason} Aturan kata kunci menebak ${rule.category}, tetapi riwayatnya dipakai karena lebih baru.`, ruleId: 'merchant-history' };
+        return [{ entry, historyMerchant: learned.merchant, bank: interpretBankDescription(description, { signedAmount, fingerprintVersion }), ...(confirmation ? { confirmation } : {}),
+          match: learned.matches >= SAMPLE_SIZE ? { kind: 'auto', suggestions: [corrected] } : { kind: 'suggestions', suggestions: [corrected, rule] } }];
+      }
     }
     return [{ entry, match, bank: interpretBankDescription(description, { signedAmount, fingerprintVersion }), ...(confirmation ? { confirmation } : {}) }];
   });

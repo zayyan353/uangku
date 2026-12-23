@@ -70,3 +70,26 @@ describe('category suggestions learned from transaction history', () => {
     }
   });
 });
+
+describe('MW-347b a keyword rule gives way to the owner’s corrections (idea 118)', () => {
+  const shop = 'STARBUCKS CONTOH';
+  const blank: Entry = { ...target, note: shop };
+  const corrected = (id: string, day: number, category = shopping) => past(id, category, { note: `${shop} #F-00000${id}`, date: `2026-06-2${day}` });
+
+  it('fills the corrected category when the last five agree, and keeps the rule as the second choice when only three do', () => {
+    const strong = entryCategorySuggestions(document([blank, ...[1, 2, 3, 4, 5].map(day => corrected(String(day), day))]), settings);
+    expect(strong[0]).toMatchObject({ historyMerchant: 'starbucks contoh', match: { kind: 'auto', suggestions: [{ category: shopping, ruleId: 'merchant-history',
+      reason: '5 dari 5 transaksi terakhir “starbucks contoh” memakai Belanja. Aturan kata kunci menebak Makan & minum, tetapi riwayatnya dipakai karena lebih baru.' }] } });
+    const weak = entryCategorySuggestions(document([blank, corrected('1', 1), corrected('2', 2), corrected('3', 3), corrected('4', 4, food), corrected('5', 5, food)]), settings);
+    expect(weak[0].match.kind).toBe('suggestions');
+    expect(weak[0].match.suggestions.map(suggestion => suggestion.category)).toEqual([shopping, food]);
+  });
+
+  it('keeps the rule when history agrees with it or is too thin', () => {
+    for (const entries of [[1, 2, 3].map(day => corrected(String(day), day, food)), [corrected('1', 1), corrected('2', 2)]]) {
+      const [row] = entryCategorySuggestions(document([blank, ...entries]), settings);
+      expect(row).not.toHaveProperty('historyMerchant');
+      expect(row.match).toMatchObject({ kind: 'auto', suggestions: [{ category: food }] });
+    }
+  });
+});
