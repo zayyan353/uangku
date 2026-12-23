@@ -5511,5 +5511,12 @@
 "tidak ada di {0}": "none in {0}",
 "Paling naik": "Grew most",
 "Paling turun": "Fell most",
-"Hanya yang terkonfirmasi di rekening dan e-wallet, tanpa pindah uang antar dompetmu, sama seperti ringkasan bulanan.": "Only confirmed records in accounts and e-wallets, without moves between your wallets, as in the monthly summary."
+"Hanya yang terkonfirmasi di rekening dan e-wallet, tanpa pindah uang antar dompetmu, sama seperti ringkasan bulanan.": "Only confirmed records in accounts and e-wallets, without moves between your wallets, as in the monthly summary.",
+"Rekap bulanan": "Monthly recap",
+"Bulan yang sudah lewat dalam satu kartu: masuk dibanding keluar, kategori paling boros, dan yang paling berubah.": "A finished month on one card: money in against money out, the biggest spending categories, and what changed most.",
+"Buka kartu “Rekap bulanan” di Ringkasan, di bawah “Rekap mingguan”. Yang tampil pertama adalah bulan terakhir yang sudah selesai.": "Open the “Monthly recap” card on Overview, below “Weekly recap”. It opens on the last finished month.",
+"Pilih bulan lain di “Bulan”; ada sampai 12 bulan, mulai dari bulan pertama yang ada catatannya.": "Pick another month under “Month”; up to 12 months are offered, from the first month with records.",
+"Baca pemasukan, pengeluaran, dan selisihnya dibanding bulan sebelumnya, lalu tiga kategori paling boros dan kategori yang paling naik dan paling turun.": "Read income, spending and the difference against the month before, then the three biggest spending categories and the ones that grew and fell most.",
+"Bulan yang masih berjalan belum ikut. Untuk bulan ini, lihat ringkasan bulanan di atas.": "The month still running isn't included. For this month, see the monthly summary above.",
+"Hitungannya sama dengan tren bulanan: pemasukan dan pengeluaran terkonfirmasi di rekening dan e-wallet, tanpa pindah uang antar dompetmu. Transaksi yang dikecualikan dari laporan tetap tidak ikut.": "It counts the same as the monthly trend: confirmed income and spending in accounts and e-wallets, without moves between your wallets. Transactions left out of the report stay out."
 }

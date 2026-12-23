@@ -5511,5 +5511,12 @@
 "tidak ada di {0}": "{0} ayında yok",
 "Paling naik": "En çok artan",
 "Paling turun": "En çok azalan",
-"Hanya yang terkonfirmasi di rekening dan e-wallet, tanpa pindah uang antar dompetmu, sama seperti ringkasan bulanan.": "Aylık özetteki gibi yalnızca hesap ve e-cüzdanlardaki onaylanmış kayıtlar; cüzdanların arasındaki aktarımlar hariç."
+"Hanya yang terkonfirmasi di rekening dan e-wallet, tanpa pindah uang antar dompetmu, sama seperti ringkasan bulanan.": "Aylık özetteki gibi yalnızca hesap ve e-cüzdanlardaki onaylanmış kayıtlar; cüzdanların arasındaki aktarımlar hariç.",
+"Rekap bulanan": "Aylık özet",
+"Bulan yang sudah lewat dalam satu kartu: masuk dibanding keluar, kategori paling boros, dan yang paling berubah.": "Biten bir ay tek kartta: giren ve çıkan para, en çok harcanan kategoriler ve en çok değişenler.",
+"Buka kartu “Rekap bulanan” di Ringkasan, di bawah “Rekap mingguan”. Yang tampil pertama adalah bulan terakhir yang sudah selesai.": "Özet'te “Haftalık özet”in altındaki “Aylık özet” kartını aç. İlk olarak biten son ay görünür.",
+"Pilih bulan lain di “Bulan”; ada sampai 12 bulan, mulai dari bulan pertama yang ada catatannya.": "“Ay” alanından başka bir ay seç; kayıtların olduğu ilk aydan başlayarak en fazla 12 ay var.",
+"Baca pemasukan, pengeluaran, dan selisihnya dibanding bulan sebelumnya, lalu tiga kategori paling boros dan kategori yang paling naik dan paling turun.": "Bir önceki aya göre geliri, gideri ve farkı oku; ardından en çok harcanan üç kategoriyi ve en çok artan ile azalanı gör.",
+"Bulan yang masih berjalan belum ikut. Untuk bulan ini, lihat ringkasan bulanan di atas.": "Devam eden ay dahil değil. Bu ay için yukarıdaki aylık özete bak.",
+"Hitungannya sama dengan tren bulanan: pemasukan dan pengeluaran terkonfirmasi di rekening dan e-wallet, tanpa pindah uang antar dompetmu. Transaksi yang dikecualikan dari laporan tetap tidak ikut.": "Aylık eğilimle aynı hesaplanır: hesap ve e-cüzdanlardaki onaylanmış gelir ve giderler, cüzdanların arasındaki aktarımlar hariç. Rapordan çıkarılan işlemler yine dahil olmaz."
 }

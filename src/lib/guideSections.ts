@@ -430,6 +430,22 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'rekap-bulanan',
+    title: 'Rekap bulanan',
+    summary: 'Bulan yang sudah lewat dalam satu kartu: masuk dibanding keluar, kategori paling boros, dan yang paling berubah.',
+    open: 'overview',
+    steps: [
+      'Buka kartu “Rekap bulanan” di Ringkasan, di bawah “Rekap mingguan”. Yang tampil pertama adalah bulan terakhir yang sudah selesai.',
+      'Pilih bulan lain di “Bulan”; ada sampai 12 bulan, mulai dari bulan pertama yang ada catatannya.',
+      'Baca pemasukan, pengeluaran, dan selisihnya dibanding bulan sebelumnya, lalu tiga kategori paling boros dan kategori yang paling naik dan paling turun.',
+    ],
+    notes: [
+      'Bulan yang masih berjalan belum ikut. Untuk bulan ini, lihat ringkasan bulanan di atas.',
+      'Hitungannya sama dengan tren bulanan: pemasukan dan pengeluaran terkonfirmasi di rekening dan e-wallet, tanpa pindah uang antar dompetmu. Transaksi yang dikecualikan dari laporan tetap tidak ikut.',
+      'Kartu ini hanya membaca catatanmu, jadi tidak ada yang disimpan dan cadangan tidak berubah.',
+    ],
+  },
+  {
     id: 'skenario-kebebasan',
     title: 'Skenario kebebasan finansial',
     summary: 'Geser setoran, imbal hasil, pengeluaran, dan persen yang ditarik untuk melihat kapan angka kebebasan finansial tercapai.',

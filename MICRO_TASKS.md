@@ -9836,3 +9836,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   mulai bulan pertama yang ada catatannya). Isinya pemasukan, pengeluaran, dan selisih dibanding bulan sebelumnya,
   tiga kategori paling boros dengan bagiannya, serta kategori yang paling naik dan paling turun. Angkanya dari hitungan
   yang sama dengan tren bulanan, jadi transaksi yang dikecualikan tetap tidak ikut. Hanya membaca; tidak ada data baru.
+- [x] **MW-349b — Rekap bulanan, bagian 2: panduan dan tes browser (ide 119)** (S)
+  Panduan punya bagian "Rekap bulanan". Tes browser `monthly-recap-*` (1440 terang, 390 gelap, 320 terang) memakai
+  data buatan: November dibanding Oktober, pilih bulan lain, mode sembunyikan nominal, kontras, dan tidak ada
+  geser samping. Byte catatan keuangan tidak berubah karena kartu ini hanya membaca.
