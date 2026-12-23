@@ -39,6 +39,7 @@ import { CARD_INSTALLMENTS_LIMIT, serializeCardInstallments, validateCardInstall
 import { CARD_EXTRAS_LIMIT, serializeCardExtras, validateCardExtras, type CardExtra } from './cardExtras';
 import { WALLET_INTEREST_LIMIT, serializeWalletInterest, validateWalletInterest, type WalletInterest } from './walletInterest';
 import { SEMESTER_COSTS_LIMIT, serializeSemesterCosts, validateSemesterCosts, type SemesterCost } from './semesterCosts';
+import { CUSTOM_REPORTS_LIMIT, serializeCustomReports, validateCustomReports, type SavedReport } from './customReports';
 import { NewerVersionError, rejectNewerVersion } from './newerVersion';
 import { sourceKeys } from './sourceModel';
 import { MAX_RESTORE_BYTES, serializeBackup, readLedgerEnvelope, type StoredData } from './storage';
@@ -49,7 +50,7 @@ const FULL_BACKUP_FIELDS = ['app', 'version', 'ledger', 'categorySettings'] as c
 // templates stay byte-identical to earlier backups.
 // MW-174: the overall spending limit, the reference rates and the investment values follow the same rule.
 // MW-178c: so does the debt list, and MW-182a the savings goals.
-const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'categoryIcons', 'events', 'payPeriod', 'budgetRollover', 'merchantWatches', 'friendSplits', 'workHours', 'emergencyFund', 'officialInflation', 'portfolio', 'kakeibo', 'saveRules', 'challenge52', 'savingTargets', 'weeklyBudgets', 'viewMode', 'costPerUse', 'receiptSplits', 'noSpend', 'needsWants', 'walletMinimums', 'balanceChecks', 'subscriptionMarks', 'valueHistory', 'reportExclusions', 'walletGroups', 'cardInstallments', 'cardExtras', 'walletInterest', 'semesterCosts'] as const;
+const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'categoryIcons', 'events', 'payPeriod', 'budgetRollover', 'merchantWatches', 'friendSplits', 'workHours', 'emergencyFund', 'officialInflation', 'portfolio', 'kakeibo', 'saveRules', 'challenge52', 'savingTargets', 'weeklyBudgets', 'viewMode', 'costPerUse', 'receiptSplits', 'noSpend', 'needsWants', 'walletMinimums', 'balanceChecks', 'subscriptionMarks', 'valueHistory', 'reportExclusions', 'walletGroups', 'cardInstallments', 'cardExtras', 'walletInterest', 'semesterCosts', 'customReports'] as const;
 
 /**
  * MW-174: values kept under their own keys beside the ledger. Each is undefined when the file has no such section
@@ -100,6 +101,8 @@ export interface FullBackupExtras {
   walletInterest?: WalletInterest[];
   /** MW-335a: biaya awal semester. */
   semesterCosts?: SemesterCost[];
+  /** MW-339a: laporan buatan sendiri. */
+  customReports?: SavedReport[];
 }
 
 export type RestoreFile =
@@ -162,6 +165,7 @@ export function fullBackupExtraLabels(file: FullBackupExtras): string[] {
     ...(file.cardExtras ? ['limit dan poin kartu'] : []),
     ...(file.walletInterest ? ['bunga dompet'] : []),
     ...(file.semesterCosts ? ['biaya awal semester'] : []),
+    ...(file.customReports ? ['laporan buatan sendiri'] : []),
   ];
 }
 
@@ -212,7 +216,8 @@ export function serializeFullBackup(ledger: StoredData, categorySettings: Catego
     + section('cardInstallments', serializeCardInstallments(extras.cardInstallments ?? []))
     + section('cardExtras', serializeCardExtras(extras.cardExtras ?? []))
     + section('walletInterest', serializeWalletInterest(extras.walletInterest ?? []))
-    + section('semesterCosts', serializeSemesterCosts(extras.semesterCosts ?? []));
+    + section('semesterCosts', serializeSemesterCosts(extras.semesterCosts ?? []))
+    + section('customReports', serializeCustomReports(extras.customReports ?? []));
   // Embed the existing financial wire JSON directly, including its codec version.
   return `{"app":"${FULL_BACKUP_APP}","version":1,"ledger":${serializeBackup(ledger)},"categorySettings":${JSON.stringify(settings)}${budgetSection}${templateSection}${extraSections}}`;
 }
@@ -341,5 +346,7 @@ export function parseRestoreFile(text: string): RestoreFile {
   if (walletInterest) extras.walletInterest = walletInterest;
   const semesterCosts = extra('semesterCosts', SEMESTER_COSTS_LIMIT, 'biaya awal semester', validateSemesterCosts);
   if (semesterCosts) extras.semesterCosts = semesterCosts;
+  const customReports = extra('customReports', CUSTOM_REPORTS_LIMIT, 'laporan buatan sendiri', validateCustomReports);
+  if (customReports) extras.customReports = customReports;
   return { kind: 'full', ledger: readLedgerEnvelope(full.ledger), categorySettings, ...(budgets ? { budgets } : {}), ...(templates ? { templates } : {}), ...extras };
 }
