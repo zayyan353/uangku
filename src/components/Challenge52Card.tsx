@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { formatDate, formatMoney, type Currency } from '../lib/finance';
 import { CHALLENGE_WEEKS, challengeStatus, startChallenge52, tickChallenge52, untickChallenge52, type Challenge52, type ChallengeWeek } from '../lib/challenge52';
 import { useChallenge52 } from '../hooks/useChallenge52';
-import { currencyScale } from '../lib/currencyCatalog';
+import { exampleAmount } from '../lib/exampleAmount';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 
@@ -23,7 +23,7 @@ export default function Challenge52Card({ demo, ...props }: Props) {
 
 /** MW-277: the worked example names its currency, with a part that fits it (Rp 10.000, or 10 of anything else). */
 export function exampleText(currency: Currency): string {
-  const part = (currency === 'IDR' ? 10_000 : 10) * currencyScale(currency);
+  const part = exampleAmount(currency);
   return `Dengan ${formatMoney(part, currency)} per bagian, totalnya ${formatMoney(part * 1378, currency)} setahun.`;
 }
 

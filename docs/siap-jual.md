@@ -207,8 +207,8 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Kartu kredit | ~~MW-183b~~ beres (lihat Aman dibelanjakan) |
 | Patungan dan utang teman | ~~MW-196b catat pelunasan langsung dari kartu~~ beres |
 | Target tabungan | ~~MW-182b tagihan tahunan sebagai target~~ beres: tombol “Ulangi tahun depan” |
-| Aturan nabung kecil | Periksa standar |
-| Tantangan 52 minggu | Periksa standar |
+| Aturan nabung kecil | ~~Periksa standar~~ beres di MW-281: contohnya kini menyebut mata uang target |
+| Tantangan 52 minggu | ~~Periksa standar~~ beres di MW-277 dan MW-281: contohnya menyebut mata uang |
 | Hitungan pembulatan | ~~MW-197b catat sebagai transfer~~ beres: tombol “Catat ke tabungan” |
 | Harga dalam jam kerja | ~~MW-199b perkiraan gaji sebagai pemasukan~~ beres: centang di “Perkiraan saldo akhir bulan” |
 | Dana darurat | ~~MW-200b catat setoran langsung~~ beres: tombol “Catat setoran” |

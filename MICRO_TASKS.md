@@ -7870,7 +7870,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   - [x] **b.** (S) Kelompok ikut berganti saat kategori diganti namanya.
     *Beres di MW-251* (siap jual D1).
 
-- [ ] **MW-206 — Aturan nabung kecil**
+- [x] **MW-206 — Aturan nabung kecil**
   Permintaan pemilik 16 Desember 2026 (ide 33 dari daftar ide app keuangan
   lain): aturan kecil yang menghitung berapa yang bisa disisihkan ke target
   tabungan, misalnya “tiap beli kopi, sisihkan 10.000”.
@@ -7893,7 +7893,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
     browser `save-rules-*` di `tests/cashflow_browser.py`.
     *Belum terbukti:* tes browser hanya dijalankan di CI.
 
-- [ ] **MW-207 — Tantangan nabung 52 minggu**
+- [x] **MW-207 — Tantangan nabung 52 minggu**
   Permintaan pemilik 16 Desember 2026 (ide 34 dari daftar ide app keuangan
   lain): minggu pertama nabung satu bagian, minggu kedua dua bagian, dan
   seterusnya sampai 52 bagian, dengan centang tiap minggu.
@@ -9003,3 +9003,14 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   masih menulis "Pilih catatan di halaman ini untuk kategori massal."
   Kalimat itu kini muncul hanya kalau ada catatan yang bisa dipilih.
   *Tes:* `useHistoryView.test.tsx`.
+
+- [x] **MW-281 — periksa standar: Aturan nabung kecil dan Tantangan 52 minggu** (S)
+  Delapan standar siap jual dicek untuk dua kartu ini: semua sub-tugas
+  beres, keduanya ikut "Cadangkan semuanya", ada di Panduan, menyembunyikan
+  nominal di mode privasi, menolak nominal yang terlalu besar, dan punya tes
+  unit dan browser. Satu temuan: contoh "sisihkan 10.000" tanpa mata uang.
+  Contoh di kedua kartu kini memakai `exampleAmount` (Rp 10.000, atau 10
+  untuk mata uang lain) dan menyebut mata uangnya. Induk MW-206 dan MW-207
+  dicentang karena semua sub-tugasnya sudah selesai.
+  *Tes:* `exampleAmount.test.ts`, `SaveRulesCard.test.tsx`,
+  `Challenge52Card.test.tsx`.
