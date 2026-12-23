@@ -8948,3 +8948,11 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   ribuan Rupiah, desimal Lira, jumlah kosong, pendek atau tak terbaca, dan
   jumlah yang disamarkan saat mode privasi menyala. Tampilan tidak berubah.
   *Tes:* `MoneyEcho.test.tsx`.
+
+- [x] **MW-274 — tes untuk daftar "Transfer antar dompet"** (S)
+  Ditemukan saat periksa standar 8: tes browser untuk pencari pasangan
+  transfer tidak pernah sampai ke catatan "Ada catatan lain dengan nominal
+  sama". Tes baru memeriksa daftar kosong, dua sisi pasangan dengan
+  nominalnya, catatan nominal kembar, dan jumlah serta keterangan yang
+  disamarkan saat mode privasi menyala. Tampilan tidak berubah.
+  *Tes:* `TransferPairFinder.test.tsx`.
