@@ -9484,3 +9484,17 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `language.test.ts`, `src/i18n/kamus.test.ts` (kunci sama di dua bahasa,
   tidak ada kunci basi, bagian {n} tidak hilang), `kerangka_browser.py`
   `run_language`.
+- [x] **MW-328a — Jarak dan tepi kartu Ringkasan** (S)
+  Laporan pemilik dari iPhone (23 Des 2026): kartu “Setahun uangmu” menempel di
+  bawah kartu “Pembagian 50/30/20”, dan teksnya mulai lebih ke kiri dari kartu
+  lain. Penyebabnya, kartu di Ringkasan memakai dua cara memberi jarak (ada yang
+  memberi jarak di atas, ada yang di bawah), jadi dua kartu tertentu yang
+  berurutan tidak berjarak sama sekali; dan strip ekspor memakai padding 16px
+  sendiri. Sekarang jarak di Ringkasan menjadi milik kartu di bawahnya
+  (`.overview-stack`), apa pun kartu yang tampil di atasnya menurut bulan dan
+  mode, dan strip “Setahun uangmu” serta “Salin data bulan ini” memakai tepi
+  dalam yang sama dengan kartu lain.
+  *Tes:* `cashflow_browser.py` `overview_stack_spacing` di kasus needs-wants pada
+  lebar 1440, 820, 390, dan 320 (jarak antarkartu minimal `--block-gap`, tepi
+  dalam semua kartu sama).
+  *Belum terbukti:* tampilan di iPhone dan iPad asli.
