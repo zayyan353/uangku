@@ -2,7 +2,7 @@ import { BookOpen, Search } from 'lucide-react';
 import { useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Modal from './Modal';
-import { filterGuideSections } from '../lib/guideSections';
+import { rankGuideSections } from '../lib/guideSections';
 
 const SHOWN = 8;
 
@@ -25,7 +25,7 @@ function GuideSearchDialog({ onClose, onOpenSection, onOpenGuide }: { onClose: (
   const [query, setQuery] = useState('');
   const inputId = useId();
   const typed = query.trim().length > 0;
-  const found = typed ? filterGuideSections(query) : [];
+  const found = typed ? rankGuideSections(query) : [];
   return <Modal title="Cari di panduan" subtitle="Ketik topik atau nama tombol yang kamu lihat." onClose={onClose}>
     <div className="modal-body guide-search-dialog">
       <label className="search-input guide-search" htmlFor={inputId}><Search size={16} aria-hidden="true" />
