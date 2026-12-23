@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CURRENCY_CATALOG, CURRENCY_CATALOG_SOURCE, LEGACY_CURRENCY_CODES, convertMinorCurrency,
-  currencyDigits, currencyInfo, currencyScale, deriveCurrencyRate, isCurrencyCode, isCurrencyConversionConsistent, type Currency } from './currencyCatalog';
+  currencyDigits, currencyInfo, currencyName, isEverydayCurrency, currencyScale, deriveCurrencyRate, isCurrencyCode, isCurrencyConversionConsistent, type Currency } from './currencyCatalog';
 import { CURRENCIES, formatMoney, parseMoney, validateEntry, validateWallet, type Entry, type State } from './finance';
 import { formatMoneyInput } from './moneyFormatting';
 import { createHistoryIndex, queryHistory } from './historyView';
@@ -131,5 +131,24 @@ describe('all currencies remain independently reportable', () => {
     expect(buildCashflowReport(document, { ...query, currency: 'JPY' })).toMatchObject({ inflow: 0, outflow: 1234, closingBalance: 8766 });
     expect(buildCashflowReport(document, { ...query, currency: 'KWD' })).toMatchObject({ inflow: 0, outflow: 1234, closingBalance: 3766 });
     expect(JSON.stringify(data)).toBe(before);
+  });
+});
+
+// MW-287: currency names read in Indonesian beside "Rupiah", and fund codes stay out of the add list.
+describe('currencyName', () => {
+  it('keeps the three original labels and names the rest in Indonesian', () => {
+    expect(currencyName('IDR')).toBe('Rupiah');
+    expect(currencyName('TRY')).toBe('Lira Turki');
+    expect(currencyName('USD')).toBe('Dolar AS');
+    expect(currencyName('AED')).toBe('Dirham Uni Emirat Arab');
+    expect(currencyName('JPY')).toBe('Yen Jepang');
+  });
+  it('falls back to the catalog label where the browser has no name', () => {
+    expect(currencyName('XAD')).toBe(currencyInfo('XAD').label);
+  });
+  it('leaves fund codes out of everyday currencies', () => {
+    expect(isEverydayCurrency('EUR')).toBe(true);
+    expect(isEverydayCurrency('USN')).toBe(false);
+    expect(isEverydayCurrency('BOV')).toBe(false);
   });
 });

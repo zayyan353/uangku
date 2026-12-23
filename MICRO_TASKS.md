@@ -9059,3 +9059,14 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   padahal cek saldo tidak memakai kategori. Kini kalimatnya menyuruh
   membuka aplikasi bank atau e-wallet, dan contohnya "cek saldo akhir bulan".
   *Tes:* `entryTypeLabels.test.ts`.
+
+- [x] **MW-287 — Nama mata uang dalam bahasa Indonesia** (S)
+  Ditemukan saat periksa standar Beberapa mata uang: di "Kelola mata uang"
+  dan tab mata uang, selain Rupiah, Lira Turki, dan Dolar AS namanya masih
+  bahasa Inggris dari daftar ISO ("UAE Dirham", "Swiss Franc"), dan daftar
+  tambah memuat kode dana seperti USN dan UYI yang tidak dipakai di dompet.
+  Kini nama memakai bahasa Indonesia dari browser (cadangannya label
+  katalog), pencarian tetap menerima nama Inggris, dan kode dana tidak
+  ditawarkan kecuali sudah dipakai dompet. Data katalog dan data
+  tersimpan tidak berubah.
+  *Tes:* `currencyCatalog.test.ts`; `tests/currency_import_browser.py` visual.

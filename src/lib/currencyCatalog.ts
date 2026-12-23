@@ -17,6 +17,26 @@ export function currencyInfo(code: string): CurrencyDefinition {
   if (!info) throw new RangeError('Kode mata uang belum didukung oleh katalog aplikasi.');
   return info;
 }
+/**
+ * MW-287: the name people read, in Indonesian. The catalog's labels come from the ISO list in English, so other
+ * currencies read "UAE Dirham" beside "Rupiah". The three original currencies keep their own labels; the rest take
+ * the browser's Indonesian name and fall back to the catalog label where the browser has none.
+ */
+let indonesianNames: Intl.DisplayNames | null | undefined;
+export function currencyName(code: Currency): string {
+  const info = currencyInfo(code);
+  if ((LEGACY_CURRENCY_CODES as readonly string[]).includes(code)) return info.label;
+  if (indonesianNames === undefined) {
+    try { indonesianNames = new Intl.DisplayNames(['id'], { type: 'currency' }); } catch { indonesianNames = null; }
+  }
+  const name = indonesianNames?.of(code);
+  return name && name !== code ? name : info.label;
+}
+
+/** MW-287: ISO fund and accounting codes that nobody holds in a wallet; the add list leaves them out. */
+const FUND_CODES = new Set(['BOV', 'CHE', 'CHW', 'CLF', 'COU', 'MXV', 'USN', 'UYI', 'UYW', 'XAD']);
+export function isEverydayCurrency(code: Currency): boolean { return !FUND_CODES.has(code); }
+
 export function currencyDigits(code: Currency): number { return currencyInfo(code).digits; }
 export function currencyScale(code: Currency): number { return 10 ** currencyDigits(code); }
 
