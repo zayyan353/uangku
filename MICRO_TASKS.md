@@ -9044,3 +9044,11 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   1.500.000,50). Dipakai di formulir dompet dan formulir catat transaksi,
   yang sebelumnya hanya menulis "Isi dompet dan nominal yang valid."
   *Tes:* `moneyInputProblem.test.ts`.
+
+- [x] **MW-285 — Nama dompet panjang dipotong rapi di kartu Dompet** (S)
+  Ditemukan saat periksa standar Dompet dan saldo awal (nama panjang): nama
+  60 huruf tanpa spasi menabrak tombol "Atur" dan membuat halaman Dompet
+  bisa digeser ke samping di layar 1440px. Namanya kini dipotong dengan
+  elipsis di kolomnya; nama lengkap tetap di label tombol, di formulir
+  Atur, dan muncul saat kursor diarahkan.
+  *Tes:* `walletCardName.test.ts`.
