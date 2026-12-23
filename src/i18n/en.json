@@ -4978,5 +4978,17 @@
 "Nama kelompok paling panjang {0} huruf.": "A group name can be at most {0} characters.",
 "Nama kelompok berisi tanda yang tidak bisa disimpan.": "The group name has a character that cannot be saved.",
 "Paling banyak {0} dompet yang dikelompokkan.": "At most {0} wallets can be grouped.",
-"Kelompok dompet berubah di tab lain. Muat ulang halaman sebelum menyimpan.": "Wallet groups changed in another tab. Reload the page before saving."
+"Kelompok dompet berubah di tab lain. Muat ulang halaman sebelum menyimpan.": "Wallet groups changed in another tab. Reload the page before saving.",
+"Sisa cicilan sesudah tagihan itu": "Installments left after that statement",
+"Cicilan kartu tersimpan tidak dapat dibaca. Tagihan dihitung tanpa cicilan, dan daftarnya dikunci agar isi lama tidak tertimpa.": "The saved card installments cannot be read. The bill is worked out without installments, and the list is locked so the old content is not overwritten.",
+"Cicilan kartu berubah di tab lain. Muat ulang halaman sebelum menyimpan.": "The card installments changed in another tab. Reload the page before saving.",
+"Cicilan kartu: {0}": "Card installments: {0}",
+"paling banyak {0} cicilan.": "at most {0} installment plans.",
+"transaksi cicilan tidak valid.": "the installment transaction is not valid.",
+"lama cicilan harus {0} sampai {1} bulan.": "the installment length must be {0} to {1} months.",
+"Cicilan kartu tersimpan melewati batas 32 KiB.": "The saved card installments exceed the 32 KiB limit.",
+"Cicilan kartu tersimpan tidak dapat dibaca.": "The saved card installments cannot be read.",
+"Nominalnya terlalu kecil untuk dicicil.": "The amount is too small to split into installments.",
+"Tanggal transaksi tidak valid.": "The transaction date is not valid.",
+"cicilan kartu": "card installments"
 }
