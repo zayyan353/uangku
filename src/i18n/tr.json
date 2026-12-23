@@ -5397,5 +5397,19 @@
 "Kartu “Anggaran mingguan” di Ringkasan memasang satu batas belanja per minggu, biasanya Senin sampai Minggu. Kartu itu menunjukkan yang sudah terpakai, sisa minggu ini, dan kira-kira berapa per hari sampai akhir minggu, dibulatkan ke bawah ke rupiah utuh. Di hari terakhir minggu, sisanya ditulis untuk hari itu saja.": "Özet'teki “Haftalık bütçe” kartı haftada bir harcama sınırı koyar, genelde Pazartesi'den Pazar'a. Harcananı, bu hafta kalanı ve hafta bitene kadar günde yaklaşık ne kadar düştüğünü tam rupiye aşağı yuvarlayarak gösterir. Haftanın son günü kalan, yalnızca o gün için yazılır.",
 "Kalau jadwal shift-mu mulai di hari lain, pilih Senin, Sabtu, atau Minggu di “Minggu mulai hari” pada kartu yang sama. Pilihan itu juga dipakai “Rekap mingguan” dan ikut file “Cadangkan semuanya”. Kalender tanpa jajan dan tantangan 52 minggu tetap mulai Senin.": "Vardiya düzenin başka bir gün başlıyorsa aynı karttaki “Hafta şu gün başlar” alanında Pazartesi, Cumartesi veya Pazar'ı seç. “Haftalık özet” de bu seçimi kullanır ve “Her şeyi yedekle” dosyasına dahildir. Harcamasız gün takvimi ve 52 hafta meydan okuması yine Pazartesi başlar.",
 "Buka kartu “Rekap mingguan” di Ringkasan. Bilah paling kanan adalah minggu ini, mulai dari hari yang dipilih di “Minggu mulai hari” pada kartu “Anggaran mingguan” (biasanya Senin).": "Özet'teki “Haftalık özet” kartını aç. En sağdaki çubuk bu hafta; “Haftalık bütçe” kartındaki “Hafta şu gün başlar” alanında seçilen günden başlar (genelde Pazartesi).",
-"Hari awal minggu berubah di tab lain. Muat ulang halaman sebelum menyimpan.": "Haftanın ilk günü başka bir sekmede değişti. Kaydetmeden önce sayfayı yenile."
+"Hari awal minggu berubah di tab lain. Muat ulang halaman sebelum menyimpan.": "Haftanın ilk günü başka bir sekmede değişti. Kaydetmeden önce sayfayı yenile.",
+"foto bukti": "makbuz fotoğrafları",
+"Foto bukti: {0}": "Makbuz fotoğrafı: {0}",
+"transaksi tidak valid.": "işlem geçerli değil.",
+"jenis gambar tidak dikenal.": "görsel türü tanınmıyor.",
+"isi gambar tidak valid.": "görsel içeriği geçerli değil.",
+"satu foto paling besar 200 KB.": "bir fotoğraf en fazla 200 KB olabilir.",
+"isi gambar tidak sesuai jenisnya.": "görsel içeriği türüyle uyuşmuyor.",
+"ukuran gambar tidak valid.": "görsel boyutu geçerli değil.",
+"paling banyak {0} foto.": "en fazla {0} fotoğraf.",
+"id ganda.": "yinelenen kimlik.",
+"paling banyak {0} foto per transaksi.": "işlem başına en fazla {0} fotoğraf.",
+"semua foto bersama melewati 24 MiB.": "tüm fotoğraflar birlikte 24 MiB'ı aşıyor.",
+"ruang foto sudah penuh. Hapus foto lama dulu sebelum menambah yang baru.": "fotoğraf alanı dolu. Yenisini eklemeden önce eski fotoğrafları sil.",
+"Ruang foto terpakai {0} dari 24 MiB.": "Kullanılan fotoğraf alanı: 24 MiB'ın {0} kadarı."
 }

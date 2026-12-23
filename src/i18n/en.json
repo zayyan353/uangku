@@ -5397,5 +5397,19 @@
 "Kartu “Anggaran mingguan” di Ringkasan memasang satu batas belanja per minggu, biasanya Senin sampai Minggu. Kartu itu menunjukkan yang sudah terpakai, sisa minggu ini, dan kira-kira berapa per hari sampai akhir minggu, dibulatkan ke bawah ke rupiah utuh. Di hari terakhir minggu, sisanya ditulis untuk hari itu saja.": "The “Weekly budget” card in Overview sets one spending limit per week, usually Monday to Sunday. It shows what's spent, what's left this week, and roughly how much per day until the week ends, rounded down to whole rupiah. On the last day of the week, what's left is shown for that day only.",
 "Kalau jadwal shift-mu mulai di hari lain, pilih Senin, Sabtu, atau Minggu di “Minggu mulai hari” pada kartu yang sama. Pilihan itu juga dipakai “Rekap mingguan” dan ikut file “Cadangkan semuanya”. Kalender tanpa jajan dan tantangan 52 minggu tetap mulai Senin.": "If your shift schedule starts on another day, pick Monday, Saturday or Sunday in “Week starts on” on the same card. “Weekly recap” uses that choice too, and it's included in the “Back up everything” file. The no-spend calendar and the 52-week challenge still start on Monday.",
 "Buka kartu “Rekap mingguan” di Ringkasan. Bilah paling kanan adalah minggu ini, mulai dari hari yang dipilih di “Minggu mulai hari” pada kartu “Anggaran mingguan” (biasanya Senin).": "Open the “Weekly recap” card in Overview. The rightmost bar is this week, starting on the day picked in “Week starts on” on the “Weekly budget” card (usually Monday).",
-"Hari awal minggu berubah di tab lain. Muat ulang halaman sebelum menyimpan.": "The first day of the week changed in another tab. Reload the page before saving."
+"Hari awal minggu berubah di tab lain. Muat ulang halaman sebelum menyimpan.": "The first day of the week changed in another tab. Reload the page before saving.",
+"foto bukti": "receipt photos",
+"Foto bukti: {0}": "Receipt photo: {0}",
+"transaksi tidak valid.": "the transaction is not valid.",
+"jenis gambar tidak dikenal.": "the image type is not recognised.",
+"isi gambar tidak valid.": "the image content is not valid.",
+"satu foto paling besar 200 KB.": "one photo can be at most 200 KB.",
+"isi gambar tidak sesuai jenisnya.": "the image content does not match its type.",
+"ukuran gambar tidak valid.": "the image size is not valid.",
+"paling banyak {0} foto.": "at most {0} photos.",
+"id ganda.": "duplicate id.",
+"paling banyak {0} foto per transaksi.": "at most {0} photos per transaction.",
+"semua foto bersama melewati 24 MiB.": "all photos together go over 24 MiB.",
+"ruang foto sudah penuh. Hapus foto lama dulu sebelum menambah yang baru.": "photo space is full. Delete old photos before adding new ones.",
+"Ruang foto terpakai {0} dari 24 MiB.": "Photo space used: {0} of 24 MiB."
 }
