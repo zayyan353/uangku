@@ -607,6 +607,22 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'pemasukan-per-sumber',
+    title: 'Pemasukan per sumber',
+    summary: 'Lihat dari mana saja pemasukanmu datang dan mana yang stabil.',
+    open: 'overview',
+    steps: [
+      'Beri pemasukan kategori menurut sumbernya, misalnya Gaji, Tip, Beasiswa, atau Kiriman keluarga.',
+      'Buka kartu “Pemasukan per sumber” di Ringkasan.',
+      'Tiap sumber menunjukkan porsinya dari semua pemasukan, rata-ratanya per bulan, dan seberapa stabil.',
+    ],
+    notes: [
+      'Yang dihitung hanya pemasukan terkonfirmasi di dompet dengan mata uang yang dipilih, dari paling banyak 6 bulan penuh terakhir.',
+      'Stabil berarti ada tiap bulan dan selisih bulan tertinggi dan terendahnya paling banyak 20% dari rata-ratanya.',
+      'Kartu ini hanya membaca. Tidak ada yang disimpan.',
+    ],
+  },
+  {
     id: 'kekayaan-bersih',
     title: 'Kekayaan bersih',
     summary: 'Semua yang kamu punya dikurangi semua utang, per mata uang, dalam satu angka.',
