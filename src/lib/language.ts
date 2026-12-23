@@ -25,6 +25,9 @@ export function writeLanguage(value: Language): boolean {
   } catch { return false; }
 }
 
+/** MW-326c: each language in its own name, so a reader who cannot read the current screen language still finds theirs. */
+export const LANGUAGE_NAMES: Record<Language, string> = { id: 'Bahasa Indonesia', en: 'English', tr: 'Türkçe' };
+
 const DATE_LOCALES: Record<Language, string> = { id: 'id-ID', en: 'en-US', tr: 'tr-TR' };
 
 /**
