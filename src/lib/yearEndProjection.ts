@@ -1,5 +1,6 @@
 import { currentCurrencyBalances, isValidDate, type Currency } from './finance';
 import { buildMonthlyTrend } from './monthlyTrend';
+import type { ReportExclusions } from './reportExclusions';
 import type { SourceDocument } from './sourceModel';
 import type { PostingContext } from './transferPostings';
 
@@ -28,7 +29,8 @@ const daysIn = (year: number, month: number) => new Date(Date.UTC(year, month, 0
  * actual balance on `today` and the average of the last finished months. It is a rule of thumb: big one-off
  * payments, a raise or a new installment change it, and nothing is recorded.
  */
-export function yearEndProjection(data: SourceDocument, currency: Currency, today: string, yearsAhead: 0 | 1, context?: PostingContext): YearEndProjection {
+export function yearEndProjection(data: SourceDocument, currency: Currency, today: string, yearsAhead: 0 | 1, context?: PostingContext,
+  excluded?: ReportExclusions): YearEndProjection {
   if (typeof today !== 'string' || !isValidDate(today)) throw new RangeError('Tanggal acuan proyeksi tidak valid.');
   const year = Number(today.slice(0, 4)) + yearsAhead, month = Number(today.slice(5, 7)), day = Number(today.slice(8, 10));
   const target = `${year}-12-31`;
@@ -37,7 +39,7 @@ export function yearEndProjection(data: SourceDocument, currency: Currency, toda
   const hasAccount = data.state.wallets.some(wallet => wallet.currency === currency && wallet.kind !== 'cash');
   const balance = hasAccount ? currentCurrencyBalances(data.state, today, context).get(currency) ?? null : 0;
 
-  const trend = buildMonthlyTrend(data, { currency, today, months: PROJECTION_MONTHS + 1 });
+  const trend = buildMonthlyTrend(data, { currency, today, months: PROJECTION_MONTHS + 1, excluded });
   const finished = trend.months.filter(row => !row.partial && row.month < today.slice(0, 7));
   const first = finished.findIndex(row => row.income !== 0 || row.expense !== 0);
   const used = first < 0 ? [] : finished.slice(first).slice(-PROJECTION_MONTHS);

@@ -220,6 +220,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     notes: [
       'Uang masuk, uang keluar, dan semua saldo tetap menghitungnya, karena uangnya memang keluar atau masuk rekening.',
       'Total kategori, pemasukan dan pengeluaran terkonfirmasi, anggaran, saran anggaran, tren bulanan, dan rasio tabungan tidak menghitungnya. Ringkasan menulis berapa yang dikecualikan pada periode itu.',
+      'Kartu analisis lain juga tidak menghitungnya: “Kalender pengeluaran”, “Anggaran mingguan”, “Hari tanpa jajan”, rekap mingguan dan tahunan, “Refleksi bulanan”, “Inflasi pribadi”, perkiraan akhir tahun, dana darurat, angka bebas finansial, dan “Ringkasan untuk AI”, yang juga menulis berapa yang dikecualikan.',
       'Catatan transaksinya sendiri tidak berubah. Daftar yang dikecualikan ikut tersimpan di “Cadangkan semuanya” dan pulih bersama isi lainnya.',
     ],
   },
