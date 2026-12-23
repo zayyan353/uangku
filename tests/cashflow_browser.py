@@ -3826,6 +3826,8 @@ def photo_attach(case):
     page = case.page
     keys = page.evaluate('() => Object.keys(localStorage).sort()')
     nav(page, 'Transaksi')
+    # The test clock is fixed at 31 October 2026, so Transaksi opens on October; the photo record is in December.
+    page.get_by_label('Periode transaksi', exact=True).select_option('2026-12')
     page.get_by_role('button', name='Ubah Kopi foto sintetis', exact=True).click()
     dialog = page.get_by_role('dialog', name='Ubah transaksi', exact=True)
     field = dialog.get_by_test_id('receipt-photos')
