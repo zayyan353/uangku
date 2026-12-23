@@ -12,7 +12,7 @@ button.local-indicator:hover { text-decoration-color: currentColor; background: 
 /* 5.4.3 satu kontrol periode: ‹ bulan › dengan "Seluruh catatan" di daftar yang sama */
 .month-stepper { display: inline-flex; align-items: center; gap: 4px; }
 .month-stepper .icon-button { min-width: 36px; min-height: 36px; padding: 6px; }
-.date-pill select { background: transparent; border: 0; color: var(--control-text, #596954); font-size: var(--text-md); max-width: 170px; min-height: 22px; cursor: pointer; }
+.date-pill select { background: transparent; border: 0; color: var(--control-text, #596954); font-size: var(--text-md); max-width: 13em; min-height: 22px; cursor: pointer; }
 .currency-toolbar .date-pill select { font-size: var(--text-md); }
 html[data-theme="dark"] .date-pill select option { background: var(--surface); color: var(--text); }
 /* 5.5 Kelola mata uang */

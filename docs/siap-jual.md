@@ -225,7 +225,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Fungsi | Sisa |
 |---|---|
 | Mode sederhana | ~~Periksa apa saja yang disembunyikan~~ beres di MW-255 dan MW-272: Pembagi gaji, 50/30/20 dan Rekap tahunan ikut disembunyikan |
-| Ukuran huruf dan kontras | Periksa standar di semua halaman |
+| Ukuran huruf dan kontras | ~~Periksa standar di semua halaman~~ beres di MW-316: Ringkasan, Dompet, Transaksi, Impor dan Catat transaksi dicek di 500px dengan Lebih besar dan Kontras tinggi; bulan laporan tidak lagi terpotong jadi “Desember 202”, dan nama dompet tidak lagi dipendekkan jadi “BCA D…” |
 | Tampilan iPad | iPad tegak tetap satu kolom; periksa di iPad asli |
 | Tema, sapaan, privasi | ~~Periksa standar~~ beres di MW-305: dicek di 500px dan 1440px, terang dan gelap, nama panggilan 24 huruf tanpa spasi tetap terbungkus, semua nominal tersamar di mode privasi; tombol tema di HP kini kotak 44px seperti tombol cari dan privasi di sebelahnya |
 | Cadangan dan pindah perangkat | ~~D2, D4~~ beres; ~~periksa standar~~ beres di MW-313: kotak “Pulihkan cadangan lengkap?” tidak lagi memuat daftar 31 isian dalam satu kalimat; tiga disebut, sisanya dihitung, daftar lengkap dilipat |

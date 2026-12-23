@@ -623,6 +623,19 @@ def readability_case(case, theme, size):
     expect(html).to_have_attribute('data-contrast', 'high')
     case.resolved(theme, theme)
     case.capture(f'readability-{size}-page')
+    # MW-316: the chosen month and every wallet name stay whole with bigger text, also between 420 and 640 px.
+    month = page.locator('.month-stepper select')
+    if month.count():
+        room, need = month.first.evaluate("""el => { const s = getComputedStyle(el), c = document.createElement('canvas').getContext('2d');
+          c.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+          return [el.clientWidth, c.measureText(el.options[el.selectedIndex].text).width + parseFloat(s.paddingLeft) + 16]; }""")
+        assert need <= room + 1, f'Month picker cuts the month: needs {need}, has {room}'
+    page.evaluate("location.hash = '#/dompet'")
+    names = page.locator('.wallet-card .wallet-info strong')
+    expect(names.first).to_be_visible()
+    cut = names.evaluate_all('els => els.filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.textContent)')
+    assert not cut, f'Wallet names cut with {size} text: {cut}'
+    page.evaluate("location.hash = ''")
     page.get_by_role('button', name='Menu akun').click()
     page.get_by_label('Ukuran huruf', exact=True).select_option('normal')
     page.get_by_label('Kontras tinggi', exact=True).uncheck()
@@ -668,7 +681,7 @@ def main():
             for theme in ['light', 'dark']:
                 cases.append((f'{width}-{theme}', {'width': width, 'theme': theme},
                               lambda case, theme=theme: visual_case(case, theme)))
-        for width, theme, size in [(1440, 'light', 'large'), (390, 'dark', 'larger'), (320, 'light', 'larger')]:
+        for width, theme, size in [(1440, 'light', 'large'), (500, 'dark', 'larger'), (390, 'dark', 'larger'), (320, 'light', 'larger')]:
             cases.append((f'readability-{size}-{width}-{theme}', {'width': width, 'theme': theme},
                           lambda case, theme=theme, size=size: readability_case(case, theme, size)))
         source_prefs = {'currency': 'TRY', 'lastWallets': {'IDR': 'synthetic-retained-idr', 'TRY': 'cash'}}

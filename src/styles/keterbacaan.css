@@ -38,3 +38,12 @@ html[data-theme="dark"][data-contrast="high"] {
 .account-readability-contrast { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; }
 .account-readability-contrast input { width: 18px; height: 18px; margin: 0; accent-color: var(--text-accent); }
 .account-readability small { color: var(--text-muted); font-size: var(--text-sm); line-height: 1.45; }
+
+/* MW-316: dengan huruf Besar atau Lebih besar, di HP bulan laporan memakai satu baris penuh supaya “Desember 2026”
+   tidak terpotong, dan kartu dompet satu kolom supaya nama dompet tidak dipendekkan jadi “BCA D…”. */
+@media (max-width: 640px) {
+  html[data-text-size] .month-stepper { display: flex; flex: 1 1 100%; width: 100%; margin-left: 0; }
+  html[data-text-size] .month-stepper .date-pill { flex: 1 1 auto; min-width: 0; }
+  html[data-text-size] .month-stepper .date-pill select { flex: 1 1 auto; width: 100%; max-width: none; }
+  html[data-text-size] .wallet-grid { grid-template-columns: 1fr; }
+}

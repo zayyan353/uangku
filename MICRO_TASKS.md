@@ -9317,3 +9317,13 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `NeedsWantsCard.test.tsx` (MW-315), `YearRecap.test.tsx`,
   `styles.test.ts` (nama Uangku di bilah atas boleh tebal seperti logo).
   *Belum terbukti:* tampilan di iPhone asli; dicek di emulasi Chromium/WebKit.
+
+- [x] **MW-316 — Huruf besar tidak memotong bulan dan nama dompet** (S)
+  Dengan ukuran huruf Besar atau Lebih besar, di HP pilihan bulan laporan kini
+  memakai satu baris penuh di antara dua panahnya, jadi “Desember 2026” tidak
+  terpotong jadi “Desember 202”. Kartu dompet jadi satu kolom, jadi nama seperti
+  “BCA Digital” atau “ShopeePay” tidak dipendekkan. Lebar pilihan bulan di layar
+  lain kini ikut ukuran huruf (13em), bukan angka tetap.
+  *Tes:* `theme_browser.py` (keterbacaan juga di lebar 500px; bulan yang dipilih
+  dan semua nama dompet utuh).
+  *Belum terbukti:* tampilan di iPhone dan iPad asli dengan huruf besar.
