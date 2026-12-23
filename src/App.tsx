@@ -16,7 +16,7 @@ import {
   type Currency, type Entry, type State, type Wallet,
 } from './lib/finance';
 import { createEmptyState, prepareBackup, serializeBackup, type StoredData } from './lib/storage';
-import { fullBackupExtraLabels, listWords, parseRestoreFile, restoreFailure, RestoreRefusal } from './lib/fullBackup';
+import { fullBackupExtraLabels, listWords, parseRestoreFile, restoreExtrasSentence, restoreFailure, RestoreRefusal } from './lib/fullBackup';
 import { compareRestore, restoreComparisonCopy, restoreNeedsBackupFirst } from './lib/restoreComparison';
 import { mergeManualEntries } from './lib/manualMerge';
 import { backupFileCheckCopy, checkBackupFile, type BackupFileCheck } from './lib/backupFileCheck';
@@ -1107,8 +1107,9 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         const { totalBudgets, referenceRates, investmentValues, debts, savingsGoals, creditCards, assets, categoryIcons, events, payPeriod, budgetRollover, merchantWatches, friendSplits, workHours, emergencyFund, officialInflation, portfolio, kakeibo, saveRules, challenge52, savingTargets, weeklyBudgets, viewMode, costPerUse, receiptSplits: restoredReceiptSplits, noSpend, needsWants, walletMinimums, balanceChecks, subscriptionMarks, valueHistory } = backup, extras = fullBackupExtraLabels(backup);
         setConfirm({
           title: 'Pulihkan cadangan lengkap?',
-          text: `${counts}, ${settings.names.length} kategori, dan ${settings.rules.length} aturan dari file akan menggantikan catatan dan pengaturan kategori di browser ini.${extras.length ? ` ${listWords(extras).replace(/^./, first => first.toUpperCase())} dari file juga menggantikan isian di browser ini.` : ''} Cadangkan isi saat ini dulu jika masih diperlukan.`,
-          detail, label: 'Pulihkan semuanya', danger: true, extra: backupFirst,
+          text: `${counts}, ${settings.names.length} kategori, dan ${settings.rules.length} aturan dari file akan menggantikan catatan dan pengaturan kategori di browser ini.${extras.length ? ` ${restoreExtrasSentence(extras)}` : ''} Cadangkan isi saat ini dulu jika masih diperlukan.`,
+          detail: extras.length > 3 ? <>{detail}<details className="restore-extras" data-testid="restore-extras"><summary>Lihat semua {extras.length} isian lain</summary><p className="field-help">{listWords(extras).replace(/^./, first => first.toUpperCase())}.</p></details></> : detail,
+          label: 'Pulihkan semuanya', danger: true, extra: backupFirst,
           action: async () => {
             const saved = await persistCandidate(restored, {
               ...options, restoreCategories: { settings, expectedRaw: categoryPreferences.raw, ...(backup.budgets ? { budgets: backup.budgets } : {}), ...(backup.templates ? { templates: backup.templates } : {}),
@@ -1413,6 +1414,10 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     <AppSidebar initial={avatarInitial} page={page} pendingCount={pendingCount} lastBackupText={lastBackupText} onNavigate={navigate} onBackupAll={() => void backupAll()} onBackupCurrent={() => backupCurrent()} onRestore={() => restoreRef.current?.click()} />
     <main className="main-content">
       <header className="topbar">
+        <a className="topbar-brand" href="#" aria-label="Uangku, buka Ringkasan" onClick={event => { event.preventDefault(); navigate('overview'); }}>
+          <span className="brand-mark" aria-hidden="true">u<span /></span>
+          <span className="topbar-brand-name" aria-hidden="true">uangku</span>
+        </a>
         <div className="breadcrumb">
           <span className="breadcrumb-root">Ruang pribadi</span>
           <ChevronRight

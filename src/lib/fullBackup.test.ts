@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CATEGORY_SETTINGS_LIMIT, UNCATEGORIZED, validateCategorySettings, type CategorySettings } from './categorySettings';
-import { fullBackupExtraLabels, parseRestoreFile, restoreFailure, RestoreRefusal, serializeFullBackup, UNREADABLE_RESTORE_FILE } from './fullBackup';
+import { fullBackupExtraLabels, parseRestoreFile, restoreExtrasSentence, restoreFailure, RestoreRefusal, serializeFullBackup, UNREADABLE_RESTORE_FILE } from './fullBackup';
 import { BUDGETS_LIMIT, serializeTotalBudgets } from './budgets';
 import { REFERENCE_RATES_LIMIT, serializeReferenceRates } from './referenceRates';
 import { serializeInvestmentValues } from './investmentValues';
@@ -1038,5 +1038,13 @@ describe('MW-184b: value history in full backups', () => {
       try { parseRestoreFile(JSON.stringify({ ...base, valueHistory: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian riwayat nilai di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
+  });
+});
+
+describe('MW-313: restoreExtrasSentence', () => {
+  it('names up to three sections and counts a longer list with three examples', () => {
+    expect(restoreExtrasSentence([])).toBe('');
+    expect(restoreExtrasSentence(['kurs acuan', 'daftar utang'])).toBe('Kurs acuan dan daftar utang dari file juga menggantikan isian di browser ini.');
+    expect(restoreExtrasSentence(['a', 'b', 'c', 'd', 'e'])).toBe('5 jenis isian lain dari file, misalnya a, b, dan c, juga menggantikan isian di browser ini.');
   });
 });

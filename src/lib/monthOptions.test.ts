@@ -6,11 +6,11 @@ describe('month picker options', () => {
     expect(nextMonth('2026-12')).toBe('2027-01');
     expect(priorMonth('2026-01')).toBe('2025-12');
   });
-  it('covers three years back to one year ahead, newest first', () => {
+  it('covers a year back to next month, newest first (MW-314)', () => {
     const options = monthOptions('2026-11-11', '2026-11', []);
-    expect(options[0].value).toBe('2027-11');
-    expect(options.at(-1)!.value).toBe('2023-11');
-    expect(options).toHaveLength(49);
+    expect(options[0].value).toBe('2026-12');
+    expect(options.at(-1)!.value).toBe('2025-11');
+    expect(options).toHaveLength(14);
     expect(options.find(option => option.value === '2026-11')!.label).toBe('November 2026');
   });
   it('widens for old or future entries and for the selected month, ignoring unreadable dates', () => {

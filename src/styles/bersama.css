@@ -69,6 +69,9 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
   .topbar .theme-picker { width: 44px; height: 44px; padding: 0; justify-content: center; gap: 0; border-radius: var(--radius-md); }
   .topbar .theme-picker select { position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; min-height: 0; padding: 0; opacity: 0; cursor: pointer; }
   .topbar .theme-picker-chevron { display: none; }
+  /* MW-315: di HP, bilah atas memakai nama Uangku; nama halaman sudah ada di judul besar di bawahnya. */
+  .topbar .topbar-brand { display: flex; }
+  .topbar .breadcrumb { display: none; }
   .month-stepper { margin-left: auto; }
   .month-stepper .icon-button { min-width: 40px; min-height: 40px; }
   .currency-toolbar .month-stepper .date-pill { margin-left: 0; }
@@ -82,6 +85,13 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
   /* MW-220a: nama kategori di atas pilihannya. */
   .needs-wants-pick { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* MW-315: satu bentuk untuk semua tombol bilah atas, termasuk avatar akun. */
+.topbar .account-trigger { width: 44px; height: 44px; border-radius: var(--radius-md); }
+.topbar-brand { display: none; flex: 1 1 auto; align-items: center; gap: 8px; min-width: 0; min-height: 44px; color: var(--text-emphasis, var(--text)); text-decoration: none; }
+.topbar-brand .brand-mark { width: 32px; height: 32px; border-radius: var(--radius-md); font-size: 22px; flex-shrink: 0; }
+.topbar-brand .brand-mark > span { width: 4px; height: 4px; right: 6px; top: 6px; }
+.topbar-brand-name { font-size: 20px; font-weight: 700; letter-spacing: -.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ===== Kerangka 5.10–5.11 ===== */
 .bottom-note-end { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
@@ -131,7 +141,6 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .toast.error .toast-action { color: #ffd0c2; }
 .history-scope:focus-visible { border-radius: var(--radius-2xs); }
 
-.recap-entry { margin: 16px 0; }
 .recap-card { touch-action: pan-y; min-height: 190px; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius); color: var(--text); overflow-wrap: anywhere; }
 .recap-card h3 { margin: 0 0 16px; }
 .recap-card dt, .recap-controls > span { color: var(--text-muted); }
@@ -207,7 +216,13 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .weekly-budget-bar[data-over="true"] .weekly-budget-fill { background: #b4583f; }
 .fi-chart-axis { display: flex; justify-content: space-between; gap: 8px; font-size: var(--text-sm); color: var(--text-muted); }
 
-.cashflow-export { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: var(--block-gap); }
+/* MW-315: tombol salin dan rekap tahunan duduk di kartu kecil, bukan melayang di antara kartu. */
+.export-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; margin-bottom: var(--block-gap); padding: 16px; }
+.export-strip-text { margin: 0; flex: 1 1 220px; color: var(--text-muted); font-size: var(--text-md); }
+.export-strip-text strong { display: block; color: var(--text); font-size: var(--text-base); }
+.export-strip-actions { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 280px; justify-content: flex-end; }
+.export-strip-actions > .button { flex: 1 1 140px; justify-content: center; }
+.export-strip-actions > .notice { flex-basis: 100%; margin: 0; }
 
 .spending-calendar {
   --day-size: 17px;
@@ -464,6 +479,8 @@ fieldset.fieldset-contents { display: contents; }
 
 /* MW-198a: ikon kategori */
 .category-icon-list { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 0 0 12px; padding: 0; list-style: none; overflow-wrap: anywhere; }
+.restore-extras { margin-top: 8px; }
+.restore-extras > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--forest); font-weight: 600; }
 .category-icon-item { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: transparent; color: inherit; font: inherit; cursor: pointer; overflow-wrap: anywhere; text-align: left; }
 .category-icon-item[aria-pressed="true"] { border-color: var(--forest); }
 .category-icon-pick { display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
@@ -633,7 +650,10 @@ fieldset.fieldset-contents { display: contents; }
 .needs-wants-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
 .needs-wants-head > span { color: var(--text-muted); font-size: var(--text-sm); }
 .needs-wants-note { margin: 0; color: var(--text-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
-.needs-wants-edit > summary { cursor: pointer; }
+.needs-wants-edit > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; list-style: none; color: var(--text-emphasis, var(--text-accent)); font-size: var(--text-md); font-weight: 600; }
+.needs-wants-edit > summary::-webkit-details-marker { display: none; }
+.needs-wants-edit > summary::before { content: "›"; display: inline-block; transition: transform var(--motion-quick) var(--ease); }
+.needs-wants-edit[open] > summary::before { transform: rotate(90deg); }
 .needs-wants-edit[open] > summary { margin-bottom: 8px; }
 .needs-wants-list { display: grid; gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
 .needs-wants-pick { display: grid; gap: 4px 12px; grid-template-columns: minmax(0, 1fr) minmax(0, 180px); align-items: center; min-width: 0; overflow-wrap: anywhere; }

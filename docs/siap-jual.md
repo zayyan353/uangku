@@ -228,7 +228,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Ukuran huruf dan kontras | Periksa standar di semua halaman |
 | Tampilan iPad | iPad tegak tetap satu kolom; periksa di iPad asli |
 | Tema, sapaan, privasi | ~~Periksa standar~~ beres di MW-305: dicek di 500px dan 1440px, terang dan gelap, nama panggilan 24 huruf tanpa spasi tetap terbungkus, semua nominal tersamar di mode privasi; tombol tema di HP kini kotak 44px seperti tombol cari dan privasi di sebelahnya |
-| Cadangan dan pindah perangkat | ~~D2, D4~~ beres; periksa standar |
+| Cadangan dan pindah perangkat | ~~D2, D4~~ beres; ~~periksa standar~~ beres di MW-313: kotak “Pulihkan cadangan lengkap?” tidak lagi memuat daftar 31 isian dalam satu kalimat; tiga disebut, sisanya dihitung, daftar lengkap dilipat |
 | Pasang di HP | Periksa di iPhone asli |
 | Ringkasan untuk AI dan diagram arus | ~~Periksa standar~~ beres di MW-306: teks AI dicek di 500px dan mode privasi (teks disembunyikan sampai dipilih “Tampilkan”); kini menyebut berapa catatan “Perlu dicek” yang belum ikut; ekspor SankeyMATIC bilang kalau diagramnya masih kosong |
 | Tetap cepat dengan data banyak | ~~MW-236b validasi saat simpan~~ beres: diukur, tidak perlu diubah |

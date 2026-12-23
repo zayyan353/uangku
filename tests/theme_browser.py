@@ -594,6 +594,13 @@ def readability_case(case, theme, size):
     base = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--text-base').trim()")
     assert base == '14px', f'Default --text-base: {base}'
     page.get_by_role('button', name='Menu akun').click()
+    # MW-315: on a phone the Uangku name sits left of the tools, so the menu opens inside the screen.
+    if (page.viewport_size or {}).get('width', 1280) <= 640:
+        expect(page.locator('.topbar-brand')).to_be_visible()
+    panel = page.locator('.account-panel')
+    expect(panel).to_be_visible()
+    box = panel.bounding_box()
+    assert box and box['x'] >= 0 and box['x'] + box['width'] <= page.viewport_size['width'], f'Account menu outside the screen: {box}'
     size_picker = page.get_by_label('Ukuran huruf', exact=True)
     expect(size_picker.locator('option')).to_have_text(['Biasa', 'Besar', 'Lebih besar'])
     size_picker.select_option(size)

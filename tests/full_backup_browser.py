@@ -220,7 +220,9 @@ def round_trip(destination, url, width, *, route=None, verify=None):
         for count, label in [(2, 'dompet'), (2, 'transaksi'), (3, 'kategori'), (2, 'aturan')]:
             expect(dialog).to_contain_text(re.compile(rf'\b{count}\s+{label}\b'))
         expect(dialog).to_contain_text('menggantikan')
-        expect(dialog).to_contain_text('Batas seluruh pengeluaran, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, mode tampilan, harga per pakai, pecahan struk, hari tanpa jajan, pembagian 50/30/20, saldo minimum dompet, tanggal cek saldo, tanda langganan, dan riwayat nilai dari file juga menggantikan isian di browser ini.')
+        # MW-313: the dialog names three and counts the rest; the full list is folded under it.
+        expect(dialog).to_contain_text('31 jenis isian lain dari file, misalnya batas seluruh pengeluaran, kurs acuan, dan nilai investasi, juga menggantikan isian di browser ini.')
+        expect(dialog.get_by_test_id('restore-extras')).to_contain_text('Batas seluruh pengeluaran, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, mode tampilan, harga per pakai, pecahan struk, hari tanpa jajan, pembagian 50/30/20, saldo minimum dompet, tanggal cek saldo, tanda langganan, dan riwayat nilai.')
         # The fixture's nine hand-typed records are not in the file, so the backup is put forward.
         expect_comparison(dialog, (9, 31), (2, 15), 9, 'Pulihkan semuanya')
         assert raw_pair(destination) == dest_before, 'Preview committed data'

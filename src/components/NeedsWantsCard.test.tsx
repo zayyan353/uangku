@@ -34,6 +34,9 @@ describe('MW-220a needs and wants card', () => {
     expect(html).toContain('masih sesuai.');
     expect(html).toContain('data-testid="needs-wants-saved" data-amount="300000"');
     expect(html).toContain('30% · target 20%');
+    // MW-315: saving above its target reads as good news, not as "masih sesuai".
+    expect(html).toContain(`, lebih ${formatMoney(100_000, 'TRY')} di atas target.`);
+    expect(html).toContain('class="select-input"');
     expect(html).toContain('dari 1 kategori belum dipilih');
     expect(html).toContain(': Lain.');
     // Marked already, so the picker starts closed.

@@ -94,6 +94,16 @@ export function listWords(words: readonly string[]): string {
   return words.length < 3 ? words.join(' dan ') : `${words.slice(0, -1).join(', ')}, dan ${words[words.length - 1]}`;
 }
 
+/**
+ * MW-313: the sentence in the restore dialog about the extra sections. Up to three are named; more are counted with
+ * the first three as examples, so the dialog stays short on a phone. The full list goes under it, folded.
+ */
+export function restoreExtrasSentence(extras: readonly string[]): string {
+  if (!extras.length) return '';
+  if (extras.length <= 3) return `${listWords(extras).replace(/^./, first => first.toUpperCase())} dari file juga menggantikan isian di browser ini.`;
+  return `${extras.length} jenis isian lain dari file, misalnya ${listWords(extras.slice(0, 3))}, juga menggantikan isian di browser ini.`;
+}
+
 /** MW-174: names of the extra sections a full backup holds, in file order, for the restore and check dialogs. */
 export function fullBackupExtraLabels(file: FullBackupExtras): string[] {
   return [

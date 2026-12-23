@@ -773,6 +773,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
     notes: [
       'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, mode tampilan, harga per pakai, pecahan struk, pilihan hari tanpa jajan, pilihan kebutuhan/keinginan pembagian 50/30/20, saldo minimum dompet, tanggal cek saldo, dan tanda langganan.',
+      'Sebelum memulihkan, kotaknya menyebut beberapa isian lain dari file dan menghitung sisanya. Daftar lengkapnya bisa dibuka di bawah kalimat itu.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
       '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',
@@ -835,12 +836,13 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     summary: 'Atur Uangku supaya nyaman dipakai.',
     steps: [
       'Pilih tema Sistem, Terang, atau Gelap lewat tombol tema di bagian atas.',
-      'Isi nama panggilan di menu akun (huruf bulat di kanan atas) untuk sapaan di Ringkasan.',
+      'Isi nama panggilan di menu akun (kotak berhuruf di kanan atas) untuk sapaan di Ringkasan.',
       'Butuh bantuan di halaman mana saja? Pilih tombol kaca pembesar di bagian atas, ketik topiknya, lalu pilih hasilnya untuk langsung membuka bagian Panduan itu.',
       'Di menu akun yang sama, pilih Ukuran huruf Biasa, Besar, atau Lebih besar, dan centang Kontras tinggi kalau teks abu-abu atau garis terasa samar.',
     ],
     notes: [
       'Tema, nama panggilan, ukuran huruf, dan kontras hanya tersimpan di browser ini dan tidak ikut cadangan.',
+      'Di HP dan iPad, status simpan tampil sebagai titik kecil di pojok tombol akun: hijau berarti tersimpan di browser ini, oranye berarti ada yang belum tersimpan. Di HP, logo Uangku di kiri atas membuka Ringkasan.',
       'Di iPad mendatar dan layar komputer, kartu di Ringkasan berjajar dua kolom; grafik, tren, dan kalender tetap selebar halaman. Di iPad tegak dan HP, kartu tersusun satu kolom.',
     ],
   },
