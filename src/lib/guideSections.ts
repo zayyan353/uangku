@@ -268,11 +268,12 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     steps: [
       'Di Ringkasan, buka “Ikon kategori”.',
       'Pilih kategorinya, lalu ketik satu emoji atau tekan salah satu pilihan di bawahnya.',
-      'Pilih “Simpan ikon”. Emojinya muncul di laporan kategori di baris transaksi pengeluaran, dan batas yang kamu atur tidak berubah.',
+      'Pilih “Simpan ikon”. Emojinya muncul di laporan kategori dan di baris transaksi pengeluaran, dan batas yang kamu atur tidak berubah.',
     ],
     notes: [
       'Kosongkan isian lalu simpan untuk kembali ke ikon bawaan.',
-      'Kalau nama kategori diganti, pilih ikonnya lagi untuk nama yang baru.',
+      'Kalau nama kategori diganti, ikonnya ikut pindah ke nama baru.',
+      'Tekan salah satu ikon di daftar atas kartu untuk langsung mengubahnya.',
       'Ikon kategori ikut “Cadangkan semuanya”.',
     ],
   },

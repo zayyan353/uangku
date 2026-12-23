@@ -9276,3 +9276,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   hari Senin sampai Minggu, tanggal 1 jatuh di kolom harinya, dan di bawah kotak
   ada keterangan "Tanpa jajan", "Ada jajan", dan "Belum lewat".
   *Tes:* `NoSpendCard.test.tsx` (MW-311), `styles.test.ts`.
+
+- [x] **MW-312 — Ikon kategori: periksa standar** (S)
+  Tiap ikon di daftar atas kartu kini tombol yang membuka kategori itu di
+  isian, 44px di HP. Label "Kategori" memakai id dari `useId`, bukan id tetap.
+  Panduan dibetulkan: ikon ikut pindah saat kategori diganti namanya
+  (sudah begitu sejak `categoryRenameExtras`), bukan dipilih lagi.
+  *Tes:* `CategoryIconsCard.test.tsx` (MW-312), `styles.test.ts`.

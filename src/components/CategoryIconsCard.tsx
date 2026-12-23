@@ -18,6 +18,7 @@ export default function CategoryIconsCard({ names }: { names: readonly string[] 
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [open, setOpen] = useState(false);
   const controls = useId();
+  const selectId = useId();
   const icons = categoryIconMap(store.icons);
   const current = choices.includes(name) ? name : choices[0] ?? '';
   const value = text ?? icons.get(current) ?? '';
@@ -49,12 +50,14 @@ export default function CategoryIconsCard({ names }: { names: readonly string[] 
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
     {shown.length > 0
       ? <ul className="category-icon-list" data-testid="category-icon-list">{shown.map(item =>
-        <li key={item.name}><span className="category-emoji" aria-hidden="true">{item.icon}</span>{item.name}</li>)}</ul>
+        // MW-312: a saved icon opens in the form with one tap.
+        <li key={item.name}><button type="button" className="category-icon-item" aria-pressed={item.name === current} aria-label={`Ubah ikon ${item.name}`}
+          disabled={pending} onClick={() => pick(item.name)}><span className="category-emoji" aria-hidden="true">{item.icon}</span>{item.name}</button></li>)}</ul>
       : <p className="stat-foot">Kasih emoji buat tiap kategori supaya daftar transaksi dan laporan kategori lebih gampang dibaca sekilas.</p>}
     {choices.length > 0 && !store.error && <form className="fi-investment-form" onSubmit={submit} noValidate data-testid="category-icon-form">
       <div className="field category-icon-pick">
-        <label htmlFor="category-icon-name">Kategori</label>
-        <select id="category-icon-name" className="field-input" value={current} disabled={pending} onChange={event => pick(event.target.value)}>
+        <label htmlFor={selectId}>Kategori</label>
+        <select id={selectId} className="field-input" value={current} disabled={pending} onChange={event => pick(event.target.value)}>
           {choices.map(choice => <option key={choice} value={choice}>{icons.has(choice) ? `${icons.get(choice)} ${choice}` : choice}</option>)}
         </select>
       </div>

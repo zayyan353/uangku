@@ -218,7 +218,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Hari tanpa jajan | ~~MW-215b pilih bulan lain; D1~~ beres; ~~buku kosong tampil 22 hari tanpa jajan~~ beres di MW-268; ~~periksa standar~~ beres di MW-311: kotak hari berjajar di bawah nama hari Senin sampai Minggu; keterangan warna di bawah kotak |
 | Jatuh tempo ke Kalender iPhone | ~~MW-216b langganan kalender butuh server; tulis sebagai batas~~ batas ditulis (MW-267) |
 | Acara dan trip | ~~MW-188b refund mengurangi total acara~~ beres: refund dan transaksi di luar tanggal |
-| Ikon kategori | ~~D1~~ beres; periksa standar |
+| Ikon kategori | ~~D1~~ beres; ~~periksa standar~~ beres di MW-312: ikon di daftar bisa ditekan untuk diubah; label Kategori memakai id unik; Panduan dibetulkan (ikon ikut ganti nama) |
 
 ### Tampilan, cadangan, dan lain-lain
 
