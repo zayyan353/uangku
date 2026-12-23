@@ -5,6 +5,7 @@ import type { WalletFreshness } from '../lib/walletFreshness';
 import { sectionSubtotal, walletSections } from '../lib/walletGroups';
 import { useWalletGroups } from '../hooks/useWalletGroups';
 import WalletGroupsEditor from './WalletGroupsEditor';
+import { dateLocale } from '../lib/language';
 
 export const kindLabel = (kind: Wallet['kind']) => kind === 'cash' ? 'Uang tunai' : kind === 'ewallet' ? 'E-wallet' : 'Rekening bank';
 
@@ -21,7 +22,7 @@ function WalletBalance({ balance, currency }: { balance: number | string; curren
     : <strong className="wallet-card-balance wallet-card-balance-note">{balance}</strong>;
 }
 
-const shortDay = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const shortDay = new Intl.DateTimeFormat(dateLocale(), { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 /**
  * How far a wallet's records reach, in one line: "Catatan terakhir 12 Nov · mutasi bank sampai 19 Okt".

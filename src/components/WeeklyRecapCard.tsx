@@ -6,12 +6,13 @@ import type { SourceDocument } from '../lib/sourceModel';
 import type { PostingContext } from '../lib/transferPostings';
 import { weeklyRecap, type RecapWeek } from '../lib/weeklyRecap';
 import { useReceiptSplits } from '../hooks/useReceiptSplits';
+import { dateLocale } from '../lib/language';
 
 interface Props { data: SourceDocument; currency: Currency; today: string; postings?: PostingContext }
 
 const DAY_NAMES = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 const LONG_DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
-const short = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const short = new Intl.DateTimeFormat(dateLocale(), { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const percent = new Intl.NumberFormat('id-ID', { style: 'percent', maximumFractionDigits: 0 });
 
 /** “7–13 Des 2026”, or “28 Des 2026–3 Jan 2027” across a year. */
@@ -22,7 +23,7 @@ function weekRange(week: RecapWeek): string {
   return `${Number(week.start.slice(8))}–${end}`;
 }
 
-const monthShort = new Intl.DateTimeFormat('id-ID', { month: 'short', timeZone: 'UTC' });
+const monthShort = new Intl.DateTimeFormat(dateLocale(), { month: 'short', timeZone: 'UTC' });
 
 /** MW-263: the week's first day, with the month under it only where a month starts, so narrow columns stay apart. */
 function WeekLabel({ start, newMonth }: { start: string; newMonth: boolean }) {
