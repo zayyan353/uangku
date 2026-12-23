@@ -9845,3 +9845,8 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   berturut-turut, tiap minggu atau tiap bulan, dengan status bulan ini, total setahun, kenaikan harga, dan tanda
   langganan. Fungsinya tidak diganti. Tes baru mengunci aturannya: dua kali belum dianggap rutin, bulan yang terlewat
   memulai hitungan dari awal, dan tagihan mingguan juga baru muncul di minggu ketiga.
+- [x] **MW-351a — Perkiraan saldo ke depan dari tagihan rutin: sudah ada, dikunci dengan tes (ide 121)** (S)
+  Kartu "Perkiraan saldo akhir bulan" (MW-157) dan grafik "Titik saldo terendah ke depan" (MW-340a) sudah
+  menghitung saldo ke depan dari pola rutin yang ketemu di riwayat, ditambah rutin, cicilan, dan target tabungan,
+  untuk 3, 6, atau 12 bulan. Fungsinya tidak diganti. Tes baru mengunci bahwa tagihan mingguan diulang tiap
+  minggu sampai ujung rentang, dan tagihan yang baru muncul dua kali tidak ikut ditebak.
