@@ -57,9 +57,10 @@
   th .selection-hit input.selection-checkbox { margin-right: 0; }
 }
 
-/* 9: lencana format turun ke bawah judul kartu impor di layar sempit. */
+/* 9: lencana format turun ke bawah judul kartu impor di layar sempit. MW-279: pilihan dompetnya selebar kotak file di bawahnya. */
 @media (max-width: 600px) {
   .import-main > .panel-header { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .import-main > .field { max-width: none; }
 }
 
 /* 1.10.1: on the narrowest phones the tagline gives its line to the balance card. */

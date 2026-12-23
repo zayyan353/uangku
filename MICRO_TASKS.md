@@ -8991,3 +8991,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   baris "atau pilih file" hilang; tombol pilih file tetap sama. Komputer
   dengan tetikus tetap melihat teks lama.
   *Tes:* `importDropTouch.test.ts` (aturan CSS layar sentuh).
+
+- [x] **MW-279 — pilihan "Simpan ke dompet" di HP selebar kartunya** (S)
+  Ditemukan saat periksa standar 2 (tata letak) di 500px: batas lebar
+  330px untuk komputer membuat pilihan dompet lebih sempit dari kotak
+  file di bawahnya. Di bawah 600px batas itu dilepas.
+  *Tes:* `importDropTouch.test.ts`.
