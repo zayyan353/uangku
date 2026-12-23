@@ -5175,5 +5175,7 @@
 "Tiap sumber menunjukkan porsinya dari semua pemasukan, rata-ratanya per bulan, dan seberapa stabil.": "Her kaynak tüm gelirdeki payını, aylık ortalamasını ve ne kadar düzenli olduğunu gösterir.",
 "Yang dihitung hanya pemasukan terkonfirmasi di dompet dengan mata uang yang dipilih, dari paling banyak 6 bulan penuh terakhir.": "Yalnızca seçilen para birimindeki cüzdanlarda onaylanmış gelir, en fazla son 6 tam aydan sayılır.",
 "Stabil berarti ada tiap bulan dan selisih bulan tertinggi dan terendahnya paling banyak 20% dari rata-ratanya.": "Düzenli, her ay geldiği ve en yüksek ile en düşük ayı arasındaki farkın ortalamasının en fazla %20'si olduğu anlamına gelir.",
-"Kartu ini hanya membaca. Tidak ada yang disimpan.": "Bu kart yalnızca okur. Hiçbir şey kaydedilmez."
+"Kartu ini hanya membaca. Tidak ada yang disimpan.": "Bu kart yalnızca okur. Hiçbir şey kaydedilmez.",
+"Setara jam kerja": "Çalışma saati karşılığı",
+"Di Transaksi, buka “Rincian transaksi” sebuah pengeluaran untuk melihat “Setara jam kerja” pengeluaran itu.": "İşlemler'de bir harcamanın “İşlem ayrıntıları”nı açarak “Çalışma saati karşılığı”nı gör."
 }

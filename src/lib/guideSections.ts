@@ -526,6 +526,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Pilih “Isi jam bulan ini”, ketik jam kerjamu, misalnya 86,5, lalu “Simpan jam”. “Perkiraan gaji” muncul dari upah kali jam.',
       'Lihat belanja bulan ini dan tiga belanja terbesar dalam jam kerja. Ketik harga di “Harga barang” untuk melihat berapa jam kerja yang dibutuhkan.',
       'Buka “Perkiraan saldo akhir bulan” dan centang “Hitung perkiraan gaji …” bila gajinya mau ikut dihitung sebagai pemasukan rencana. Jangan dicentang bila gajinya sudah tampil di daftar pola rutin.',
+      'Di Transaksi, buka “Rincian transaksi” sebuah pengeluaran untuk melihat “Setara jam kerja” pengeluaran itu.',
     ],
     notes: [
       'Perkiraan gaji hanya hitungan, bukan transaksi. Gaji yang benar-benar masuk tetap dicatat seperti biasa.',

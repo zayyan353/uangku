@@ -9643,3 +9643,11 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `incomeSources.test.ts`, `IncomeSourcesCard.test.tsx`,
   `cashflow_browser.py` (income sources).
   *Belum terbukti:* iPhone dan iPad asli.
+- [x] **MW-337a — Tiap pengeluaran dalam jam kerja (ide 104)** (S)
+  "Harga dalam jam kerja" (MW-199a) sudah menampilkan belanja sebulan, tiga
+  belanja terbesar, dan kalkulator harga dalam jam kerja; itu dipertahankan.
+  Yang ditambah: rincian tiap pengeluaran menampilkan "Setara jam kerja" kalau
+  upah per jam tersimpan dengan mata uang dompetnya. Disamarkan kalau nominal
+  disembunyikan. Tidak ada kunci baru.
+  *Tes:* `workHours.test.ts` (MW-337a), `cashflow_browser.py` (work hours).
+  *Belum terbukti:* iPhone dan iPad asli.

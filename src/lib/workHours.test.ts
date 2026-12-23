@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  estimatedPay, formatWork, hoursInput, monthMinutes, monthSpending, parseHours, parseStoredWorkHours, serializeWorkHours, setMonthMinutes, setWage,
+  estimatedPay, expenseWork, formatWork, hoursInput, monthMinutes, monthSpending, parseHours, parseStoredWorkHours, serializeWorkHours, setMonthMinutes, setWage,
   validateWorkHours, workMinutes, WORK_HOURS_LIMIT,
 } from './workHours';
 import type { SourceDocument } from './sourceModel';
@@ -79,5 +79,18 @@ describe('MW-199a: price in hours of work', () => {
       { ...value, months: [{ month: '2026-13', minutes: 10 }] }, { ...value, months: [{ month: '2026-12', minutes: 0 }] },
       { ...value, months: [{ month: '2026-12', minutes: 10 }, { month: '2026-12', minutes: 20 }] },
     ]) expect(() => validateWorkHours(bad)).toThrow(/^Jam kerja: /);
+  });
+});
+
+describe('MW-337a: expenseWork', () => {
+  const wage = { currency: 'TRY', wage: 15_000, months: [] } as const;
+  it('shows one expense as hours of work in the wage currency', () => {
+    expect(expenseWork({ ...wage, months: [] }, 'TRY', 180_000)).toBe('12 jam');
+    expect(expenseWork({ ...wage, months: [] }, 'TRY', 2_500)).toBe('10 menit');
+  });
+  it('stays empty without a wage, in another currency or for a non-positive amount', () => {
+    expect(expenseWork(null, 'TRY', 180_000)).toBe('');
+    expect(expenseWork({ ...wage, months: [] }, 'IDR', 180_000)).toBe('');
+    expect(expenseWork({ ...wage, months: [] }, 'TRY', 0)).toBe('');
   });
 });
