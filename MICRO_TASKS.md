@@ -9707,6 +9707,16 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   Kartu tersembunyi sampai ada biaya; isiannya di MW-335b.
   *Tes:* `semesterCosts.test.ts`, `SemesterCostsCard.test.tsx`,
   `fullBackup.test.ts` (MW-335a), `persistence.test.ts`.
+- [x] **MW-335b — Isian biaya awal semester (ide 102, bagian 2)** (S)
+  Kartu "Biaya awal semester" sekarang selalu tampil dengan penjelasan singkat
+  dan tombol "Tambah biaya semester". Isiannya: nama, perkiraan jumlah, mata
+  uang (kalau dompetnya lebih dari satu mata uang), jatuh tempo berikutnya,
+  tanggal semester lalu, dan kategori pengeluaran dari daftar kategori yang
+  pernah dipakai. Tiap biaya bisa diubah atau dihapus. Panduan baru "Biaya
+  awal semester".
+  *Tes:* `semesterCosts.test.ts` (MW-335b), `SemesterCostsCard.test.tsx`,
+  `cashflow_browser.py` (semester costs).
+  *Belum terbukti:* iPhone dan iPad asli.
 
 - [x] **MW-329b — Beberapa profil, bagian 2: menu Profil (ide 50)** (M)
   “Profil” di menu akun membuka daftar profil di browser ini: tambah profil

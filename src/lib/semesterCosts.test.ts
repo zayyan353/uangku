@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Entry, State } from './finance';
-import { parseStoredSemesterCosts, semesterCostView, semesterTotals, serializeSemesterCosts, validateSemesterCosts, type SemesterCost } from './semesterCosts';
+import { applySemesterCostInput, removeSemesterCost, semesterCategories, semesterCostInput, parseStoredSemesterCosts, semesterCostView, semesterTotals, serializeSemesterCosts, validateSemesterCosts, type SemesterCost } from './semesterCosts';
 
 // Sample costs, wallets and amounts only.
 const entry = (id: string, amount: number, date: string, category: string, walletId = 'bank', type: Entry['type'] = 'expense'): Entry =>
@@ -50,5 +50,34 @@ describe('MW-335a semester costs', () => {
       { currency: 'IDR', amount: 700_000_00, last: 500_000_00, known: 1, costs: 2 },
       { currency: 'TRY', amount: 5_000_00, last: 0, known: 0, costs: 1 },
     ]);
+  });
+});
+
+describe('MW-335b semester cost form', () => {
+  const input = { name: '  Buku   kuliah ', currency: 'IDR' as const, amount: '600.000', dueOn: '2027-02-15', lastDueOn: '2026-09-15', category: 'Buku' };
+
+  it('adds a cost, replaces it when edited and drops it when removed', () => {
+    const added = applySemesterCostInput([], 'buku', input);
+    expect(added).toEqual([{ id: 'buku', name: 'Buku kuliah', currency: 'IDR', amount: 600_000_00, dueOn: '2027-02-15', lastDueOn: '2026-09-15', category: 'Buku' }]);
+    expect(semesterCostInput(added[0], 'TRY')).toEqual({ name: 'Buku kuliah', currency: 'IDR', amount: '600000', dueOn: '2027-02-15', lastDueOn: '2026-09-15', category: 'Buku' });
+    const edited = applySemesterCostInput(added, 'buku', { ...input, amount: '650.000', lastDueOn: '', category: '' });
+    expect(edited).toEqual([{ id: 'buku', name: 'Buku kuliah', currency: 'IDR', amount: 650_000_00, dueOn: '2027-02-15' }]);
+    expect(removeSemesterCost(edited, 'buku')).toEqual([]);
+    expect(semesterCostInput(undefined, 'TRY')).toEqual({ name: '', currency: 'TRY', amount: '', dueOn: '', lastDueOn: '', category: '' });
+  });
+
+  it('names the field that cannot be read', () => {
+    expect(() => applySemesterCostInput([], 'a', { ...input, name: ' ' })).toThrow('Isi nama biayanya dulu, misalnya Buku.');
+    expect(() => applySemesterCostInput([], 'a', { ...input, amount: '' })).toThrow('Isi perkiraan jumlahnya dulu.');
+    expect(() => applySemesterCostInput([], 'a', { ...input, amount: 'enam' })).toThrow(/^Perkiraan jumlah: /);
+    expect(() => applySemesterCostInput([], 'a', { ...input, amount: '0' })).toThrow('Perkiraan jumlah harus lebih dari nol.');
+    expect(() => applySemesterCostInput([], 'a', { ...input, dueOn: '' })).toThrow('Isi tanggal jatuh temponya dulu.');
+    expect(() => applySemesterCostInput([], 'a', { ...input, lastDueOn: '2026-02-30' })).toThrow('Tanggal semester lalu belum valid.');
+    expect(() => applySemesterCostInput([], 'a', { ...input, lastDueOn: '2027-03-01' })).toThrow('Tanggal semester lalu harus sebelum tanggal jatuh tempo.');
+  });
+
+  it('lists the categories with expenses, without the uncategorised one', () => {
+    expect(semesterCategories(state([entry('a', 1, '2026-09-01', 'Buku'), entry('b', 1, '2026-09-01', 'Alat'), entry('c', 1, '2026-09-01', 'Belum dikategorikan'),
+      entry('d', 1, '2026-09-01', 'Gaji', 'bank', 'income')]))).toEqual(['Alat', 'Buku']);
   });
 });
