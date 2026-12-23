@@ -180,6 +180,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Semua kategori di pratinjau tetap bisa diubah sebelum Simpan.',
       'Pilih “Jadikan aturan” supaya keterangan yang sama selalu masuk kategori itu.',
       '“Kelola kategori” punya tab Kategori, Anggaran, Aturan, dan Berkas (ekspor dan impor pengaturan kategori).',
+      'Baru mulai? Di tab Kategori, pilih paket Pelajar, Pekerja, atau Perantau lalu “Tambahkan paket” dan “Simpan pengaturan”.',
     ],
   },
   {

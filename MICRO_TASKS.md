@@ -9651,3 +9651,12 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   disembunyikan. Tidak ada kunci baru.
   *Tes:* `workHours.test.ts` (MW-337a), `cashflow_browser.py` (work hours).
   *Belum terbukti:* iPhone dan iPad asli.
+- [x] **MW-338a — Paket kategori siap pakai (ide 105, bagian 1)** (S)
+  Di "Atur kategori" bagian Kategori ada "Paket kategori siap pakai": Pelajar,
+  Pekerja, atau Perantau. "Tambahkan paket" memasukkan nama yang belum ada ke
+  formulir (tanpa beda huruf besar kecil), tidak mengubah atau menghapus yang
+  lain, dan ditolak kalau lewat 100 kategori. Disimpan lewat "Simpan pengaturan"
+  seperti biasa, di kunci kategori yang sudah ada tanpa format baru.
+  *Tes:* `categoryPacks.test.ts`, `CategoryManager.test.tsx` (MW-338a),
+  `cashflow_browser.py` (category pack).
+  *Belum terbukti:* iPhone dan iPad asli.
