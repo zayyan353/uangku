@@ -2047,6 +2047,44 @@ def statement_storage_case(browser, args, output, mobile):
     return {'name': label, 'status': 'passed'}
 
 
+FAKE_KEYBOARD = """(() => {
+  const real = window.visualViewport;
+  if (!real) return;
+  const fake = new EventTarget();
+  let covered = 0;
+  Object.defineProperty(fake, 'height', { get: () => real.height - covered });
+  Object.defineProperty(fake, 'offsetTop', { get: () => real.offsetTop });
+  Object.defineProperty(fake, 'scale', { get: () => real.scale });
+  Object.defineProperty(window, 'visualViewport', { configurable: true, get: () => fake });
+  window.__keyboard = px => { covered = px; fake.dispatchEvent(new Event('resize')); };
+})();"""
+
+
+def sheet_fits_keyboard(page, dialog, field):
+    """MW-328b: the close button shows, the magnifier sits level with the text, and an on-screen keyboard
+    that covers the bottom of the page leaves the search field and the close button in the part still visible."""
+    close = dialog.get_by_role('button', name='Tutup', exact=True)
+    expect(close).to_be_visible()
+    icon = dialog.locator('.guide-search svg').bounding_box()
+    box = field.bounding_box()
+    assert icon and box and abs((icon['y'] + icon['height'] / 2) - (box['y'] + box['height'] / 2)) <= 1.5, (icon, box)
+    assert page.evaluate('typeof window.__keyboard') == 'function', 'visual viewport stand-in not installed'
+    backdrop = page.locator('.modal-backdrop')
+    height = page.evaluate('innerHeight')
+    keyboard = round(height * 0.45)
+    page.evaluate('px => window.__keyboard(px)', keyboard)
+    expect(backdrop).to_have_attribute('data-keyboard', 'open')
+    visible = height - keyboard
+    for part in (field, close):
+        part_box = part.bounding_box()
+        assert part_box and part_box['y'] >= 0 and part_box['y'] + part_box['height'] <= visible + 1, (part_box, visible)
+    expect(field).to_be_focused()
+    page.evaluate('() => window.__keyboard(0)')
+    expect(backdrop).not_to_have_attribute('data-keyboard', 'open')
+    last = dialog.bounding_box()
+    assert last and last['y'] + last['height'] <= height + 1, (last, height)
+
+
 def guide_search_case(browser, args, output, width):
     """MW-231a: the magnifier in the top bar searches the Panduan from any page and opens the chosen section."""
     label = f'guide-search-{width}'
@@ -2055,6 +2093,8 @@ def guide_search_case(browser, args, output, width):
                                   is_mobile=width < 600, has_touch=width < 600, timezone_id='Europe/Istanbul')
     context.add_init_script('if(localStorage.getItem(' + json.dumps(KEY) + ')===null)localStorage.setItem('
                             + json.dumps(KEY) + ',' + json.dumps(raw) + ');')
+    # MW-328b: no browser here has an on-screen keyboard, so the visible-viewport reading a keyboard changes is stood in for.
+    context.add_init_script(FAKE_KEYBOARD)
     page = new_page(context)
     page.set_default_timeout(15_000)
     errors = []
@@ -2072,6 +2112,7 @@ def guide_search_case(browser, args, output, width):
         expect(dialog).to_be_visible()
         field = dialog.get_by_label('Kata yang dicari', exact=True)
         expect(field).to_be_focused()
+        sheet_fits_keyboard(page, dialog, field)
         field.fill('zzzz tidak ada')
         expect(dialog.get_by_test_id('guide-search-count')).to_have_text('Tidak ada topik yang cocok. Coba kata lain.')
         field.fill('cadangan')
@@ -2092,6 +2133,23 @@ def guide_search_case(browser, args, output, width):
         expect(page.locator('.breadcrumb strong')).to_have_text('Panduan')
         assert page.evaluate('location.hash') == '#/panduan', page.evaluate('location.href')
         page.screenshot(path=str(output / f'{label}.png'))
+        # MW-328b: every sheet goes through the same dialog, so the transaction form gets the same keyboard check.
+        page.evaluate("location.hash = '#/transaksi'")
+        expect(page.locator('.breadcrumb strong')).to_have_text('Transaksi')
+        page.get_by_role('button', name='Catat transaksi', exact=True).first.click()
+        form = page.get_by_role('dialog')
+        expect(form).to_have_count(1)
+        focused = form.locator('input:focus, select:focus, textarea:focus')
+        expect(focused).to_have_count(1)
+        height = page.evaluate('innerHeight')
+        keyboard = round(height * 0.45)
+        page.evaluate('px => window.__keyboard(px)', keyboard)
+        expect(page.locator('.modal-backdrop')).to_have_attribute('data-keyboard', 'open')
+        for part in (focused, form.get_by_role('button', name='Tutup', exact=True)):
+            part_box = part.bounding_box()
+            assert part_box and part_box['y'] >= 0 and part_box['y'] + part_box['height'] <= height - keyboard + 1, (part_box, height, keyboard)
+        page.screenshot(path=str(output / f'{label}-keyboard.png'))
+        page.evaluate('() => window.__keyboard(0)')
         assert not errors, errors
         return {'name': label, 'status': 'passed'}
     finally:
@@ -2139,6 +2197,7 @@ def main():
                                        ('statement-reminder-desktop', statement_reminder_case, False),
                                        ('statement-reminder-mobile', statement_reminder_case, True),
                                        ('guide-search-320', guide_search_case, 320),
+                                       ('guide-search-390', guide_search_case, 390),
                                        ('guide-search-1440', guide_search_case, 1440),
                                        *offline_cases()]:
                 began = time.monotonic()

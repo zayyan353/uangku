@@ -9484,3 +9484,18 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `language.test.ts`, `src/i18n/kamus.test.ts` (kunci sama di dua bahasa,
   tidak ada kunci basi, bagian {n} tidak hilang), `kerangka_browser.py`
   `run_language`.
+- [x] **MW-328b — Lembar dialog tetap di atas keyboard HP** (S)
+  Di iPhone, keyboard menutup bagian bawah layar tanpa menggeser elemen `fixed`,
+  jadi lembar "Cari di panduan" (dan lembar lain yang punya kolom isian) tertutup
+  keyboard. `Modal` sekarang membaca `visualViewport`: selama bagian layar yang
+  terlihat jelas lebih pendek dari halaman dan tidak sedang di-zoom
+  (`keyboardFrame`), latar dialog dipaskan ke bagian yang terlihat itu dan kolom
+  yang sedang diisi digulir ke dalam pandangan. Tombol tutup lembar cari panduan
+  hilang di layar ≤420px karena aturan `.topbar .icon-button`; dialognya sekarang
+  dipasang di `body`. Ikon kaca pembesar di kolom cari sekarang sejajar tengah
+  dengan teksnya.
+  *Tes:* `keyboardFrame.test.ts`, `ux_browser.py` `guide_search_case` (320, 390,
+  1440: tombol Tutup terlihat, ikon sejajar, kolom cari dan kolom formulir
+  transaksi tetap di bagian yang terlihat saat keyboard tiruan menutup 45% layar).
+  *Belum terbukti:* keyboard iOS asli; browser uji tidak punya keyboard layar,
+  jadi pembacaan `visualViewport` ditiru (`docs/cek-perangkat-asli.md`).
