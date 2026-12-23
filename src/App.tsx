@@ -38,6 +38,8 @@ import { useBuildUpdate } from './hooks/useBuildUpdate';
 import { useBudgetRollover } from './hooks/useBudgetRollover';
 import { useMonthLocks } from './hooks/useMonthLocks';
 import ReceiptPhotosField from './components/ReceiptPhotosField';
+import { useEntryPlaces } from './hooks/useEntryPlaces';
+import { withEntryPlace } from './lib/entryPlaces';
 import { useReceiptPhotos } from './hooks/useReceiptPhotos';
 import { assertLockedMonthsUnchanged } from './lib/monthLocks';
 import { rollBudgetLimits, setBudgetRollover } from './lib/budgetRollover';
@@ -230,6 +232,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   // MW-343b: months whose balance matched the bank; their money facts cannot change until they are unlocked.
   const monthLocks = useMonthLocks();
   const receiptPhotos = useReceiptPhotos();
+  const entryPlaces = useEntryPlaces();
   const visibleCurrencies = useMemo(() => visibleCurrencyCodes(data), [data.metadata, data.state.wallets]);
   const [currencyManager, setCurrencyManager] = useState<{ data: StoredData; token: string | null } | null>(null);
   const storageError = ledger.error;
@@ -1815,6 +1818,10 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       disabled={ledger.pending}
       photos={txModal.existing && !data.demo ? <ReceiptPhotosField entryId={txModal.existing.id} rows={receiptPhotos.rows} ready={receiptPhotos.ready} error={receiptPhotos.error} hidden={hidden}
         onAttach={file => receiptPhotos.attach(txModal.existing!.id, file, today())} onRemove={receiptPhotos.remove} /> : undefined}
+      place={data.demo ? undefined : { rows: entryPlaces.rows, error: entryPlaces.error, save: async (entryId, point) => {
+        try { await entryPlaces.save(withEntryPlace(entryPlaces.rows, entryId, point)); }
+        catch (problem) { notifyError(`Transaksi tersimpan, tetapi lokasinya belum tersimpan. ${problem instanceof Error ? problem.message : ''}`.trim()); }
+      } }}
       onUnpair={txModal.existing?.type === 'transfer' ? () => unpairTransfer(txModal.existing!) : undefined}
       onSave={saveEntry}
       onClose={() => { if (!mutationInFlight.current) setTxModal(null); }}

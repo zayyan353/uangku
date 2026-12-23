@@ -9818,3 +9818,11 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   dipakai di tempat itu. Belum ada tombol; lokasi baru diminta di bagian 2, hanya saat pemilik menekan tombolnya.
   *Tes:* `entryPlaces.test.ts`, `fullBackup.test.ts`, `persistence.test.ts` (titik buatan).
   *Belum terbukti:* izin lokasi di Safari iPhone dan Chrome; dicek di bagian 2.
+
+- [x] **MW-348b — Lokasi transaksi, bagian 2: tombol di form dan saran kategori (ide 113)** (S)
+  Di form pengeluaran dan pemasukan ada bagian "Lokasi" (opsional). Browser baru diminta lokasinya saat pemilik
+  menekan "Simpan lokasi sekarang"; titiknya ikut tersimpan saat "Simpan transaksi", dan bisa dihapus lagi. Kalau
+  tempat itu sudah punya minimal 3 transaksi dengan kategori sama, muncul "Saran dari tempat ini" dengan alasannya.
+  Mode privasi menyembunyikan akurasinya. Data contoh tidak menyimpan lokasi.
+  *Tes:* `EntryPlaceField.test.tsx` (titik buatan).
+  *Belum terbukti:* izin lokasi di Safari iPhone dan Chrome; diuji di browser pada bagian 3.
