@@ -9695,3 +9695,11 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   tidak menyimpan apa pun. Saat nominal disembunyikan, cuma tanggalnya yang tampil.
   *Tes:* `lowBalance.test.ts`, `LowBalanceView.test.tsx`, `cashflow_browser.py` (low_point, 3 ukuran).
   *Belum terbukti:* iPhone dan iPad asli.
+- [x] **MW-341a — Batas belanja per tag atau dompet, hitungan dan penyimpanan (ide 109, bagian 1)** (S)
+  Batas bulanan untuk satu tag di keterangan (mis. #pipit) atau satu dompet, di
+  samping batas per kategori. Belanjanya dibaca seperti "Laporan buatan sendiri":
+  pengeluaran terkonfirmasi bulan ini di dompet bermata uang batasnya, tanpa
+  transaksi yang dikecualikan dari laporan. Satu batas per tag atau dompet per mata
+  uang. Disimpan di `uangku:scope-budgets:v1` (paling banyak 40), ikut "Cadangkan semuanya".
+  *Tes:* `scopeBudgets.test.ts`, `fullBackup.test.ts`, `persistence.test.ts`.
+  *Belum terbukti:* kartunya menyusul di MW-341b.

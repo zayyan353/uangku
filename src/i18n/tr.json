@@ -5300,5 +5300,15 @@
 ". Belanja sekali jalan belum masuk, jadi saldo aslinya biasanya lebih rendah.": ". Tek seferlik harcamalar dahil değil, bu yüzden gerçek bakiye genelde daha düşüktür.",
 "Rentang perkiraan harus 3, 6, atau 12 bulan.": "Tahmin aralığı 3, 6 veya 12 ay olmalı.",
 "Perkiraan saldo melewati batas nominal aman.": "Bakiye tahmini güvenli tutar sınırını aşıyor.",
-"“Titik saldo terendah ke depan”, di kartu yang sama: saldo per hari untuk 3, 6, atau 12 bulan ke depan dari rutin, cicilan, setoran target tabungan per bulan, dan pola rutin dari riwayat. Tanggal saldo paling tipis ditandai, dan ada peringatan kalau saldonya diperkirakan minus. Belanja sekali jalan belum masuk, jadi saldo aslinya biasanya lebih rendah.": "Aynı karttaki “Önümüzdeki en düşük bakiye”: rutinler, taksitler, aylık birikim hedefi yatırımları ve geçmişteki düzenli kalıplardan önümüzdeki 3, 6 veya 12 ay için günlük bakiye. Bakiyenin en ince olduğu gün işaretlenir; eksiye düşmesi bekleniyorsa uyarı çıkar. Tek seferlik harcamalar dahil değil, bu yüzden gerçek bakiye genelde daha düşüktür."
+"“Titik saldo terendah ke depan”, di kartu yang sama: saldo per hari untuk 3, 6, atau 12 bulan ke depan dari rutin, cicilan, setoran target tabungan per bulan, dan pola rutin dari riwayat. Tanggal saldo paling tipis ditandai, dan ada peringatan kalau saldonya diperkirakan minus. Belanja sekali jalan belum masuk, jadi saldo aslinya biasanya lebih rendah.": "Aynı karttaki “Önümüzdeki en düşük bakiye”: rutinler, taksitler, aylık birikim hedefi yatırımları ve geçmişteki düzenli kalıplardan önümüzdeki 3, 6 veya 12 ay için günlük bakiye. Bakiyenin en ince olduğu gün işaretlenir; eksiye düşmesi bekleniyorsa uyarı çıkar. Tek seferlik harcamalar dahil değil, bu yüzden gerçek bakiye genelde daha düşüktür.",
+"anggaran per tag atau dompet": "etiket veya cüzdan başına bütçeler",
+"Anggaran per tag atau dompet: {0}": "Etiket veya cüzdan başına bütçeler: {0}",
+"paling banyak {0} batas.": "en fazla {0} sınır.",
+"jenis tidak valid.": "tür geçerli değil.",
+"tag atau dompet tidak valid.": "etiket veya cüzdan geçerli değil.",
+"batas harus nominal positif.": "sınır pozitif bir tutar olmalı.",
+"ada dua batas untuk tag atau dompet yang sama.": "aynı etiket veya cüzdan için iki sınır var.",
+"Anggaran per tag atau dompet tersimpan melewati batas 16 KiB.": "Kayıtlı etiket veya cüzdan bütçeleri 16 KiB sınırını aşıyor.",
+"Anggaran per tag atau dompet tersimpan tidak dapat dibaca.": "Kayıtlı etiket veya cüzdan bütçeleri okunamıyor.",
+"Batas per tag atau dompet paling banyak {0}. Hapus satu dulu.": "Etiket veya cüzdan başına en fazla {0} sınır. Önce birini sil."
 }
