@@ -882,6 +882,11 @@ def spending_calendar_controls(case):
     expect(pattern.locator('h3')).to_contain_text('Paling boros di hari')
     expect(pattern.get_by_test_id('spending-weekday-pattern').locator('li')).to_have_count(7)
     expect(pattern.get_by_test_id('spending-month-pattern').locator('li')).to_have_count(3)
+    # MW-328c: in each list every bar starts and ends at the same place, so lengths compare however wide a label or amount is.
+    for list_id in ('spending-weekday-pattern', 'spending-month-pattern'):
+        tracks = page.evaluate('''id => [...document.querySelectorAll(`[data-testid="${id}"] .spending-pattern-bar`)]
+          .map(bar => { const r = bar.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width)]; })''', list_id)
+        assert tracks and len(set(map(tuple, tracks))) == 1, (list_id, tracks)
     pattern_box = pattern.bounding_box()
     assert pattern_box and pattern_box['x'] >= -1 and pattern_box['x'] + pattern_box['width'] <= case.width + 1, pattern_box
     pattern_contrast = page.evaluate(TEXT_CONTRAST_JS)
@@ -2447,8 +2452,69 @@ def budget_suggest(case):
     case.assert_unchanged()
 
 
+OVERVIEW_LAYOUT = """() => {
+  const grid = document.querySelector('[data-testid="overview-cards"]'), box = grid.getBoundingClientRect();
+  return { width: box.width, overflow: document.documentElement.scrollWidth - innerWidth,
+    gap: parseFloat(getComputedStyle(grid).columnGap),
+    cards: [...grid.children].filter(card => card.offsetParent !== null).map(card => { const r = card.getBoundingClientRect();
+      return { name: card.className, wide: card.matches('.monthly-trend, .forecast-panel, .spending-calendar'),
+        lone: card.hasAttribute('data-masonry-lone'),
+        left: Math.round(r.left - box.left), width: r.width, top: Math.round(r.top), bottom: Math.round(r.bottom) }; }),
+    masonry: grid.classList.contains('is-masonry') };
+}"""
+
+
+def check_overview_columns(page, case):
+    """T14/MW-328c: no card sits alone at half width, both columns end level before each wide card and at the end,
+    and the gap between cards in a column is the card gap."""
+    layout = page.evaluate(OVERVIEW_LAYOUT)
+    cards = layout['cards']
+    assert len(cards) >= 4, layout
+    assert layout['overflow'] <= 0, layout
+    if case.width <= 1000:
+        for card in cards:
+            assert card['left'] == 0 and abs(card['width'] - layout['width']) < 2, layout
+        return layout
+    assert layout['masonry'], layout
+    full = lambda card: card['wide'] or card['lone']
+    for card in cards:
+        if full(card):
+            assert card['left'] == 0 and abs(card['width'] - layout['width']) < 2, (card, layout)
+        else:
+            assert card['width'] < layout['width'] * 0.55, (card, layout)
+    assert any(card['left'] > 0 for card in cards), layout
+    segments, current = [], []
+    for card in cards:
+        if full(card):
+            segments.append(current)
+            current = []
+        else:
+            current.append(card)
+    segments.append(current)
+    for segment in segments:
+        assert len(segment) != 1, (segment, layout)
+        columns = {}
+        for card in segment:
+            columns.setdefault(card['left'], []).append(card)
+        if segment:
+            assert len(columns) == 2, (segment, layout)
+            ends = [max(card['bottom'] for card in column) for column in columns.values()]
+            assert abs(ends[0] - ends[1]) <= 2, (ends, segment)
+        for column in columns.values():
+            column.sort(key=lambda card: card['top'])
+            for upper, lower in zip(column, column[1:]):
+                assert abs(lower['top'] - upper['bottom'] - layout['gap']) <= 5, (upper, lower)
+    ordered = sorted(cards, key=lambda card: card['top'])
+    for upper, lower in zip(ordered, ordered[1:]):
+        if full(lower):
+            above = max(card['bottom'] for card in cards if card['top'] < lower['top'])
+            assert abs(lower['top'] - above - layout['gap']) <= 5, (above, lower)
+    return layout
+
+
 def overview_two_columns(case):
-    """MW-222a/T14: above 1000px the Ringkasan cards sit in two columns with no gap under short cards; wide charts span both; at 1000px and below one column."""
+    """MW-222a/T14/MW-328c: above 1000px the Ringkasan cards sit in two columns with no hole beside or under a short
+    card; wide charts span both; a card without a partner is wide; at 1000px and below one column."""
     page = case.page
     page.clock.set_system_time('2026-12-15T12:00:00Z')
     page.evaluate('window.dispatchEvent(new Event("focus"))')
@@ -2458,37 +2524,30 @@ def overview_two_columns(case):
     expect(grid.locator(':scope > .monthly-trend')).to_be_visible()
     if case.width > 1000:
         expect(grid).to_have_class(re.compile(r'\bis-masonry\b'))
+    page.wait_for_timeout(200)
+    check_overview_columns(page, case)
+    # Opening and closing cards changes their heights; the columns follow.
+    toggles = grid.locator(':scope > .panel button[aria-expanded]')
+    if toggles.count():
+        toggles.first.click()
         page.wait_for_timeout(200)
-    layout = page.evaluate("""() => {
-      const grid = document.querySelector('[data-testid="overview-cards"]'), box = grid.getBoundingClientRect();
-      return { width: box.width, overflow: document.documentElement.scrollWidth - innerWidth,
-        cards: [...grid.children].map(card => { const r = card.getBoundingClientRect();
-          return { wide: card.matches('.monthly-trend, .forecast-panel, .spending-calendar'),
-            left: Math.round(r.left - box.left), width: r.width, top: Math.round(r.top), bottom: Math.round(r.bottom) }; }),
-        masonry: grid.classList.contains('is-masonry') };
-    }""")
-    cards = layout['cards']
-    assert len(cards) >= 4, layout
-    assert layout['overflow'] <= 0, layout
+        check_overview_columns(page, case)
+        toggles.first.click()
+        page.wait_for_timeout(200)
+        check_overview_columns(page, case)
+    # MW-328c: the full side menu fits a short screen (iPad mendatar as an installed app, and in Safari with its bars)
+    # without scrolling on its own; the encouragement card is left out there.
     if case.width > 1000:
-        for card in cards:
-            if card['wide']:
-                assert card['left'] == 0 and abs(card['width'] - layout['width']) < 2, layout
-            else:
-                assert card['width'] < layout['width'] * 0.55, layout
-        assert any(card['left'] > 0 for card in cards), layout
-        tops = [card['top'] for card in cards if not card['wide']]
-        assert len(set(tops)) < len(tops), layout
-        # T14: a short card leaves no gap: the next card in its column starts right under it, unless a wide card follows.
-        assert layout['masonry'], layout
-        for left in {card['left'] for card in cards if not card['wide']}:
-            column = sorted((card for card in cards if card['left'] == left and not card['wide']), key=lambda card: card['top'])
-            for upper, lower in zip(column, column[1:]):
-                between = any(card['wide'] and upper['bottom'] <= card['top'] < lower['top'] for card in cards)
-                assert between or lower['top'] - upper['bottom'] <= 32, (upper, lower, layout)
-    else:
-        for card in cards:
-            assert card['left'] == 0 and abs(card['width'] - layout['width']) < 2, layout
+        for height in (case.height, 760):
+            page.set_viewport_size({'width': case.width, 'height': height})
+            page.wait_for_timeout(100)
+            sidebar = page.evaluate('''() => { const s = document.querySelector('.sidebar');
+              return { scroll: s.scrollHeight, client: s.clientHeight, tip: !!s.querySelector('.sidebar-tip')?.offsetParent,
+                overscroll: getComputedStyle(s).overscrollBehaviorY }; }''')
+            assert sidebar['scroll'] <= sidebar['client'] + 1, (height, sidebar)
+            assert sidebar['overscroll'] == 'none', sidebar
+            assert sidebar['tip'] == (height > 960), (height, sidebar)
+        page.set_viewport_size({'width': case.width, 'height': case.height})
     case.assert_unchanged()
 
 

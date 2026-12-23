@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { masonryGrid, masonrySpan } from './useMasonry';
+import { loneCards, masonryGrid, masonrySpan, planMasonry } from './useMasonry';
 
 class FakeCard {
   props = new Map<string, string>();
+  dataset: Record<string, string> = {};
+  wide = false;
   style = { setProperty: (key: string, value: string) => this.props.set(key, value), removeProperty: (key: string) => this.props.delete(key) };
   offsetParent: object | null = {};
   constructor(public height: number) {}
@@ -12,14 +14,15 @@ function fakeGrid(columns: string, heights: number[]) {
   const classes = new Set<string>();
   const children = heights.map(height => new FakeCard(height));
   vi.stubGlobal('HTMLElement', FakeCard);
-  vi.stubGlobal('getComputedStyle', () => ({ gridTemplateColumns: columns, columnGap: '16px' }));
+  vi.stubGlobal('getComputedStyle', (element: unknown) => ({ gridTemplateColumns: columns, columnGap: '16px',
+    getPropertyValue: () => element instanceof FakeCard && element.wide ? ' 1' : '' }));
   vi.stubGlobal('requestAnimationFrame', (run: () => void) => { run(); return 1; });
   vi.stubGlobal('cancelAnimationFrame', () => {});
   const observers: { disconnect: ReturnType<typeof vi.fn> }[] = [];
   class Observer { disconnect = vi.fn(); observe = vi.fn(); constructor() { observers.push(this); } }
   vi.stubGlobal('ResizeObserver', Observer);
   vi.stubGlobal('MutationObserver', Observer);
-  const grid = { children, classList: { toggle: (name: string, on: boolean) => on ? classes.add(name) : classes.delete(name), remove: (name: string) => classes.delete(name) } };
+  const grid = { children, classList: { add: (name: string) => classes.add(name), remove: (name: string) => classes.delete(name) } };
   return { grid: grid as unknown as HTMLElement, classes, children, observers };
 }
 
@@ -45,6 +48,19 @@ describe('T14 masonry card grid', () => {
     expect(observers.every(observer => observer.disconnect.mock.calls.length > 0)).toBe(true);
   });
 
+  it('places cards in the shorter column and shows a half-width card with no partner wide', () => {
+    const { grid, children } = fakeGrid('400px 400px', [200, 80, 120, 300, 90]);
+    children[3].wide = true;
+    masonryGrid(grid);
+    expect(children.map(card => card.props.get('--masonry-column'))).toEqual(['1', '2', '2', '1 / -1', '1 / -1']);
+    expect(children[4].dataset.masonryLone).toBe('');
+    expect(children[0].dataset.masonryLone).toBeUndefined();
+    // 54 rows on the left; 24 + 34 = 58 on the right, so the left card is stretched to meet it.
+    expect(children[0].props.get('--masonry-rows')).toBe('58');
+    expect(children[0].dataset.masonryFill).toBe('');
+    expect(children[3].props.get('--masonry-row')).toBe('59');
+  });
+
   it('leaves a one-column grid as the stylesheet lays it out', () => {
     const { grid, classes, children } = fakeGrid('800px', [200]);
     masonryGrid(grid);
@@ -57,5 +73,21 @@ describe('T14 masonry card grid', () => {
     const { grid } = fakeGrid('400px 400px', [10]);
     vi.stubGlobal('ResizeObserver', undefined);
     expect(masonryGrid(grid)).toBeUndefined();
+  });
+
+  it('finds half-width cards with no half-width neighbour', () => {
+    expect(loneCards([false, true, false, false, true, false])).toEqual([true, false, false, false, false, true]);
+    expect(loneCards([false])).toEqual([true]);
+    expect(loneCards([])).toEqual([]);
+  });
+
+  it('evens both columns before a wide card and at the end', () => {
+    const slots = planMasonry([{ wide: false, rows: 10 }, { wide: false, rows: 30 }, { wide: false, rows: 5 }, { wide: true, rows: 8 }]);
+    expect(slots).toEqual([
+      { column: '1', row: 1, rows: 10, fill: false },
+      { column: '2', row: 1, rows: 30, fill: false },
+      { column: '1', row: 11, rows: 20, fill: true },
+      { column: '1 / -1', row: 31, rows: 8, fill: false },
+    ]);
   });
 });
