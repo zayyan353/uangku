@@ -9659,3 +9659,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `profileSwitch.test.ts`, `ProfilesDialog.test.tsx`,
   `cashflow_browser.py` (tambah, buka, kembali persis per byte, 1440 dan 390).
   *Belum terbukti:* dua tab terbuka bersamaan di Safari iPhone.
+  Sesudah digabung dengan main: salinan "Balikin ke sebelum pemulihan/impor" (MW-331a) disimpan per profil, jadi
+  langkah mundur tidak pernah membawa isi profil lain; kalau daftar profil tidak terbaca, salinan tidak ditawarkan.
+  Kunci data dari ide yang masih antre (kartu, bunga dompet, biaya semester, laporan sendiri, anggaran cakupan,
+  kunci bulan, awal minggu, lokasi transaksi) sudah ikut daftar kunci profil.

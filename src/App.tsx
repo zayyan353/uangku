@@ -483,7 +483,9 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   // MW-100d: after a successful save the picked file is rewritten with the same full backup. It runs after the save and
   // apart from it, so a file problem is only reported. Sample data, an empty or unreadable profile and unsaved work never
   // reach the file, and "Cadangan terakhir" is left to the backups the user makes by hand.
-  const stepSnapshot = useStepSnapshot();
+  // MW-329b: each profile keeps its own copy, so taking a step back never brings another profile's records in.
+  const [snapshotProfile] = useState(() => { const found = profilesForScreen(); return found.problem ? null : found.registry.open; });
+  const stepSnapshot = useStepSnapshot(snapshotProfile);
   const [stepBusy, setStepBusy] = useState(false);
   const autoBackup = useAutoBackupFile({
     eligible: !data.demo && !blocked && ledger.supported && !ledger.dirty && !ledger.pending && ledger.revisionToken !== null && state.entries.length > 0,
