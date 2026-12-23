@@ -5230,5 +5230,7 @@
 "Tiap sumber menunjukkan porsinya dari semua pemasukan, rata-ratanya per bulan, dan seberapa stabil.": "Each source shows its share of all income, its average a month and how steady it is.",
 "Yang dihitung hanya pemasukan terkonfirmasi di dompet dengan mata uang yang dipilih, dari paling banyak 6 bulan penuh terakhir.": "Only confirmed income in wallets of the chosen currency is counted, from up to the last 6 full months.",
 "Stabil berarti ada tiap bulan dan selisih bulan tertinggi dan terendahnya paling banyak 20% dari rata-ratanya.": "Steady means it comes every month and its highest and lowest months differ by at most 20% of its average.",
-"Kartu ini hanya membaca. Tidak ada yang disimpan.": "This card only reads. Nothing is saved."
+"Kartu ini hanya membaca. Tidak ada yang disimpan.": "This card only reads. Nothing is saved.",
+"Setara jam kerja": "Hours of work",
+"Di Transaksi, buka “Rincian transaksi” sebuah pengeluaran untuk melihat “Setara jam kerja” pengeluaran itu.": "In Transactions, open an expense's “Transaction details” to see its “Hours of work”."
 }

@@ -146,6 +146,15 @@ export function formatWork(minutes: number): string {
   return `${hours.toLocaleString('id-ID', { maximumFractionDigits: 1 })} jam`;
 }
 
+/**
+ * MW-337a (idea 104): one expense as hours of work, for its detail view. Empty when no wage is saved, the wage is in
+ * another currency, or the amount is not positive.
+ */
+export function expenseWork(value: WorkHours | null, currency: Currency, amount: number): string {
+  if (!value || value.currency !== currency || !Number.isSafeInteger(amount) || amount <= 0) return '';
+  return formatWork(workMinutes(amount, value.wage));
+}
+
 export interface WorkSpending {
   /** Minor units of confirmed expenses in the month. */
   total: number;
