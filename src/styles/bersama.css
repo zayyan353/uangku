@@ -300,6 +300,10 @@ html[data-theme="dark"] .spending-calendar {
 .recap-list li { display: flex; justify-content: space-between; gap: 8px; margin: 6px 0; }
 .recap-list li span:last-child { font-variant-numeric: tabular-nums; }
 @media (max-width: 420px) { .recap-week-label { font-size: 0.625rem; } }
+/* MW-349a: rekap bulanan; tiap kategori punya baris kedua untuk bagian dan bulan sebelumnya. */
+.monthly-recap-list li { display: grid; gap: 4px; }
+.recap-line { display: flex; justify-content: space-between; gap: 8px; }
+.recap-line span:last-child { font-variant-numeric: tabular-nums; }
 
 /* MW-206a: the saving rules card. */
 .save-rule-kind { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }

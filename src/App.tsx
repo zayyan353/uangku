@@ -126,6 +126,7 @@ import WalletMinimumWarning from './components/WalletMinimumWarning';
 import SpendingCalendar from './components/SpendingCalendar';
 import TopMerchantsCard from './components/TopMerchantsCard';
 import WeeklyRecapCard from './components/WeeklyRecapCard';
+import MonthlyRecapCard from './components/MonthlyRecapCard';
 import { isYearRecapVisible } from './lib/yearRecap';
 import { buildCashflowReport, type CashflowReport } from './lib/cashflowReport';
 import { usePayPeriod } from './hooks/usePayPeriod';
@@ -1732,6 +1733,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           <TopMerchantsCard data={data} currency={currency} today={clockDay} />
           {!data.demo && <FrequentPlacesCard data={data} rows={entryPlaces.rows} error={entryPlaces.error} />}
           <WeeklyRecapCard data={data} currency={currency} today={clockDay} postings={postingContext} />
+          <MonthlyRecapCard data={data} currency={currency} today={clockDay} />
           <AgeOfMoneyCard data={data} currency={currency} today={clockDay} />
           {!data.demo && <EmergencyFundCard demo={false} data={data} currency={currency} today={clockDay} postings={postingContext} onRecord={recordTransfer} />}
           {!data.demo && <InterestCard data={data} today={clockDay} postings={postingContext} />}
