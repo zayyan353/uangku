@@ -105,6 +105,13 @@ export function receiptRemainder(entry: Entry, lines: readonly { amount: number 
   return entry.amount - lines.reduce((sum, line) => sum + (line.amount ?? 0), 0);
 }
 
+/** MW-295: what the first line keeps when the others are typed in, or null when an amount is unreadable or nothing is left. */
+export function receiptFirstLineRest(entry: Entry, others: readonly (number | null)[]): number | null {
+  if (others.some(amount => amount !== null && !Number.isFinite(amount))) return null;
+  const rest = entry.amount - others.reduce<number>((sum, amount) => sum + (amount ?? 0), 0);
+  return rest > 0 ? rest : null;
+}
+
 /** Lines from the form, checked against the transaction. Throws with a message for the form. */
 export function receiptLinesFromForm(entry: Entry, rows: readonly { category: string; amount: number | null }[]): ReceiptLine[] {
   if (rows.some(row => !row.category.trim())) throw new Error('Pilih kategori di setiap baris.');

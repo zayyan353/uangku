@@ -158,7 +158,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Cari dan filter | ~~Filter kategori hanya memuat kategori dari pengaturan~~ beres di MW-256: kategori lama yang masih dipakai catatan punya bagian sendiri |
 | Batalkan hapus atau ubah | ~~Periksa standar~~ beres di MW-293 dan MW-294: gabung transfer bisa diurungkan, pesan tidak hilang selama dipakai |
 | Sub-kategori | ~~Sub-kategori terhapus diam-diam saat kategori diganti~~ beres di MW-257: formulir memberi tahu dan menawarkan membawanya |
-| Pecah struk | ~~D3~~ beres; periksa standar |
+| Pecah struk | ~~D3~~ beres; ~~periksa standar~~ beres di MW-295: baris pertama mengikuti sisa, tombol hapus 44px |
 | Cek kerapian | Periksa standar |
 
 ### Anggaran

@@ -111,3 +111,5 @@ html[data-theme="dark"] .checkbox-row.invalid { color: #f0a394; }
 .receipt-remainder { color: var(--warning-text); font-weight: 600; }
 .receipt-split-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .receipt-split-list li { display: flex; justify-content: space-between; gap: 12px; }
+/* MW-295: the delete button of a split line is a full touch target. */
+.receipt-line .icon-button { min-width: 44px; min-height: 44px; }

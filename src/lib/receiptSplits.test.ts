@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Entry } from './finance';
-import { activeReceiptSplit, parseStoredReceiptSplits, receiptLinesFromForm, receiptRemainder, serializeReceiptSplits, staleReceiptSplit, validateReceiptSplits, withReceiptSplit } from './receiptSplits';
+import { activeReceiptSplit, receiptFirstLineRest, parseStoredReceiptSplits, receiptLinesFromForm, receiptRemainder, serializeReceiptSplits, staleReceiptSplit, validateReceiptSplits, withReceiptSplit } from './receiptSplits';
 
 const entry = (over: Partial<Entry> = {}): Entry => ({ id: 'e1', date: '2026-12-10', type: 'expense', walletId: 'w', amount: 38000, category: 'Belanja', note: 'Struk pasar', ...over });
 const lines = [{ category: 'Makan', amount: 30000 }, { category: 'Kebutuhan rumah', amount: 8000 }];
@@ -50,5 +50,14 @@ describe('MW-235a: receipt splits', () => {
     expect(() => receiptLinesFromForm(entry(), [{ category: 'Makan', amount: 30000 }, { category: 'Belanja', amount: 7000 }])).toThrow('sisa');
     expect(() => receiptLinesFromForm(entry(), [{ category: 'Makan', amount: 30000 }, { category: 'Belanja', amount: 9000 }])).toThrow('melebihi');
     expect(() => receiptLinesFromForm(entry(), [{ category: 'Makan', amount: 38000 }])).toThrow('dua baris');
+  });
+
+  it('MW-295: the first line keeps what the other lines leave', () => {
+    expect(receiptFirstLineRest(entry(), [8000])).toBe(30000);
+    expect(receiptFirstLineRest(entry(), [null])).toBe(38000);
+    expect(receiptFirstLineRest(entry(), [3000, 5000])).toBe(30000);
+    expect(receiptFirstLineRest(entry(), [38000])).toBeNull();
+    expect(receiptFirstLineRest(entry(), [40000])).toBeNull();
+    expect(receiptFirstLineRest(entry(), [Number.NaN])).toBeNull();
   });
 });

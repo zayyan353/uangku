@@ -9140,3 +9140,13 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   lagi setelah keduanya pergi. Panduan ditambah satu kalimat.
   *Tes:* `toastHold.test.ts`, `tests/source_browser.py` (tunggu 10,5 detik
   sambil menunjuk pesan).
+
+- [x] **MW-295 — Pecah struk: baris pertama mengikuti sisa** (S)
+  Periksa standar untuk Pecah struk. Pecahan baru dibuka dengan baris pertama
+  berisi seluruh nominal, jadi begitu baris kedua diisi jumlahnya langsung
+  "lebih" dan pengguna harus mengetik ulang baris pertama. Kini, selama baris
+  pertama belum diketik sendiri, nominalnya mengikuti sisa dari baris lain.
+  Pilihan kategori memakai gaya pilihan yang sama dengan formulir transaksi,
+  dan tombol hapus baris jadi 44px. Panduan ditambah satu kalimat.
+  *Tes:* `receiptSplits.test.ts`, `tests/cashflow_browser.py` (baris pertama
+  mengikuti sisa sebelum diketik).

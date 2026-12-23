@@ -198,7 +198,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     open: 'transactions',
     steps: [
       'Di Transaksi, ketuk nominal sebuah pengeluaran untuk membuka “Rincian transaksi”, lalu pilih “Pecah struk”.',
-      'Isi kategori dan nominal tiap baris. “Tambah baris” mengisi sisa yang belum dibagi. Jumlah semua baris harus sama dengan nominal transaksi.',
+      'Isi kategori dan nominal tiap baris. Selama nominal baris pertama belum diketik, baris itu menyimpan sisanya sendiri, jadi cukup isi baris lain. “Tambah baris” mengisi sisa yang belum dibagi. Jumlah semua baris harus sama dengan nominal transaksi.',
       'Pilih “Simpan pecahan”. Baris transaksinya lalu menulis “Dipecah” dengan kategori-kategorinya.',
     ],
     notes: [
