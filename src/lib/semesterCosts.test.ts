@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Entry, State } from './finance';
-import { applySemesterCostInput, removeSemesterCost, semesterCategories, semesterCostInput, parseStoredSemesterCosts, semesterCostView, semesterTotals, serializeSemesterCosts, validateSemesterCosts, type SemesterCost } from './semesterCosts';
+import { applySemesterCostInput, semesterGoalFor, withSemesterGoal, removeSemesterCost, semesterCategories, semesterCostInput, parseStoredSemesterCosts, semesterCostView, semesterTotals, serializeSemesterCosts, validateSemesterCosts, type SemesterCost } from './semesterCosts';
 
 // Sample costs, wallets and amounts only.
 const entry = (id: string, amount: number, date: string, category: string, walletId = 'bank', type: Entry['type'] = 'expense'): Entry =>
@@ -47,8 +47,8 @@ describe('MW-335a semester costs', () => {
       { id: 'lalu', name: 'Sudah lewat', currency: 'IDR', amount: 1_00, dueOn: '2027-01-01' },
       { id: 'kuliah', name: 'Kuliah contoh', currency: 'TRY', amount: 5_000_00, dueOn: '2027-02-10' }];
     expect(semesterTotals(data, rows, '2027-02-01')).toEqual([
-      { currency: 'IDR', amount: 700_000_00, last: 500_000_00, known: 1, costs: 2 },
-      { currency: 'TRY', amount: 5_000_00, last: 0, known: 0, costs: 1 },
+      { currency: 'IDR', amount: 700_000_00, last: 500_000_00, known: 1, costs: 2, firstDue: '2027-02-15' },
+      { currency: 'TRY', amount: 5_000_00, last: 0, known: 0, costs: 1, firstDue: '2027-02-10' },
     ]);
   });
 });
@@ -79,5 +79,20 @@ describe('MW-335b semester cost form', () => {
   it('lists the categories with expenses, without the uncategorised one', () => {
     expect(semesterCategories(state([entry('a', 1, '2026-09-01', 'Buku'), entry('b', 1, '2026-09-01', 'Alat'), entry('c', 1, '2026-09-01', 'Belum dikategorikan'),
       entry('d', 1, '2026-09-01', 'Gaji', 'bank', 'income')]))).toEqual(['Alat', 'Buku']);
+  });
+});
+
+describe('MW-335c semester costs as a savings goal', () => {
+  const total = { currency: 'IDR' as const, amount: 700_000_00, last: 0, known: 0, costs: 2, firstDue: '2027-02-15' };
+  const other = { id: 'tiket', name: 'Tiket contoh', currency: 'IDR' as const, target: 1_00, saved: 0, startMonth: '2026-12', dueOn: '2027-06-01' };
+
+  it('adds a goal due on the earliest cost, planned from this month, then follows the total', () => {
+    const made = withSemesterGoal([other], total, '2026-12-23', 'semester');
+    expect(made[1]).toEqual({ id: 'semester', name: 'Biaya awal semester', currency: 'IDR', target: 700_000_00, saved: 0, startMonth: '2026-12', dueOn: '2027-02-15' });
+    expect(semesterGoalFor(made, total)?.id).toBe('semester');
+    expect(semesterGoalFor(made, { ...total, currency: 'TRY' })).toBeUndefined();
+    const saved = made.map(goal => goal.id === 'semester' ? { ...goal, saved: 200_000_00 } : goal);
+    expect(withSemesterGoal(saved, { ...total, amount: 650_000_00 }, '2027-01-05', 'unused')).toEqual([other, { ...saved[1], target: 650_000_00 }]);
+    expect(() => withSemesterGoal(saved, { ...total, amount: 100_000_00 }, '2027-01-05', 'unused')).toThrow(/lebih besar dari total biayanya/);
   });
 });

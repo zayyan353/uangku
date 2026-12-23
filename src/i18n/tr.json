@@ -5205,5 +5205,12 @@
 "Perkiraan jumlah terlalu besar untuk dihitung dengan tepat.": "Tahmini tutar tam hesaplanamayacak kadar büyük.",
 "Isi tanggal jatuh temponya dulu.": "Önce son ödeme tarihini girin.",
 "Tanggal semester lalu belum valid.": "Geçen dönemin tarihi henüz geçerli değil.",
-"Tanggal semester lalu harus sebelum tanggal jatuh tempo.": "Geçen dönemin tarihi son ödeme tarihinden önce olmalı."
+"Tanggal semester lalu harus sebelum tanggal jatuh tempo.": "Geçen dönemin tarihi son ödeme tarihinden önce olmalı.",
+"Target tabungan biaya awal semester disamakan dengan total biayanya.": "Dönem başı masrafları için birikim hedefi artık toplamlarıyla aynı.",
+"Target tabungan biaya awal semester dibuat. Setorannya diatur di kartu Target tabungan.": "Dönem başı masrafları için bir birikim hedefi oluşturuldu. Birikimleri Birikim hedefleri kartında ayarlanır.",
+"Sudah jadi target tabungan.": "Zaten bir birikim hedefi.",
+"Samakan target tabungan": "Birikim hedefini eşitle",
+"Jadikan target tabungan": "Birikim hedefi yap",
+"Yang sudah disisihkan di target tabungan ini lebih besar dari total biayanya. Ubah targetnya di kartu Target tabungan.": "Bu birikim hedefinde ayrılan tutar masrafların toplamından fazla. Hedefi Birikim hedefleri kartında değiştirin.",
+"Pilih “Jadikan target tabungan” supaya totalnya bisa dicicil dari sekarang di kartu “Target tabungan”.": "Toplamın şimdiden “Birikim hedefleri” kartında biriktirilebilmesi için “Birikim hedefi yap”ı seçin."
 }

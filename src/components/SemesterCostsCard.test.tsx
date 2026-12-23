@@ -14,6 +14,10 @@ vi.mock('./PrivacyAmounts', async () => {
     PrivateAmount: ({ value, currency }: { value: number; currency: import('../lib/finance').Currency }) => privacy.hidden ? `${currency} •••••` : formatMoney(value, currency),
   };
 });
+const savedGoals = vi.hoisted(() => ({ goals: [] as import('../lib/savingsGoals').SavingsGoal[] }));
+vi.mock('../hooks/useSavingsGoals', () => ({
+  useSavingsGoals: () => ({ goals: savedGoals.goals, raw: null, error: '', save: vi.fn() }),
+}));
 vi.mock('../hooks/useSemesterCosts', () => ({
   useSemesterCosts: () => ({ rows: stored.rows, raw: null, error: stored.error, save: vi.fn() }),
 }));
@@ -55,6 +59,19 @@ describe('MW-335a semester costs card', () => {
     expect(html).toContain('Perkiraan sekarang Rp 100.000 lebih tinggi.');
     expect(html).toContain('Isi kategori dan tanggal semester lalu untuk melihat angka semester lalu.');
     expect(html).toContain('aria-label="Ubah biaya Buku contoh"');
+  });
+
+  it('offers a savings goal for the total, then says when the goal matches it (MW-335c)', () => {
+    privacy.hidden = false; stored.error = '';
+    stored.rows = [books];
+    savedGoals.goals = [];
+    expect(render()).toContain('aria-label="Jadikan target tabungan IDR"');
+    const goal = { id: 'g', name: 'Biaya awal semester', currency: 'IDR' as const, target: 600_000_00, saved: 0, startMonth: '2027-02', dueOn: '2027-02-15' };
+    savedGoals.goals = [goal];
+    expect(render()).toContain('Sudah jadi target tabungan.');
+    savedGoals.goals = [{ ...goal, target: 500_000_00 }];
+    expect(render()).toContain('aria-label="Samakan target tabungan IDR"');
+    savedGoals.goals = [];
   });
 
   it('hides the names, categories and amounts when amounts are hidden', () => {

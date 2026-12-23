@@ -3731,6 +3731,14 @@ def semester_costs(case):
     expect(card.get_by_test_id('semester-total-last')).to_have_attribute('data-amount', '50000')
     expect(card.get_by_test_id('semester-row')).to_contain_text('14 hari lagi · Buku')
     expect(card.get_by_test_id('semester-status')).to_contain_text('lebih tinggi')
+    # MW-335c: the total becomes a savings goal due on the earliest cost, planned from this month.
+    goals = lambda: json.loads(page.evaluate('(key) => localStorage.getItem(key)', 'uangku:savings-goals:v1') or '[]')
+    assert goals() == []
+    card.get_by_role('button', name='Jadikan target tabungan TRY', exact=True).click()
+    expect(message).to_contain_text('Target tabungan biaya awal semester dibuat.')
+    assert [{k: v for k, v in goal.items() if k != 'id'} for goal in goals()] == [
+        {'name': 'Biaya awal semester', 'currency': 'TRY', 'target': 60000, 'saved': 0, 'startMonth': '2027-02', 'dueOn': '2027-02-15'}], goals()
+    expect(card.get_by_test_id('semester-goal')).to_have_text('Sudah jadi target tabungan.')
     for target_box in [card, card.get_by_test_id('semester-row')]:
         area = target_box.bounding_box()
         assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
@@ -3748,12 +3756,17 @@ def semester_costs(case):
     card.get_by_role('button', name='Simpan biaya', exact=True).click()
     expect(message).to_contain_text('Perubahan biaya semester tersimpan.')
     expect(card.get_by_test_id('semester-status')).to_contain_text('lebih rendah')
+    card.get_by_role('button', name='Samakan target tabungan TRY', exact=True).click()
+    expect(message).to_contain_text('Target tabungan biaya awal semester disamakan dengan total biayanya.')
+    assert [goal['target'] for goal in goals()] == [45000], goals()
     case.assert_unchanged()
     card.get_by_role('button', name='Ubah biaya Buku sintetis', exact=True).click()
     card.get_by_role('button', name='Hapus biaya', exact=True).click()
     expect(message).to_contain_text('Biaya semester dihapus.')
     assert stored() is None
     expect(card.get_by_test_id('semester-row')).to_have_count(0)
+    # Removing the cost leaves the savings goal as it is.
+    assert [goal['target'] for goal in goals()] == [45000], goals()
     case.assert_unchanged()
 
 
