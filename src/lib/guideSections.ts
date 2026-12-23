@@ -188,7 +188,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Saring per dompet, jenis, atau kategori. Kategori yang sudah dihapus dari pengaturan tapi masih dipakai catatan lama ada di bagian “Tidak ada lagi di pengaturan” pada filter kategori. Pilih beberapa baris untuk memberi kategori sekaligus.',
       'Buka “Filter lanjutan” untuk menyaring nominal dari dan sampai, atau tanggal dari dan sampai. Rentang tanggal boleh melewati beberapa bulan.',
       'Ketuk atau klik judul transaksi untuk melihat rincian, mengubah, atau mencatatnya lagi.',
-      'Salah hapus, salah ubah, atau salah kategori? Tekan “Urungkan” di pesan yang muncul sesudahnya. Transaksi dari mutasi bank tidak bisa diurungkan dengan cara ini.',
+      'Salah hapus, salah ubah, atau salah kategori? Tekan “Urungkan” di pesan yang muncul sesudahnya. Pesannya tidak hilang selama ditunjuk atau dipilih dengan keyboard. Transaksi dari mutasi bank tidak bisa diurungkan dengan cara ini.',
     ],
   },
   {

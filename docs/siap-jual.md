@@ -156,7 +156,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Fungsi | Sisa |
 |---|---|
 | Cari dan filter | ~~Filter kategori hanya memuat kategori dari pengaturan~~ beres di MW-256: kategori lama yang masih dipakai catatan punya bagian sendiri |
-| Batalkan hapus atau ubah | Periksa standar |
+| Batalkan hapus atau ubah | ~~Periksa standar~~ beres di MW-293 dan MW-294: gabung transfer bisa diurungkan, pesan tidak hilang selama dipakai |
 | Sub-kategori | ~~Sub-kategori terhapus diam-diam saat kategori diganti~~ beres di MW-257: formulir memberi tahu dan menawarkan membawanya |
 | Pecah struk | ~~D3~~ beres; periksa standar |
 | Cek kerapian | Periksa standar |

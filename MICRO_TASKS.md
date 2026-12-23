@@ -9132,3 +9132,11 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   bilang "Semua pasangan sudah diperiksa.", dan dialog serta Panduan
   menjelaskan bahwa "Bukan transfer" hanya berlaku sampai Uangku dibuka lagi.
   *Tes:* `TransferPairFinder.test.tsx`, `tests/wallet_browser.py` transfer_pairs.
+- [x] **MW-294 — Pesan dengan "Urungkan" tidak hilang saat sedang dipakai** (S)
+  Ditemukan saat periksa standar Batalkan hapus atau ubah. Pesan dengan
+  tombol hilang setelah 10 detik walaupun sedang ditunjuk atau dipilih dengan
+  keyboard, jadi "Urungkan" bisa lepas di tengah jalan. Kini waktunya berhenti
+  selama penunjuk ada di atas pesan atau fokus ada di dalamnya, lalu mulai
+  lagi setelah keduanya pergi. Panduan ditambah satu kalimat.
+  *Tes:* `toastHold.test.ts`, `tests/source_browser.py` (tunggu 10,5 detik
+  sambil menunjuk pesan).

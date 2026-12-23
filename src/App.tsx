@@ -298,7 +298,10 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   /** A failure stays on screen until it is closed; it is not styled or timed like a success. */
   const notifyError = (text: string, detail?: string) => { const shown = detail === undefined ? describeFailure(text) : { message: text, detail }; setToast({ text: shown.message, error: true, ...(shown.detail ? { detail: shown.detail } : {}) }); };
   // A toast that offers an action stays longer, so there is time to reach its button.
-  useEffect(() => { if (toast && !toast.error) { const id = setTimeout(dismissToast, toast.action || toast.undo ? 10000 : 5500); return () => clearTimeout(id); } }, [toast, dismissToast]);
+  // MW-294: while the pointer rests on the message or focus is inside it, it stays; the time starts again when both leave.
+  const [toastHeld, setToastHeld] = useState(false);
+  useEffect(() => { if (toast && !toast.error && !toastHeld) { const id = setTimeout(dismissToast, toast.action || toast.undo ? 10000 : 5500); return () => clearTimeout(id); } }, [toast, toastHeld, dismissToast]);
+  useEffect(() => { if (!toast) setToastHeld(false); }, [toast]);
   useEffect(() => { writePreferences({ ...preferences, currency }); }, [preferences, currency]);
   useEffect(() => { setAmountDetail(null); }, [state]);
   async function persistCandidate(next: StoredData, options?: CandidateOptions & { replaceLedger?: boolean }): Promise<boolean> {
@@ -1360,7 +1363,9 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   </>;
   // MW-293: while "Transfer antar dompet" is open, its messages sit inside the dialog, so Urungkan is reachable by keyboard.
   const inPairFinder = pairFinderOpen && !txModal;
-  const notification = toast && <div className={`toast${toast.error ? ' error' : ''}${!toast.error && toast.inTransactionForm || inPairFinder ? ' transaction-receipt' : ''}`} role={toast.error ? 'alert' : 'status'}>
+  const notification = toast && <div className={`toast${toast.error ? ' error' : ''}${!toast.error && toast.inTransactionForm || inPairFinder ? ' transaction-receipt' : ''}`} role={toast.error ? 'alert' : 'status'}
+    onPointerEnter={() => setToastHeld(true)} onPointerLeave={event => { if (!event.currentTarget.contains(document.activeElement)) setToastHeld(false); }}
+    onFocus={() => setToastHeld(true)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setToastHeld(false); }}>
     {toast.error ? <AlertTriangle size={18} /> : <CheckCircle2 size={18} />}
     <span>{toast.text}{toast.detail && <details key={`${toast.text}\n${toast.detail}`} className="toast-detail">
       <summary>Detail teknis</summary><span>{toast.detail}</span>
