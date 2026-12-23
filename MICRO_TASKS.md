@@ -9484,6 +9484,39 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `language.test.ts`, `src/i18n/kamus.test.ts` (kunci sama di dua bahasa,
   tidak ada kunci basi, bagian {n} tidak hilang), `kerangka_browser.py`
   `run_language`.
+- [x] **MW-326b — Terjemahan Inggris dan Turki untuk seluruh app dan Panduan (ide 49)** (M)
+  Kamus `en.json` dan `tr.json` kini memuat 4.933 teks layar: semua halaman,
+  kartu, dialog, pesan, petunjuk, dan seluruh Panduan. Yang sengaja tidak
+  diterjemahkan adalah kata kunci yang dicocokkan dengan mutasi bank (BCA, Jago,
+  Ziraat, Papara, kolom impor umum), nama bank, kode, dan teks file SankeyMATIC.
+  Istilah: Ringkasan = Overview / Özet, Dompet = Wallets / Cüzdanlar,
+  Transaksi = Transactions / İşlemler; ejaan Inggris Amerika.
+  `scripts/teks-layar.mjs` kini membaca aria-* dan entitas HTML di JSX dan
+  melewati data uji serta katalog mata uang. Pola pendek (kurang dari 16 huruf
+  tetap) tidak dipakai kalau isian slotnya empat kata atau lebih, supaya
+  "{0} lagi" tidak menelan satu kalimat panjang.
+  *Butuh keputusan (diambil agen, mudah dibalik):* kamus dimuat statis di file
+  app, jadi `dist/index.html` naik sekitar 1,06 MB (sekitar 300 KB setelah
+  gzip). Memuat kamus terpisah butuh file kedua atau fetch, yang mengubah cara
+  app dibuka offline; ukuran ini dipilih dulu dan bisa diganti nanti.
+  Pilihan bahasanya masih tersembunyi sampai MW-326c.
+  *Tes:* `language.test.ts` (pola pendek), `src/i18n/kamus.test.ts`.
+- [x] **MW-326c — Pilihan Bahasa di menu akun dan tanggal ikut bahasa (ide 49)** (S)
+  Menu akun punya pilihan Bahasa (Bahasa Indonesia, English, Türkçe), di atas
+  Ukuran huruf. Nama tiap bahasa ditulis dalam bahasanya sendiri dan tidak ikut
+  diterjemahkan. Memilih bahasa memuat ulang halaman, supaya nama bulan dan hari
+  dari `Intl.DateTimeFormat` ikut bahasa itu (`dateLocale()` di `language.ts`).
+  *Butuh keputusan (diambil agen, mudah dibalik):* angka dan nominal tetap
+  berformat Indonesia (titik ribuan, koma desimal) di semua bahasa, karena
+  nominal diketik dan dibaca balik dengan format itu; mengganti format angka
+  per bahasa butuh pengurai nominal yang ikut berubah. Pilihan bahasa adalah
+  pilihan perangkat dan tidak ikut cadangan. Tab lain yang terbuka ganti bahasa
+  langsung, tanggalnya ikut setelah dimuat ulang.
+  Kalimat "lebih tinggi/rendah" di kartu biaya harian kini dua kalimat utuh.
+  *Tes:* `language.test.ts` (`dateLocale`), `LanguageSetting.test.tsx`,
+  `kamus.test.ts` (setiap teks layar punya terjemahan kecuali kata kunci bank
+  dan kode yang tercatat; tombol yang dikutip “…” memakai kata yang sama dengan
+  tombolnya), `kerangka_browser.py` `run_language_picker`.
 - [x] **MW-327a — Kelompok dompet dengan subtotal (ide 110)** (S–M)
   Di halaman Dompet, “Kelompokkan dompet” membuka satu formulir: tiap dompet aktif
   mendapat nama kelompok, misalnya Indonesia, Turki, atau Tabungan. Nama yang sudah
@@ -9501,6 +9534,94 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   `fullBackup.test.ts` (MW-327a), `persistence.test.ts`,
   `wallet_browser.py` `wallet-groups-subtotals-ledger-unchanged`.
   *Belum terbukti:* tampilan di iPhone dan iPad asli (`docs/cek-perangkat-asli.md`).
+- [x] **MW-328b — Lembar dialog tetap di atas keyboard HP** (S)
+  Di iPhone, keyboard menutup bagian bawah layar tanpa menggeser elemen `fixed`,
+  jadi lembar "Cari di panduan" (dan lembar lain yang punya kolom isian) tertutup
+  keyboard. `Modal` sekarang membaca `visualViewport`: selama bagian layar yang
+  terlihat jelas lebih pendek dari halaman dan tidak sedang di-zoom
+  (`keyboardFrame`), latar dialog dipaskan ke bagian yang terlihat itu dan kolom
+  yang sedang diisi digulir ke dalam pandangan. Tombol tutup lembar cari panduan
+  hilang di layar ≤420px karena aturan `.topbar .icon-button`; dialognya sekarang
+  dipasang di `body`. Ikon kaca pembesar di kolom cari sekarang sejajar tengah
+  dengan teksnya.
+  *Tes:* `keyboardFrame.test.ts`, `ux_browser.py` `guide_search_case` (320, 390,
+  1440: tombol Tutup terlihat, ikon sejajar, kolom cari dan kolom formulir
+  transaksi tetap di bagian yang terlihat saat keyboard tiruan menutup 45% layar).
+  *Belum terbukti:* keyboard iOS asli; browser uji tidak punya keyboard layar,
+  jadi pembacaan `visualViewport` ditiru (`docs/cek-perangkat-asli.md`).
+- [x] **MW-332a — Tagihan kartu kredit menghitung cicilan (ide 98, bagian 1)** (S)
+  Belanja kartu yang dicicil bank tetap satu pengeluaran utuh di dompet kartu,
+  jadi saldo dan laporan tetap menghitungnya sekali. Rencana cicilan (kunci
+  `uangku:card-installments:v1`, isi `entryId` dan `months` 2–36) hanya
+  menentukan berapa yang masuk tiap tagihan: dibagi rata dalam satuan terkecil,
+  cicilan pertama membawa sisanya dan biaya transaksinya, ditagih mulai cetak
+  tagihan pertama pada atau sesudah tanggal belanja. Kartu kredit dan strip
+  "Akan datang" memakai tagihan yang sudah dikurangi cicilan yang belum
+  ditagih, dan kartu menampilkan "Sisa cicilan sesudah tagihan itu". Bunga atau
+  biaya cicilan dari bank dicatat sebagai pengeluaran sendiri. Ikut "Cadangkan
+  semuanya" dan pemulihannya; nilai yang rusak mengunci daftarnya. Menandai
+  belanja sebagai cicilan menyusul di MW-332b.
+  *Tes:* `cardInstallments.test.ts`, `CreditCardsCard.test.tsx` (MW-332a),
+  `fullBackup.test.ts` (MW-332a), `persistence.test.ts`.
+  *Belum terbukti:* cara tiap bank membulatkan cicilan bisa berbeda dari
+  pembagian rata di sini; bandingkan dengan lembar tagihan asli.
+- [x] **MW-328a — Jarak dan tepi kartu Ringkasan** (S)
+  Laporan pemilik dari iPhone (23 Des 2026): kartu “Setahun uangmu” menempel di
+  bawah kartu “Pembagian 50/30/20”, dan teksnya mulai lebih ke kiri dari kartu
+  lain. Penyebabnya, kartu di Ringkasan memakai dua cara memberi jarak (ada yang
+  memberi jarak di atas, ada yang di bawah), jadi dua kartu tertentu yang
+  berurutan tidak berjarak sama sekali; dan strip ekspor memakai padding 16px
+  sendiri. Sekarang jarak di Ringkasan menjadi milik kartu di bawahnya
+  (`.overview-stack`), apa pun kartu yang tampil di atasnya menurut bulan dan
+  mode, dan strip “Setahun uangmu” serta “Salin data bulan ini” memakai tepi
+  dalam yang sama dengan kartu lain.
+  *Tes:* `cashflow_browser.py` `overview_stack_spacing` di kasus needs-wants pada
+  lebar 1440, 820, 390, dan 320 (jarak antarkartu minimal `--block-gap`, tepi
+  dalam semua kartu sama).
+  *Belum terbukti:* tampilan di iPhone dan iPad asli.
+
+- [x] **MW-328c — Ringkasan di iPad tanpa celah, menu samping muat layar (laporan pemilik 23 Desember 2026)** (M)
+  Di iPad mendatar, kartu setengah lebar yang sendirian di antara dua kartu
+  lebar kini dibuat selebar penuh, kartu pendek ditaruh di kolom yang lebih
+  pendek, dan kartu terakhir sebelum kartu lebar (atau di akhir) memanjang
+  sampai sejajar kolom sebelahnya, jadi tidak ada lubang. Tetap berlaku saat
+  kartu disembunyikan, diurutkan ulang, dilipat atau dibuka (`planMasonry` di
+  `useMasonry.ts`). Tombol di bawah paragraf dalam kartu (Tambah pantauan dan
+  sejenisnya) diberi jarak yang sama. Kartu inflasi pribadi dan rekap mingguan
+  menamai baris kartu bank dengan nama tokonya, bukan teks mutasi mentah
+  (`merchantName`); pengelompokannya memang sudah per toko. Di layar pendek
+  (tinggi 960px ke bawah) kartu "Nggak harus sempurna" disembunyikan dan jarak
+  di bawah logo dikurangi supaya menu samping muat tanpa digeser; menu tetap
+  bisa digeser kalau teks besar, tanpa ikut menarik halaman. Batang "Paling
+  boros di hari" kini mulai dan berakhir di tempat yang sama di tiap baris.
+  *Tes:* `useMasonry.test.ts`, `personalInflation.test.ts`,
+  `cashflow_browser.py` (kolom Ringkasan saat dilipat/dibuka, panjang batang).
+  *Belum terbukti:* tampilan di iPad asli; tes CI memakai emulasi ukuran layar.
+- [x] **MW-331a — Salinan sebelum pemulihan dan tombol balikin (ide 115)** (S)
+  Sebelum "Pulihkan semuanya" (cadangan lengkap atau file lama) mengganti isi
+  browser, Uangku menyimpan cadangan lengkap isi yang sekarang (teks yang sama
+  dengan "Cadangkan semuanya") ke IndexedDB `uangku-salinan`, lalu membacanya
+  balik. Menu akun menampilkan "Balikin ke sebelum pemulihan" dengan waktu dan
+  jumlahnya; memilihnya membuka kotak pemulihan biasa dengan perbandingannya.
+  *Keputusan pemilik (23 Desember 2026):* salinan disimpan "Di browser ini".
+  Hanya salinan terakhir yang disimpan, satu per profil, dan tidak ikut cadangan
+  karena isinya sama dengan cadangan. Kalau salinan gagal disimpan, pemulihan
+  ditahan kecuali cadangan terakhir sudah sama persis dengan isi sekarang.
+  Salinan sebelum impor mutasi menyusul di MW-331b.
+  *Tes:* `stepSnapshot.test.ts`, `full_backup_browser.py` (salinan ada di
+  IndexedDB setelah pemulihan, tombol menu membuka kotak pemulihannya, Batal
+  tidak mengubah apa pun).
+  *Belum terbukti:* Safari iPhone dengan penyimpanan hampir penuh.
+- [x] **MW-331b — Salinan sebelum impor mutasi (ide 115)** (S)
+  Sebelum impor mutasi (file bank atau catatan biasa) disimpan, Uangku menyimpan
+  salinan isi sekarang dengan cara yang sama seperti MW-331a, lalu menu akun
+  menampilkan "Balikin ke sebelum impor". Kalau salinan gagal disimpan, impor
+  ditahan dengan pratinjau tetap ada, kecuali cadangan terakhir sudah sama
+  persis dengan isi sekarang. Panduan "Balikin pemulihan atau impor" menjelaskan
+  bahwa membalikin impor juga membuang catatan sesudah impor itu.
+  *Tes:* `browser_smoke.py` (salinan berisi 10 dompet dan 0 transaksi setelah
+  impor pertama, tombol menu muncul).
+  *Belum terbukti:* Safari iPhone dengan penyimpanan hampir penuh.
 - [x] **MW-329a — Beberapa profil, bagian 1: mesin penukar profil (ide 50)** (M)
   Profil yang terbuka tetap memakai kunci penyimpanan biasa, jadi semua bagian
   app (termasuk “Cadangkan semuanya” dan pemulihannya) otomatis hanya membaca

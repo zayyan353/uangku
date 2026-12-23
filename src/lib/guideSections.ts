@@ -846,6 +846,23 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'balikin',
+    title: 'Balikin pemulihan atau impor',
+    summary: 'Salah pilih file cadangan atau mutasi? Isi sebelumnya disimpan dulu dan bisa dibalikin.',
+    steps: [
+      'Sebelum “Pulihkan semuanya” mengganti isi browser, dan sebelum impor mutasi disimpan, Uangku menyimpan salinan isi yang sekarang.',
+      'Buka menu akun, lalu pilih “Balikin ke sebelum pemulihan” atau “Balikin ke sebelum impor”. Di bawahnya tertulis kapan salinannya dibuat.',
+      'Periksa jumlah dan bedanya di kotak yang muncul, lalu pilih “Pulihkan semuanya”.',
+    ],
+    notes: [
+      'Hanya salinan terakhir yang disimpan. Pemulihan atau impor berikutnya menggantinya.',
+      'Membalikin juga menyimpan salinan isi sebelumnya, jadi langkahnya bisa dibalikin lagi.',
+      'Salinan ini disimpan di browser ini saja dan ikut hilang kalau data browser dihapus. Untuk cadangan rutin tetap pakai “Cadangkan semuanya”.',
+      'Membalikin impor juga membuang catatan yang dibuat sesudah impor itu. Bedanya terlihat di kotak pemulihan sebelum kamu memilih.',
+      'Kalau salinan belum bisa disimpan, pemulihan atau impor baru jalan setelah kamu memilih “Cadangkan semuanya”.',
+    ],
+  },
+  {
     id: 'pindah-qr',
     title: 'Pindah ke perangkat lain pakai kode QR',
     summary: 'Bawa semua catatan ke HP atau iPad lain tanpa kirim file dan tanpa internet.',
@@ -921,9 +938,10 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Isi nama panggilan di menu akun (kotak berhuruf di kanan atas) untuk sapaan di Ringkasan.',
       'Butuh bantuan di halaman mana saja? Pilih tombol kaca pembesar di bagian atas, ketik topiknya, lalu pilih hasilnya untuk langsung membuka bagian Panduan itu.',
       'Di menu akun yang sama, pilih Ukuran huruf Biasa, Besar, atau Lebih besar, dan centang Kontras tinggi kalau teks abu-abu atau garis terasa samar.',
+      'Untuk layar berbahasa Inggris atau Turki, pilih Bahasa di menu akun yang sama. Halaman dimuat ulang, lalu tanggal ikut bahasa itu. Angka dan nominal tetap berformat Indonesia.',
     ],
     notes: [
-      'Tema, nama panggilan, ukuran huruf, dan kontras hanya tersimpan di browser ini dan tidak ikut cadangan.',
+      'Tema, bahasa, nama panggilan, ukuran huruf, dan kontras hanya tersimpan di browser ini dan tidak ikut cadangan.',
       'Di HP dan iPad, status simpan tampil sebagai titik kecil di pojok tombol akun: hijau berarti tersimpan di browser ini, oranye berarti ada yang belum tersimpan. Di HP, logo Uangku di kiri atas membuka Ringkasan.',
       'Di iPad mendatar dan layar komputer, kartu di Ringkasan berjajar dua kolom; grafik, tren, dan kalender tetap selebar halaman. Di iPad tegak dan HP, kartu tersusun satu kolom.',
     ],

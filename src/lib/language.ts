@@ -25,19 +25,36 @@ export function writeLanguage(value: Language): boolean {
   } catch { return false; }
 }
 
+/** MW-326c: each language in its own name, so a reader who cannot read the current screen language still finds theirs. */
+export const LANGUAGE_NAMES: Record<Language, string> = { id: 'Bahasa Indonesia', en: 'English', tr: 'Türkçe' };
+
+const DATE_LOCALES: Record<Language, string> = { id: 'id-ID', en: 'en-US', tr: 'tr-TR' };
+
+/**
+ * MW-326c: the locale for dates (month and weekday names). Read once per page load; choosing a language reloads
+ * the page, so formatters made when a module loads stay right. Numbers keep the Indonesian format everywhere,
+ * because amounts are typed and read back that way.
+ */
+export function dateLocale(language: Language = readLanguage()): string {
+  return DATE_LOCALES[language];
+}
+
 /** Source text → translation. A key may hold {0}, {1}… for the parts that change, like a count or a name. */
 export type Dictionary = Readonly<Record<string, string>>;
 
-interface Pattern { test: RegExp; out: string; slots: number[] }
+interface Pattern { test: RegExp; out: string; slots: number[]; weight: number }
 export interface CompiledDictionary { exact: Map<string, string>; patterns: Pattern[] }
 
 const SLOT = /\{(\d+)\}/g;
+/** Fixed text shorter than this marks a pattern as short. */
+const SHORT_PATTERN = 16;
+const wordCount = (text: string) => text.split(/\s+/).filter(word => /\p{L}{2}/u.test(word)).length;
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Keys without a slot become an exact lookup; keys with one become an anchored pattern, longest literal first. */
 export function compileDictionary(dictionary: Dictionary): CompiledDictionary {
   const exact = new Map<string, string>();
-  const patterns: (Pattern & { weight: number })[] = [];
+  const patterns: Pattern[] = [];
   for (const [source, target] of Object.entries(dictionary)) {
     if (!target) continue;
     if (!SLOT.test(source)) { exact.set(source, target); continue; }
@@ -74,6 +91,8 @@ export function translateText(text: string, dictionary: CompiledDictionary): str
   for (const pattern of dictionary.patterns) {
     const match = pattern.test.exec(normalized);
     if (!match) continue;
+    // A short pattern like "{0} sampai {1}" must not swallow a whole untranslated sentence around it.
+    if (pattern.weight < SHORT_PATTERN && match.slice(1).some(value => wordCount(value) >= 4)) continue;
     const values = new Map<number, string>();
     pattern.slots.forEach((slot, index) => { const value = match[index + 1]; values.set(slot, dictionary.exact.get(value.trim()) ?? value); });
     return lead + pattern.out.replace(SLOT, (whole, slot: string) => values.get(Number(slot)) ?? whole) + trail;

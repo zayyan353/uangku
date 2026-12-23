@@ -128,7 +128,7 @@ th input.selection-checkbox { vertical-align: middle; margin-right: 8px; }
   .mobile-nav button.active { color: var(--control-selected-text, #496c34); background: var(--nav-active-surface, #edf4e1); font-weight: 600; }
   .toast { bottom: 90px; left: 50%; width: max-content; max-width: calc(100vw - 35px); font-size: var(--text-md); padding: 12px 16px; }
   .modal-backdrop { padding: 16px; }
-  .modal { max-height: calc(100dvh - 30px); border-radius: var(--radius-modal); }
+  .modal { border-radius: var(--radius-modal); }
   .modal-header { padding: 20px 20px 16px; }
   .modal-header h2 { font-size: 18px; }
   .modal-body { padding: 20px 20px; }
@@ -147,7 +147,8 @@ th input.selection-checkbox { vertical-align: middle; margin-right: 8px; }
 /* MW-81: di HP modal jadi lembar bawah; hanya isinya yang menggulir, jadi footer tetap terlihat. */
 @media (max-width: 600px) {
   .modal-backdrop { align-items: flex-end; padding: 12px 0 0; animation: fade-in var(--motion-panel) var(--ease); }
-  .modal { width: 100%; max-height: calc(100vh - 12px); max-height: calc(100dvh - 12px); border-radius: var(--radius-modal) var(--radius-modal) 0 0; padding-bottom: env(safe-area-inset-bottom); animation: sheet-in var(--motion-panel) var(--ease); }
+  .modal { width: 100%; border-radius: var(--radius-modal) var(--radius-modal) 0 0; padding-bottom: env(safe-area-inset-bottom); animation: sheet-in var(--motion-panel) var(--ease); }
+  .modal-backdrop[data-keyboard="open"] .modal { padding-bottom: 0; }
 }
 @keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @media (max-width: 420px) {

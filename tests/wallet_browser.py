@@ -499,7 +499,8 @@ def archive_export_restore(case):
     p.get_by_label('File cadangan Uangku',exact=True).set_input_files(path)
     dialog=p.get_by_role('dialog',name='Pulihkan cadangan?',exact=True)
     dialog.get_by_role('button',name='Pulihkan data',exact=True).click()
-    expect(dialog).to_have_count(0);assert case.saved()==archived
+    # MW-331a: the copy of what is stored now is kept first, so the restore is written a moment after the dialog closes.
+    expect(dialog).to_have_count(0);expect(p.locator('.toast')).to_contain_text('Cadangan berhasil dipulihkan');assert case.saved()==archived
     assert without_archives(archived)==without_archives(before);case.semantic_checks+=2
     raw=case.raw_now();p.reload(wait_until='networkidle');case.unchanged(raw)
 
@@ -817,7 +818,8 @@ def wallet_groups(case):
         expect(sections).to_have_count(2)
         expect(sections.nth(0)).to_have_attribute('data-group','Turki')
         expect(sections.nth(0).locator('.wallet-card')).to_have_count(2)
-        expect(sections.nth(0).get_by_test_id('wallet-group-total')).to_contain_text('15.000')
+        expect(sections.nth(0).get_by_test_id('wallet-group-total')).to_have_attribute('data-amount','15000')
+        expect(sections.nth(0).get_by_test_id('wallet-group-total')).to_contain_text('₺150')
         expect(sections.nth(1)).to_contain_text('Tanpa kelompok')
         expect(sections.nth(1).locator(f'[data-wallet-id="empty"]')).to_have_count(1)
     case.semantic_checks+=1

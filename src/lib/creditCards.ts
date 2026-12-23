@@ -94,6 +94,18 @@ function dayOf(month: number, day: number): string {
   return `${text}-${String(Math.min(day, last)).padStart(2, '0')}`;
 }
 
+/** MW-332a: the first statement printed on or after `date`, the one that bills a purchase made that day. */
+export function statementOnOrAfter(statementDay: number, date: string): string {
+  if (!isValidDate(date)) throw new Error('Tanggal transaksi tidak valid.');
+  const sameMonth = dayOf(monthNumber(date), statementDay);
+  return sameMonth >= date ? sameMonth : dayOf(monthNumber(date) + 1, statementDay);
+}
+
+/** MW-332a: the statement `count` months after `statementOn`, on the card's statement day. */
+export function statementAfter(statementDay: number, statementOn: string, count: number): string {
+  return dayOf(monthNumber(statementOn) + count, statementDay);
+}
+
 export interface CycleDates {
   /** The last statement printed on or before today. */
   statementOn: string;
@@ -131,7 +143,9 @@ export interface CreditCardCycle extends CycleDates {
   due: number;
   /** Spending after the statement day not covered by the payments beyond the bill: billed at `nextStatementOn`. */
   current: number;
-  /** What the card owes today: `due + current`. */
+  /** MW-332a: installments of purchases split into installments that are billed after `nextStatementOn`. */
+  later: number;
+  /** What the card owes today: `due + current + later`, unless a payment beyond the bill came first. */
   owed: number;
   state: CycleState;
 }
@@ -142,10 +156,19 @@ const toSafe = (value: bigint): number => {
 };
 
 /**
- * The bill and the running spending of one card on `today`, from the postings of its wallet. A posting without a
- * known date (an unfinished transfer) makes the cycle unknowable and throws.
+ * MW-332a: the installments of purchases split into installments (`src/lib/cardInstallments.ts`) that are not
+ * billed yet. `atStatement` is what is still to be billed after `statementOn` of purchases made up to that day;
+ * `later` is what is billed after `nextStatementOn` of purchases made up to today.
  */
-export function creditCardCycle(state: State, setting: CreditCardSetting, today: string, context?: PostingContext): CreditCardCycle {
+export interface InstallmentDeferral { atStatement: number; later: number }
+
+/**
+ * The bill and the running spending of one card on `today`, from the postings of its wallet. A posting without a
+ * known date (an unfinished transfer) makes the cycle unknowable and throws. Installments not billed yet
+ * (`deferral`) are left out of the bill and of the running spending; they stay in what the card owes.
+ */
+export function creditCardCycle(state: State, setting: CreditCardSetting, today: string, context?: PostingContext,
+  deferral: InstallmentDeferral = { atStatement: 0, later: 0 }): CreditCardCycle {
   const dates = cycleDates(setting, today);
   const wallet = state.wallets.find(item => item.id === setting.walletId);
   if (!wallet) throw new Error('Dompet kartu ini sudah tidak ada.');
@@ -160,13 +183,16 @@ export function creditCardCycle(state: State, setting: CreditCardSetting, today:
       else spent -= BigInt(posting.signedAmount);
     }
   }
-  const billed = atStatement < 0n ? -atStatement : 0n;
+  const billable = -atStatement - BigInt(deferral.atStatement);
+  const billed = billable > 0n ? billable : 0n;
   const due = billed > paid ? billed - paid : 0n;
   const owedNow = -(atStatement + paid - spent);
   const owed = owedNow > 0n ? owedNow : 0n;
-  const current = owed > due ? owed - due : 0n;
+  const afterBill = owed > due ? owed - due : 0n;
+  const later = afterBill < BigInt(deferral.later) ? afterBill : BigInt(deferral.later);
+  const current = afterBill - later;
   const cycleState: CycleState = due > 0n ? (today > dates.dueOn ? 'overdue' : 'open') : billed > 0n ? 'paid' : 'none';
-  return { ...dates, billed: toSafe(billed), paidSince: toSafe(paid), due: toSafe(due), current: toSafe(current), owed: toSafe(owed), state: cycleState };
+  return { ...dates, billed: toSafe(billed), paidSince: toSafe(paid), due: toSafe(due), current: toSafe(current), later: toSafe(later), owed: toSafe(owed), state: cycleState };
 }
 
 export interface CreditCardInput {

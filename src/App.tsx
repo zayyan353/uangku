@@ -140,6 +140,8 @@ import { PassphraseDialog } from './components/PassphraseDialog';
 import { QrReceiveDialog, QrSendDialog } from './components/QrTransferDialogs';
 import ProfilesDialog from './components/ProfilesDialog';
 import { useAutoBackupFile } from './hooks/useAutoBackupFile';
+import { useStepSnapshot } from './hooks/useStepSnapshot';
+import { snapshotDetail } from './lib/stepSnapshot';
 import ThemePicker from './components/ThemePicker';
 import { maskedMoney, PrivateAmount, PrivacyToggle, usePrivacyAmounts } from './components/PrivacyAmounts';
 import CategoryManager from './components/CategoryManager';
@@ -361,8 +363,11 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   async function runConfirmation() {
     if (!confirm || mutationInFlight.current || confirm.requireReason && !confirmReason.trim()) return;
     const request = confirm; setConfirm(null);
+    // MW-331a: a restore keeps a copy of what is stored first, so the status reads as saving from the press on.
+    setStepBusy(true);
     try { await request.action(confirmReason.trim(), confirmBankAnnotations); }
     catch (error) { notifyError(error instanceof Error ? error.message : 'Perubahan ditolak; catatan lama dipertahankan.'); }
+    finally { setStepBusy(false); }
   }
   function openWallet(value: Wallet | 'new', prompt = '') {
     if (mutationInFlight.current || value !== 'new' && (value.kind === 'cash' || isWalletArchived(data, value.id))) return;
@@ -478,6 +483,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   // MW-100d: after a successful save the picked file is rewritten with the same full backup. It runs after the save and
   // apart from it, so a file problem is only reported. Sample data, an empty or unreadable profile and unsaved work never
   // reach the file, and "Cadangan terakhir" is left to the backups the user makes by hand.
+  const stepSnapshot = useStepSnapshot();
+  const [stepBusy, setStepBusy] = useState(false);
   const autoBackup = useAutoBackupFile({
     eligible: !data.demo && !blocked && ledger.supported && !ledger.dirty && !ledger.pending && ledger.revisionToken !== null && state.entries.length > 0,
     ledgerRaw: ledger.revisionToken, settingsRaw: categoryPreferences.raw, budgetsRaw: categoryPreferences.budgetsRaw, templatesRaw: transactionTemplates.raw,
@@ -1094,9 +1101,40 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     } });
   }
   async function importState(next: State, sourceDocument?: StoredData, walletId?: string): Promise<boolean> {
-    const saved = sourceDocument ? await saveDocument(sourceDocument) : await update(next);
-    if (saved) { const wallet = next.wallets.find(item => item.id === walletId); if (wallet) setCurrency(wallet.currency); }
-    return saved;
+    setStepBusy(true);
+    try {
+      // The import view shows a thrown message under its preview and keeps the preview, so the import can be saved again.
+      const waits = await keepBeforeStep('import');
+      if (waits) throw new Error(waits);
+      const saved = sourceDocument ? await saveDocument(sourceDocument) : await update(next);
+      if (saved) { const wallet = next.wallets.find(item => item.id === walletId); if (wallet) setCurrency(wallet.currency); }
+      return saved;
+    } finally { setStepBusy(false); }
+  }
+  /**
+   * MW-331a/b (idea 115): keeps what is stored now before a restore replaces it or an import adds to it. Resolves
+   * null when the step may go on: the copy is kept, there is nothing of the owner's to keep, the step's own save will
+   * refuse because another tab changed what is stored, or the copy failed but
+   * a backup of exactly what is stored now was already downloaded. Otherwise resolves the reason the step waits.
+   */
+  async function keepBeforeStep(reason: 'restore' | 'import'): Promise<string | null> {
+    if (blocked || data.demo || (data.state.wallets.length === 0 && data.state.entries.length === 0)) return null;
+    let text: string;
+    // The full backup is refused only when another tab changed the records or categories, or they cannot be read.
+    // The step's own save then refuses too and says why, so the copy is not what holds it back.
+    try { text = await ledger.exportFullBackup(categoryPreferences.raw); } catch { return null; }
+    try { await stepSnapshot.keep(reason, text); return null; }
+    catch {
+      if (lastBackup && lastBackup.fingerprint === currentFingerprint) return null;
+      return reason === 'restore'
+        ? 'Salinan isi browser ini belum bisa disimpan, jadi cadangan belum dipulihkan. Pilih “Cadangkan semuanya” dulu, lalu pulihkan lagi.'
+        : 'Salinan isi browser ini belum bisa disimpan, jadi impor belum disimpan. Pilih “Cadangkan semuanya” dulu, lalu simpan impornya lagi.';
+    }
+  }
+  async function restoreMayGo(): Promise<boolean> {
+    const waits = await keepBeforeStep('restore');
+    if (waits) notifyError(waits);
+    return !waits;
   }
   async function restore(file?: File) {
     if (!file) return;
@@ -1135,20 +1173,21 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       const backupFirst = { label: 'Cadangkan dulu', primary: backupForward, run: () => { if (blocked || data.demo) backupCurrent(); else void backupAll(); } };
       if (backup.kind === 'full') {
         const settings = backup.categorySettings;
-        const { totalBudgets, referenceRates, investmentValues, debts, savingsGoals, creditCards, assets, categoryIcons, events, payPeriod, budgetRollover, merchantWatches, friendSplits, workHours, emergencyFund, officialInflation, portfolio, kakeibo, saveRules, challenge52, savingTargets, weeklyBudgets, viewMode, costPerUse, receiptSplits: restoredReceiptSplits, noSpend, needsWants, walletMinimums, balanceChecks, subscriptionMarks, valueHistory, reportExclusions, walletGroups } = backup, extras = fullBackupExtraLabels(backup);
+        const { totalBudgets, referenceRates, investmentValues, debts, savingsGoals, creditCards, assets, categoryIcons, events, payPeriod, budgetRollover, merchantWatches, friendSplits, workHours, emergencyFund, officialInflation, portfolio, kakeibo, saveRules, challenge52, savingTargets, weeklyBudgets, viewMode, costPerUse, receiptSplits: restoredReceiptSplits, noSpend, needsWants, walletMinimums, balanceChecks, subscriptionMarks, valueHistory, reportExclusions, walletGroups, cardInstallments } = backup, extras = fullBackupExtraLabels(backup);
         setConfirm({
           title: 'Pulihkan cadangan lengkap?',
           text: `${counts}, ${settings.names.length} kategori, dan ${settings.rules.length} aturan dari file akan menggantikan catatan dan pengaturan kategori di browser ini.${extras.length ? ` ${restoreExtrasSentence(extras)}` : ''} Cadangkan isi saat ini dulu jika masih diperlukan.`,
           detail: extras.length > 3 ? <>{detail}<details className="restore-extras" data-testid="restore-extras"><summary>Lihat semua {extras.length} isian lain</summary><p className="field-help">{listWords(extras).replace(/^./, first => first.toUpperCase())}.</p></details></> : detail,
           label: 'Pulihkan semuanya', danger: true, extra: backupFirst,
           action: async () => {
+            if (!(await restoreMayGo())) return;
             const saved = await persistCandidate(restored, {
               ...options, restoreCategories: { settings, expectedRaw: categoryPreferences.raw, ...(backup.budgets ? { budgets: backup.budgets } : {}), ...(backup.templates ? { templates: backup.templates } : {}),
-                ...(totalBudgets ? { totalBudgets } : {}), ...(referenceRates ? { referenceRates } : {}), ...(investmentValues ? { investmentValues } : {}), ...(debts ? { debts } : {}), ...(savingsGoals ? { savingsGoals } : {}), ...(creditCards ? { creditCards } : {}), ...(assets ? { assets } : {}), ...(categoryIcons ? { categoryIcons } : {}), ...(events ? { events } : {}), ...(payPeriod ? { payPeriod } : {}), ...(budgetRollover ? { budgetRollover } : {}), ...(merchantWatches ? { merchantWatches } : {}), ...(friendSplits ? { friendSplits } : {}), ...(workHours ? { workHours } : {}), ...(emergencyFund ? { emergencyFund } : {}), ...(officialInflation ? { officialInflation } : {}), ...(portfolio ? { portfolio } : {}), ...(kakeibo ? { kakeibo } : {}), ...(saveRules ? { saveRules } : {}), ...(challenge52 ? { challenge52 } : {}), ...(savingTargets ? { savingTargets } : {}), ...(weeklyBudgets ? { weeklyBudgets } : {}), ...(viewMode ? { viewMode } : {}), ...(costPerUse ? { costPerUse } : {}), ...(restoredReceiptSplits ? { receiptSplits: restoredReceiptSplits } : {}), ...(noSpend ? { noSpend } : {}), ...(needsWants ? { needsWants } : {}), ...(walletMinimums ? { walletMinimums } : {}), ...(balanceChecks ? { balanceChecks } : {}), ...(subscriptionMarks ? { subscriptionMarks } : {}), ...(valueHistory ? { valueHistory } : {}), ...(reportExclusions ? { reportExclusions } : {}), ...(walletGroups ? { walletGroups } : {}) },
+                ...(totalBudgets ? { totalBudgets } : {}), ...(referenceRates ? { referenceRates } : {}), ...(investmentValues ? { investmentValues } : {}), ...(debts ? { debts } : {}), ...(savingsGoals ? { savingsGoals } : {}), ...(creditCards ? { creditCards } : {}), ...(assets ? { assets } : {}), ...(categoryIcons ? { categoryIcons } : {}), ...(events ? { events } : {}), ...(payPeriod ? { payPeriod } : {}), ...(budgetRollover ? { budgetRollover } : {}), ...(merchantWatches ? { merchantWatches } : {}), ...(friendSplits ? { friendSplits } : {}), ...(workHours ? { workHours } : {}), ...(emergencyFund ? { emergencyFund } : {}), ...(officialInflation ? { officialInflation } : {}), ...(portfolio ? { portfolio } : {}), ...(kakeibo ? { kakeibo } : {}), ...(saveRules ? { saveRules } : {}), ...(challenge52 ? { challenge52 } : {}), ...(savingTargets ? { savingTargets } : {}), ...(weeklyBudgets ? { weeklyBudgets } : {}), ...(viewMode ? { viewMode } : {}), ...(costPerUse ? { costPerUse } : {}), ...(restoredReceiptSplits ? { receiptSplits: restoredReceiptSplits } : {}), ...(noSpend ? { noSpend } : {}), ...(needsWants ? { needsWants } : {}), ...(walletMinimums ? { walletMinimums } : {}), ...(balanceChecks ? { balanceChecks } : {}), ...(subscriptionMarks ? { subscriptionMarks } : {}), ...(valueHistory ? { valueHistory } : {}), ...(reportExclusions ? { reportExclusions } : {}), ...(walletGroups ? { walletGroups } : {}), ...(cardInstallments ? { cardInstallments } : {}) },
             });
             if (saved) {
               setLastBackup(readLastBackup());
-              notify('Cadangan lengkap dipulihkan. Transaksi dan pengaturan kategori sudah tersimpan.');
+              notify('Cadangan lengkap dipulihkan. Transaksi dan pengaturan kategori sudah tersimpan. Isi sebelumnya bisa dibalikin dari menu akun.');
             }
             else notifyError('Cadangan lengkap belum dipulihkan. Periksa status penyimpanan sebelum mencoba lagi.');
           },
@@ -1159,7 +1198,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           text: `${counts} akan menggantikan catatan di browser ini. Pengaturan kategori dan aturan pribadi tetap dipakai. Cadangkan catatan saat ini dulu jika masih diperlukan.`,
           detail, label: 'Pulihkan data', danger: true, extra: backupFirst,
           action: async () => {
-            if (await persistCandidate(restored, options)) notify('Cadangan berhasil dipulihkan dan tersimpan.');
+            if (!(await restoreMayGo())) return;
+            if (await persistCandidate(restored, options)) notify('Cadangan berhasil dipulihkan dan tersimpan. Isi sebelumnya bisa dibalikin dari menu akun.');
           },
         });
       }
@@ -1476,7 +1516,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             data-testid="save-status"
           >
             <span className="status-dot" />
-            <span className="save-pill-text">{sampleOnly ? 'Data contoh' : ledger.label}</span>
+            <span className="save-pill-text">{sampleOnly ? 'Data contoh' : stepBusy ? 'Sedang menyimpan…' : ledger.label}</span>
           </span>}{persistenceNote && <button
             type="button"
             className="local-indicator persistence-indicator"
@@ -1511,6 +1551,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             onQrReceive={() => setQrDialog('receive')}
             onBackupCurrent={() => backupCurrent()}
             onRestore={() => restoreRef.current?.click()}
+            undoStep={stepSnapshot.snapshot && !data.demo ? { reason: stepSnapshot.snapshot.reason, detail: snapshotDetail(stepSnapshot.snapshot), run: () => { const text = stepSnapshot.snapshot?.text; if (text) offerRestore(text, 'salinan sebelum langkah terakhir'); } } : undefined}
             onCheckBackup={() => checkBackupRef.current?.click()}
             onPrivacy={() => setPrivacyOpen(true)}
             onProfiles={() => { setProfiles(profilesForScreen()); setProfilesOpen(true); }}
@@ -1521,7 +1562,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           />
         </div>
       </header>
-      <div className="page-content">{page === 'overview' && categoryPreferences.newerVersion &&
+      <div className={`page-content${page === 'overview' ? ' overview-stack' : ''}`}>{page === 'overview' && categoryPreferences.newerVersion &&
         <p
           className="notice warning"
           role="alert"

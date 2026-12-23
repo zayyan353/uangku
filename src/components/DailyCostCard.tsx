@@ -21,7 +21,7 @@ function monthsText(months: string[]): string {
 function changeText(change: number, perDay: number, recent: number): string {
   if (change === 0) return ' Bulan ini sama saja.';
   if (change >= 1000) return ` Bulan ini sekitar ${Math.round(perDay / recent)} kali lipat rata-ratanya.`;
-  return ` Bulan ini ${Math.abs(change)}% lebih ${change > 0 ? 'tinggi' : 'rendah'}.`;
+  return change > 0 ? ` Bulan ini ${change}% lebih tinggi.` : ` Bulan ini ${-change}% lebih rendah.`;
 }
 /** Below this many days, one purchase moves the per-day cost a lot. */
 const EARLY_DAYS = 7;

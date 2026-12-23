@@ -18,7 +18,7 @@ import type { PersistenceStorage } from './persistence';
 export const PROFILES_KEY = 'uangku:profiles:v1';
 export const FIRST_PROFILE_ID = 'profil-1';
 export const PROFILE_LIMIT = 8;
-export const PROFILE_NAME_MAX = 30;
+const PROFILE_NAME_MAX = 30;
 const REGISTRY_LIMIT = 4 * 1024;
 const parkedKey = (id: string) => `uangku:profile:${id}:v1`;
 
@@ -36,6 +36,7 @@ export const PROFILE_KEYS = [
   'uangku:cost-per-use:v1', 'uangku:receipt-splits:v1', 'uangku:no-spend:v1', 'uangku:needs-wants:v1', 'uangku:wallet-minimum:v1',
   'uangku:balance-checks:v1', 'uangku:subscription-marks:v1', 'uangku:value-history:v1', 'uangku:report-exclusions:v1',
   'uangku:wallet-groups:v1',
+  'uangku:card-installments:v1',
   'uangku:last-backup:v1', 'uangku:backup-reminder-dismissed:v1', 'uangku:preferences:v1', 'uangku:nickname:v1',
 ] as const;
 
@@ -201,8 +202,4 @@ export function renameProfile(storage: PersistenceStorage, id: string, name: str
   const next = { ...registry, profiles: registry.profiles.map(profile => profile.id === id ? { id, name: profileName(name, others) } : profile) };
   writeRegistry(storage, next);
   return next;
-}
-
-export function openProfileName(registry: ProfileRegistry): string {
-  return registry.profiles.find(profile => profile.id === registry.open)?.name ?? 'Profil 1';
 }

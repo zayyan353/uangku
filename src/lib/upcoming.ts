@@ -1,4 +1,6 @@
-import { creditCardCycle, type CreditCardSetting } from './creditCards';
+import { dateLocale } from './language';
+import type { CreditCardSetting } from './creditCards';
+import { cardCycle, type CardInstallment } from './cardInstallments';
 import { installmentDueOn, type Debt } from './debts';
 import { isValidDate, type Currency, type State } from './finance';
 import type { TransactionTemplate } from './transactionTemplates';
@@ -46,9 +48,9 @@ function nextMonth(month: string): string {
  * while part of its printed bill is unpaid. Read-only: nothing here records or marks anything. A credit card whose
  * cycle cannot be worked out is left out.
  */
-export function upcomingItems({ today, currency, state, templates, debts, cards, postings, days = UPCOMING_DAYS }: {
+export function upcomingItems({ today, currency, state, templates, debts, cards, plans = [], postings, days = UPCOMING_DAYS }: {
   today: string; currency: Currency; state: State; templates: readonly TransactionTemplate[]; debts: readonly Debt[];
-  cards: readonly CreditCardSetting[]; postings?: PostingContext; days?: number;
+  cards: readonly CreditCardSetting[]; plans?: readonly CardInstallment[]; postings?: PostingContext; days?: number;
 }): UpcomingItem[] {
   if (!isValidDate(today)) throw new Error('Tanggal hari ini tidak valid.');
   const end = addDays(today, days);
@@ -81,7 +83,7 @@ export function upcomingItems({ today, currency, state, templates, debts, cards,
     const wallet = state.wallets.find(item => item.id === card.walletId);
     if (!wallet || wallet.currency !== currency) continue;
     try {
-      const cycle = creditCardCycle(state, card, today, postings);
+      const cycle = cardCycle(state, card, plans, today, postings);
       if (cycle.due > 0 && cycle.dueOn <= end) {
         items.push({ kind: 'card', key: `card:${card.walletId}:${cycle.statementOn}`, name: `Tagihan ${wallet.name}`, dueOn: cycle.dueOn, amount: cycle.due, overdue: cycle.dueOn < today });
       }
@@ -98,5 +100,5 @@ export function dueLabel(dueOn: string, today: string): string {
   if (gap === 0) return 'Hari ini';
   if (gap === 1) return 'Besok';
   if (gap === 2) return 'Lusa';
-  return new Intl.DateTimeFormat('id-ID', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${dueOn}T12:00:00Z`));
+  return new Intl.DateTimeFormat(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${dueOn}T12:00:00Z`));
 }

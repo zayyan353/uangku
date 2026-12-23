@@ -7,6 +7,7 @@
  * file handle, in its own IndexedDB database that exists only after the user picks a file.
  * A problem with the file is reported and never reaches the save that came before it.
  */
+import { dateLocale } from './language';
 const AUTO_BACKUP_DB = 'uangku-auto-backup';
 export const AUTO_BACKUP_LOCK = 'uangku:auto-backup-file';
 const AUTO_BACKUP_SUGGESTED_NAME = 'uangku-cadangan-otomatis.json';
@@ -241,7 +242,7 @@ export function autoBackupNotice(state: AutoBackupState): { short: string; full:
   return null;
 }
 
-const writtenTimeFormat = (timeZone?: string) => new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', ...(timeZone ? { timeZone } : {}) });
+const writtenTimeFormat = (timeZone?: string) => new Intl.DateTimeFormat(dateLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', ...(timeZone ? { timeZone } : {}) });
 
 /** Text for the privacy window (`timeZone` is for tests). */
 export function autoBackupLabel(state: AutoBackupState, timeZone?: string): { answer: string; detail: string } {

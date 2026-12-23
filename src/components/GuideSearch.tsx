@@ -1,5 +1,6 @@
 import { BookOpen, Search } from 'lucide-react';
 import { useId, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Modal from './Modal';
 import { filterGuideSections } from '../lib/guideSections';
 
@@ -14,8 +15,9 @@ export function GuideSearchButton({ onOpenSection, onOpenGuide }: { onOpenSectio
   return <>
     <button type="button" className="icon-button guide-search-button" aria-label="Cari di panduan" title="Cari di panduan" data-testid="guide-search-open" onClick={() => setOpen(true)}>
       <Search size={18} aria-hidden="true" /></button>
-    {open && <GuideSearchDialog onClose={() => setOpen(false)}
-      onOpenSection={id => { setOpen(false); onOpenSection(id); }} onOpenGuide={() => { setOpen(false); onOpenGuide(); }} />}
+    {/* MW-328b: the button lives in the top bar, whose narrow-screen rules hide icon buttons; the dialog sits outside it. */}
+    {open && createPortal(<GuideSearchDialog onClose={() => setOpen(false)}
+      onOpenSection={id => { setOpen(false); onOpenSection(id); }} onOpenGuide={() => { setOpen(false); onOpenGuide(); }} />, document.body)}
   </>;
 }
 
