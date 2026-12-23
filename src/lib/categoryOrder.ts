@@ -25,3 +25,17 @@ export function orderCategories(choices: readonly string[], entries: ReadonlyArr
   const promoted = new Set(frequent);
   return { frequent, rest: choices.filter(name => !promoted.has(name)) };
 }
+
+/**
+ * MW-297: categories the ledger has used for income and never for spending,
+ * such as Gaji. A budget limits spending, so the budget picker lists them last.
+ */
+export function incomeOnlyCategories(entries: ReadonlyArray<{ type: string; category: string }>): string[] {
+  const income = new Set<string>(), expense = new Set<string>();
+  for (const entry of entries) {
+    if (isUncategorized(entry.category)) continue;
+    if (entry.type === 'income') income.add(entry.category);
+    else if (entry.type === 'expense') expense.add(entry.category);
+  }
+  return [...income].filter(name => !expense.has(name));
+}

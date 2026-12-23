@@ -122,7 +122,7 @@ describe('categoryBudgetRows (MW-12c)', () => {
   it('shows used, limit, remaining and over for budgeted categories', () => {
     const { rows } = categoryBudgetRows([['A', 900], ['B', 800]], { A: 1000, B: 500 });
     expect(rows).toEqual([
-      { name: 'A', spent: 900, limit: 1000, remaining: 100, over: false },
+      { name: 'A', spent: 900, limit: 1000, remaining: 100, over: false, near: true },
       { name: 'B', spent: 800, limit: 500, remaining: -300, over: true },
     ]);
     expect(categoryBudgetRows([['A', 1000]], { A: 1000 }).rows[0].over).toBe(false);

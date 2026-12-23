@@ -9160,3 +9160,12 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   tanda minus yang sama dengan bagian lain (−Rp, bukan -Rp).
   *Tes:* `importCheckFocus.test.ts`, `tests/browser_smoke.py` (jenis terpilih
   difokus saat cek dibuka).
+- [x] **MW-297 — Anggaran bulanan lebih rapi** (S)
+  Ditemukan saat periksa standar Anggaran bulanan. Pilihan "Tambah anggaran"
+  mencampur kategori pemasukan seperti Gaji dengan kategori belanja; kini
+  kategori yang selama ini hanya dipakai untuk pemasukan ada di bawah, dalam
+  kelompok "Biasanya untuk pemasukan". Baris kategori yang sudah 80% terpakai
+  menulis "hampir habis" (atau "habis") di samping sisanya, sama dengan
+  peringatan di atas. Selisih dari garis laju ideal kini dibulatkan ke rupiah
+  utuh, jadi tidak ada lagi "Rp 2.741,94". Panduan ditambah satu kalimat.
+  *Tes:* `budgetTidy.test.tsx`.

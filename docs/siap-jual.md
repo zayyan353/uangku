@@ -165,7 +165,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 
 | Fungsi | Sisa |
 |---|---|
-| Anggaran bulanan | Periksa standar |
+| Anggaran bulanan | ~~Periksa standar~~ beres di MW-297: kategori pemasukan di bawah pilihan, baris 80% bilang hampir habis, selisih laju dibulatkan |
 | Isi anggaran dari riwayat | ~~MW-193b tombol yang sama di tab Anggaran~~ beres |
 | Anggaran berlanjut | ~~MW-192b sisa anggaran di formulir pengeluaran~~ beres |
 | Anggaran mingguan | ~~D1~~ beres; periksa standar |

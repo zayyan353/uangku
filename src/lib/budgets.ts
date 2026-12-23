@@ -137,6 +137,8 @@ export interface CategoryBudgetRow {
   /** limit - spent; negative when the budget is exceeded. */
   remaining?: number;
   over: boolean;
+  /** Set when 80% or more of the limit is used but it is not passed yet, the same level as the month's warning. */
+  near?: true;
 }
 
 /**
@@ -152,7 +154,8 @@ export function categoryBudgetRows(totals: ReadonlyArray<readonly [string, numbe
   for (const [name, spent] of totals) {
     if (Object.hasOwn(section, name)) {
       const limit = section[name];
-      rows.push({ name, spent, limit, remaining: limit - spent, over: spent > limit });
+      const over = spent > limit;
+      rows.push({ name, spent, limit, remaining: limit - spent, over, ...(!over && BigInt(spent) * 5n >= BigInt(limit) * 4n ? { near: true as const } : {}) });
     } else if (plain < unbudgetedSlots) {
       plain += 1;
       rows.push({ name, spent, over: false });

@@ -90,6 +90,7 @@ button.category-heading-icon::after { content: ""; position: absolute; inset: -8
 .category-budget-note { display: block; margin: 6px 0 0 16px; color: var(--text-muted); font-size: var(--text-sm); }
 :is(.category-row, .total-budget).over-budget .category-fill { background: #b4583f; }
 :is(.category-row, .total-budget).over-budget :is(.category-value, .category-budget-note) { color: var(--error-text); }
+.category-row.near-budget .category-budget-note { color: var(--warning-text); font-weight: 600; }
 .total-budget :is(.category-track, .category-budget-note) { margin-left: 0; }
 .category-budget-total { max-width: 320px; margin-bottom: 12px; }
 .category-budget-hint { margin: 12px 0 0; }
