@@ -127,6 +127,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Untuk e-wallet tanpa mutasi, selisihnya bisa langsung jadi satu baris pengeluaran atau pemasukan dengan kategori pilihanmu.',
       'Untuk rekening, bawaannya “Penyesuaian saldo”, yang tidak dihitung sebagai belanja.',
       'Tanggal cek terakhir tiap dompet terlihat di halaman Dompet.',
+      'Kalau saldo akhir satu bulan sudah sama dengan rekening koran, kunci bulannya di kartu “Kunci bulan” di Ringkasan (tampilan lengkap). Nominal, tanggal, dan dompet transaksi bulan itu lalu tidak bisa diubah sampai kuncinya dibuka, tapi kategori dan catatan tetap bisa. Kuncinya ikut “Cadangkan semuanya”.',
     ],
   },
   {

@@ -150,7 +150,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .recap-ranks strong { white-space: nowrap; }
 .recap-controls { align-items: center; justify-content: space-between; }
 
-.age-of-money, .top-merchants-card, .fi-target, .kakeibo, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .scope-budgets-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card, .interest-card, .semester-card, .portfolio-card, .save-rules, .challenge-card, .saving-targets, .weekly-budget-card, .cost-per-use-card, .no-spend-card, .due-calendar-card, .unusual-card, .daily-cost-card, .income-forecast-card, .income-sources-card, .custom-reports-card, .wallet-minimum-card, .own-data-card { margin-top: var(--block-gap); }
+.age-of-money, .top-merchants-card, .fi-target, .kakeibo, .debts-card, .safe-spend, .goals-card, .cards-card, .net-worth-card, .category-icons-card, .events-card, .round-up-card, .pay-period-card, .scope-budgets-card, .pay-split-card, .merchant-watch-card, .splits-card, .work-hours-card, .emergency-card, .interest-card, .semester-card, .portfolio-card, .save-rules, .challenge-card, .saving-targets, .weekly-budget-card, .cost-per-use-card, .no-spend-card, .due-calendar-card, .unusual-card, .daily-cost-card, .income-forecast-card, .income-sources-card, .custom-reports-card, .wallet-minimum-card, .month-locks-card, .own-data-card { margin-top: var(--block-gap); }
 .fi-investment { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 .fi-investment > .button, .fi-investment > .notice { margin-top: 8px; }
 .fi-investment-form { display: grid; gap: 8px; min-width: 0; }
@@ -766,3 +766,7 @@ fieldset.fieldset-contents { display: contents; }
 .scope-budget-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 .scope-budget-head strong { overflow-wrap: anywhere; color: var(--text); }
 .scope-budget-form { margin-top: 4px; }
+.month-lock-list { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 12px; }
+.month-lock-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.month-lock-head strong { overflow-wrap: anywhere; color: var(--text); }
+.month-lock-form { margin-top: 4px; }
