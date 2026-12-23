@@ -3569,7 +3569,7 @@ def credit_cards(case):
     page.reload(wait_until='networkidle')
     card.scroll_into_view_if_needed()
     expect(card.get_by_test_id('card-billed')).to_have_attribute('data-amount', '10000')
-    installments.get_by_role('button', name='Batalkan cicilan Belanja', exact=True).click()
+    installments.get_by_role('button', name='Batalkan cicilan Synthetic flow card-buy-1', exact=True).click()
     expect(note).to_contain_text('Cicilan dibatalkan.')
     assert plans() is None
     expect(card.get_by_test_id('card-billed')).to_have_attribute('data-amount', '50000')
