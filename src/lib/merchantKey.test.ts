@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { merchantKey } from './merchantKey';
+import { merchantKey, merchantName } from './merchantKey';
 
 describe('merchantKey', () => {
   const name = 'KEDAI CONTOH 24';
@@ -24,5 +24,22 @@ describe('merchantKey', () => {
     expect(merchantKey('2026-10-08 11:30 #F-123456789 •••• 5678')).toBe('');
     expect(merchantKey('POS ALIŞVERİŞ İŞYERİ: MUTABAKAT: 123')).toBe('');
     expect(merchantKey('Pembayaran dengan Jago Pay · GoPay')).toBe('');
+  });
+});
+
+describe('MW-354a merchantName', () => {
+  it.each([
+    ['KART ISYERI: PY/HEPSIBURADA MUTABAKAT: 12', 'HEPSIBURADA'],
+    ['KART ISYERI: MIGROS A.S/ M123-MERKEZ MUTABAKAT: 12', 'MIGROS'],
+    ['KART ISYERI: ORNEK GIDA LTD STI MUTABAKAT: 12', 'ORNEK GIDA'],
+    ['KART ISYERI: APPLE.COM/BILL MUTABAKAT: 12', 'APPLE.COM/BILL'],
+    ['KART ISYERI: KAFE CONTOH WEB SITESI KONT MUTABAKAT: 12', 'KAFE CONTOH WEB SITESI KONT'],
+    ['KART ISYERI: A.S MUTABAKAT: 12', 'A.S'],
+  ])('shows only the shop of %s', (line, name) => {
+    expect(merchantName(line)).toBe(name);
+  });
+
+  it('keeps a typed note as written', () => {
+    expect(merchantName('  Kopi PY/sore  ')).toBe('Kopi PY/sore');
   });
 });

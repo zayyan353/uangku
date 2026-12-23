@@ -94,7 +94,7 @@ import { categoryIconMap } from './lib/categoryIcons';
 import DailyCostCard from './components/DailyCostCard';
 import RoundUpCard from './components/RoundUpCard';
 import WorkHoursCard from './components/WorkHoursCard';
-import { masonryGrid } from './hooks/useMasonry';
+import { masonryGrid, pairGrid } from './hooks/useMasonry';
 import UnusualSpendingCard from './components/UnusualSpendingCard';
 import CreditCardsCard from './components/CreditCardsCard';
 import InterestCard from './components/InterestCard';
@@ -1673,7 +1673,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             const previous = template.lastRecordedOn;
             notify(`${label} ditandai sudah dicatat bulan ini. Tidak ada transaksi baru.`, { label: 'Urungkan', run: () => void transactionTemplates.restoreRecorded(template.id, previous).catch(error => notifyError(error instanceof Error ? error.message : 'Tanda rutin belum dibatalkan.')) });
           }} />
-        <div className="dashboard-columns">
+        <div className="dashboard-columns" ref={pairGrid}>
           <section className="panel wallet-panel">
             <div className="panel-header">
               <div>

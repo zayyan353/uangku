@@ -167,6 +167,8 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .text-link svg { width: var(--icon-sm); height: var(--icon-sm); }
 .demo-banner .text-link { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .dashboard-columns { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--block-gap); margin-bottom: var(--block-gap); align-items: stretch; }
+/* MW-354a: pairGrid stacks the two when one would be stretched more than 96px past its content. */
+.dashboard-columns[data-stacked] { grid-template-columns: minmax(0, 1fr); }
 .wallet-panel { display: flex; flex-direction: column; }
 .wallet-panel .wallet-list { margin-bottom: 16px; }
 .wallet-panel-add { align-self: stretch; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-top: auto; border: 1px dashed var(--line); border-radius: var(--radius-lg); background: transparent; color: var(--text-muted); font: inherit; font-size: var(--text-md); font-weight: 600; cursor: pointer; }

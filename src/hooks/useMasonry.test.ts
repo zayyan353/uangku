@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { loneCards, masonryGrid, masonrySpan, planMasonry } from './useMasonry';
+import { loneCards, masonryGrid, masonrySpan, pairGrid, planMasonry } from './useMasonry';
 
 class FakeCard {
   props = new Map<string, string>();
@@ -89,5 +89,50 @@ describe('T14 masonry card grid', () => {
       { column: '1', row: 11, rows: 20, fill: true },
       { column: '1 / -1', row: 31, rows: 8, fill: false },
     ]);
+  });
+
+  it('MW-354a: never stretches a card more than 96px; a pair that ends further apart is stacked', () => {
+    // A short card beside a very tall one: both are shown wide, each with its own height across both columns.
+    expect(planMasonry([{ wide: false, rows: 40, wideRows: 30 }, { wide: false, rows: 300, wideRows: 200 }, { wide: true, rows: 8 }])).toEqual([
+      { column: '1 / -1', row: 1, rows: 30, fill: false },
+      { column: '1 / -1', row: 31, rows: 200, fill: false },
+      { column: '1 / -1', row: 231, rows: 8, fill: false },
+    ]);
+    // Within 24 rows the shorter card is still stretched to meet the other column.
+    expect(planMasonry([{ wide: false, rows: 40 }, { wide: false, rows: 64 }]).map(slot => [slot.rows, slot.fill])).toEqual([[64, true], [64, true]]);
+  });
+
+  it('MW-354a: in a longer run only the last card is shown wide when the columns would end far apart', () => {
+    const slots = planMasonry([{ wide: false, rows: 50 }, { wide: false, rows: 48 }, { wide: false, rows: 26 }, { wide: false, rows: 120, wideRows: 70 }]);
+    expect(slots.map(slot => slot.column)).toEqual(['1', '2', '2', '1 / -1']);
+    expect(slots[3]).toEqual({ column: '1 / -1', row: 75, rows: 70, fill: false });
+    expect(slots[0].fill && slots[0].rows === 74).toBe(true);
+  });
+});
+
+describe('MW-354a pair grid', () => {
+  it('stacks two side-by-side cards whose heights differ by more than 96px, and measures them side by side', () => {
+    const { grid, children } = fakeGrid('500px 400px', [120, 600]);
+    const dataset: Record<string, string> = {};
+    const styles = new Map<string, string>();
+    const seen: string[] = [];
+    Object.assign(grid, { dataset, style: { setProperty: (key: string, value: string) => styles.set(key, value), removeProperty: (key: string) => styles.delete(key) } });
+    children[0].getBoundingClientRect = () => { seen.push(styles.get('align-items') ?? ''); return { height: 120 }; };
+    const cleanup = pairGrid(grid)!;
+    expect(dataset.stacked).toBe('');
+    expect(seen).toEqual(['start']);
+    expect(styles.size).toBe(0);
+    children[1].height = 180;
+    pairGrid(grid);
+    expect(dataset.stacked).toBeUndefined();
+    cleanup();
+  });
+
+  it('leaves one column alone', () => {
+    const { grid } = fakeGrid('900px', [120, 600]);
+    const dataset: Record<string, string> = {};
+    Object.assign(grid, { dataset, style: { setProperty: () => {}, removeProperty: () => {} } });
+    pairGrid(grid);
+    expect(dataset.stacked).toBeUndefined();
   });
 });
