@@ -32,6 +32,7 @@ import { serializeWalletMinimums } from './walletMinimum';
 import { serializeBalanceChecks } from './balanceChecks';
 import { serializeSubscriptionMarks } from './subscriptionMarks';
 import { serializeValueHistory, type ValueHistoryEntry } from './valueHistory';
+import { serializeReportExclusions } from './reportExclusions';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -1046,5 +1047,30 @@ describe('MW-313: restoreExtrasSentence', () => {
     expect(restoreExtrasSentence([])).toBe('');
     expect(restoreExtrasSentence(['kurs acuan', 'daftar utang'])).toBe('Kurs acuan dan daftar utang dari file juga menggantikan isian di browser ini.');
     expect(restoreExtrasSentence(['a', 'b', 'c', 'd', 'e'])).toBe('5 jenis isian lain dari file, misalnya a, b, dan c, juga menggantikan isian di browser ini.');
+  });
+});
+
+describe('MW-324a: report exclusions in full backups', () => {
+  // Sample ids only.
+  const reportExclusions = ['laptop-contoh', 'tiket-contoh'];
+
+  it('writes the list last, in its stored text, and reads it back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { reportExclusions });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'reportExclusions']);
+    expect(text).toContain(`"reportExclusions":${serializeReportExclusions(reportExclusions)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.reportExclusions).toEqual(reportExclusions);
+    expect(fullBackupExtraLabels(restored)).toEqual(['transaksi dikecualikan dari laporan']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { reportExclusions: [] })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the list is damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [1], ['laptop-contoh', 'laptop-contoh']]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, reportExclusions: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian transaksi dikecualikan dari laporan di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
   });
 });

@@ -13,6 +13,8 @@ import { PrivateAmount, PrivateValue, usePrivacyAmounts } from './PrivacyAmounts
 import { useCategoryIcons } from '../hooks/useCategoryIcons';
 import { categoryIconMap } from '../lib/categoryIcons';
 import { useReceiptSplits } from '../hooks/useReceiptSplits';
+import { useReportExclusions } from '../hooks/useReportExclusions';
+import { isExcludedFromReport } from '../lib/reportExclusions';
 import { activeReceiptSplit } from '../lib/receiptSplits';
 import { categoryPickerOrder, type OrderedCategories } from '../lib/categoryOrder';
 import CategoryOptionGroups from './CategoryOptionGroups';
@@ -50,6 +52,7 @@ export default function TransactionTable({ entries, state, data, onEdit, onDetai
   const categoryIcons = useCategoryIcons().icons;
   const emojis = useMemo(() => categoryIconMap(categoryIcons), [categoryIcons]);
   const splits = useReceiptSplits().setting;
+  const exclusions = useReportExclusions().exclusions;
   const readOnlyEntryIds = useMemo(() => archivedReadOnlyEntryIds(data), [data]);
   // Taken out of `data` so the cache key is exactly what the lookup reads; React Compiler rejects a narrower key than the closure.
   const { metadata } = data;
@@ -80,6 +83,8 @@ export default function TransactionTable({ entries, state, data, onEdit, onDetai
     // MW-235a: a split receipt names its lines' categories; the transaction keeps its own category.
     const split = quickCategory ? null : activeReceiptSplit(splits, entry);
     if (split) subtitle = `Dipecah: ${[...new Set(split.map(line => line.category))].join(', ')}`;
+    // MW-324a: a transaction left out of the report says so, since its category total no longer includes it.
+    if (!quickCategory && isExcludedFromReport(exclusions, entry)) subtitle = `${subtitle} · Tidak masuk laporan`;
     // MW-317: when the line above already reads “BCA → BCA Digital”, the small line under it gives only the date.
     const routeShown = entry.type === 'transfer' && !quickCategory && !split;
     const archived = isCashLinkedEntry(state, entry) || readOnlyEntryIds.has(entry.id);

@@ -5,6 +5,7 @@ import { formatDate, formatMoney, type Currency } from '../lib/finance';
 import { buildMonthlyTrend, trendDifference, type MonthlyTrend } from '../lib/monthlyTrend';
 import { readTrendRange, trendRangeLabel, trendRangeSpan, TREND_RANGES, trendStorage, writeTrendRange, type TrendRange } from '../lib/trendRange';
 import type { SourceDocument } from '../lib/sourceModel';
+import { useReportExclusions } from '../hooks/useReportExclusions';
 
 interface Props { data: SourceDocument; currency: Currency; today: string }
 const monthName = new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -100,12 +101,14 @@ export function MonthlyTrendView({ trend, category, onCategory }: { trend: Month
 
 function TrendBody({ data, currency, today, range, onRange }: Props & { range: TrendRange; onRange: (range: TrendRange) => void }) {
   const [category, setCategory] = useState('');
+  // MW-324a: transactions left out of the report are left out of the trend too.
+  const excluded = useReportExclusions().exclusions ?? undefined;
   const result = useMemo(() => {
     try {
       const span = trendRangeSpan(range, data, currency, today);
-      return { trend: buildMonthlyTrend(data, { currency, today, months: span.months }), capped: span.capped };
+      return { trend: buildMonthlyTrend(data, { currency, today, months: span.months, excluded }), capped: span.capped };
     } catch (error) { return { error: error instanceof Error ? error.message : 'Tren belum dapat dihitung.' }; }
-  }, [data, currency, today, range]);
+  }, [data, currency, today, range, excluded]);
   return <>
     <label className="field trend-range"><span className="field-label">Rentang</span>
       <select className="select-input" aria-label="Rentang tren" value={range} onChange={event => onRange(event.target.value as TrendRange)}>

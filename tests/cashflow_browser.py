@@ -4462,6 +4462,63 @@ def receipt_split(case):
     case.assert_unchanged()
 
 
+def report_exclusion(case):
+    """MW-324a: a one-off purchase left out of the report; the ledger stays byte for byte, balances still count it."""
+    page = case.page
+    key = 'uangku:report-exclusions:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    page.clock.set_system_time('2026-12-15T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    assert stored() is None
+    nav(page, 'Transaksi')
+    page.get_by_label('Periode transaksi', exact=True).select_option('2026-12')
+    rows = page.locator('.transactions-table tbody tr')
+    rows.filter(has_text='Laptop contoh').get_by_role('button', name=re.compile('^Rincian transaksi')).click()
+    detail = page.get_by_role('dialog', name='Rincian transaksi')
+    toggle = detail.get_by_test_id('report-exclude-toggle')
+    expect(toggle).to_have_text('Kecualikan dari laporan')
+    toggle.click()
+    expect(toggle).to_have_text('Hitung lagi di laporan')
+    expect(toggle).to_have_attribute('aria-pressed', 'true')
+    expect(detail.get_by_test_id('report-excluded')).to_be_visible()
+    assert json.loads(stored()) == ['laptop'], stored()
+    case.assert_unchanged()
+    detail.get_by_role('button', name='Tutup rincian', exact=True).click()
+    expect(rows.filter(has_text='Laptop contoh').locator('.transaction-note').first).to_have_text('Elektronik · Tidak masuk laporan')
+    expect(rows.filter(has_text='Makan contoh').locator('.transaction-note').first).to_have_text('Makan')
+    # Ringkasan: the category total drops it, the note names it, and the account flow still counts it.
+    nav(page, 'Ringkasan')
+    page.get_by_label('Bulan laporan', exact=True).select_option('2026-12')
+    case.unfold()
+    panel = page.locator('.panel').filter(has=page.get_by_role('heading', name=re.compile('^Kategori pengeluaran terkonfirmasi')))
+    expect(panel.get_by_test_id('category-total')).to_have_attribute('data-amount', '40000')
+    note = page.get_by_test_id('purpose-excluded')
+    expect(note).to_have_attribute('data-expense', '900000')
+    expect(note).to_have_attribute('data-income', '0')
+    expect(note).to_contain_text('Uang masuk, uang keluar, dan saldo tetap menghitungnya.')
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    summary = page.get_by_test_id('purpose-summary')
+    summary.scroll_into_view_if_needed()
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'report-exclusion'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    summary.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # Kept after a reload; counting it again removes the key.
+    page.reload(wait_until='networkidle')
+    nav(page, 'Transaksi')
+    page.get_by_label('Periode transaksi', exact=True).select_option('2026-12')
+    rows.filter(has_text='Laptop contoh').get_by_role('button', name=re.compile('^Rincian transaksi')).click()
+    detail = page.get_by_role('dialog', name='Rincian transaksi')
+    detail.get_by_test_id('report-exclude-toggle').click()
+    expect(detail.get_by_test_id('report-exclude-toggle')).to_have_text('Kecualikan dari laporan')
+    assert stored() is None
+    expect(detail.get_by_test_id('report-excluded')).to_have_count(0)
+    case.assert_unchanged()
+
+
 def tidy_check(case):
     """MW-210a: "Cek kerapian data" lists twins, future dates and minus balances; Ubah opens the row; nothing is stored."""
     page = case.page
@@ -5143,6 +5200,12 @@ def cases():
     ], [wallet(opening=100_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'receipt-split-{width}-{theme}', {'width': width, 'theme': theme, 'data': split_data}, receipt_split))
+    exclusion_data = document([
+        entry('laptop', 900_000, 'expense', date='2026-12-08', category='Elektronik', note='Laptop contoh'),
+        entry('food', 40_000, 'expense', date='2026-12-09', category='Makan', note='Makan contoh'),
+    ], [wallet(opening=2_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'report-exclusion-{width}-{theme}', {'width': width, 'theme': theme, 'data': exclusion_data}, report_exclusion))
     tidy_data = document([
         entry('twin-a', 2_500, 'expense', date='2026-12-10', category='Makan', note='Kopi kembar'),
         entry('twin-b', 2_500, 'expense', date='2026-12-10', category='Makan', note='Kopi kembar'),

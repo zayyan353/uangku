@@ -133,6 +133,9 @@ export default function CashflowOverview({ report, error, currency, month, perio
         </span>
       )}
       <span className="purpose-note">Hanya yang terkonfirmasi, tanpa pindah uang antar dompetmu. Catatan “Perlu dicek” belum ikut sampai ditinjau.</span>
+      {(report.excludedExpense > 0 || report.excludedIncome > 0) && <span className="purpose-note" data-testid="purpose-excluded" data-expense={hidden ? undefined : report.excludedExpense} data-income={hidden ? undefined : report.excludedIncome}>
+        Dikecualikan dari laporan: {[report.excludedExpense > 0 ? `pengeluaran ${displayMoney(report.excludedExpense)}` : '', report.excludedIncome > 0 ? `pemasukan ${displayMoney(report.excludedIncome)}` : ''].filter(Boolean).join(' · ')}. Uang masuk, uang keluar, dan saldo tetap menghitungnya.
+      </span>}
     </div>}
     {afterCards}
     {startGuide ?? <>
