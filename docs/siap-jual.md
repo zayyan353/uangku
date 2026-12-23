@@ -197,7 +197,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Rasio tabungan | ~~D4~~ beres; periksa standar |
 | Skenario kebebasan finansial | ~~D4~~ beres; MW-159c simulasi Monte Carlo tidak dikerjakan |
 | Inflasi pribadi | ~~MW-202b isi otomatis imbal hasil setelah inflasi~~ beres |
-| Umur uang | Periksa standar |
+| Umur uang | ~~Periksa standar~~ beres di MW-304: angkanya dijelaskan; “Belum cukup data” kini bilang sudah berapa dari sepuluh, atau transfer mana yang tanggalnya belum ada |
 
 ### Tabungan, utang, dan aset
 

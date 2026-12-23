@@ -9215,3 +9215,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   per hari × sisa hari tidak pernah melebihi sisa bebas. Panduan ditambah.
   *Tes:* `safeToSpend.test.ts` (MW-303), `SafeToSpendCard.test.tsx`,
   `cashflow_browser.py` (nilai per hari di tes browser ikut dibulatkan).
+- [x] **MW-304 — Umur uang: angka yang dijelaskan, kosong yang menjelaskan** (S)
+  Periksa standar kartu Umur uang. Di bawah angkanya kini ada satu kalimat
+  artinya. "Belum cukup data" kini bilang sudah berapa dari sepuluh
+  pengeluaran yang bisa ditelusuri, dan bahwa yang masih memakai saldo awal
+  belum dihitung; atau bahwa ada transfer yang tanggal postingnya belum
+  diketahui. Rumusnya tidak berubah (`ageOfMoney` tetap dipakai Rekap).
+  *Tes:* `ageOfMoney.test.ts`, `AgeOfMoneyCard.test.tsx` (MW-304).

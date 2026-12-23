@@ -299,7 +299,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Tren” dan “Kalender pengeluaran”: naik turunnya belanja dari bulan ke bulan dan dari hari ke hari. Di “Tren”, pilih “Rentang” 1 bulan, 3 bulan, 6 bulan, 1 tahun, 2 tahun, atau semua catatan; grafiknya ada di atas tabel, dan pilihan rentang diingat di perangkat ini. Garis di bawah grafik menunjukkan selisih pemasukan dikurangi pengeluaran tiap bulan: di atas garis putus-putus berarti pemasukan lebih besar, di bawahnya berarti pengeluaran lebih besar.',
       'Di bawah “Kalender pengeluaran” ada pola belanja: rata-rata per hari dalam seminggu (hari paling boros) dan per bagian bulan (tanggal 1–10, 11–20, 21 sampai akhir).',
       '“Rasio tabungan”: berapa persen pemasukan tiap bulan yang tidak terpakai, untuk 6 atau 12 bulan, dengan rata-rata bulan yang sudah selesai. Pilihan rentangnya diingat di perangkat ini. Persennya tetap tampil saat nominal disembunyikan, rupiahnya tidak.',
-      '“Umur uang”: rata-rata waktu dari uang diterima sampai dipakai.',
+      '“Umur uang”: rata-rata waktu dari uang diterima sampai dipakai, dari sepuluh pengeluaran terakhir yang bisa ditelusuri. Pengeluaran yang masih memakai saldo awal belum bisa ditelusuri karena tanggal masuk uangnya tidak diketahui; selama kurang dari sepuluh, kartunya menyebut sudah berapa.',
       '“Angka kebebasan finansial”: perkiraan kasar, dan nilai investasimu bisa diisi di kartu itu. Pilih “Lihat kontribusi per bulan” untuk melihat berapa yang kamu sisihkan tiap bulan ke arah angka itu: pemasukan dikurangi biaya hidup, dan uang yang masuk kategori Investasi ikut dihitung sebagai disisihkan.',
       'Pada Desember dan Januari muncul rekap tahunan.',
     ],
