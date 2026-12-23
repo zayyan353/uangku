@@ -54,3 +54,27 @@ export function guessStatementOrder(values: readonly unknown[], format: GenericM
   }
   return rising && !falling ? 'oldest' : falling && !rising ? 'newest' : null;
 }
+
+const DAY = 86_400_000;
+/**
+ * Which date format reads every dated row. Only one format reading them all
+ * wins. When both day-first and month-first read them all (every day is 12 or
+ * lower), the reading whose dates lie closest together wins, because one
+ * statement covers a short span: "02/12, 04/12" is 2 days day-first but two
+ * months month-first. A tie, or no reading at all, gives null.
+ */
+export function guessDateFormat(values: readonly unknown[]): GenericMapping['dateFormat'] | null {
+  const present = values.filter(value => value !== null && value !== undefined && String(value).trim() !== '');
+  if (!present.length) return null;
+  const spans = new Map<GenericMapping['dateFormat'], number>();
+  for (const format of ['iso', 'dmy', 'mdy', 'excel'] as const) {
+    try {
+      const times = present.map(value => Date.parse(`${parseStatementDate(value, format)}T00:00:00Z`));
+      spans.set(format, (Math.max(...times) - Math.min(...times)) / DAY);
+    } catch { /* this format does not read every row */ }
+  }
+  if (spans.size === 1) return [...spans.keys()][0];
+  const dmy = spans.get('dmy'), mdy = spans.get('mdy');
+  if (spans.size === 2 && dmy !== undefined && mdy !== undefined && dmy !== mdy) return dmy < mdy ? 'dmy' : 'mdy';
+  return null;
+}

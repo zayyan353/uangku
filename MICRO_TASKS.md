@@ -9107,3 +9107,15 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   jadi ikut "Cadangkan semuanya". Panduan ditambah satu langkah.
   *Tes:* `transactionTemplates.test.ts`, `MonthlyRoutines.test.tsx`,
   `tests/category_browser.py` monthly_routines.
+- [x] **MW-292 — Impor CSV umum: saran format tanggal dan pratinjau yang lebih jelas** (S)
+  Ditemukan saat periksa standar Impor mutasi bank dengan file CSV palsu.
+  Format tanggal selalu mulai di YYYY-MM-DD tanpa saran, padahal file bank
+  Indonesia biasanya DD/MM/YYYY; saran urutan file baru muncul setelah format
+  tanggalnya benar. Kini format tanggal ikut diberi "Pakai saran". Bila hari
+  dan bulan sama-sama bisa dibaca, saran memilih bacaan yang tanggalnya paling
+  rapat. Label pembaca layar tiap baris pratinjau tidak lagi memuat kode
+  internal baris, tetapi keterangan dan tanggalnya. Ringkasan sesudah simpan
+  ikut digulir ke layar dan nama dompet panjang tidak lagi melebar ke samping.
+  File yang semuanya sudah pernah diimpor kini mengatakannya dengan jelas.
+  *Tes:* `genericImportHints.test.ts`, `importRowNames.test.ts`,
+  `tests/browser_smoke.py` (impor ulang Ziraat).

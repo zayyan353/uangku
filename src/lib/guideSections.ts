@@ -142,6 +142,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
     notes: [
       'File maksimal 8 MiB, satu rekening dan satu mata uang per file.',
+      'Di CSV/Excel umum, format tanggal, pemisah desimal, dan urutan file diberi “Pakai saran” bila isi filenya cukup jelas. Tetap cocokkan dengan tabel contoh.',
       'File tanpa kolom saldo bisa diimpor dengan mencentang “File ini tidak punya kolom saldo”; saldonya dicek sendiri sesudahnya.',
       'Mengimpor file yang sama atau periode yang tumpang tindih menandai baris lama sebagai duplikat.',
       'Baris yang belum jelas jenisnya ditandai “Perlu dicek”. Pilih “Rapikan … catatan” untuk meninjaunya.',

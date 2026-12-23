@@ -226,6 +226,7 @@ def check_desktop(browser, tmp):
     ip.get_by_label("File mutasi Ziraat", exact=True).set_input_files(fixture)
     expect(ip.get_by_role("button", name="Simpan 0 transaksi", exact=True)).to_be_disabled()
     assert ip.locator(".duplicate-row").count() == 3
+    expect(ip.get_by_test_id("import-all-known")).to_contain_text("Semua 3 mutasi di file ini sudah tercatat")
     assert stored(ip) == imported
 
     # Reviewing an imported credit must retain its fingerprint for future imports.
