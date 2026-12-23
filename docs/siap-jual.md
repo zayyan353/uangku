@@ -192,7 +192,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Bandingkan bulan lalu | ~~MW-190b selisih dalam persen~~ beres |
 | Bulan sama tahun lalu | ~~Periksa standar~~ beres di MW-300: kenaikan sepuluh kali lipat atau lebih ditulis dengan kata, bukan persen empat digit |
 | Pengeluaran gak biasa | ~~Periksa standar~~ beres di MW-301: bulan yang dibaca tertulis, kosong karena riwayat kurang dibedakan dari kosong karena aman, sisa daftar bisa dibuka |
-| Biaya hidup per hari | Periksa standar |
+| Biaya hidup per hari | ~~Periksa standar~~ beres di MW-302: rupiah utuh, bulan yang dilewati tidak disebut, kenaikan 10× dengan kata, catatan di minggu pertama |
 | Perkiraan pemasukan | ~~Baru dari pemasukan rutin; sebut di kartu~~ beres di MW-259 |
 | Rasio tabungan | ~~D4~~ beres; periksa standar |
 | Skenario kebebasan finansial | ~~D4~~ beres; MW-159c simulasi Monte Carlo tidak dikerjakan |

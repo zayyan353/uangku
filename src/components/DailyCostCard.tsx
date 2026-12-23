@@ -7,6 +7,25 @@ import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 
 interface Props { data: SourceDocument; currency: Currency; today: string }
 
+/** MW-302: “September 2026 sampai November 2026” only when no month in between was skipped. */
+function monthsText(months: string[]): string {
+  if (months.length === 1) return monthLabel(months[0]);
+  const [first, last] = [months[0], months[months.length - 1]];
+  const span = (Number(last.slice(0, 4)) - Number(first.slice(0, 4))) * 12 + Number(last.slice(5, 7)) - Number(first.slice(5, 7)) + 1;
+  if (span === months.length) return `${monthLabel(first)} sampai ${monthLabel(last)}`;
+  const labels = months.map(monthLabel);
+  return `${labels.slice(0, -1).join(', ')} dan ${labels[labels.length - 1]}`;
+}
+
+/** MW-302: from ten times up, plain words instead of a four-digit percentage. */
+function changeText(change: number, perDay: number, recent: number): string {
+  if (change === 0) return ' Bulan ini sama saja.';
+  if (change >= 1000) return ` Bulan ini sekitar ${Math.round(perDay / recent)} kali lipat rata-ratanya.`;
+  return ` Bulan ini ${Math.abs(change)}% lebih ${change > 0 ? 'tinggi' : 'rendah'}.`;
+}
+/** Below this many days, one purchase moves the per-day cost a lot. */
+const EARLY_DAYS = 7;
+
 /**
  * MW-225a “Biaya hidup per hari”: this month's confirmed spending per day so far, beside the average of the last
  * three full months. Only a reading; nothing is stored.
@@ -17,7 +36,7 @@ export default function DailyCostCard({ data, currency, today }: Props) {
     try { return dailyCost(data, currency, today); } catch { return null; }
   }, [data, currency, today]);
   const change = cost ? dailyCostChange(cost) : null;
-  const range = cost?.recent ? cost.recent.from === cost.recent.to ? monthLabel(cost.recent.to) : `${monthLabel(cost.recent.from)} sampai ${monthLabel(cost.recent.to)}` : '';
+  const range = cost?.recent ? monthsText(cost.recent.months) : '';
   return <section className="panel daily-cost-card" aria-labelledby="daily-cost-title" data-testid="daily-cost">
     <h2 className="stat-label" id="daily-cost-title">Biaya hidup per hari</h2>
     {!cost ? <p className="notice warning" role="alert">Biaya hidup per hari belum dapat dihitung.</p>
@@ -27,10 +46,11 @@ export default function DailyCostCard({ data, currency, today }: Props) {
           <p className="daily-cost-now" data-testid="daily-cost-now" data-amount={hidden ? undefined : cost.perDay} data-days={cost.days}>
             <strong><PrivateAmount value={cost.perDay} currency={currency} /></strong> per hari bulan ini
           </p>
-          <p className="stat-foot">Total <PrivateAmount value={cost.spent} currency={currency} />{` dalam ${cost.days} hari pertama ${monthLabel(today.slice(0, 7))}.`}</p>
+          <p className="stat-foot">Total <PrivateAmount value={cost.spent} currency={currency} />{` dalam ${cost.days} hari pertama ${monthLabel(today.slice(0, 7))}.`}
+            {cost.days < EARLY_DAYS && <span data-testid="daily-cost-early">{` Baru ${cost.days} hari, jadi angka per harinya masih bisa banyak berubah.`}</span>}</p>
           {cost.recent && <p className="daily-cost-recent" data-testid="daily-cost-recent" data-amount={hidden ? undefined : cost.recent.perDay} data-change={hidden ? undefined : change ?? undefined}>
             {`Rata-rata ${range}: `}<PrivateAmount value={cost.recent.perDay} currency={currency} />{' per hari.'}
-            {!hidden && change !== null && (change === 0 ? ' Bulan ini sama saja.' : ` Bulan ini ${Math.abs(change)}% lebih ${change > 0 ? 'tinggi' : 'rendah'}.`)}
+            {!hidden && change !== null && changeText(change, cost.perDay, cost.recent.perDay)}
           </p>}
         </>}
     <p className="field-help">Dari pengeluaran terkonfirmasi, tanpa pindah uang antar dompetmu. Hari ini ikut dihitung.</p>

@@ -9201,3 +9201,11 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   jumlah yang sudah dibandingkan). "Ada N lagi" yang buntu jadi tombol
   "Tampilkan N lagi". Panduan ditambah.
   *Tes:* `unusualSpending.test.ts`, `UnusualSpendingCard.test.tsx` (MW-301).
+- [x] **MW-302 — Biaya hidup per hari: rupiah utuh dan kalimat yang jujur** (S)
+  Periksa standar kartu Biaya hidup per hari. Angka per hari kini dibulatkan
+  ke satuan utuh mata uangnya (tidak ada lagi "Rp 153.555,55"). Kalau ada
+  bulan kosong yang dilewati, rentangnya disebut satu per satu ("September
+  2026 dan November 2026"), bukan "September sampai November". Kenaikan
+  sepuluh kali lipat atau lebih ditulis dengan kata. Di enam hari pertama
+  bulan ada catatan bahwa angkanya masih bisa banyak berubah. Panduan ditambah.
+  *Tes:* `dailyCost.test.ts`, `DailyCostCard.test.tsx` (MW-302).
