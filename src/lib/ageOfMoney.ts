@@ -28,6 +28,13 @@ function meanAge(samples: Sample[]): number | null {
 
 /** Average age in whole days of the last ten fully dated purchases, or null when unknown. */
 export function ageOfMoney(data: SourceDocument, currency: Currency, through = deviceDay()): number | null {
+  return ageOfMoneyDetail(data, currency, through).age;
+}
+
+/** MW-304: the age with why it may be missing: an undated transfer leg, or fewer than ten traceable purchases. */
+export interface AgeOfMoneyDetail { age: number | null; traced: number; needed: number; undated: boolean }
+
+export function ageOfMoneyDetail(data: SourceDocument, currency: Currency, through = deviceDay()): AgeOfMoneyDetail {
   if (!isValidDate(through)) throw new RangeError('Tanggal acuan umur uang tidak valid.');
   const inPool = new Set(data.state.wallets.filter(wallet => wallet.kind !== 'cash' && wallet.currency === currency).map(wallet => wallet.id));
   const opening = data.state.wallets.reduce((sum, wallet) => inPool.has(wallet.id) ? sum + minor(wallet.openingBalance) : sum, 0n);
@@ -64,7 +71,7 @@ export function ageOfMoney(data: SourceDocument, currency: Currency, through = d
     }
   }
   // An undated leg that affects this pool cannot be placed on either side of the cutoff.
-  if (undated) return null;
+  if (undated) return { age: null, traced: 0, needed: SAMPLE_SIZE, undated: true };
   events.sort((a, b) => a.day - b.day || Number(b.kind === 'receipt') - Number(a.kind === 'receipt')
     || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
@@ -96,5 +103,5 @@ export function ageOfMoney(data: SourceDocument, currency: Currency, through = d
       if (samples.length > SAMPLE_SIZE) samples.shift();
     }
   }
-  return meanAge(samples);
+  return { age: meanAge(samples), traced: samples.length, needed: SAMPLE_SIZE, undated: false };
 }

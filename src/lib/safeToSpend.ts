@@ -1,3 +1,4 @@
+import { currencyScale } from './currencyCatalog';
 import { isValidDate, type Currency } from './finance';
 import { installmentDueOn, type Debt } from './debts';
 import { goalPlan, type SavingsGoal } from './savingsGoals';
@@ -99,7 +100,9 @@ export function safeToSpend({ balance, currency, today, routines, debts, goals =
   const reservedBig = routineSum + debtSum + markedSum + goalSum;
   const reserved = toSafe(reservedBig);
   const free = balance === null || reserved === null ? null : toSafe(BigInt(balance) - reservedBig);
-  const perDay = free === null ? null : free <= 0 ? 0 : Number(BigInt(free) / BigInt(days));
+  // MW-303: rounded down to whole units of the currency; cents in a daily allowance only add noise.
+  const unit = BigInt(currencyScale(currency));
+  const perDay = free === null ? null : free <= 0 ? 0 : Number(BigInt(free) / BigInt(days) / unit * unit);
   return {
     monthEnd, days, balance, items,
     routines: toSafe(routineSum) ?? Number.MAX_SAFE_INTEGER, installments: toSafe(debtSum) ?? Number.MAX_SAFE_INTEGER,

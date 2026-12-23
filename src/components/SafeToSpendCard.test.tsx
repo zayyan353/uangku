@@ -50,7 +50,7 @@ describe('MW-179a safe-to-spend card', () => {
     expect(html).toContain('data-testid="safe-routines" data-amount="30000000"');
     expect(html).toContain('data-testid="safe-installments" data-amount="50000000"');
     expect(html).toContain('data-testid="safe-free" data-amount="920000000"');
-    expect(html).toContain('data-testid="safe-per-day" data-amount="54117647"');
+    expect(html).toContain('data-testid="safe-per-day" data-amount="54117600"');
     expect(html).toContain('Yang disisihkan · 2');
     expect(html).toContain('Paylater toko · cicilan ke-3');
     expect(html).toContain('Terlambat');

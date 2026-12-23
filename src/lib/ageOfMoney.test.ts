@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ageOfMoney } from './ageOfMoney';
+import { ageOfMoney, ageOfMoneyDetail } from './ageOfMoney';
 import type { Entry } from './finance';
 import { SOURCE_POLICY, type SourceDocument } from './sourceModel';
 
@@ -150,5 +150,25 @@ describe('age of money', () => {
     expect(age(data)).toBe(7);
     data.state.entries[0].amount = max + 1;
     expect(() => age(data)).toThrow(RangeError);
+  });
+});
+
+describe('MW-304: why the age of money is missing', () => {
+  it('counts the traceable purchases so far and leaves out ones paid from the opening balance', () => {
+    const data = source([row('salary', 'income', 100, '2026-01-01'), row('mixed', 'expense', 11, '2026-01-02'),
+      ...purchases(4, '2026-02-01')], 10);
+    expect(ageOfMoneyDetail(data, 'IDR', cutoff)).toEqual({ age: null, traced: 4, needed: 10, undated: false });
+    data.state.entries.push(...purchases(6, '2026-02-02').map((entry, index) => ({ ...entry, id: `more-${index}` })));
+    expect(ageOfMoneyDetail(data, 'IDR', cutoff)).toMatchObject({ traced: 10, undated: false });
+    expect(ageOfMoneyDetail(data, 'IDR', cutoff).age).toBe(age(data));
+  });
+
+  it('says when an undated transfer leg stops the count', () => {
+    const data = source([row('deposit', 'transfer', 10, '2026-01-01', { walletId: 'cash', toWalletId: 'bank', toAmount: 10 }),
+      ...purchases(10, '2026-01-25')]);
+    data.metadata = { policy: SOURCE_POLICY, facts: [], links: [], statements: [], transfers: [
+      { entryId: 'deposit', sourceDate: null, destinationDate: null },
+    ] };
+    expect(ageOfMoneyDetail(data, 'IDR', cutoff)).toEqual({ age: null, traced: 0, needed: 10, undated: true });
   });
 });

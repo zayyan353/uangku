@@ -41,3 +41,15 @@ describe('MW-225a: DailyCostCard', () => {
     privacy.hidden = false;
   });
 });
+
+describe('MW-302: DailyCostCard polish', () => {
+  const at = (rows: [string, number][], today: string) => renderToStaticMarkup(<DailyCostCard data={doc(rows)} currency="IDR" today={today} />);
+  it('names skipped months, words a tenfold change and warns in the first days', () => {
+    privacy.hidden = false;
+    const html = at([['2026-09-10', 300_000], ['2026-11-10', 300_000], ['2026-12-01', 2_000_000]], '2026-12-02');
+    expect(html).toContain('Rata-rata September 2026 dan November 2026:');
+    expect(html).toContain('Bulan ini sekitar 100 kali lipat rata-ratanya.');
+    expect(html).toContain('Baru 2 hari, jadi angka per harinya masih bisa banyak berubah.');
+    expect(at([['2026-12-01', 160_000]], '2026-12-16')).not.toContain('daily-cost-early');
+  });
+});

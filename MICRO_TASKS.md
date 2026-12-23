@@ -9201,3 +9201,24 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   jumlah yang sudah dibandingkan). "Ada N lagi" yang buntu jadi tombol
   "Tampilkan N lagi". Panduan ditambah.
   *Tes:* `unusualSpending.test.ts`, `UnusualSpendingCard.test.tsx` (MW-301).
+- [x] **MW-302 — Biaya hidup per hari: rupiah utuh dan kalimat yang jujur** (S)
+  Periksa standar kartu Biaya hidup per hari. Angka per hari kini dibulatkan
+  ke satuan utuh mata uangnya (tidak ada lagi "Rp 153.555,55"). Kalau ada
+  bulan kosong yang dilewati, rentangnya disebut satu per satu ("September
+  2026 dan November 2026"), bukan "September sampai November". Kenaikan
+  sepuluh kali lipat atau lebih ditulis dengan kata. Di enam hari pertama
+  bulan ada catatan bahwa angkanya masih bisa banyak berubah. Panduan ditambah.
+  *Tes:* `dailyCost.test.ts`, `DailyCostCard.test.tsx` (MW-302).
+- [x] **MW-303 — Aman dibelanjakan tanpa sen** (XS)
+  Ditemukan saat periksa standar di situs: "Rp 153.555,55" per hari. Angka
+  per hari kini dibulatkan ke bawah ke satuan utuh mata uangnya, jadi jumlah
+  per hari × sisa hari tidak pernah melebihi sisa bebas. Panduan ditambah.
+  *Tes:* `safeToSpend.test.ts` (MW-303), `SafeToSpendCard.test.tsx`,
+  `cashflow_browser.py` (nilai per hari di tes browser ikut dibulatkan).
+- [x] **MW-304 — Umur uang: angka yang dijelaskan, kosong yang menjelaskan** (S)
+  Periksa standar kartu Umur uang. Di bawah angkanya kini ada satu kalimat
+  artinya. "Belum cukup data" kini bilang sudah berapa dari sepuluh
+  pengeluaran yang bisa ditelusuri, dan bahwa yang masih memakai saldo awal
+  belum dihitung; atau bahwa ada transfer yang tanggal postingnya belum
+  diketahui. Rumusnya tidak berubah (`ageOfMoney` tetap dipakai Rekap).
+  *Tes:* `ageOfMoney.test.ts`, `AgeOfMoneyCard.test.tsx` (MW-304).

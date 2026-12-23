@@ -178,7 +178,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 
 | Fungsi | Sisa |
 |---|---|
-| Aman dibelanjakan hari ini | ~~MW-183b sisa tagihan kartu kredit ikut disisihkan~~ beres (utang kartu sudah di saldo; kartunya menyebut itu) |
+| Aman dibelanjakan hari ini | ~~MW-183b sisa tagihan kartu kredit ikut disisihkan~~ beres (utang kartu sudah di saldo; kartunya menyebut itu); MW-303 angka per hari dibulatkan ke bawah ke rupiah utuh |
 | Tren | ~~MW-201b garis selisih pemasukan dan pengeluaran~~ beres |
 | Garis laju belanja | ~~MW-186b per kategori yang punya anggaran~~ beres |
 | Perkiraan saldo akhir bulan | ~~Periksa standar~~ beres di MW-298: rutin dan cicilan ikut dihitung (sekali saja), proyeksi akhir tahun dibulatkan |
@@ -192,12 +192,12 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Bandingkan bulan lalu | ~~MW-190b selisih dalam persen~~ beres |
 | Bulan sama tahun lalu | ~~Periksa standar~~ beres di MW-300: kenaikan sepuluh kali lipat atau lebih ditulis dengan kata, bukan persen empat digit |
 | Pengeluaran gak biasa | ~~Periksa standar~~ beres di MW-301: bulan yang dibaca tertulis, kosong karena riwayat kurang dibedakan dari kosong karena aman, sisa daftar bisa dibuka |
-| Biaya hidup per hari | Periksa standar |
+| Biaya hidup per hari | ~~Periksa standar~~ beres di MW-302: rupiah utuh, bulan yang dilewati tidak disebut, kenaikan 10× dengan kata, catatan di minggu pertama |
 | Perkiraan pemasukan | ~~Baru dari pemasukan rutin; sebut di kartu~~ beres di MW-259 |
 | Rasio tabungan | ~~D4~~ beres; periksa standar |
 | Skenario kebebasan finansial | ~~D4~~ beres; MW-159c simulasi Monte Carlo tidak dikerjakan |
 | Inflasi pribadi | ~~MW-202b isi otomatis imbal hasil setelah inflasi~~ beres |
-| Umur uang | Periksa standar |
+| Umur uang | ~~Periksa standar~~ beres di MW-304: angkanya dijelaskan; “Belum cukup data” kini bilang sudah berapa dari sepuluh, atau transfer mana yang tanggalnya belum ada |
 
 ### Tabungan, utang, dan aset
 

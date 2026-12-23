@@ -1844,7 +1844,7 @@ def safe_to_spend(case):
     # Bank 10.000 + income 1.000.000 (minor units); the cash wallet is left out. 17 days from 15 to 31 December.
     expect(card.get_by_test_id('safe-balance')).to_have_attribute('data-amount', '1010000')
     expect(per_day).to_contain_text('17 hari termasuk hari ini')
-    expect(per_day).to_have_attribute('data-amount', '59411')
+    expect(per_day).to_have_attribute('data-amount', '59400')  # MW-303: whole rupiah, rounded down
     expect(card.get_by_test_id('safe-items')).to_have_count(0)
     for target in [card, per_day]:
         area = target.bounding_box()
@@ -1871,7 +1871,7 @@ def safe_to_spend(case):
     card.scroll_into_view_if_needed()
     expect(card.get_by_test_id('safe-installments')).to_have_attribute('data-amount', '50000')
     expect(card.get_by_test_id('safe-free')).to_have_attribute('data-amount', '960000')
-    expect(per_day).to_have_attribute('data-amount', '56470')
+    expect(per_day).to_have_attribute('data-amount', '56400')
     card.locator('summary').click()
     expect(card.get_by_test_id('safe-items')).to_contain_text('Paylater sintetis · cicilan ke-3')
     card.screenshot(path=str(case.args.output / f'{case.name}.png'))
