@@ -9703,3 +9703,12 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   uang. Disimpan di `uangku:scope-budgets:v1` (paling banyak 40), ikut "Cadangkan semuanya".
   *Tes:* `scopeBudgets.test.ts`, `fullBackup.test.ts`, `persistence.test.ts`.
   *Belum terbukti:* kartunya menyusul di MW-341b.
+- [x] **MW-341b — Kartu anggaran per tag atau dompet (ide 109, bagian 2)** (S)
+  Kartu "Anggaran per tag atau dompet" di Ringkasan, di bawah "Anggaran mingguan":
+  tiap batas dengan bilah pemakaian, terpakai, sisa atau lewatnya, dan catatan kalau
+  lebih cepat dari jalannya bulan. Formulir memilih tag (dengan saran tag yang dipakai)
+  atau dompet, lalu batas per bulan; batas untuk tag atau dompet yang sama diganti.
+  Saat nominal disembunyikan, angka dan nama dompet ikut disembunyikan. Catatan di
+  panduan "Anggaran bulanan".
+  *Tes:* `ScopeBudgetsCard.test.tsx`, `cashflow_browser.py` (scope_budgets, 3 ukuran).
+  *Belum terbukti:* iPhone dan iPad asli.
