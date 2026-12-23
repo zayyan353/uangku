@@ -5,11 +5,12 @@ import { formatDate, formatMoney, type Currency, type Entry } from '../lib/finan
 import { buildSpendingCalendar, spendingCalendarYears, spendingPattern, summarizeSpendingCalendar, type CalendarDay, type SpendingPatternRow } from '../lib/spendingCalendar';
 import type { SourceDocument } from '../lib/sourceModel';
 import { useReportExclusions } from '../hooks/useReportExclusions';
+import { dateLocale } from '../lib/language';
 
 interface Props { data: SourceDocument; currency: Currency; today: string; onOpenMonth: (month: string) => void }
 interface GridProps extends Props { year?: number }
-const weekdays = new Intl.DateTimeFormat('id-ID', { weekday: 'short', timeZone: 'UTC' });
-const months = new Intl.DateTimeFormat('id-ID', { month: 'short', timeZone: 'UTC' });
+const weekdays = new Intl.DateTimeFormat(dateLocale(), { weekday: 'short', timeZone: 'UTC' });
+const months = new Intl.DateTimeFormat(dateLocale(), { month: 'short', timeZone: 'UTC' });
 
 function DayDetails({ day, entries, currency, onOpenMonth }: {
   day: CalendarDay; entries: Map<string, Entry>; currency: Currency; onOpenMonth: Props['onOpenMonth'];

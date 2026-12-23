@@ -1,3 +1,4 @@
+import { dateLocale } from './language';
 import { creditCardCycle, type CreditCardSetting } from './creditCards';
 import { installmentDueOn, type Debt } from './debts';
 import { isValidDate, type Currency, type State } from './finance';
@@ -98,5 +99,5 @@ export function dueLabel(dueOn: string, today: string): string {
   if (gap === 0) return 'Hari ini';
   if (gap === 1) return 'Besok';
   if (gap === 2) return 'Lusa';
-  return new Intl.DateTimeFormat('id-ID', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${dueOn}T12:00:00Z`));
+  return new Intl.DateTimeFormat(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${dueOn}T12:00:00Z`));
 }

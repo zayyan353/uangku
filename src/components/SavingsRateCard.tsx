@@ -6,8 +6,9 @@ import type { SourceDocument } from '../lib/sourceModel';
 import { choiceStorage, readSavingsRateRange, writeSavingsRateRange } from '../lib/viewChoices';
 import { usePrivacyAmounts } from './PrivacyAmounts';
 import { useReportExclusions } from '../hooks/useReportExclusions';
+import { dateLocale } from '../lib/language';
 
-const monthName = new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+const monthName = new Intl.DateTimeFormat(dateLocale(), { month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 /** The percent in words: kept, spent past income, or no income to measure against. */
 export function rateText(month: Pick<SavingsRateMonth, 'rate' | 'income'>): string {
