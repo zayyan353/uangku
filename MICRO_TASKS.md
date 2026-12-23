@@ -9186,3 +9186,18 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   kapan. Rata-rata sekali belanja dibulatkan ke rupiah utuh. Panduan
   diperbarui.
   *Tes:* `topMerchants.test.ts` (MW-299).
+- [x] **MW-300 — Perbandingan bulan tanpa persen raksasa** (XS)
+  Ditemukan saat periksa standar Bulan sama tahun lalu. Baris pembandingnya
+  sudah lengkap, tapi kalau tahun lalu atau bulan lalu pengeluarannya kecil
+  sekali, tulisannya bisa "naik 4900%". Mulai sepuluh kali lipat, kini
+  tertulis "pengeluaran sekitar 49 kali lipat tahun lalu". Berlaku juga
+  untuk pembanding bulan lalu. Panduan ditambah satu kalimat.
+  *Tes:* `historyView.test.ts` (MW-223a spendingChangeText).
+- [x] **MW-301 — Pengeluaran gak biasa: bulan tertulis, kosong yang jujur** (S)
+  Periksa standar kartu Pengeluaran gak biasa. Kartunya selalu membaca bulan
+  berjalan, kini tertulis di bawah judul ("Desember 2026 sampai 16 Des 2026 ·
+  semua dompet IDR"). Kosong kini dibedakan tiga: belum ada pengeluaran,
+  belum bisa dibandingkan karena riwayat kategori kurang, dan aman (dengan
+  jumlah yang sudah dibandingkan). "Ada N lagi" yang buntu jadi tombol
+  "Tampilkan N lagi". Panduan ditambah.
+  *Tes:* `unusualSpending.test.ts`, `UnusualSpendingCard.test.tsx` (MW-301).

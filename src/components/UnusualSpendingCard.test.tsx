@@ -30,7 +30,17 @@ describe('MW-224a: UnusualSpendingCard', () => {
   });
 
   it('says so when nothing stands out', () => {
-    expect(render(usual)).toContain('Belum ada pengeluaran IDR bulan ini yang jauh di atas biasanya.');
+    expect(render([...usual, ['2026-12-05', 55_000]])).toContain('Belum ada pengeluaran IDR bulan ini yang jauh di atas biasanya. 1 dari 1 pengeluaran sudah dibandingkan.');
+  });
+
+  it('MW-301: names the month, tells an empty month and a month without history apart, and opens the rest', () => {
+    const empty = render(usual);
+    expect(empty).toContain('Desember 2026 sampai 16 Des 2026 · semua dompet IDR');
+    expect(empty).toContain('Belum ada pengeluaran IDR terkonfirmasi di Desember 2026 sampai hari ini.');
+    expect(render([['2026-12-05', 210_000]])).toContain('1 pengeluaran bulan ini belum bisa dibandingkan: kategorinya belum punya 5 catatan dalam 6 bulan sebelum Desember 2026.');
+    const many = render([...usual, ...Array.from({ length: 7 }, (_, index): [string, number] => [`2026-12-0${index + 1}`, 200_000 + index * 10_000])]);
+    expect(many.match(/data-testid="unusual-item"/g)).toHaveLength(5);
+    expect(many).toContain('Tampilkan 2 lagi');
   });
 
   it('keeps amounts, the place and the ratio out of view when amounts are hidden', () => {
