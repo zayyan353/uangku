@@ -210,6 +210,22 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'kecualikan-laporan',
+    title: 'Kecualikan dari laporan',
+    summary: 'Transaksi yang jarang terjadi, misalnya beli laptop, tiket pulang, atau uang titipan, tidak mengacaukan kategori, anggaran, dan tren.',
+    open: 'transactions',
+    steps: [
+      'Di Transaksi, ketuk nominal sebuah pengeluaran atau pemasukan untuk membuka “Rincian transaksi”, lalu pilih “Kecualikan dari laporan”.',
+      'Baris transaksinya lalu menulis “Tidak masuk laporan”. “Hitung lagi di laporan” di rincian yang sama mengembalikannya.',
+    ],
+    notes: [
+      'Uang masuk, uang keluar, dan semua saldo tetap menghitungnya, karena uangnya memang keluar atau masuk rekening.',
+      'Total kategori, pemasukan dan pengeluaran terkonfirmasi, anggaran, saran anggaran, tren bulanan, dan rasio tabungan tidak menghitungnya. Ringkasan menulis berapa yang dikecualikan pada periode itu.',
+      'Kartu analisis lain juga tidak menghitungnya: “Kalender pengeluaran”, “Anggaran mingguan”, “Hari tanpa jajan”, rekap mingguan dan tahunan, “Refleksi bulanan”, “Inflasi pribadi”, perkiraan akhir tahun, dana darurat, angka bebas finansial, dan “Ringkasan untuk AI”, yang juga menulis berapa yang dikecualikan.',
+      'Catatan transaksinya sendiri tidak berubah. Daftar yang dikecualikan ikut tersimpan di “Cadangkan semuanya” dan pulih bersama isi lainnya.',
+    ],
+  },
+  {
     id: 'sub-kategori',
     title: 'Sub-kategori',
     summary: 'Rincian di bawah satu kategori, misalnya Makan › Kopi.',
@@ -794,6 +810,22 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
       'Di browser yang mendukung, “Cadangan otomatis ke file” menulis ulang file cadangan setiap ada perubahan. Aturnya lewat “Lokal & pribadi”.',
       '“Cadangkan transaksi saja” hanya untuk keperluan khusus; untuk cadangan rutin pakai “Cadangkan semuanya”.',
+    ],
+  },
+  {
+    id: 'pindah-qr',
+    title: 'Pindah ke perangkat lain pakai kode QR',
+    summary: 'Bawa semua catatan ke HP atau iPad lain tanpa kirim file dan tanpa internet.',
+    steps: [
+      'Di perangkat lama, buka menu akun lalu pilih “Kirim ke perangkat lain”. Layarnya menampilkan kode QR yang berganti terus.',
+      'Di perangkat baru, buka menu akun, pilih “Terima dari perangkat lain”, lalu “Buka kamera” dan izinkan kamera.',
+      'Arahkan kamera ke kodenya sampai semua kode terbaca. Kode yang terlewat muncul lagi di putaran berikutnya.',
+      'Setelah semuanya terbaca, Uangku menampilkan kotak yang sama seperti saat memulihkan file. Periksa jumlahnya, lalu pilih “Pulihkan semuanya”.',
+    ],
+    notes: [
+      'Isinya sama dengan “Cadangkan semuanya”. Kodenya dibaca langsung oleh kamera, tidak lewat internet atau server mana pun.',
+      'Siapa pun yang bisa memotret layar pengirim bisa membaca isinya, jadi tunjukkan hanya ke perangkatmu sendiri.',
+      'Catatan yang banyak butuh lebih banyak kode. Kalau terlalu lama, pakai file cadangan saja.',
     ],
   },
   {

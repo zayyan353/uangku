@@ -128,3 +128,14 @@ describe('monthly trend', () => {
     }
   });
 });
+
+describe('MW-324a: transactions left out of the report', () => {
+  it('leaves them out of every month, as the report does', () => {
+    const source = data(entry('laptop', '2026-06-02', 900, { category: 'Elektronik' }), entry('makan', '2026-06-03', 40),
+      entry('titipan', '2026-06-04', 300, { type: 'income', category: 'Lainnya' }));
+    const result = buildMonthlyTrend(source, { currency: 'IDR', today: '2026-06-15', excluded: new Set(['laptop', 'titipan']) });
+    expect(result.months.at(-1)).toMatchObject({ income: 0, expense: 40, categories: [['Makan', 40]] });
+    expect(result.categories).toEqual(['Makan']);
+    expect(trend(source).months.at(-1)).toMatchObject({ income: 300, expense: 940 });
+  });
+});

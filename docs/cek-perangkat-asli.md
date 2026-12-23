@@ -29,6 +29,9 @@ disimpan, kecuali pulihkan cadangan, yang memakai file yang baru dibuat.
   formulir yang sudah terisi.
 - [ ] Unduh cadangan: file tersimpan di aplikasi File, dan bisa dipulihkan
   lagi dari sana.
+- [ ] Pindah pakai kode QR: “Terima dari perangkat lain” meminta izin kamera,
+  memakai kamera belakang, lalu membaca kode dari layar komputer atau HP lain
+  sampai kotak pemulihan muncul. Coba juga dari aplikasi di Layar Utama.
 - [ ] Gerak: formulir, isi kartu lipat, dan menu akun muncul halus dan cepat,
   tidak terasa lambat atau patah. Dengan Pengaturan > Aksesibilitas > Gerak >
   Kurangi Gerakan, semuanya muncul tanpa gerak.

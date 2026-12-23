@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import { FoldHeader } from './CashflowOverview';
+import { useReportExclusions } from '../hooks/useReportExclusions';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import { balanceForecast, DAILY_SPENDING_DAYS, type BalanceForecast } from '../lib/balanceForecast';
 import { formatDate, type Currency } from '../lib/finance';
@@ -140,9 +141,10 @@ function ForecastBody({ data, currency, today, postings, routines }: Props) {
     try { return { forecast: balanceForecast(data, currency, today, postings, plans) }; }
     catch (error) { return { error: error instanceof Error ? error.message : 'Perkiraan saldo belum dapat dihitung.' }; }
   }, [data, currency, today, postings, routines, debts]);
+  const excluded = useReportExclusions().exclusions ?? undefined;
   const projection = useMemo(() => {
-    try { return yearEndProjection(data, currency, today, yearsAhead, postings); } catch { return null; }
-  }, [data, currency, today, yearsAhead, postings]);
+    try { return yearEndProjection(data, currency, today, yearsAhead, postings, excluded); } catch { return null; }
+  }, [data, currency, today, yearsAhead, postings, excluded]);
   return result.forecast ? <>
     <BalanceForecastView forecast={result.forecast} currency={currency} today={today} pay={pay} />
     {projection && <YearEndView projection={projection} currency={currency} yearsAhead={yearsAhead} onYears={setYearsAhead} />}

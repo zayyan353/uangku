@@ -2,6 +2,7 @@ import { isValidDate, type Currency } from './finance';
 import { activeReceiptSplit, type ReceiptSplits } from './receiptSplits';
 import type { SourceDocument } from './sourceModel';
 import { dailySpending } from './spendingCalendar';
+import type { ReportExclusions } from './reportExclusions';
 
 /**
  * MW-215a: which expense categories count as “jajan” for the no-spend days, by category name. An empty list means
@@ -67,7 +68,7 @@ export interface NoSpendMonth {
  * counts when one of its lines is in those categories (MW-253).
  */
 export function noSpendMonth(data: SourceDocument, currency: Currency, month: string, today: string, categories: readonly string[],
-  splits?: ReceiptSplits): NoSpendMonth {
+  splits?: ReceiptSplits, excluded?: ReportExclusions): NoSpendMonth {
   const from = `${month}-01`;
   if (!/^\d{4}-\d{2}$/.test(month) || !isValidDate(from) || !isValidDate(today)) throw new RangeError('Bulan hari tanpa jajan tidak valid.');
   const [year, number] = month.split('-').map(Number);
@@ -78,7 +79,7 @@ export function noSpendMonth(data: SourceDocument, currency: Currency, month: st
   // MW-268: days before the first record in this currency are not counted, so an empty or new ledger shows no run.
   const first = firstRecordDate(data, currency);
   const categoriesOf = new Map(data.state.entries.map(entry => [entry.id, activeReceiptSplit(splits, entry)?.map(line => line.category) ?? [entry.category]]));
-  const spending: Map<string, { entryIds: string[] }> = through >= from ? dailySpending(data, currency, from, through) : new Map();
+  const spending: Map<string, { entryIds: string[] }> = through >= from ? dailySpending(data, currency, from, through, excluded) : new Map();
   const days = Array.from({ length }, (_, index) => {
     const date = `${month}-${String(index + 1).padStart(2, '0')}`;
     if (date > through) return { date, state: 'ahead' as const };

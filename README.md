@@ -45,6 +45,9 @@ dalam aplikasi (sidebar, atau menu akun di HP).
 - **Pecah struk:** satu pengeluaran bisa dibagi ke beberapa kategori dari
   Rincian transaksi. Catatan transaksinya tidak berubah; laporan kategori dan
   anggaran menghitung tiap baris.
+- **Kecualikan dari laporan:** transaksi yang jarang terjadi, misalnya beli
+  laptop, bisa dikeluarkan dari kategori, anggaran, dan tren lewat Rincian
+  transaksi. Saldo tetap menghitungnya.
 - **Impor:** pembaca otomatis XLSX Ziraat TRY/TL, pembaca otomatis PDF riwayat
   transaksi Bank Jago (IDR), dan pemetaan kolom CSV, TSV, atau XLSX umum untuk
   dompet aktif dalam mata uang yang didukung.
@@ -190,12 +193,17 @@ jaringan tidak terjangkau, dan footer lalu menulis "Offline · versi `<commit>`"
   fakta sumber, pengaturan mata uang, daftar kategori, dan aturan kategori,
   serta (bila diisi) anggaran, template, batas seluruh pengeluaran, kurs acuan,
   nilai investasi, daftar utang, target tabungan, pengaturan kartu kredit, aset
-  lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan dengan teman, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, mode tampilan Ringkasan, harga per pakai, pecahan struk, pilihan hari tanpa jajan, pilihan kebutuhan/keinginan pembagian 50/30/20, saldo minimum dompet, tanggal cek saldo, tanda langganan, dan riwayat nilai kekayaan bersih dan portofolio. Tampilan dan pilihan perangkat tidak ikut.
+  lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan dengan teman, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, mode tampilan Ringkasan, harga per pakai, pecahan struk, pilihan hari tanpa jajan, pilihan kebutuhan/keinginan pembagian 50/30/20, saldo minimum dompet, tanggal cek saldo, tanda langganan, riwayat nilai kekayaan bersih dan portofolio, dan daftar transaksi yang dikecualikan dari laporan. Tampilan dan pilihan perangkat tidak ikut.
 - Untuk memulihkannya, pilih **Pulihkan cadangan**, periksa jumlah tiap jenis
   data, lalu pilih **Pulihkan semuanya**. Catatan dan pengaturan kategori di
   browser tujuan akan diganti bersama; isian lain yang ada di file ikut
   mengganti isian di browser tujuan, sedangkan isian yang tidak ada di file
   (misalnya pada cadangan lama) dibiarkan.
+- **Kirim ke perangkat lain** di menu akun menampilkan cadangan lengkap yang
+  sama sebagai rangkaian kode QR. Di perangkat lain, **Terima dari perangkat
+  lain** membacanya dengan kamera lalu menampilkan kotak pemulihan yang sama.
+  Kodenya dibaca kamera langsung, tanpa internet atau server. Siapa pun yang
+  bisa memotret layar pengirim bisa membaca isinya.
 - **Cadangkan transaksi saja** memakai format keuangan sebelumnya. Memulihkan
   file lama ini mengganti catatan keuangan dan mempertahankan pengaturan
   kategori di browser tujuan.
@@ -303,3 +311,11 @@ Situs memakai base relatif agar dapat dihosting pada subpath `/uangku/`.
 Lihat hasil workflow pada GitHub Actions untuk status pemeriksaan dan
 deployment yang sebenarnya; hasil lokal saja tidak membuktikan CI eksternal
 atau publikasi sudah berhasil. Data pribadi tetap berada di browser pengguna.
+
+## Pustaka pihak ketiga
+
+Berkas aplikasi memuat React, React DOM, lucide-react, fflate, fast-xml-parser,
+qrcode-generator (MIT, untuk membuat kode QR), dan jsQR (Apache-2.0, untuk
+membaca kode QR dari kamera). Lisensi aslinya ada di
+`public/lisensi-pihak-ketiga.txt`, yang ikut terbit sebagai
+`lisensi-pihak-ketiga.txt`.

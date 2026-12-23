@@ -9415,7 +9415,58 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `transactionTemplates.test.ts`, `upcoming.test.ts`,
   `MonthlyRoutines.test.tsx`, `category_browser.py` (pilih Berakhir bulan ini).
   *Belum terbukti:* pilihan bulan di Safari iPhone asli.
+- [x] **MW-324a — Kecualikan transaksi dari laporan (ide 106, bagian 1)** (M)
+  Di “Rincian transaksi” pengeluaran atau pemasukan ada “Kecualikan dari
+  laporan”, untuk transaksi yang jarang terjadi (beli laptop, tiket pulang,
+  uang titipan). Uang masuk, uang keluar, dan semua saldo tetap
+  menghitungnya; total kategori, pemasukan dan pengeluaran terkonfirmasi,
+  pengeluaran per hari, anggaran, saran anggaran, “Tren bulanan”, dan
+  “Rasio tabungan” tidak. Ringkasan menulis
+  berapa yang dikecualikan pada periode itu, dan baris transaksinya menulis
+  “Tidak masuk laporan”.
+  *Keputusan agen (butuh keputusan, mudah dibatalkan):* daftarnya disimpan
+  terpisah di `uangku:report-exclusions:v1` (id transaksi saja, terurut),
+  bukan kolom baru di transaksi, mengikuti pilihan pemilik untuk pecahan struk
+  (21 Des 2026, “Disimpan terpisah”). Format ledger tidak berubah; kuncinya
+  hilang bersama transaksi terakhir yang dikecualikan. Ikut “Cadangkan
+  semuanya” dan pulihnya (15 Des 2026, “Semuanya ke file cadangan”).
+  *Tes:* `reportExclusions.test.ts` (baru), `cashflowReport.test.ts`,
+  `monthlyTrend.test.ts`, `fullBackup.test.ts`, `persistence.test.ts`,
+  `cashflow_browser.py`
+  `report_exclusion` (1440/390/320px, ledger tetap sama byte per byte).
+  *Sisa (MW-324b):* kartu yang membaca transaksi langsung, bukan dari laporan
+  (rekap mingguan, kalender pengeluaran, refleksi bulanan, hari tanpa jajan,
+  proyeksi akhir tahun, dan sejenisnya).
 
+- [x] **MW-324b — Kartu analisis lain ikut “Kecualikan dari laporan” (ide 106, bagian 2)** (M)
+  Transaksi yang dikecualikan (MW-324a) sekarang juga tidak dihitung di
+  “Kalender pengeluaran”, “Anggaran mingguan”, “Hari tanpa jajan”, rekap
+  mingguan, rekap tahun, “Refleksi bulanan”, “Inflasi pribadi”, perkiraan saldo
+  akhir tahun, pengeluaran bulanan dana darurat dan angka bebas finansial, serta
+  “Ringkasan untuk AI” (yang menulis berapa yang dikecualikan). Kontribusi
+  bebas finansial tetap memakai uang yang benar-benar disisihkan.
+  Tetap menghitungnya: saldo, perkiraan saldo bulan ini, umur uang, acara,
+  aturan menabung, batas per tempat belanja, jam kerja, dan harga per pakai,
+  karena semuanya tentang uang yang benar-benar keluar.
+  *Tes:* `reportExclusionsAnalytics.test.ts` (baru).
+- [x] **MW-325a — Pindah ke perangkat lain pakai kode QR (ide 39)** (M)
+  Menu akun punya “Kirim ke perangkat lain” dan “Terima dari perangkat lain”.
+  Pengirim menampilkan cadangan lengkap yang sama dengan “Cadangkan semuanya”,
+  dikompres (fflate) lalu dipotong jadi kode QR 700 byte yang berganti tiap
+  0,45 detik; bisa dijeda dan dimajukan satu per satu. Penerima membaca kamera
+  belakang, mengumpulkan kode dalam urutan apa pun, mencocokkan SHA-256, lalu
+  menyerahkan teksnya ke pemulihan biasa (“Pulihkan semuanya” tetap ditanya).
+  Kode dari pengiriman lain ditolak supaya tidak tercampur; isi yang dibuka
+  dibatasi 32 MiB seperti file. Tanpa internet dan tanpa server.
+  *Dependency baru (disetujui pemilik lewat daftar ide 22 Des 2026):*
+  `qrcode-generator` 2.0.4 (MIT) untuk membuat kode, `jsqr` 1.4.0
+  (Apache-2.0) untuk membaca kamera, karena Safari tidak punya
+  BarcodeDetector. Lisensi aslinya di `public/lisensi-pihak-ketiga.txt`.
+  *Tes:* `qrTransfer.test.ts` (urutan acak, kode ganda, pengiriman lain, isi
+  diubah, dan kode yang digambar lalu dibaca balik dengan jsQR),
+  `kerangka_browser.py` `run_qr_transfer` (dialog kirim, jeda dan maju, dialog terima).
+  *Belum terbukti:* membaca kamera di iPhone dan iPad asli
+  (`docs/cek-perangkat-asli.md`).
 - [x] **MW-326a — Mesin bahasa Inggris dan Turki, bagian 1 (ide 49)** (M)
   Teks di kode tetap bahasa Indonesia dan menjadi kunci kamus `src/i18n/en.json`
   dan `src/i18n/tr.json`. Kalau perangkat memilih bahasa lain

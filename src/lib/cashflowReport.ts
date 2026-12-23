@@ -7,6 +7,7 @@ import { entryFingerprintVersion, indexBankWording } from './bankWording';
 import { payPeriodRange } from './payPeriod';
 import { actualBalanceProblem, createPostingDateIndex, entryPostings, isExpensePosting, type EntryPosting } from './transferPostings';
 import { activeReceiptSplit, type ReceiptSplits } from './receiptSplits';
+import { isExcludedFromReport, type ReportExclusions } from './reportExclusions';
 
 export interface CashflowQuery {
   currency: Currency;
@@ -18,6 +19,11 @@ export interface CashflowQuery {
   startDay?: number;
   /** MW-235a: split receipts. An expense whose lines still add up to it counts each line in that line's category. */
   splits?: ReceiptSplits;
+  /**
+   * MW-324a: transactions left out of the report. They still move money in and out of the account and count in every
+   * balance, but not in the category totals, the spending by day or the income total, so budgets and trends ignore them.
+   */
+  excluded?: ReportExclusions;
 }
 interface CashflowBreakdown {
   id: string;
@@ -58,6 +64,10 @@ export interface CashflowReport {
   categoryExpenseByDay: Array<[string, string, number]>;
   /** Confirmed income only: no transfers in, no one-sided movements, no rows that still wait for a check. */
   incomeTotal: number;
+  /** MW-324a: confirmed spending left out of the totals above. It is still part of `outflow` and the balances. */
+  excludedExpense: number;
+  /** MW-324a: confirmed income left out of `incomeTotal`. It is still part of `inflow` and the balances. */
+  excludedIncome: number;
 }
 
 const MAX = BigInt(Number.MAX_SAFE_INTEGER);
@@ -165,7 +175,7 @@ export function buildCashflowReport(data: SourceDocument, query: CashflowQuery):
     categoryDays.set(key, (categoryDays.get(key) ?? 0n) + amount);
   };
   const subcategories = new Map<string, [string, string, bigint]>();
-  let income = 0n;
+  let income = 0n, excludedExpense = 0n, excludedIncome = 0n;
   const descriptions = indexBankWording(data);
   for (const wallet of wallets) {
     const initial = money(wallet.openingBalance);
@@ -190,6 +200,7 @@ export function buildCashflowReport(data: SourceDocument, query: CashflowQuery):
     if ((entry.type === 'income' || entry.type === 'expense') && entry.amount < 0) throw new RangeError('Arah nominal transaksi laporan tidak valid.');
     const internal = entry.type === 'transfer' && scope.has(entry.walletId) && scope.has(entry.toWalletId!);
     const source = descriptions.get(entry.id);
+    const leftOut = isExcludedFromReport(query.excluded, entry);
     for (const posting of entryPostings(entry, index)) {
       if (!scope.has(posting.walletId)) continue;
       const amount = money(posting.signedAmount);
@@ -211,6 +222,11 @@ export function buildCashflowReport(data: SourceDocument, query: CashflowQuery):
       const group = groups.get(id) ?? { inflow: 0n, outflow: 0n, entries: new Set<string>() };
       if (amount > 0n) group.inflow += amount; else group.outflow -= amount;
       group.entries.add(entry.id); groups.set(id, group);
+      if (leftOut) {
+        if (isExpensePosting(entry, posting)) excludedExpense -= amount;
+        else if (amount > 0n && posting.role === 'ordinary' && entry.type === 'income') excludedIncome += amount;
+        continue;
+      }
       if (isExpensePosting(entry, posting)) {
         const lines = posting.role === 'ordinary' ? activeReceiptSplit(query.splits, entry) : null;
         const category = posting.role === 'fee' ? 'Biaya transfer' : entry.category.trim() || 'Belum dikategorikan';
@@ -262,6 +278,6 @@ export function buildCashflowReport(data: SourceDocument, query: CashflowQuery):
       return [category, day, safeNumber(amount)];
     }).sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1])),
     expenseByDay: [...expenseDays].sort((a, b) => a[0].localeCompare(b[0])).map(([day, amount]): [string, number] => [day, safeNumber(amount)]),
-    incomeTotal: safeNumber(income),
+    incomeTotal: safeNumber(income), excludedExpense: safeNumber(excludedExpense), excludedIncome: safeNumber(excludedIncome),
   };
 }

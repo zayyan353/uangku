@@ -11,6 +11,7 @@ import { formatMinorMoney } from './moneyFormatting';
 import type { ReceiptSplits } from './receiptSplits';
 import type { SourceDocument } from './sourceModel';
 import { dailySpending } from './spendingCalendar';
+import type { ReportExclusions } from './reportExclusions';
 
 const OTHER_PERSON = 'orang lain';
 const TOP_MERCHANTS = 5;
@@ -28,6 +29,8 @@ export interface AiSummaryQuery {
   budgets?: Readonly<Record<string, number>>;
   /** MW-253: receipt splits, so split lines count under their own categories as on the main report. */
   splits?: ReceiptSplits;
+  /** MW-324b: rows the owner left out of reports, kept out here too. */
+  excluded?: ReportExclusions;
 }
 
 function money(value: number, currency: Currency): string {
@@ -60,8 +63,8 @@ function merchantOf(description: string, amount: number): string {
  * confirmed income and spending only. No account or card numbers, notes, or names of people.
  */
 export function aiSummaryText(data: SourceDocument, query: AiSummaryQuery): string {
-  const { currency, month, today, splits } = query;
-  const report = buildCashflowReport(data, { currency, month, today, period: 'month', splits });
+  const { currency, month, today, splits, excluded } = query;
+  const report = buildCashflowReport(data, { currency, month, today, period: 'month', splits, excluded });
   if (report.notStarted || report.periodStart === null) throw new RangeError('Bulan ringkasan belum dimulai.');
 
   // MW-306: say how many records wait, so the reader knows the totals may still grow.
@@ -81,6 +84,11 @@ export function aiSummaryText(data: SourceDocument, query: AiSummaryQuery): stri
     `Selisih: ${signed(report.incomeTotal - report.categoryExpenseTotal, currency)}`,
     '',
   ];
+  if (report.excludedExpense > 0 || report.excludedIncome > 0) {
+    const parts = [report.excludedExpense > 0 ? `pengeluaran ${money(report.excludedExpense, currency)}` : '',
+      report.excludedIncome > 0 ? `pemasukan ${money(report.excludedIncome, currency)}` : ''].filter(Boolean);
+    lines.splice(lines.length - 1, 0, `Dikecualikan dari laporan oleh pemilik, jadi tidak ikut di atas: ${parts.join(' · ')}.`);
+  }
 
   const budgets = query.budgets && Object.keys(query.budgets).length ? query.budgets : undefined;
   const { rows } = categoryBudgetRows(report.categoryTotals, budgets, Infinity);
@@ -105,7 +113,7 @@ export function aiSummaryText(data: SourceDocument, query: AiSummaryQuery): stri
   const wording = indexBankWording(data);
   const entries = new Map(data.state.entries.map(entry => [entry.id, entry]));
   const merchants = new Map<string, number>();
-  for (const day of dailySpending(data, currency, report.periodStart, report.periodEnd).values()) {
+  for (const day of dailySpending(data, currency, report.periodStart, report.periodEnd, excluded).values()) {
     for (const id of day.entryIds) {
       const entry = entries.get(id)!, description = wording.get(id)?.description;
       if (entry.type !== 'expense' || !description) continue;

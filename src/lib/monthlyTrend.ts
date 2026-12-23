@@ -4,6 +4,7 @@ import { isValidDate, type Currency } from './finance';
 import type { SourceDocument } from './sourceModel';
 import { deviceDay } from './today';
 import { createPostingDateIndex, entryPostings, isExpensePosting } from './transferPostings';
+import { isExcludedFromReport, type ReportExclusions } from './reportExclusions';
 
 export interface MonthlyTrendQuery {
   currency: Currency;
@@ -13,6 +14,8 @@ export interface MonthlyTrendQuery {
   walletId?: string;
   /** Number of calendar months, 1 to 24. Defaults to 6. */
   months?: number;
+  /** MW-324a: transactions left out of the report, as in `buildCashflowReport`. */
+  excluded?: ReportExclusions;
 }
 interface MonthlyTrendMonth {
   /** YYYY-MM */
@@ -78,6 +81,7 @@ export function buildMonthlyTrend(data: SourceDocument, query: MonthlyTrendQuery
   let undatedPostings = 0;
 
   for (const entry of data.state.entries) {
+    if (isExcludedFromReport(query.excluded, entry)) continue;
     for (const posting of entryPostings(entry, index)) {
       if (!wallets.has(posting.walletId)) continue;
       const expense = isExpensePosting(entry, posting);
