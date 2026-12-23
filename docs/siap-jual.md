@@ -190,7 +190,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Langganan | ~~MW-187b tandai sendiri mana yang langganan~~ beres |
 | Akan datang | ~~MW-194b tombol "Sudah bayar" dari strip~~ beres |
 | Bandingkan bulan lalu | ~~MW-190b selisih dalam persen~~ beres |
-| Bulan sama tahun lalu | Periksa standar |
+| Bulan sama tahun lalu | ~~Periksa standar~~ beres di MW-300: kenaikan sepuluh kali lipat atau lebih ditulis dengan kata, bukan persen empat digit |
 | Pengeluaran gak biasa | Periksa standar |
 | Biaya hidup per hari | Periksa standar |
 | Perkiraan pemasukan | ~~Baru dari pemasukan rutin; sebut di kartu~~ beres di MW-259 |

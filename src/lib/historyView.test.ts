@@ -352,6 +352,10 @@ describe('MW-223a: spendingChangeText', () => {
     expect(spendingChangeText(500, 0)).toBe('');
     expect(spendingChangeText(1_200, 1_000, 'bulan lalu')).toBe(' · pengeluaran naik 20% dari bulan lalu');
     expect(spendingChangeText(1_000, 1_000, 'bulan lalu')).toBe(' · pengeluaran sama dengan bulan lalu');
+    // MW-300: from ten times up, plain words instead of a four-digit percentage.
+    expect(spendingChangeText(10_900, 1_000)).toBe(' · pengeluaran naik 990% dari tahun lalu');
+    expect(spendingChangeText(11_000, 1_000)).toBe(' · pengeluaran sekitar 11 kali lipat tahun lalu');
+    expect(spendingChangeText(50_000, 1_000, 'bulan lalu')).toBe(' · pengeluaran sekitar 50 kali lipat bulan lalu');
   });
 });
 

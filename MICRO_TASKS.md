@@ -9186,3 +9186,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   kapan. Rata-rata sekali belanja dibulatkan ke rupiah utuh. Panduan
   diperbarui.
   *Tes:* `topMerchants.test.ts` (MW-299).
+- [x] **MW-300 — Perbandingan bulan tanpa persen raksasa** (XS)
+  Ditemukan saat periksa standar Bulan sama tahun lalu. Baris pembandingnya
+  sudah lengkap, tapi kalau tahun lalu atau bulan lalu pengeluarannya kecil
+  sekali, tulisannya bisa "naik 4900%". Mulai sepuluh kali lipat, kini
+  tertulis "pengeluaran sekitar 49 kali lipat tahun lalu". Berlaku juga
+  untuk pembanding bulan lalu. Panduan ditambah satu kalimat.
+  *Tes:* `historyView.test.ts` (MW-223a spendingChangeText).
