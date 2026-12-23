@@ -41,6 +41,7 @@ import { serializeSemesterCosts } from './semesterCosts';
 import { serializeCustomReports } from './customReports';
 import { serializeScopeBudgets } from './scopeBudgets';
 import { serializeMonthLocks } from './monthLocks';
+import { serializeWeekStart } from './weekStart';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -1285,6 +1286,28 @@ describe('MW-343a: locked months in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, monthLocks: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian kunci bulan di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-344a: the first weekday in full backups', () => {
+  it('writes a chosen first weekday last and reads it back; Senin writes nothing', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { weekStart: { first: 'sabtu' } });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'weekStart']);
+    expect(text).toContain(`"weekStart":${serializeWeekStart({ first: 'sabtu' })}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.weekStart).toEqual({ first: 'sabtu' });
+    expect(fullBackupExtraLabels(restored)).toEqual(['hari awal minggu']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { weekStart: { first: 'senin' } })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the choice is damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [[], {}, { first: 'jumat' }, { first: 'sabtu', extra: 1 }]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, weekStart: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian hari awal minggu di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });
