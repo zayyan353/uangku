@@ -17,6 +17,7 @@ Cara pakai setiap fitur, langkah demi langkah, ada di halaman **Panduan** di
 dalam aplikasi (sidebar, atau menu akun di HP).
 
 - **Tema:** Sistem, Terang, atau Gelap; pilihan diingat per browser.
+- **Bahasa:** Bahasa Indonesia, English, atau Türkçe di menu akun. Tanggal ikut bahasa itu; angka dan nominal tetap berformat Indonesia. Pilihan diingat per browser dan tidak ikut cadangan.
 - **Dompet:** tambah rekening atau e-wallet dengan satu mata uang. Dompet yang
   sudah mempunyai histori dapat diarsipkan dan diaktifkan kembali. Penghapusan
   permanen hanya tersedia bila saldo awal nol dan tidak ada catatan atau fakta sumber.
