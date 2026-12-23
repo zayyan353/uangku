@@ -257,7 +257,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Belum tahu angkanya? Buka “Isi batas anggaran dari riwayat” di bawah daftar kategori, pilih rata-rata 3 bulan atau bulan lalu, lalu “Pakai batas ini”. Di tab Anggaran pada Kelola kategori ada tombol yang sama di “Isi dari riwayat”; kolomnya terisi, tapi baru tersimpan setelah “Simpan pengaturan”.',
       'Kalau batas seluruh pengeluaran diisi, di bawahnya ada grafik laju belanja: garis putus-putus adalah laju ideal sampai akhir bulan, garis penuh adalah belanja yang sudah terjadi. Kalimat di bawahnya bilang lebih cepat, sesuai, atau di bawah laju. Kategori yang punya anggaran sendiri juga dapat grafik laju yang lebih kecil di bawah barisnya.',
       'Centang “Sisa anggaran bulan lalu ikut ke bulan ini” di bawah daftar kategori kalau sisa bulan lalu mau menambah batas bulan ini. Yang lewat bulan lalu ikut mengurangi. Hanya satu bulan yang ikut, dan batas yang kamu atur tidak berubah. Sisa anggaran di formulir pengeluaran dan Salin ringkasan untuk AI memakai batas yang sama.',
-      'Kartu “Anggaran mingguan” di Ringkasan memasang satu batas belanja per minggu, Senin sampai Minggu. Kartu itu menunjukkan yang sudah terpakai, sisa minggu ini, dan kira-kira berapa per hari sampai Minggu.',
+      'Kartu “Anggaran mingguan” di Ringkasan memasang satu batas belanja per minggu, Senin sampai Minggu. Kartu itu menunjukkan yang sudah terpakai, sisa minggu ini, dan kira-kira berapa per hari sampai Minggu, dibulatkan ke bawah ke rupiah utuh. Di hari Minggu, sisanya ditulis untuk hari itu saja.',
     ],
   },
   {

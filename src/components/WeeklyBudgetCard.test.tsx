@@ -25,7 +25,7 @@ const entries = [
 ] as Entry[];
 const data = { app: 'uangku', version: 1, demo: false,
   state: { version: 1, entries, wallets: [{ id: 'bank', name: 'Bank contoh', currency: 'IDR', kind: 'bank', openingBalance: 1_000_000_000 }] } } as SourceDocument;
-const render = (demo = false) => renderToStaticMarkup(<WeeklyBudgetCard demo={demo} data={data} currency="IDR" today="2026-12-16" />);
+const render = (demo = false, today = '2026-12-16') => renderToStaticMarkup(<WeeklyBudgetCard demo={demo} data={data} currency="IDR" today={today} />);
 
 describe('MW-213a weekly budget card', () => {
   it('offers to set a limit, and nothing with sample data', () => {
@@ -51,6 +51,19 @@ describe('MW-213a weekly budget card', () => {
     privacy.hidden = true;
     expect(render()).not.toContain('data-amount');
     privacy.hidden = false;
+  });
+
+  it('words an exact hit and the last day of the week, and splits per day in whole rupiah (MW-307)', () => {
+    stored.budgets = { IDR: 30_000_000 }; privacy.hidden = false;
+    expect(render()).toContain('Batas minggu ini sudah terpakai semua');
+    stored.budgets = { IDR: 40_000_000 };
+    const sunday = render(false, '2026-12-20');
+    expect(sunday).toContain('Hari ini hari terakhir minggu ini, jadi sisanya untuk hari ini: Rp');
+    expect(sunday).not.toContain('per hari');
+    stored.budgets = { IDR: 30_100_000 };
+    // Rp 1.000 left over 5 days is Rp 200 a day; Rp 1.000 over 3 days rounds down to Rp 333, not Rp 333,33.
+    expect(render()).toContain('Rp');
+    expect(render(false, '2026-12-18')).toMatch(/Sekitar Rp\s?333 per hari untuk 3 hari lagi/);
   });
 
   it('shows why a stored value is locked', () => {

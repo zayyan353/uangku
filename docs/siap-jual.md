@@ -168,7 +168,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Anggaran bulanan | ~~Periksa standar~~ beres di MW-297: kategori pemasukan di bawah pilihan, baris 80% bilang hampir habis, selisih laju dibulatkan |
 | Isi anggaran dari riwayat | ~~MW-193b tombol yang sama di tab Anggaran~~ beres |
 | Anggaran berlanjut | ~~MW-192b sisa anggaran di formulir pengeluaran~~ beres |
-| Anggaran mingguan | ~~D1~~ beres; periksa standar |
+| Anggaran mingguan | ~~D1~~ beres; ~~periksa standar~~ beres di MW-307: per hari dibulatkan ke rupiah utuh; kalimat untuk pas di batas dan untuk hari Minggu |
 | Target hemat | ~~Pembulatan ke bawah dijelaskan di kartu~~ beres di MW-258 |
 | Periode gajian | ~~MW-189b anggaran di Ringkasan ikut periode gajian; MW-189c sisa anggaran di formulir pengeluaran~~ beres |
 | Pembagi gaji | ~~MW-191b ikut periode gajian~~ beres |

@@ -43,5 +43,7 @@ describe('MW-213a weekly budgets', () => {
     expect(weekStatus(source, 'IDR', '2026-12-20', 100_000)).toMatchObject({ start: '2026-12-14', spent: 190_000, left: -90_000, daysLeft: 1, perDay: 0 });
     expect(weekStatus(source, 'IDR', '2026-12-14', 100_000)).toMatchObject({ start: '2026-12-14', end: '2026-12-20', spent: 100_000, daysLeft: 7 });
     expect(() => weekStatus(source, 'IDR', '2026-12-16', 0)).toThrow(RangeError);
+    // MW-307: per day is rounded down to whole units: Rp 2.500,00 over 3 days is Rp 833, not Rp 833,33.
+    expect(weekStatus(source, 'IDR', '2026-12-18', 440_000)).toMatchObject({ spent: 190_000, left: 250_000, daysLeft: 3, perDay: 83_300 });
   });
 });

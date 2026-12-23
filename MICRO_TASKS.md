@@ -9240,3 +9240,11 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   kalau bulan itu belum punya pemasukan atau pengeluaran terkonfirmasi, jadi
   diagramnya kosong.
   *Tes:* `aiSummaryText.test.ts`, `sankeyText.test.ts` (MW-306).
+
+- [x] **MW-307 — Anggaran mingguan: periksa standar** (S)
+  Periksa standar kartu Anggaran mingguan. Angka per hari kini dibulatkan ke
+  bawah ke rupiah utuh, seperti Aman dibelanjakan. Kalimat di bawah angka kini
+  pas untuk dua keadaan yang dulu janggal: batas yang terpakai tepat habis
+  (dulu "Sekitar Rp 0 per hari"), dan hari Minggu (dulu "untuk 1 hari lagi,
+  termasuk hari ini").
+  *Tes:* `weeklyBudget.test.ts`, `WeeklyBudgetCard.test.tsx` (MW-307).

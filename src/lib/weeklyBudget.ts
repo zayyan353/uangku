@@ -1,4 +1,4 @@
-import { isCurrencyCode } from './currencyCatalog';
+import { currencyScale, isCurrencyCode } from './currencyCatalog';
 import { isValidDate, parseMoney, type Currency } from './finance';
 import { dailySpending } from './spendingCalendar';
 import type { SourceDocument } from './sourceModel';
@@ -76,7 +76,7 @@ export interface WeekStatus {
   left: number;
   /** Days from `today` to Sunday, `today` included. */
   daysLeft: number;
-  /** What is left per remaining day, rounded down; 0 once the week went over. */
+  /** What is left per remaining day, rounded down to whole units (MW-307: no sen); 0 once the week went over. */
   perDay: number;
 }
 
@@ -90,5 +90,6 @@ export function weekStatus(data: SourceDocument, currency: Currency, today: stri
   for (const day of dailySpending(data, currency, start, today).values()) spent += day.total;
   if (!Number.isSafeInteger(spent)) throw new RangeError('Total pengeluaran minggu ini melewati batas nominal aman.');
   const left = limit - spent, daysLeft = 7 - weekday;
-  return { start, end, spent, limit, left, daysLeft, perDay: left > 0 ? Math.floor(left / daysLeft) : 0 };
+  const unit = currencyScale(currency);
+  return { start, end, spent, limit, left, daysLeft, perDay: left > 0 ? Math.floor(left / daysLeft / unit) * unit : 0 };
 }
