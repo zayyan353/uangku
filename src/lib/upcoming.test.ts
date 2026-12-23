@@ -52,6 +52,13 @@ describe('MW-194a: upcoming bills', () => {
     expect(upcomingItems({ ...base, today: '2026-12-16', state, cards: [{ walletId: 'card', statementDay: 15, dueDay: 5 }] })).toEqual([]);
   });
 
+  it('MW-323: a routine stops after its last month', () => {
+    const keys = (templates: TransactionTemplate[]) => upcomingItems({ ...base, today: '2026-12-25', templates }).map(item => item.key);
+    expect(keys([template('a', 3)])).toEqual(['routine:a:2026-12', 'routine:a:2027-01']);
+    expect(keys([template('a', 3, { endMonth: '2026-12', lastRecordedOn: '2026-12-03' })])).toEqual([]);
+    expect(keys([template('a', 28, { endMonth: '2026-12' })])).toEqual(['routine:a:2026-12']);
+  });
+
   it('labels days for the chips', () => {
     expect(addDays('2026-12-25', 14)).toBe('2027-01-08');
     expect(dueLabel('2026-12-15', '2026-12-15')).toBe('Hari ini');

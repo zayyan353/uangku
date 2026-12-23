@@ -1,6 +1,6 @@
 import { withMetadataClaims } from '../lib/metadataClaims';
 import { useEffect, useState } from 'react';
-import { appendTemplate, markRoutineRecorded, restoreRoutineRecorded, parseStoredTemplates, removeTemplate, renameTemplate, setTemplateDueDay, TEMPLATES_KEY, type TransactionTemplate } from '../lib/transactionTemplates';
+import { appendTemplate, markRoutineRecorded, restoreRoutineRecorded, parseStoredTemplates, removeTemplate, renameTemplate, setRoutineEndMonth, setTemplateDueDay, TEMPLATES_KEY, type TransactionTemplate } from '../lib/transactionTemplates';
 import { renameCategoryInTemplates } from '../lib/categoryRename';
 import { browserLocks, CATEGORY_LOCK, finishInterruptedRestore, PROFILE_CHANGED, RESTORE_JOURNAL, restorePending } from '../lib/fullRestoreStorage';
 
@@ -58,6 +58,8 @@ export function useTransactionTemplates() {
   };
   /** Sets or clears (null) the day of the month a template is due; one with a due day is a monthly routine. */
   const setDueDay = (id: string, dueDay: number | null) => change(raw => setTemplateDueDay(raw, id, dueDay));
+  /** MW-323: sets or clears (null) the last month a routine is due. */
+  const setEndMonth = (id: string, endMonth: string | null) => change(raw => setRoutineEndMonth(raw, id, endMonth));
   /** Notes that a transaction filled from a routine was saved. A template that is not a routine is never written to. */
   const markRecorded = async (id: string, day: string) => {
     if (!snapshot.templates.some(template => template.id === id && template.dueDay !== undefined)) return;
@@ -65,5 +67,5 @@ export function useTransactionTemplates() {
   };
   /** MW-291: puts back the date a "Sudah dicatat" mark replaced, for Urungkan. */
   const restoreRecorded = (id: string, previous: string | undefined) => change(raw => restoreRoutineRecorded(raw, id, previous));
-  return { ...snapshot, add, remove, rename, renameCategory, setDueDay, markRecorded, restoreRecorded };
+  return { ...snapshot, add, remove, rename, renameCategory, setDueDay, setEndMonth, markRecorded, restoreRecorded };
 }

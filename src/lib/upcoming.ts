@@ -58,6 +58,8 @@ export function upcomingItems({ today, currency, state, templates, debts, cards,
     if (template.dueDay === undefined || template.type === 'income' || template.currency !== currency) continue;
     for (const target of [month, nextMonth(month)]) {
       const dueOn = dueInMonth(target, template.dueDay);
+      // MW-323: nothing is due after a routine's last month.
+      if (template.endMonth !== undefined && target > template.endMonth) continue;
       const recorded = template.lastRecordedOn !== undefined && template.lastRecordedOn >= `${target}-01`;
       if (recorded || dueOn > end || (target !== month && dueOn < today)) continue;
       items.push({ kind: 'routine', key: `routine:${template.id}:${target}`, name: template.name, dueOn, amount: template.amount ?? null, overdue: dueOn < today,

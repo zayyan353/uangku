@@ -9400,6 +9400,21 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   `browser_smoke.py` (saran tag di formulir, Filter tag).
   *Belum terbukti:* keyboard Safari iPhone asli saat mengetik “#”.
 
+- [x] **MW-323 — Rutin bulanan yang ada bulan terakhirnya (ide 101)** (S)
+  Di Kelola template, rutin bulanan punya pilihan kedua: “Tanpa akhir”,
+  “Berakhir bulan ini”, atau “Sampai Februari 2027 · 3 bulan” sampai dua tahun
+  ke depan (jumlah bulan menghitung bulan ini). Disimpan sebagai `endMonth`
+  (YYYY-MM) di template yang sama, hanya kalau diisi, jadi daftar tanpa bulan
+  terakhir tetap sama byte per byte dan ikut cadangan seperti template lain.
+  *Keputusan agen:* kolom opsional di template, bukan tempat simpan baru;
+  “sekian kali” ditulis sebagai bulan terakhir supaya tidak bergantung pada
+  kapan rutin dicatat. Mudah dibatalkan: pilih “Tanpa akhir”. “Bukan rutin”
+  menghapus bulan terakhirnya juga. Sesudah bulan terakhir, rutin tidak tampil
+  di “Rutin bulan ini”, “Akan datang”, aman dibelanjakan, pembagian gaji, dan
+  perkiraan saldo; di bulan terakhirnya ditandai “Bulan terakhir”.
+  *Tes:* `transactionTemplates.test.ts`, `upcoming.test.ts`,
+  `MonthlyRoutines.test.tsx`, `category_browser.py` (pilih Berakhir bulan ini).
+  *Belum terbukti:* pilihan bulan di Safari iPhone asli.
 - [x] **MW-324a — Kecualikan transaksi dari laporan (ide 106, bagian 1)** (M)
   Di “Rincian transaksi” pengeluaran atau pemasukan ada “Kecualikan dari
   laporan”, untuk transaksi yang jarang terjadi (beli laptop, tiket pulang,
