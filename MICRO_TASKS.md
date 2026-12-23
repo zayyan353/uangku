@@ -9955,6 +9955,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   catatan untuk AI, contoh pertanyaan mengisi kotak, pratinjau ikut berubah, papan klip baru berubah sesudah
   "Salin teks", dan kotaknya kosong lagi saat jendela dibuka ulang.
   *Tes:* `cashflow_browser.py` (ai-summary-copy). *Belum terbukti:* iPhone dan iPad asli.
+- [x] **MW-349c — Pencarian panduan: judul yang cocok tampil duluan** (S)
+  Kotak "Cari di panduan" cuma menampilkan 8 hasil pertama. Bagian "Rekap bulanan" ikut menyebut cadangan, jadi
+  bagian "Cadangan" terdorong keluar dari 8 itu. Sekarang bagian yang judulnya memuat semua kata tampil duluan,
+  sisanya tetap urut halaman. Halaman Panduan sendiri tidak berubah urutannya.
 - [x] **MW-329b — Beberapa profil, bagian 2: menu Profil (ide 50)** (M)
   “Profil” di menu akun membuka daftar profil di browser ini: tambah profil
   kosong, ganti nama profil yang terbuka, dan buka profil lain (halaman dimuat
