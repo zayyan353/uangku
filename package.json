@@ -18,7 +18,8 @@
     "arsitektur:susutkan": "depcruise --config .dependency-cruiser.cjs --baseline .dependency-cruiser-known-violations.json --baseline-mode shrink-only src",
     "peta-kode": "node scripts/peta-kode.mjs",
     "tes-browser": "node scripts/tes-browser.mjs",
-    "tes-browser:siapkan": "node scripts/tes-browser.mjs siapkan"
+    "tes-browser:siapkan": "node scripts/tes-browser.mjs siapkan",
+    "teks-layar": "node scripts/teks-layar.mjs"
   },
   "dependencies": {
     "fast-xml-parser": "5.12.1",

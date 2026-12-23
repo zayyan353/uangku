@@ -9415,3 +9415,21 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `transactionTemplates.test.ts`, `upcoming.test.ts`,
   `MonthlyRoutines.test.tsx`, `category_browser.py` (pilih Berakhir bulan ini).
   *Belum terbukti:* pilihan bulan di Safari iPhone asli.
+
+- [x] **MW-326a — Mesin bahasa Inggris dan Turki, bagian 1 (ide 49)** (M)
+  Teks di kode tetap bahasa Indonesia dan menjadi kunci kamus `src/i18n/en.json`
+  dan `src/i18n/tr.json`. Kalau perangkat memilih bahasa lain
+  (`uangku:language:v1`, pilihan perangkat seperti tema, tidak ikut cadangan),
+  `startDomTranslation` mengganti isi teks dan atribut yang dibaca (aria-label,
+  title, placeholder, alt) dengan terjemahannya dan mengikuti perubahan React,
+  tanpa mengubah susunan elemen. Kalimat yang React tulis terpecah ("Kode ", 3,
+  " dari ", 12) diterjemahkan utuh; bagian yang berubah ditulis {0}, {1} di kunci.
+  Teks yang belum ada di kamus tetap tampil dalam bahasa Indonesia.
+  `scripts/teks-layar.mjs` mengumpulkan teks layar dari kode (5.186 saat ini);
+  `npm run -s teks-layar -- <nama file>` mencetak yang belum diterjemahkan.
+  Bagian 1 berisi kamus navigasi, menu akun, dan judul halaman. Pilihan bahasanya
+  baru muncul di menu akun di bagian terakhir, setelah semua teks diterjemahkan,
+  supaya tidak ada tampilan setengah Inggris.
+  *Tes:* `language.test.ts`, `src/i18n/kamus.test.ts` (kunci sama di dua bahasa,
+  tidak ada kunci basi, bagian {n} tidak hilang), `kerangka_browser.py`
+  `run_language`.

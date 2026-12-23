@@ -445,6 +445,38 @@ def run_about(browser, args, output, mobile):
         context.close()
 
 
+
+def run_language(browser, args, output, mobile):
+    """MW-326a (idea 49): with English chosen on this device, the shell shows its English text, follows React as
+    the page changes, and goes back to Indonesian when the choice is cleared. The picker comes with the last part."""
+    label = 'mobile' if mobile else 'desktop'
+    context, page, _raw = open_context(browser, mobile, main_fixture())
+    context.add_init_script("if(!sessionStorage.getItem('lang-test')){sessionStorage.setItem('lang-test','1');localStorage.setItem('uangku:language:v1','en');}")
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    try:
+        page.goto(args.url, wait_until='networkidle')
+        nav = page.locator('.mobile-nav' if mobile else '.sidebar')
+        expect(nav.get_by_role('button', name=re.compile('^Overview'))).to_be_visible()
+        assert page.evaluate('document.documentElement.lang') == 'en'
+        nav.get_by_role('button', name=re.compile('^Transactions')).first.click()
+        expect(title(page)).to_have_text('Small records, calmer mind.')
+        nav.get_by_role('button', name=re.compile('^Wallets')).first.click()
+        expect(title(page)).to_have_text('All your wallets.')
+        expect(page.get_by_role('button', name='Account menu', exact=True)).to_be_visible()
+        page.screenshot(path=str(output / f'{label}-language-en.png'), full_page=False)
+        page.evaluate("() => { localStorage.removeItem('uangku:language:v1'); dispatchEvent(new StorageEvent('storage', { key: 'uangku:language:v1' })); }")
+        expect(title(page)).to_have_text('Semua dompetmu.')
+        expect(nav.get_by_role('button', name=re.compile('^Ringkasan'))).to_be_visible()
+        assert page.evaluate('document.documentElement.lang') == 'id'
+        assert not errors, errors
+        return {'name': f'{label}-language', 'status': 'passed', 'checks': ['MW-326a English shell', 'follows page changes', 'back to Indonesian']}
+    except Exception:
+        page.screenshot(path=str(output / f'{label}-language-failure.png'), full_page=True)
+        raise
+    finally:
+        context.close()
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output', type=Path, required=True)
@@ -459,7 +491,7 @@ def main():
         version = browser.version
         try:
             for mobile in [False, True]:
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_language]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:
@@ -471,7 +503,7 @@ def main():
                     print(json.dumps(result, ensure_ascii=False), flush=True)
         finally:
             browser.close()
-    report = {'scope': 'docs/archive/KERANGKA_HALAMAN.md 1.1.1, 1.6.2, 1.7.2, 1.7.3, 1.10.2, 2.3.3, 3.4.7, 3.6.3; MW-230 Panduan; MW-321 about page; '
+    report = {'scope': 'docs/archive/KERANGKA_HALAMAN.md 1.1.1, 1.6.2, 1.7.2, 1.7.3, 1.10.2, 2.3.3, 3.4.7, 3.6.3; MW-230 Panduan; MW-321 about page; MW-326a screen language; '
                        'desktop and phone emulation, synthetic data only',
               'synthetic_only': True, 'browser_version': version, 'dist_sha256': dist_sha,
               'results': results, 'passed': all(r['status'] == 'passed' for r in results)}
