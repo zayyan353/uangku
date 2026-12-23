@@ -32,6 +32,7 @@ import { monthOutsideView } from './lib/savedPeriod';
 import { carryDemo } from './lib/demoTransition';
 import type { CandidateOptions } from './lib/persistence';
 import { budgetAlert, categoryBudgetRows, type BudgetMap, type TotalBudgets } from './lib/budgets';
+import { useLanguage } from './hooks/useLanguage';
 import { useBuildUpdate } from './hooks/useBuildUpdate';
 import { useBudgetRollover } from './hooks/useBudgetRollover';
 import { rollBudgetLimits, setBudgetRollover } from './lib/budgetRollover';
@@ -179,6 +180,8 @@ function downloadBackup(content: string, kind: string): string {
 }
 
 export default function App() {
+  // MW-326a: English or Turkish screen text, when chosen on this device.
+  useLanguage();
   const ledger = useLedgerStorage();
   const original = ledger.newerLedger;
   const locked = original !== null;
