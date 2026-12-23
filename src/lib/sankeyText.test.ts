@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sankeyText } from './sankeyText';
+import { sankeyIsEmpty, sankeyText } from './sankeyText';
 import { buildCashflowReport } from './cashflowReport';
 import type { Currency } from './finance';
 import type { SourceDocument } from './sourceModel';
@@ -60,5 +60,14 @@ describe('SankeyMATIC monthly cashflow export', () => {
     expect(() => text(1.5, [])).toThrow(RangeError);
     expect(() => text(1, [['Bad', Number.MAX_SAFE_INTEGER + 1]])).toThrow(RangeError);
     expect(() => sankeyText({ incomeTotal: 0, categoryTotals: [] }, 'IDR', '2026-10\n: Bad')).toThrow(RangeError);
+  });
+});
+
+describe('MW-306: empty SankeyMATIC export', () => {
+  it('is empty only when there is no positive income and no positive spending', () => {
+    expect(sankeyIsEmpty({ incomeTotal: 0, categoryTotals: [] })).toBe(true);
+    expect(sankeyIsEmpty({ incomeTotal: 0, categoryTotals: [['Makan', 0], ['Refund', -500]] })).toBe(true);
+    expect(sankeyIsEmpty({ incomeTotal: 100, categoryTotals: [] })).toBe(false);
+    expect(sankeyIsEmpty({ incomeTotal: 0, categoryTotals: [['Makan', 2_500_000]] })).toBe(false);
   });
 });

@@ -3,6 +3,7 @@ import { explicitMerchant } from './bankEntryHints';
 import { indexBankWording } from './bankWording';
 import { budgetProgress, categoryBudgetRows } from './budgets';
 import { buildCashflowReport } from './cashflowReport';
+import { needsEntryReview } from './reviewStatus';
 import { formatDate, type Currency } from './finance';
 import { monthLabel } from './historyView';
 import { merchantKey } from './merchantKey';
@@ -63,11 +64,17 @@ export function aiSummaryText(data: SourceDocument, query: AiSummaryQuery): stri
   const report = buildCashflowReport(data, { currency, month, today, period: 'month', splits });
   if (report.notStarted || report.periodStart === null) throw new RangeError('Bulan ringkasan belum dimulai.');
 
+  // MW-306: say how many records wait, so the reader knows the totals may still grow.
+  const scope = new Set(report.scopeWalletIds), start = report.periodStart, end = report.periodEnd;
+  const unchecked = data.state.entries.filter(entry => scope.has(entry.walletId) && entry.date >= start && entry.date <= end
+    && needsEntryReview(entry, 'type')).length;
   const lines = [
     'Ringkasan keuangan dari Uangku',
     `Bulan: ${monthLabel(month)} (${formatDate(report.periodStart)} – ${formatDate(report.periodEnd)}${today.slice(0, 7) === month ? ', bulan berjalan' : ''})`,
     `Mata uang: ${currency} · semua rekening dan e-wallet, tanpa dompet tunai`,
-    'Hanya transaksi terkonfirmasi. Pindah uang antar dompet sendiri tidak dihitung; catatan yang masih "Perlu dicek" belum ikut.',
+    `Hanya transaksi terkonfirmasi. Pindah uang antar dompet sendiri tidak dihitung; ${unchecked
+      ? `${unchecked} catatan yang masih "Perlu dicek" belum ikut, jadi angkanya bisa bertambah.`
+      : 'tidak ada catatan yang masih "Perlu dicek".'}`,
     '',
     `Pemasukan: ${money(report.incomeTotal, currency)}`,
     `Pengeluaran: ${money(report.categoryExpenseTotal, currency)}`,

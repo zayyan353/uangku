@@ -16,6 +16,11 @@ function exactMinor(value: number): bigint {
   return BigInt(value);
 }
 
+/** MW-306: true when the month has nothing to draw, so the export would give SankeyMATIC an empty diagram. */
+export function sankeyIsEmpty(report: Pick<CashflowReport, 'incomeTotal' | 'categoryTotals'>): boolean {
+  return report.incomeTotal <= 0 && !report.categoryTotals.some(([, value]) => value > 0);
+}
+
 export function sankeyText(report: Pick<CashflowReport, 'incomeTotal' | 'categoryTotals'>, currency: Currency, month: string): string {
   if (!/^\d{4}-(?:0[1-9]|1[0-2])$/.test(month)) throw new RangeError('Bulan ekspor SankeyMATIC tidak valid.');
   const digits = currencyDigits(currency);

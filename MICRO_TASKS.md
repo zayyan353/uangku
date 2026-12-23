@@ -9231,3 +9231,12 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   privasi yang kotak 44px. Kini sama, kotak 44px. Panduan Privasi menyebut
   bahwa mode privasi bertahan dan tidak ikut cadangan.
   *Tes:* `styles.test.ts` (MW-305).
+
+- [x] **MW-306 — Ringkasan untuk AI dan diagram arus: periksa standar** (S)
+  Periksa standar dua tombol ekspor di Ringkasan, di layar 500px dan mode
+  privasi. Teks untuk AI kini menyebut berapa catatan bulan itu yang masih
+  "Perlu dicek" dan belum ikut, supaya AI tahu angkanya bisa bertambah; kalau
+  tidak ada, ditulis begitu. Ekspor SankeyMATIC kini bilang di pratinjaunya
+  kalau bulan itu belum punya pemasukan atau pengeluaran terkonfirmasi, jadi
+  diagramnya kosong.
+  *Tes:* `aiSummaryText.test.ts`, `sankeyText.test.ts` (MW-306).
