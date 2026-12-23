@@ -8964,3 +8964,14 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   tetap di samping pilihan bulan seperti sebelumnya.
   *Tes:* tes browser `ux_browser` (di HP tanggal ada di kartu saldo dan
   tidak dobel).
+
+- [x] **MW-276 — kartu "Ikon kategori" dilipat seperti kartu lain** (S)
+  Ditemukan saat periksa standar 3 (konsisten): kartu ini satu-satunya
+  yang memakai lipatan bawaan browser, jadi di HP tampil sebagai kotak
+  berisi satu kata kecil tanpa penjelasan dan tanpa tanda bisa dibuka.
+  Sekarang memakai kepala lipatan yang sama dengan Tren, Kalender dan
+  Tempat belanja teratas: judul, satu baris penjelasan (atau jumlah
+  kategori yang sudah punya emoji), dan panah. Isinya tidak berubah.
+  *Tes:* `CategoryIconsCard.test.tsx` (kepala lipatan, awal tertutup);
+  tes browser `category_icons` membuka kartu lewat judulnya seperti
+  sebelumnya.

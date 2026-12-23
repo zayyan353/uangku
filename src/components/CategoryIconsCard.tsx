@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
+import { FoldHeader } from './CashflowOverview';
 import { categoryIconMap, setCategoryIcon, SUGGESTED_ICONS, type CategoryIcon } from '../lib/categoryIcons';
 import { useCategoryIcons } from '../hooks/useCategoryIcons';
 
@@ -6,7 +7,7 @@ const UNCATEGORIZED = 'Belum dikategorikan';
 
 /**
  * MW-198a “Ikon kategori”: an emoji per category, picked here and shown in the category report and transaction rows.
- * Folded by default; the category list itself is still managed in “Kelola kategori”.
+ * Folded by default with the same header as the other folded cards (MW-276); the category list itself is still managed in “Kelola kategori”.
  */
 export default function CategoryIconsCard({ names }: { names: readonly string[] }) {
   const store = useCategoryIcons();
@@ -15,6 +16,8 @@ export default function CategoryIconsCard({ names }: { names: readonly string[] 
   const [text, setText] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
+  const [open, setOpen] = useState(false);
+  const controls = useId();
   const icons = categoryIconMap(store.icons);
   const current = choices.includes(name) ? name : choices[0] ?? '';
   const value = text ?? icons.get(current) ?? '';
@@ -39,8 +42,10 @@ export default function CategoryIconsCard({ names }: { names: readonly string[] 
   }
   const shown = store.icons.filter(item => choices.includes(item.name));
 
-  return <details className="panel category-icons-card" data-testid="category-icons">
-    <summary className="stat-label">Ikon kategori</summary>
+  return <section className="panel category-icons-card" data-testid="category-icons">
+    <FoldHeader mark="icons" title="Ikon kategori" description={shown.length ? `${shown.length} kategori sudah punya emoji` : 'Emoji untuk tiap kategori di daftar transaksi dan laporan'}
+      open={open} controls={controls} onToggle={() => setOpen(value => !value)} />
+    <div id={controls} hidden={!open}>
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
     {shown.length > 0
       ? <ul className="category-icon-list" data-testid="category-icon-list">{shown.map(item =>
@@ -66,5 +71,6 @@ export default function CategoryIconsCard({ names }: { names: readonly string[] 
       </div>
     </form>}
     {message && <p className={`notice ${message.ok ? 'success' : 'warning'}`} role={message.ok ? 'status' : 'alert'} data-testid="category-icon-message">{message.text}</p>}
-  </details>;
+    </div>
+  </section>;
 }

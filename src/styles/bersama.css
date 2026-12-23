@@ -463,8 +463,6 @@ fieldset.fieldset-contents { display: contents; }
 .spending-pace.pace-ahead .category-budget-note { color: var(--danger-text, #a2473b); }
 
 /* MW-198a: ikon kategori */
-.category-icons-card > summary { cursor: pointer; }
-.category-icons-card[open] > summary { margin-bottom: 8px; }
 .category-icon-list { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 0 0 12px; padding: 0; list-style: none; overflow-wrap: anywhere; }
 .category-icon-pick { display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .category-icon-pick > select { width: 100%; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
