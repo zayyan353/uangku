@@ -25,6 +25,17 @@ export function writeLanguage(value: Language): boolean {
   } catch { return false; }
 }
 
+const DATE_LOCALES: Record<Language, string> = { id: 'id-ID', en: 'en-US', tr: 'tr-TR' };
+
+/**
+ * MW-326c: the locale for dates (month and weekday names). Read once per page load; choosing a language reloads
+ * the page, so formatters made when a module loads stay right. Numbers keep the Indonesian format everywhere,
+ * because amounts are typed and read back that way.
+ */
+export function dateLocale(language: Language = readLanguage()): string {
+  return DATE_LOCALES[language];
+}
+
 /** Source text → translation. A key may hold {0}, {1}… for the parts that change, like a count or a name. */
 export type Dictionary = Readonly<Record<string, string>>;
 
