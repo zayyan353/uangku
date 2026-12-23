@@ -94,8 +94,10 @@ export function masonryGrid(grid: HTMLElement | null): (() => void) | undefined 
   const layout = () => {
     frame = 0;
     const style = getComputedStyle(grid);
-    const columns = style.gridTemplateColumns.split(' ').filter(Boolean).length;
-    const on = columns === 2;
+    // MW-354r: the column count comes from the stylesheet, not from the resolved track list. Once a card is placed in
+    // column 2, the resolved list keeps an implicit second column after the stylesheet drops to one (an iPad turned
+    // from landscape to portrait), so the grid would stay in two columns: a thin strip beside a wide one, overlapping.
+    const on = style.getPropertyValue('--masonry-columns').trim() === '2';
     const cards = [...grid.children].filter((card): card is HTMLElement => card instanceof HTMLElement);
     if (!on) {
       grid.classList.remove('is-masonry');

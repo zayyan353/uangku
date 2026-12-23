@@ -9597,6 +9597,15 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `useMasonry.test.ts`, `personalInflation.test.ts`,
   `cashflow_browser.py` (kolom Ringkasan saat dilipat/dibuka, panjang batang).
   *Belum terbukti:* tampilan di iPad asli; tes CI memakai emulasi ukuran layar.
+- [x] **MW-354r — Ringkasan tetap rapi saat iPad diputar** (S)
+  Kartu Ringkasan yang sudah tersusun dua kolom di iPad mendatar sekarang kembali ke satu kolom saat iPad diputar ke
+  potret. Sebelumnya jumlah kolom dibaca dari daftar kolom hasil hitung browser, yang masih memuat kolom kedua bayangan
+  dari kartu yang ditaruh di kolom 2, jadi tata letak dua kolom tidak pernah dilepas: satu kolom jadi strip tipis dan
+  kolom lain menimpanya. Jumlah kolom sekarang dibaca dari stylesheet (`--masonry-columns`).
+  *Tes:* `useMasonry.test.ts` (satu kolom walau daftar kolom masih memuat kolom bayangan), `cashflow_browser.py`
+  (halaman yang sudah terbuka diubah ukurannya dari mendatar ke potret dan balik: satu kolom selebar halaman tanpa
+  kartu bertumpuk, lalu dua kolom lagi).
+  *Belum terbukti:* diputar di iPad sungguhan, Split View, dan Stage Manager.
 - [x] **MW-331a — Salinan sebelum pemulihan dan tombol balikin (ide 115)** (S)
   Sebelum "Pulihkan semuanya" (cadangan lengkap atau file lama) mengganti isi
   browser, Uangku menyimpan cadangan lengkap isi yang sekarang (teks yang sama

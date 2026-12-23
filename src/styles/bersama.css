@@ -713,7 +713,7 @@ fieldset.fieldset-contents { display: contents; }
 .wallet-minimum-row.is-near .wallet-minimum-state { color: var(--warning-text); font-weight: 600; }
 /* MW-222a: di layar lebar (iPad mendatar dan komputer) kartu Ringkasan berjajar dua kolom.
    Grafik, tabel tren, dan kalender tetap selebar halaman; di bawah 1000px semuanya satu kolom lagi. */
-.overview-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--block-gap); margin-top: var(--block-gap); align-items: start; }
+.overview-cards { --masonry-columns: 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--block-gap); margin-top: var(--block-gap); align-items: start; }
 .overview-cards:empty { display: none; }
 .overview-cards > .panel { margin-top: 0; min-width: 0; font-size: var(--text-base); }
 .overview-cards > :is(.monthly-trend, .forecast-panel, .spending-calendar) { grid-column: 1 / -1; --masonry-wide: 1; }
@@ -725,7 +725,7 @@ fieldset.fieldset-contents { display: contents; }
 .overview-cards.is-masonry > [data-masonry-lone] { grid-column: 1 / -1; }
 .overview-cards.is-masonry > [data-masonry-fill] { min-height: var(--masonry-fill, auto); }
 @media (max-width: 1000px) {
-  .overview-cards { grid-template-columns: minmax(0, 1fr); }
+  .overview-cards { --masonry-columns: 1; grid-template-columns: minmax(0, 1fr); }
 }
 
 /* MW-261: in sample mode, one card names the features that open with the owner's own data. */
