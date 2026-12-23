@@ -3937,8 +3937,10 @@ def entry_places(case):
     page.get_by_role('button', name='Buang isian', exact=True).click()
     expect(dialog).to_have_count(0)
     assert len(json.loads(stored())) == 3
-    # A refused permission says so and keeps nothing.
-    case.context.clear_permissions()
+    # A refused permission says so and keeps nothing. WebKit leaves a cleared permission as an unanswered prompt
+    # instead of refusing it, so the browser's refusal (code 1) is stood in for the same way in every engine.
+    page.evaluate('''() => { navigator.geolocation.getCurrentPosition = (_ok, fail) => setTimeout(() => fail({
+      code: 1, message: 'denied', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 }), 0); }''')
     page.get_by_role('button', name='Catat transaksi', exact=True).first.click()
     dialog = page.get_by_role('dialog')
     field = dialog.get_by_test_id('entry-place')
