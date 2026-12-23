@@ -8,6 +8,7 @@ const dictionary = compileDictionary({
   'Kode {0} dari {1}': '{1} kodun {0}.',
   'Anggaran {0}': 'Budget for {0}',
   'Anggaran {0} bulan ini': '{0} budget this month',
+  '{0} sampai {1}': '{0} to {1}',
 });
 
 describe('translateText', () => {
@@ -28,6 +29,11 @@ describe('translateText', () => {
 
   it('prefers the pattern with more fixed words', () => {
     expect(translateText('Anggaran Makan & minum bulan ini', dictionary)).toBe('Food & drinks budget this month');
+  });
+
+  it('keeps a short pattern from swallowing a whole sentence', () => {
+    expect(translateText('1 Mei sampai 3 Mei', dictionary)).toBe('1 Mei to 3 Mei');
+    expect(translateText('Mutasi baru tersimpan di dompet ini sampai 3 Mei', dictionary)).toBe('Mutasi baru tersimpan di dompet ini sampai 3 Mei');
   });
 
   it('leaves unknown text, numbers and blank text as they are', () => {
