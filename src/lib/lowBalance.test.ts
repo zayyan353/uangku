@@ -96,3 +96,18 @@ describe('MW-340a balance path to the lowest point', () => {
     expect(() => balancePath(data(), 'IDR', '2026-06-10', 4 as never)).toThrow('3, 6, atau 12');
   });
 });
+
+describe('MW-351a (idea 121): the balance ahead follows the bills found in the history', () => {
+  it('repeats a weekly bill every week ahead, and leaves out one seen only twice', () => {
+    const weekly = ['01', '08', '15'].map(day => entry(`2026-06-${day}`, 20_000, { note: 'Laundry Contoh' }));
+    const twice = ['04', '05'].map(month => entry(`2026-${month}-03`, 90_000, { note: 'Baru Contoh' }));
+    const path = balancePath(data(...weekly, ...twice), 'IDR', '2026-06-16', 3);
+    const dates = path.events.filter(event => event.source === 'pattern').map(event => event.date);
+    expect(dates[0]).toBe('2026-06-22');
+    expect(dates).toHaveLength(15);
+    expect(dates.at(-1)).toBe('2026-09-28');
+    expect(path.events.every(event => event.name === 'laundry contoh')).toBe(true);
+    expect(path.counts.pattern).toBe(1);
+    expect(path.lowest).toEqual({ date: '2026-09-28', balance: 1_000_000 - 3 * 20_000 - 2 * 90_000 - 15 * 20_000 });
+  });
+});
