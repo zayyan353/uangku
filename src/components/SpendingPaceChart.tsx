@@ -51,6 +51,8 @@ export default function SpendingPaceChart({ pace, currency, category }: { pace: 
       </svg>
       {!category && <figcaption className="fi-chart-axis"><span>{calendarMonth(pace) ? 'Tanggal 1' : formatDate(pace.start)}</span><span>{calendarMonth(pace) ? `Tanggal ${pace.days}` : formatDate(pace.end)}</span></figcaption>}
     </figure>}
+    {/* MW-319: say which line is which; the small charts under category rows share the overall chart's key. */}
+    {!hidden && !category && <p className="pace-legend" aria-hidden="true"><span className="pace-key actual" />Pengeluaran sebenarnya<span className="pace-key ideal" />Laju ideal sampai batas</p>}
     <span className="category-budget-note" data-testid={category ? 'category-pace-text' : 'spending-pace-text'}>{paceText(pace, currency, hidden)}</span>
   </div>;
 }

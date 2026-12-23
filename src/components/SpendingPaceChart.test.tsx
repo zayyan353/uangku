@@ -17,12 +17,15 @@ describe('MW-186a spending pace chart', () => {
     expect(html).toContain('points="0,100 10.3,67.7 20.6,51.6"');
     expect(html).toContain('Tanggal 31');
     expect(html).toContain('Lebih cepat dari laju anggaran: Rp');
+    // MW-319: a key names the two lines.
+    expect(html).toContain('<span class="pace-key actual"></span>Pengeluaran sebenarnya<span class="pace-key ideal"></span>Laju ideal sampai batas');
   });
 
   it('keeps only the sentence, without amounts, in privacy mode', () => {
     privacy.hidden = true;
     const html = renderToStaticMarkup(<SpendingPaceChart pace={pace} currency="IDR" />);
     expect(html).not.toContain('<svg');
+    expect(html).not.toContain('pace-legend');
     expect(html).toContain('Lebih cepat dari laju anggaran: di atas garis ideal sampai tanggal 2.');
   });
 
@@ -34,6 +37,7 @@ describe('MW-186a spending pace chart', () => {
     expect(html).toContain('pace-category');
     expect(html).toContain('Laju belanja Makan: garis putus-putus laju ideal sampai anggaran Makan');
     expect(html).not.toContain('Tanggal 31');
+    expect(html).not.toContain('pace-legend');
     expect(html).toContain('data-testid="category-pace-text"');
   });
 

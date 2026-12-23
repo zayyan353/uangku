@@ -9346,3 +9346,11 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   kategori yang dihapus dari pilihan.
   *Tes:* `TransactionTable.test.tsx`.
   *Belum terbukti:* tampilan daftar pilihan di Safari iPhone asli.
+
+- [x] **MW-319 — Grafik laju belanja punya keterangan garis** (S)
+  Di bawah grafik laju belanja utama kini ada keterangan: garis penuh untuk
+  pengeluaran sebenarnya, garis putus-putus untuk laju ideal sampai batas. Grafik
+  kecil di bawah tiap kategori memakai keterangan yang sama, jadi tidak diulang.
+  Dalam mode privasi keterangan ikut tersembunyi bersama grafiknya.
+  *Tes:* `SpendingPaceChart.test.tsx`.
+  *Belum terbukti:* tampilan di iPhone dan iPad asli.
