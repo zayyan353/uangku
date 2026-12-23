@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { Currency } from '../lib/finance';
+import { useReportExclusions } from '../hooks/useReportExclusions';
 import { monthLabel } from '../lib/historyView';
 import { inflationInput, percentText, personalInflation, setOfficialInflation, type PersonalInflation } from '../lib/personalInflation';
 import type { SourceDocument } from '../lib/sourceModel';
@@ -42,8 +43,9 @@ function PersonalInflationBody({ data, currency, today, postings }: Omit<Props, 
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const official = store.rates[currency];
 
+  const excluded = useReportExclusions().exclusions ?? undefined;
   let result: PersonalInflation | null = null, problem = '';
-  try { result = personalInflation(data, currency, today, postings); }
+  try { result = personalInflation(data, currency, today, postings, excluded); }
   catch (error) { problem = error instanceof Error ? error.message : 'Inflasi pribadi belum dapat dihitung.'; }
 
   async function save(basis: number | null) {

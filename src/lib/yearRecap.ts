@@ -5,6 +5,7 @@ import { isValidDate, type Currency } from './finance';
 import { merchantKey } from './merchantKey';
 import type { SourceDocument } from './sourceModel';
 import { dailySpending } from './spendingCalendar';
+import { isExcludedFromReport, type ReportExclusions } from './reportExclusions';
 import { deviceDay } from './today';
 import { createPostingDateIndex, entryPostings } from './transferPostings';
 
@@ -45,7 +46,7 @@ function topFive(totals: Map<string, number>): RankedTotal[] {
     .sort((a, b) => b.total - a.total || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)).slice(0, 5);
 }
 
-export function buildYearRecap(data: SourceDocument, currency: Currency, today = deviceDay()): YearRecap {
+export function buildYearRecap(data: SourceDocument, currency: Currency, today = deviceDay(), excluded?: ReportExclusions): YearRecap {
   if (!isValidDate(today)) throw new RangeError('Tanggal acuan rekap tidak valid.');
   const through = today < END ? today : END;
   const result: YearRecap = { currency, through, income: 0, spending: 0, topCategories: [], topMerchants: [],
@@ -60,14 +61,15 @@ export function buildYearRecap(data: SourceDocument, currency: Currency, today =
       if (wallets.has(posting.walletId) && posting.date !== null && posting.date <= through
         && (firstDate === null || posting.date < firstDate)) firstDate = posting.date;
     }
-    if (entry.type === 'income' && wallets.has(entry.walletId) && entry.date >= START && entry.date <= through) {
+    if (entry.type === 'income' && wallets.has(entry.walletId) && entry.date >= START && entry.date <= through
+      && !isExcludedFromReport(excluded, entry)) {
       result.income = sum(result.income, entry.amount);
     }
   }
 
   if (firstDate === null) return result;
   const start = firstDate < START ? START : firstDate;
-  const daily = dailySpending(data, currency, start, through);
+  const daily = dailySpending(data, currency, start, through, excluded);
   const entries = new Map(data.state.entries.map(entry => [entry.id, entry]));
   const wording = indexBankWording(data);
   const categories = new Map<string, number>(), merchants = new Map<string, number>(), months = new Map<string, number>();

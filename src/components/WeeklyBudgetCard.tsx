@@ -4,6 +4,7 @@ import { formatMoneyInput } from '../lib/moneyFormatting';
 import type { SourceDocument } from '../lib/sourceModel';
 import { setWeeklyBudget, weekStatus, weeklyBudgetInput, type WeekStatus } from '../lib/weeklyBudget';
 import { useWeeklyBudget } from '../hooks/useWeeklyBudget';
+import { useReportExclusions } from '../hooks/useReportExclusions';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; today: string }
@@ -29,6 +30,7 @@ function dayText(status: WeekStatus, currency: Currency) {
 function WeeklyBody({ data, currency, today }: Omit<Props, 'demo'>) {
   const { hidden } = usePrivacyAmounts();
   const store = useWeeklyBudget();
+  const excluded = useReportExclusions().exclusions ?? undefined;
   const [form, setForm] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
@@ -52,7 +54,7 @@ function WeeklyBody({ data, currency, today }: Omit<Props, 'demo'>) {
 
   let status: WeekStatus | null = null, problem = '';
   if (limit) {
-    try { status = weekStatus(data, currency, today, limit); }
+    try { status = weekStatus(data, currency, today, limit, excluded); }
     catch (error) { problem = error instanceof Error ? error.message : 'Minggu ini belum dapat dihitung.'; }
   }
   const shown = (value: number) => hidden ? undefined : value;

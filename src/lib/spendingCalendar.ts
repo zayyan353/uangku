@@ -1,20 +1,25 @@
 import { isValidDate, type Currency } from './finance';
 import type { SourceDocument } from './sourceModel';
 import { deviceDay } from './today';
+import { isExcludedFromReport, type ReportExclusions } from './reportExclusions';
 import { createPostingDateIndex, entryPostings, isExpensePosting } from './transferPostings';
 
 interface SpendingDay { total: number; entryIds: string[] }
 export interface CalendarDay extends SpendingDay { date: string; level: 0 | 1 | 2 | 3 | 4 }
 
-/** Positive, dated expense postings in one currency. Both bounds are inclusive. */
-export function dailySpending(data: SourceDocument, currency: Currency, from: string, through: string): Map<string, SpendingDay> {
+/**
+ * Positive, dated expense postings in one currency. Both bounds are inclusive. MW-324b: rows left out of
+ * reports are skipped, the same as on the category totals.
+ */
+export function dailySpending(data: SourceDocument, currency: Currency, from: string, through: string,
+  excluded?: ReportExclusions): Map<string, SpendingDay> {
   if (!isValidDate(from) || !isValidDate(through) || from > through) throw new RangeError('Rentang tanggal pengeluaran tidak valid.');
   const wallets = new Set(data.state.wallets.filter(w => w.kind !== 'cash' && w.currency === currency).map(w => w.id));
   const index = createPostingDateIndex(data.metadata);
   const days = new Map<string, SpendingDay>();
   for (const entry of data.state.entries) {
     // A fee is always charged to the source wallet, even for a cross-currency transfer.
-    if (!wallets.has(entry.walletId) || (entry.type !== 'expense' && entry.type !== 'transfer')) continue;
+    if (!wallets.has(entry.walletId) || (entry.type !== 'expense' && entry.type !== 'transfer') || isExcludedFromReport(excluded, entry)) continue;
     for (const posting of entryPostings(entry, index)) {
       if (!isExpensePosting(entry, posting) || posting.date === null || posting.date < from || posting.date > through) continue;
       const amount = -posting.signedAmount;
@@ -39,7 +44,8 @@ const isoDay = (time: number) => new Date(time).toISOString().slice(0, 10);
  * MW-228a: the last 53 weeks by default, or one calendar year (1 January up to 31 December, or up to
  * `through` in the current year). Levels are quartiles over the spending days shown.
  */
-export function buildSpendingCalendar(data: SourceDocument, currency: Currency, through = deviceDay(), year?: number): CalendarDay[] {
+export function buildSpendingCalendar(data: SourceDocument, currency: Currency, through = deviceDay(), year?: number,
+  excluded?: ReportExclusions): CalendarDay[] {
   if (!isValidDate(through)) throw new RangeError('Tanggal akhir kalender pengeluaran tidak valid.');
   let start = Date.parse(through) - (DAYS - 1) * DAY_MS;
   let end = Date.parse(through);
@@ -48,7 +54,7 @@ export function buildSpendingCalendar(data: SourceDocument, currency: Currency, 
     start = Date.UTC(year, 0, 1);
     end = Math.min(end, Date.UTC(year, 11, 31));
   }
-  const spending = dailySpending(data, currency, isoDay(start), isoDay(end));
+  const spending = dailySpending(data, currency, isoDay(start), isoDay(end), excluded);
   const ordered = [...spending.values()].map(day => day.total).sort((a, b) => a - b);
   // Nearest-rank quartiles over spending days only. Ties get the same lower level.
   const quartile = (n: number) => ordered[Math.ceil(ordered.length * n / 4) - 1];

@@ -2,6 +2,7 @@ import { isValidDate, type Currency } from './finance';
 import { activeReceiptSplit, type ReceiptSplits } from './receiptSplits';
 import type { SourceDocument } from './sourceModel';
 import { createPostingDateIndex, entryPostings, type PostingContext } from './transferPostings';
+import { isExcludedFromReport, type ReportExclusions } from './reportExclusions';
 
 /**
  * MW-205a “Refleksi bulanan”, after the Kakeibo household ledger: once a month, four questions. How much came
@@ -157,12 +158,14 @@ export interface KakeiboReport {
  * category and per group. A receipt split counts each line under its own category (MW-253), as on the main report.
  */
 export function kakeiboReport(data: SourceDocument, currency: Currency, month: string, setting: KakeiboSetting | null,
-  context?: PostingContext, splits?: ReceiptSplits): KakeiboReport {
+  context?: PostingContext, splits?: ReceiptSplits, excluded?: ReportExclusions): KakeiboReport {
   if (!MONTH.test(month)) throw new RangeError('Bulan refleksi tidak valid.');
   const ids = new Set(data.state.wallets.filter(wallet => wallet.currency === currency).map(wallet => wallet.id));
   const index = createPostingDateIndex(context);
   const income: number[] = [], perCategory = new Map<string, number[]>();
   for (const entry of data.state.entries) {
+    // MW-324b: rows left out of reports stay out of the reflection, as on the month's summary.
+    if (isExcludedFromReport(excluded, entry)) continue;
     for (const posting of entryPostings(entry, index)) {
       if (!ids.has(posting.walletId) || posting.date === null || posting.date.slice(0, 7) !== month) continue;
       if (entry.type === 'income' && posting.role === 'ordinary') income.push(posting.signedAmount);
