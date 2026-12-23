@@ -817,7 +817,8 @@ def wallet_groups(case):
         expect(sections).to_have_count(2)
         expect(sections.nth(0)).to_have_attribute('data-group','Turki')
         expect(sections.nth(0).locator('.wallet-card')).to_have_count(2)
-        expect(sections.nth(0).get_by_test_id('wallet-group-total')).to_contain_text('15.000')
+        expect(sections.nth(0).get_by_test_id('wallet-group-total')).to_have_attribute('data-amount','15000')
+        expect(sections.nth(0).get_by_test_id('wallet-group-total')).to_contain_text('₺150')
         expect(sections.nth(1)).to_contain_text('Tanpa kelompok')
         expect(sections.nth(1).locator(f'[data-wallet-id="empty"]')).to_have_count(1)
     case.semantic_checks+=1
