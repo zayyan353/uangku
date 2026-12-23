@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aiSummaryText } from './aiSummaryText';
+import { AI_QUESTION_MAX, aiQuestionText, aiSummaryText } from './aiSummaryText';
 import type { Entry } from './finance';
 import { SOURCE_POLICY, type SourceDocument, type SourceFact } from './sourceModel';
 
@@ -113,5 +113,25 @@ describe('ringkasan untuk AI', () => {
     const before = structuredClone(source);
     aiSummaryText(source, { ...query, budgets: { Makan: 10 } });
     expect(source).toEqual(before);
+  });
+});
+
+describe('MW-352a (idea 122): ask the AI about the numbers', () => {
+  it('adds last month counted the same way, and tells the AI to explain only these numbers', () => {
+    const lines = aiSummaryText(data([
+      entry('oct', 100_000), entry('sep-in', 400_000, { type: 'income', category: 'Pemasukan', date: '2026-09-02' }),
+      entry('sep-out', 150_000, { date: '2026-09-10' }), entry('sep-cash', 9_000, { date: '2026-09-11', walletId: 'cash' }),
+    ]), query).split('\n');
+    expect(lines).toContain('Bulan lalu (September 2026): pemasukan Rp 400.000 · pengeluaran Rp 150.000');
+    expect(lines.indexOf('Bulan lalu (September 2026): pemasukan Rp 400.000 · pengeluaran Rp 150.000')).toBe(lines.findIndex(line => line.startsWith('Selisih: ')) + 1);
+    expect(lines).toContain('Catatan untuk AI: semua angka di atas dihitung Uangku. Jelaskan dari angka ini saja. Jangan menghitung ulang atau menebak angka yang tidak ada di sini; kalau datanya tidak cukup, bilang saja.');
+    expect(aiSummaryText(data([entry('oct', 100_000)]), query).split('\n')).toContain('Bulan lalu (September 2026): belum ada pemasukan atau pengeluaran tercatat.');
+  });
+
+  it('puts the question first as plain text, or leaves the summary as it is', () => {
+    expect(aiQuestionText('Ringkasan', '  ')).toBe('Ringkasan');
+    expect(aiQuestionText('Ringkasan', ' Kenapa\u0007 naik?\r\n\n\n\nTolong singkat ')).toBe('Pertanyaan saya: Kenapa naik?\n\nTolong singkat\n\nRingkasan');
+    const long = aiQuestionText('R', 'x'.repeat(AI_QUESTION_MAX + 50));
+    expect(long).toBe(`Pertanyaan saya: ${'x'.repeat(AI_QUESTION_MAX)}\n\nR`);
   });
 });
