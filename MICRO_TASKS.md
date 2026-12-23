@@ -9676,3 +9676,12 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   `uangku:custom-reports:v1` (paling banyak 20) dan ikut "Cadangkan semuanya".
   *Tes:* `customReports.test.ts`, `fullBackup.test.ts`, `persistence.test.ts`.
   *Belum terbukti:* kartunya menyusul di MW-339b.
+- [x] **MW-339b — Kartu laporan buatan sendiri (ide 107, bagian 2)** (S)
+  Kartu "Laporan buatan sendiri" di Ringkasan: pilih yang dihitung, dikelompokkan
+  per apa, rentang (N bulan terakhir atau tanggal sendiri), mata uang kalau ada
+  lebih dari satu, dan bentuk batang atau tabel. Laporan diberi nama lalu
+  disimpan; "Laporan tersimpan" membukanya lagi, "Simpan perubahan" menimpanya,
+  "Hapus laporan" menghapusnya. Yang disimpan hanya pilihannya, bukan angkanya.
+  Bagian panduan "Laporan buatan sendiri".
+  *Tes:* `CustomReportsCard.test.tsx`, `cashflow_browser.py` (custom_reports, 3 ukuran).
+  *Belum terbukti:* iPhone dan iPad asli.

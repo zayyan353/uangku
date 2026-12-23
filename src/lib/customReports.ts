@@ -19,9 +19,9 @@ import type { SourceDocument } from './sourceModel';
  * Saved reports are kept under their own key, outside the ledger, and written into “Cadangkan semuanya”.
  */
 
-type ReportMeasure = 'expense' | 'income' | 'net';
-type ReportGroup = 'category' | 'wallet' | 'tag' | 'month';
-type ReportShape = 'bars' | 'table';
+export type ReportMeasure = 'expense' | 'income' | 'net';
+export type ReportGroup = 'category' | 'wallet' | 'tag' | 'month';
+export type ReportShape = 'bars' | 'table';
 /** The last `last` months, this month included, or fixed dates. */
 export type ReportRange = { last: number } | { from: string; to: string };
 export interface ReportDefinition {
@@ -32,7 +32,7 @@ export interface ReportDefinition {
   shape: ReportShape;
 }
 
-const REPORT_LAST_MONTHS = [1, 3, 6, 12, 24] as const;
+export const REPORT_LAST_MONTHS = [1, 3, 6, 12, 24] as const;
 const NO_TAG = 'Tanpa tag';
 
 interface ReportRow {

@@ -625,6 +625,24 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'laporan-buatan-sendiri',
+    title: 'Laporan buatan sendiri',
+    summary: 'Susun laporan sendiri: apa yang dihitung, dikelompokkan per apa, dan rentang tanggalnya, lalu simpan untuk dibuka lagi.',
+    open: 'overview',
+    steps: [
+      'Buka kartu “Laporan buatan sendiri” di Ringkasan.',
+      'Pilih yang dihitung (pengeluaran, pemasukan, atau pemasukan dikurangi pengeluaran), pengelompokannya (kategori, dompet, tag, atau bulan), rentangnya, dan bentuknya (batang atau tabel).',
+      'Beri nama, lalu “Simpan laporan”. Laporan yang tersimpan bisa dipilih lagi di “Laporan tersimpan”.',
+      'Untuk mengubah laporan tersimpan, buka laporannya, ubah pilihannya, lalu “Simpan perubahan”.',
+    ],
+    notes: [
+      'Yang dihitung hanya pemasukan dan pengeluaran terkonfirmasi di dompet dengan mata uang yang dipilih. Transfer, koreksi saldo, dan transaksi yang dikecualikan dari laporan tidak ikut.',
+      'Struk yang dipecah dihitung per barisnya kalau laporannya per kategori.',
+      'Tag dibaca dari keterangan, misalnya #liburan. Transaksi dengan dua tag masuk ke dua baris, tetapi dihitung sekali di total.',
+      'Laporan yang tersimpan hanya menyimpan pilihannya, bukan angkanya, jadi angkanya selalu mengikuti catatan terbaru. Laporan ikut “Cadangkan semuanya”.',
+    ],
+  },
+  {
     id: 'kekayaan-bersih',
     title: 'Kekayaan bersih',
     summary: 'Semua yang kamu punya dikurangi semua utang, per mata uang, dalam satu angka.',
