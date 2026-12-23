@@ -39,6 +39,7 @@ import { serializeCardExtras } from './cardExtras';
 import { serializeWalletInterest } from './walletInterest';
 import { serializeSemesterCosts } from './semesterCosts';
 import { serializeCustomReports } from './customReports';
+import { serializeScopeBudgets } from './scopeBudgets';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -1230,6 +1231,34 @@ describe('MW-339a: saved reports in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, customReports: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian laporan buatan sendiri di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-341a: limits per tag or wallet in full backups', () => {
+  // Sample names only.
+  const scopeBudgets = [
+    { id: 'tag-liburan', kind: 'tag' as const, target: 'liburan', currency: 'IDR' as const, limit: 50_000_000 },
+    { id: 'dompet-tunai', kind: 'wallet' as const, target: 'tunai', currency: 'IDR' as const, limit: 20_000_000 },
+  ];
+
+  it('writes the limits last, in their stored text, and reads them back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { scopeBudgets });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'scopeBudgets']);
+    expect(text).toContain(`"scopeBudgets":${serializeScopeBudgets(scopeBudgets)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.scopeBudgets).toEqual(scopeBudgets);
+    expect(fullBackupExtraLabels(restored)).toEqual(['anggaran per tag atau dompet']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { scopeBudgets: [] })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the limits are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [{ id: 'a' }], [{ ...scopeBudgets[0], limit: 0 }], [{ ...scopeBudgets[0], target: '#Liburan' }], [scopeBudgets[0], { ...scopeBudgets[0], id: 'dua' }]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, scopeBudgets: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian anggaran per tag atau dompet di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });
