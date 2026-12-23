@@ -9354,3 +9354,18 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   Dalam mode privasi keterangan ikut tersembunyi bersama grafiknya.
   *Tes:* `SpendingPaceChart.test.tsx`.
   *Belum terbukti:* tampilan di iPhone dan iPad asli.
+
+- [x] **MW-320 — “Isi kategori otomatis” lebih mudah dipakai** (S)
+  Ringkasan di atas daftar hanya menyebut yang ada (“1 menunggu pilihanmu”),
+  bukan “0 cocok dengan aturan otomatis”. Baris yang punya saran kini punya
+  tombol “Pakai Transportasi”, jadi saran tidak perlu dicari lagi di daftar.
+  Pilihan kategorinya disusun seperti di formulir catat (sering dipakai untuk
+  jenis itu di atas; untuk pengeluaran, kategori khusus pemasukan di bawah).
+  Bilah halaman hanya muncul kalau ada lebih dari satu halaman. Judul kecil dan
+  pesan kosong memakai kata biasa (“nama tempat belanja”, bukan “merchant”).
+  Di daftar Transaksi, kalimat “Kategori belum diisi; jenis
+  pengeluaran/pemasukan sudah diketahui.” dibuang karena baris di atasnya sudah
+  menulis “Belum dikategorikan”. Pemilih kategori dipakai bersama lewat
+  `CategoryOptionGroups` dan `categoryPickerOrder`.
+  *Tes:* `CategoryAutomation.test.tsx` (baru), `TransactionTable.test.tsx`.
+  *Belum terbukti:* daftar pilihan bawaan di Safari iPhone asli.

@@ -158,7 +158,6 @@
 .bank-wording summary { cursor: pointer; line-height: 1.7; width: fit-content; border-radius: var(--radius-2xs); }
 .bank-wording p { margin: 8px 0 0; line-height: 1.8; overflow-wrap: anywhere; white-space: pre-wrap; }
 .review-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.review-reason { display: block; white-space: normal; line-height: 1.7; }
 .transactions-table:not(.import-table) .transaction-title { white-space: normal; line-height: 1.65; overflow-wrap: anywhere; }
 @media (max-width: 760px) {
   .transactions-table:not(.import-table) .transaction-title { font-size: var(--text-md); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

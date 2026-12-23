@@ -148,7 +148,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Catat cepat dari iPhone | ~~MW-185b tombol "Salin alamat Catat cepat"~~ beres |
 | Template dan "Rutin bulan ini" | ~~Periksa standar~~ beres di MW-290 dan MW-291: kolom nama template terlihat di HP, "Sudah dicatat" untuk tagihan yang dicatat dengan cara lain |
 | Impor mutasi bank | ~~Periksa standar~~ beres di MW-292: saran format tanggal, nama baris pratinjau, pesan file yang sudah diimpor (ide 19 tetap menunggu contoh file) |
-| Kategori otomatis | Periksa standar |
+| Kategori otomatis | ~~Periksa standar~~ beres di MW-320: dicek di 500px, gelap, privasi menyala, huruf Lebih besar; ringkasan tidak lagi menulis “0 cocok”, saran bisa dipakai dengan satu tombol, pilihan kategori ikut jenis transaksi, kata “merchant” diganti |
 | Transfer antar dompet | ~~Periksa standar~~ beres di MW-293: gabung bisa diurungkan, tombol menyebut pasangannya. "Bukan transfer" belum diingat setelah dibuka lagi (perlu keputusan pemilik soal format simpan) |
 
 ### Transaksi

@@ -39,3 +39,14 @@ export function incomeOnlyCategories(entries: ReadonlyArray<{ type: string; cate
   }
   return [...income].filter(name => !expense.has(name));
 }
+
+/**
+ * MW-320: the order a category picker offers for one entry kind: categories already used for that kind
+ * first, and on a spending entry the categories only ever used for income last.
+ */
+export function categoryPickerOrder(choices: readonly string[], entries: ReadonlyArray<{ type: string; category: string }>, type: string): OrderedCategories {
+  const ordered = orderCategories(choices, entries, type);
+  if (type !== 'expense') return ordered;
+  const incomeOnly = new Set(incomeOnlyCategories(entries));
+  return { ...ordered, rest: [...ordered.rest.filter(name => !incomeOnly.has(name)), ...ordered.rest.filter(name => incomeOnly.has(name))] };
+}
