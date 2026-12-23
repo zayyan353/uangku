@@ -242,8 +242,11 @@ html[data-theme="dark"] .sidebar { border-right: 1px solid #3b5847; }
 }
 @media (max-width: 1190px) {
   .topbar .local-indicator { display: none; }
-  .topbar .save-pill { padding: 0; width: 22px; height: 22px; justify-content: center; flex-shrink: 0; }
-  .topbar .save-pill .status-dot { width: 7px; height: 7px; }
+  /* MW-315: di layar sempit status simpan jadi titik kecil di pojok avatar, bukan tombol tersendiri. */
+  .topbar .topbar-tools { position: relative; }
+  .topbar .save-pill { position: absolute; top: -4px; right: -4px; z-index: 1; padding: 0; width: 16px; height: 16px; justify-content: center; flex-shrink: 0; border: 0; border-radius: 50%; background: var(--canvas); pointer-events: none; }
+  .topbar .save-pill:is(.problem, .demo) { background: var(--canvas); }
+  .topbar .save-pill .status-dot { width: 10px; height: 10px; }
   .topbar .save-pill-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 @media (max-width: 420px) {

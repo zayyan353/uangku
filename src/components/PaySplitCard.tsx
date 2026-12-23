@@ -44,7 +44,7 @@ function PaySplitBody({ data, currency, today, routines }: Props) {
     {income && since && <p className="field-help" data-testid="pay-split-since">Pemasukan dihitung sejak gajian {formatDate(since)}, sesuai “Periode gajian”.</p>}
     {income && <>
       {incomes.length > 1 && <div className="field pay-split-pick"><label htmlFor={selectId}>Pemasukan yang dibagi</label>
-        <select id={selectId} value={income.id} onChange={event => setChosen(event.target.value)}>
+        <select id={selectId} className="select-input" value={income.id} onChange={event => setChosen(event.target.value)}>
           {incomes.map((item, index) => <option key={item.id} value={item.id}>{name(index)}</option>)}
         </select></div>}
       {result.error && <p className="notice warning" role="alert">{result.error}</p>}

@@ -68,7 +68,10 @@ function RecapDialog({ data, currency, today, onClose }: Props & { onClose: () =
 
 export default function YearRecap(props: Props) {
   const [open, setOpen] = useState(false);
-  return <><div className="recap-entry"><button type="button" className="button secondary" onClick={() => setOpen(true)}><CalendarDays size={18} /> Rekap 2026</button></div>
+  return <><section className="panel export-strip recap-entry" data-testid="recap-entry" aria-label="Rekap tahunan">
+    <p className="export-strip-text"><strong>Setahun uangmu</strong>Kategori terboros, bulan paling hemat, dan lainnya dalam beberapa kartu.</p>
+    <div className="export-strip-actions"><button type="button" className="button secondary small" onClick={() => setOpen(true)}><CalendarDays size={18} /> Rekap 2026</button></div>
+  </section>
     {open && <RecapDialog {...props} onClose={() => setOpen(false)} />}
   </>;
 }

@@ -1414,6 +1414,10 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     <AppSidebar initial={avatarInitial} page={page} pendingCount={pendingCount} lastBackupText={lastBackupText} onNavigate={navigate} onBackupAll={() => void backupAll()} onBackupCurrent={() => backupCurrent()} onRestore={() => restoreRef.current?.click()} />
     <main className="main-content">
       <header className="topbar">
+        <a className="topbar-brand" href="#" aria-label="Uangku, buka Ringkasan" onClick={event => { event.preventDefault(); navigate('overview'); }}>
+          <span className="brand-mark" aria-hidden="true">u<span /></span>
+          <span className="topbar-brand-name" aria-hidden="true">uangku</span>
+        </a>
         <div className="breadcrumb">
           <span className="breadcrumb-root">Ruang pribadi</span>
           <ChevronRight

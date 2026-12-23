@@ -9299,3 +9299,21 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   melebar untuk catatan yang lebih tua atau lebih jauh ke depan. Tombol panah
   tetap bisa melangkah melewati ujungnya.
   *Tes:* `monthOptions.test.ts` (MW-314), `tests/cashflow_browser.py`.
+
+- [x] **MW-315 — Rapikan tampilan iPhone dari foto pemilik** (M)
+  Dari foto iPhone pemilik (tema gelap). Bilah atas di HP: kiri atas kini logo
+  dan nama Uangku (membuka Ringkasan), karena nama halaman sudah ada di judul
+  besar di bawahnya. Ikon mata di tombol privasi kini di tengah kotaknya, avatar
+  akun jadi kotak 44px seperti tombol lain di semua ukuran layar, dan status
+  simpan di HP dan iPad jadi titik kecil di pojok tombol akun, bukan tombol
+  keenam. Jadi di HP tinggal empat kotak sama: cari, tema, privasi, akun. "Salin untuk SankeyMATIC" dan "Salin ringkasan untuk AI"
+  kini di satu kartu kecil "Salin data bulan ini" dengan lebar tombol sama;
+  "Rekap 2026" juga di kartunya sendiri. Kartu 50/30/20: pilihan kebutuhan dan
+  keinginan memakai bentuk isian Uangku (bukan gaya bawaan Safari), ringkasan
+  buka-tutupnya pakai panah Uangku, dan "Ditabung" yang lewat target kini
+  ditulis "lebih X di atas target". Pilihan pemasukan di kartu bagi gaji juga
+  memakai bentuk isian Uangku. Semua meter kini berwarna seperti batang
+  anggaran, bukan warna bawaan browser.
+  *Tes:* `NeedsWantsCard.test.tsx` (MW-315), `YearRecap.test.tsx`,
+  `styles.test.ts` (nama Uangku di bilah atas boleh tebal seperti logo).
+  *Belum terbukti:* tampilan di iPhone asli; dicek di emulasi Chromium/WebKit.

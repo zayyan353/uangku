@@ -141,9 +141,9 @@ describe('styles.css', () => {
     expect(owners('--radius-2xl')).toEqual(['.import-file-icon']);
   });
 
-  it('keeps 700 for the brand only and no letter spacing on text under 16px (MW-244)', () => {
+  it('keeps 700 for the brand only (sidebar, and the phone top bar since MW-315) and no letter spacing on text under 16px (MW-244)', () => {
     const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(match => ({ selectors: splitSelectors(match[1].trim()), body: match[2] }));
-    expect(rules.filter(rule => /font-weight:\s*700/.test(rule.body)).flatMap(rule => rule.selectors).sort()).toEqual(['.brand-copy', '.brand-mark']);
+    expect(rules.filter(rule => /font-weight:\s*700/.test(rule.body)).flatMap(rule => rule.selectors).sort()).toEqual(['.brand-copy', '.brand-mark', '.topbar-brand-name']);
     const smallest = (size: string) => Number(/(\d+)px/.exec(size)?.[1] ?? 0);
     const offenders = rules.filter(rule => {
       const spacing = /letter-spacing:\s*([^;]+)/.exec(rule.body)?.[1].trim();

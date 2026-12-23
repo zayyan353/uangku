@@ -103,7 +103,7 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .topbar { display: flex; justify-content: space-between; align-items: center; height: 87px; border-bottom: 1px solid var(--line); gap: 16px; margin-bottom: 32px; }
 .breadcrumb svg { width: var(--icon-sm); height: var(--icon-sm); }
 .topbar-tools { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
-.topbar .privacy-toggle.icon-button { display: inline-flex; min-height: 44px; min-width: 44px; }
+.topbar .privacy-toggle.icon-button { display: inline-flex; justify-content: center; align-items: center; min-height: 44px; min-width: 44px; }
 .privacy-amount {
   display: inline;
   padding: 0;

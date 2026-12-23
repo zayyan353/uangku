@@ -70,7 +70,7 @@ function KindPick({ name, kind, disabled, onChange }: { name: string; kind: Need
   const id = useId();
   return <li className="needs-wants-pick">
     <label htmlFor={id}>{name}</label>
-    <select id={id} value={kind ?? ''} disabled={disabled} onChange={event => onChange(event.target.value === 'need' || event.target.value === 'want' ? event.target.value : null)}>
+    <select id={id} className="select-input" value={kind ?? ''} disabled={disabled} onChange={event => onChange(event.target.value === 'need' || event.target.value === 'want' ? event.target.value : null)}>
       <option value="">Belum dipilih</option>
       <option value="need">Kebutuhan</option>
       <option value="want">Keinginan</option>
@@ -98,7 +98,8 @@ function SplitRows({ value, currency, hidden, periodWord }: { value: NeedsWantsS
           ? <>Pengeluaran melebihi pemasukan <PrivateAmount value={-row.amount} currency={currency} />.</>
           : <><PrivateAmount value={row.amount} currency={currency} /> dari target <PrivateAmount value={row.limit} currency={currency} />{gap > 0
             ? <>, {row.saving ? 'kurang' : 'lewat'} <PrivateAmount value={gap} currency={currency} />.</>
-            : <>, masih sesuai.</>}</>}</p>
+            : row.saving && gap < 0 ? <>, lebih <PrivateAmount value={-gap} currency={currency} /> di atas target.</>
+            : row.saving ? <>, pas di target.</> : <>, masih sesuai.</>}</>}</p>
       </li>;
     })}</ul>
   </>;
