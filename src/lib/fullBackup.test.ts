@@ -1311,3 +1311,25 @@ describe('MW-344a: the first weekday in full backups', () => {
     }
   });
 });
+
+describe('MW-345a: receipt photos in full backups', () => {
+  const photo = { id: 'foto-1', entryId: 'kopi', type: 'image/jpeg' as const, data: '/9j/AAAAAAAA', width: 900, height: 1200, addedOn: '2026-12-20' };
+  it('writes the photos last and reads them back; no photos writes nothing', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { weekStart: { first: 'sabtu' }, photos: [photo] });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'weekStart', 'photos']);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.photos).toEqual([photo]);
+    expect(fullBackupExtraLabels(restored)).toEqual(['hari awal minggu', 'foto bukti']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { photos: [] })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when a photo is damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [{ ...photo, type: 'image/gif' }], [{ ...photo, data: 'iVBORw0KGgoAAAAA' }]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, photos: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian foto bukti di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});

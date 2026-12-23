@@ -9861,6 +9861,14 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `weeklyRecap.test.ts`, `WeeklyBudgetCard.test.tsx`, `WeeklyRecapCard.test.tsx`,
   `cashflow_browser.py` (weekly-budget).
   *Belum terbukti:* tampilan di iPhone dan iPad asli.
+- [x] **MW-345a — Foto bukti: format dan bagian cadangan (ide 112, bagian 1)** (M)
+  `lib/receiptPhotos.ts` memeriksa foto bukti yang dilampirkan ke transaksi: JPEG, WebP, atau PNG yang isinya
+  cocok dengan jenisnya, paling besar 200 KB dan 1600 piksel per sisi, paling banyak 3 foto per transaksi, dan
+  semuanya bersama paling besar 24 MiB supaya file cadangan tetap di bawah batas pemulihan 32 MiB. Foto ikut
+  "Cadangkan semuanya" sebagai bagian `photos` (pilihan pemilik "Ikut cadangan utama"); foto transaksi yang
+  sudah dihapus tidak ikut. Bagian yang rusak menolak seluruh file.
+  *Tes:* `receiptPhotos.test.ts`, `fullBackup.test.ts`, `persistence.test.ts`.
+  *Belum terbukti:* penyimpanan di browser, pengecilan foto, dan tombolnya menyusul di MW-345b dan MW-345c.
 
 - [x] **MW-329b — Beberapa profil, bagian 2: menu Profil (ide 50)** (M)
   “Profil” di menu akun membuka daftar profil di browser ini: tambah profil
