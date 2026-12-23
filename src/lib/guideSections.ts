@@ -295,7 +295,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
   {
     id: 'anggaran',
     title: 'Anggaran bulanan',
-    summary: 'Batas belanja per kategori, atau satu batas untuk seluruh pengeluaran.',
+    summary: 'Batas belanja per kategori, per tag atau dompet, atau satu batas untuk seluruh pengeluaran.',
     open: 'overview',
     steps: [
       'Buka “Kelola kategori”, lalu tab Anggaran.',
@@ -308,6 +308,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Kalau batas seluruh pengeluaran diisi, di bawahnya ada grafik laju belanja: garis putus-putus adalah laju ideal sampai akhir bulan, garis penuh adalah belanja yang sudah terjadi. Kalimat di bawahnya bilang lebih cepat, sesuai, atau di bawah laju. Kategori yang punya anggaran sendiri juga dapat grafik laju yang lebih kecil di bawah barisnya.',
       'Centang “Sisa anggaran bulan lalu ikut ke bulan ini” di bawah daftar kategori kalau sisa bulan lalu mau menambah batas bulan ini. Yang lewat bulan lalu ikut mengurangi. Hanya satu bulan yang ikut, dan batas yang kamu atur tidak berubah. Sisa anggaran di formulir pengeluaran dan Salin ringkasan untuk AI memakai batas yang sama.',
       'Kartu “Anggaran mingguan” di Ringkasan memasang satu batas belanja per minggu, Senin sampai Minggu. Kartu itu menunjukkan yang sudah terpakai, sisa minggu ini, dan kira-kira berapa per hari sampai Minggu, dibulatkan ke bawah ke rupiah utuh. Di hari Minggu, sisanya ditulis untuk hari itu saja.',
+      'Kartu “Anggaran per tag atau dompet” di Ringkasan memasang batas belanja per bulan untuk satu tag di keterangan (misalnya #liburan) atau satu dompet. Batas tag membaca semua dompet bermata uang itu, tunai juga; batas dompet hanya dompet itu. Transaksi yang dikecualikan dari laporan tidak ikut. Menyimpan batas untuk tag atau dompet yang sudah punya batas akan menggantinya. Batasnya ikut “Cadangkan semuanya”.',
     ],
   },
   {
