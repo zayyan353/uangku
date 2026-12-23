@@ -749,6 +749,47 @@ def plain_without_balance(case):
     case.semantic_checks+=6
 
 
+def pasted_without_balance(case):
+    """MW-342b (idea 111): a Markdown table pasted as text goes through the same mapping and becomes ordinary records."""
+    p=case.page
+    before=stored_document(p)
+    nav(p,'Impor mutasi');p.get_by_role('button',name='CSV / Excel umum',exact=True).click()
+    p.get_by_label('Dompet impor',exact=True).select_option('eur')
+    paste=p.get_by_test_id('paste-import')
+    paste.locator('summary').click()
+    box=p.get_by_label('Tabel yang ditempel',exact=True);read=p.get_by_role('button',name='Baca teks yang ditempel',exact=True)
+    expect(read).to_be_disabled()
+    box.fill('cuma satu baris');read.click()
+    expect(p.locator('.generic-import-error')).to_contain_text('belum berbentuk tabel')
+    box.fill('Ini tabelnya:\n\n| date | description | amount |\n|---|---|---:|\n| 2026-10-29 | Synthetic manual euro | -25.25 |\n| 2026-10-30 | SYNTHETIC pasted credit | 100.00 |\n| 2026-10-31 | SYNTHETIC pasted \\| debit | -5.00 |\n\nSelesai.')
+    read.click()
+    expect(p.get_by_label('Baris judul kolom',exact=True)).to_be_visible()
+    expect(box).to_have_value('')
+    expect(p.get_by_label('Pemisah CSV',exact=True)).to_have_count(0)
+    expect(p.locator('.generic-import-loaded')).to_contain_text('Teks yang ditempel · 3 baris setelah judul')
+    expect(p.locator('.generic-sample-table')).to_contain_text('SYNTHETIC pasted | debit')
+    p.get_by_label('File ini tidak punya kolom saldo',exact=True).check()
+    p.get_by_label('Format tanggal',exact=True).select_option('iso')
+    p.get_by_label('Pemisah desimal',exact=True).select_option('.')
+    p.get_by_label('Konfirmasi mata uang file',exact=True).check()
+    p.get_by_role('button',name='Buat pratinjau catatan biasa',exact=True).click()
+    summary=p.get_by_test_id('plain-summary');expect(summary).to_be_visible()
+    expect(summary).to_have_attribute('data-rows','3');expect(summary).to_have_attribute('data-recorded','1')
+    case.unchanged()
+    for target in [paste,p.get_by_test_id('plain-preview')]:
+        area=target.bounding_box();assert area and area['x']>=-1 and area['x']+area['width']<=case.width+1,area
+    assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),'Horizontal page overflow'
+    paste.evaluate("el=>el.scrollIntoView({block:'start'})");case.screenshot('pasted-table')
+    p.get_by_role('button',name='Simpan 2 catatan biasa',exact=True).click()
+    expect(p.get_by_test_id('import-result')).to_contain_text('2 transaksi tersimpan')
+    saved=case.saved()
+    added=[row for row in saved['state']['entries'] if row['id'] not in {item['id'] for item in before['state']['entries']}]
+    assert sorted(row['note'] for row in added)==['SYNTHETIC pasted credit','SYNTHETIC pasted | debit'],added
+    assert saved['state']['wallets']==before['state']['wallets'],'Opening balance changed'
+    assert balance(saved,'eur')==balance(before,'eur')+10000-500
+    case.semantic_checks+=5
+
+
 def visual(case):
     p=case.page;dialog=case.manager()
     # This name is deliberately longer than a narrow-screen control (MW-287: the add list now shows Indonesian names and leaves fund codes such as UYI out).
@@ -823,6 +864,8 @@ def cases():
         ('generic-failed-replacement-cannot-revive-old-file',{'data':extended},failed_replacement_does_not_revive_file),
         ('generic-without-balance-saves-ordinary-records',{'data':manual},plain_without_balance),
         ('generic-without-balance-320-dark',{'data':manual,'width':320,'theme':'dark'},plain_without_balance),
+        ('pasted-table-saves-ordinary-records',{'data':manual},pasted_without_balance),
+        ('pasted-table-320-dark',{'data':manual,'width':320,'theme':'dark'},pasted_without_balance),
         ('visual-320-light-currency-mapping',{'data':extended,'width':320},visual),
         ('visual-320-dark-currency-mapping',{'data':extended,'width':320,'theme':'dark'},visual),
     ]

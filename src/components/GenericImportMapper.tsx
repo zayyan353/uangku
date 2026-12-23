@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { FileSpreadsheet, FolderOpen } from 'lucide-react';
+import { ClipboardPaste, FileSpreadsheet, FolderOpen } from 'lucide-react';
 import { parseGenericStatement, parseGenericWithoutBalance, readGenericTables, type GenericMapping, type GenericTable, type PlainImportPreview, type PlainImportRow } from '../lib/genericImport';
 import { readImportFile } from '../lib/fileReadThread';
+import { readPastedTable } from '../lib/pastedTable';
 import { guessCsvSeparator, guessDateFormat, guessDecimalSeparator, guessStatementOrder } from '../lib/genericImportHints';
 import { formatDate, formatMoney, type Entry, type Wallet } from '../lib/finance';
 import type { ImportPreview } from '../lib/importer';
@@ -49,15 +50,17 @@ export default function GenericImportMapper({ wallet, entries, disabled = false,
   const [dragging, setDragging] = useState(false), [reopened, setReopened] = useState(false);
   /** MW-135: opt-in per file. Rows become ordinary records; nothing is derived from a balance. */
   const [withoutBalance, setWithoutBalance] = useState(false);
+  /** MW-342b (idea 111): text typed or pasted into the box; the table read from it is kept in pastedRef. */
+  const [pasteText, setPasteText] = useState('');
   const [plain, setPlain] = useState<{ preview: PlainImportPreview; wallet: Wallet } | null>(null), [includeRecorded, setIncludeRecorded] = useState(false);
   function invalidate() { onInvalidate?.(); setPlain(null); setIncludeRecorded(false); }
   useEffect(() => { if (!hasPreview) setReopened(false); }, [hasPreview]);
   const input = useRef<HTMLInputElement>(null), generation = useRef(0), pending = useRef(false);
-  const bytesRef = useRef<ArrayBuffer | null>(null), alive = useRef(true), readAbort = useRef<AbortController | null>(null);
+  const pastedRef = useRef<string | null>(null), bytesRef = useRef<ArrayBuffer | null>(null), alive = useRef(true), readAbort = useRef<AbortController | null>(null);
   const walletRef = useRef(wallet), disabledRef = useRef(disabled); walletRef.current = wallet; disabledRef.current = disabled;
   useEffect(() => { alive.current = true; return () => { alive.current = false; generation.current++; readAbort.current?.abort(); }; }, []);
   useEffect(() => {
-    invalidate(); generation.current++; readAbort.current?.abort(); bytesRef.current = null; setTables([]); setSheetId(''); setFilename('');
+    invalidate(); generation.current++; readAbort.current?.abort(); bytesRef.current = null; pastedRef.current = null; setPasteText(''); setTables([]); setSheetId(''); setFilename('');
     setMapping(blank(wallet)); setConfirmed(false); setError(''); setDecimalChoice(''); setOrderChoice(''); setCsvChosen(false); setSeparatorGuessed(false); setWithoutBalance(false);
   }, [wallet.id, wallet.currency, wallet.name, wallet.kind, wallet.openingBalance]);
   const table = tables.find(item => item.id === sheetId);
@@ -70,7 +73,7 @@ export default function GenericImportMapper({ wallet, entries, disabled = false,
   }
   async function load(file?: File) {
     if (!file || pending.current || disabledRef.current) return;
-    invalidate(); bytesRef.current = null; setFilename(''); setTables([]); setSheetId(''); setConfirmed(false); setMapping(blank(walletRef.current)); setDecimalChoice(''); setOrderChoice('');
+    invalidate(); bytesRef.current = null; pastedRef.current = null; setFilename(''); setTables([]); setSheetId(''); setConfirmed(false); setMapping(blank(walletRef.current)); setDecimalChoice(''); setOrderChoice('');
     setCsvChosen(isCsvName(file.name)); setSeparatorGuessed(false); setWithoutBalance(false);
     if (file.size > 8 * 1024 * 1024) { setError('Ukuran file maksimal 8 MiB.'); return; }
     const attempt = ++generation.current, snapshot = { ...walletRef.current };
@@ -91,9 +94,25 @@ export default function GenericImportMapper({ wallet, entries, disabled = false,
     } catch (cause) { if (alive.current && attempt === generation.current) setError(cause instanceof Error ? cause.message : 'File belum dapat dibaca.'); }
     finally { pending.current = false; if (alive.current) setBusy(false); if (input.current) input.current.value = ''; }
   }
+  /** MW-342b: reads the pasted text into the same mapping steps as a file. Nothing leaves the browser. */
+  function readPaste() {
+    if (pending.current || disabledRef.current || !pasteText.trim()) return;
+    invalidate(); bytesRef.current = null; pastedRef.current = null; setTables([]); setSheetId(''); setFilename(''); setConfirmed(false);
+    setMapping(blank(walletRef.current)); setWithoutBalance(false); setSeparatorGuessed(false); setCsvChosen(false); setError('');
+    try {
+      const { table: pastedTable, layout } = readPastedTable(pasteText);
+      adoptTables([pastedTable]); pastedRef.current = pasteText; setFilename(pastedTable.name);
+      if (layout !== 'markdown') { setSeparator(layout); setSeparatorGuessed(true); setCsvChosen(true); }
+      // The rows now show in the sample table; the box is emptied so the text is not left on screen.
+      setPasteText('');
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Teks yang ditempel belum dapat dibaca.'); }
+  }
   function changeSeparator(value: ',' | ';' | '\t') {
     invalidate(); setSeparator(value); setSeparatorGuessed(false); setError(''); setConfirmed(false);
-    if (bytesRef.current && /\.(csv|tsv)$/i.test(filename)) {
+    if (pastedRef.current !== null) {
+      try { adoptTables([readPastedTable(pastedRef.current, value).table]); }
+      catch (cause) { setTables([]); setError(cause instanceof Error ? cause.message : 'Teks tidak sesuai pemisah.'); }
+    } else if (bytesRef.current && /\.(csv|tsv)$/i.test(filename)) {
       try { adoptTables(readGenericTables(bytesRef.current, filename, value)); }
       catch (cause) { setTables([]); setError(cause instanceof Error ? cause.message : 'CSV tidak sesuai pemisah.'); }
     }
@@ -124,7 +143,7 @@ export default function GenericImportMapper({ wallet, entries, disabled = false,
       const saved = await onSavePlain(plainRows, plain.wallet, plain.preview.rows);
       if (saved && alive.current) {
         // The file is cleared so the same rows cannot be saved twice by a second press.
-        setPlain(null); setIncludeRecorded(false); bytesRef.current = null; setTables([]); setSheetId(''); setFilename('');
+        setPlain(null); setIncludeRecorded(false); bytesRef.current = null; pastedRef.current = null; setTables([]); setSheetId(''); setFilename('');
         setMapping(blank(walletRef.current)); setConfirmed(false); setDecimalChoice(''); setOrderChoice(''); setCsvChosen(false); setWithoutBalance(false);
       }
     } catch (cause) { if (alive.current) setError(cause instanceof Error ? cause.message : 'Catatan belum tersimpan.'); }
@@ -163,12 +182,20 @@ export default function GenericImportMapper({ wallet, entries, disabled = false,
     <div className="panel-header"><div><h2>Impor CSV / Excel umum</h2><p>Pilih kolom file dan periksa nominal sebelum menyimpan.</p></div><FileSpreadsheet size={28} /></div>
     {folded && <div className="notice generic-import-folded" data-testid="mapping-folded"><span><strong>{hidden ? 'File mutasi' : filename}</strong> sudah dibaca dengan pemetaan ini. Pratinjaunya ada di bawah.</span><button type="button" className="button secondary small" disabled={controlsDisabled} onClick={() => setReopened(true)}>Ubah pemetaan</button></div>}
     <div hidden={folded}>
-    <p className="field-help generic-import-intro">File harus berisi satu rekening dan satu mata uang, dengan <strong>saldo setelah setiap transaksi</strong>. Saldo yang tidak tersedia tidak akan dibuat-buat. File dibaca di browser dan tidak dikirim ke server.{onSavePlain && ' File tanpa kolom saldo tetap bisa disimpan sebagai catatan biasa: pilih filenya, lalu centang “File ini tidak punya kolom saldo”.'}</p>
+    <p className="field-help generic-import-intro">File harus berisi satu rekening dan satu mata uang, dengan <strong>saldo setelah setiap transaksi</strong>. Saldo yang tidak tersedia tidak akan dibuat-buat. File dibaca di browser dan tidak dikirim ke server, begitu juga tabel yang ditempel.{onSavePlain && ' File tanpa kolom saldo tetap bisa disimpan sebagai catatan biasa: pilih filenya, lalu centang “File ini tidak punya kolom saldo”.'}</p>
     <div className={`generic-import-file${dragging ? ' dragging' : ''}`} onDragOver={event => { event.preventDefault(); if (!controlsDisabled) setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={event => { event.preventDefault(); setDragging(false); if (!controlsDisabled) void load(event.dataTransfer.files[0]); }}>
       <button type="button" className="button secondary" disabled={controlsDisabled} onClick={() => input.current?.click()}><FolderOpen size={16} />{busy ? 'Membaca…' : 'Pilih file CSV/Excel'}</button><span className="field-help">atau taruh file .csv, .tsv, atau .xlsx di sini · maksimal 8 MB</span>
       <input hidden ref={input} disabled={controlsDisabled} type="file" accept=".csv,.tsv,.xlsx" aria-label="File mutasi umum" onChange={event => void load(event.target.files?.[0])} />
     </div>
-    {csvChosen && <label className="field generic-import-separator"><span className="field-label">Pemisah CSV</span><select className="select-input" aria-label="Pemisah CSV" value={separator === '\t' ? 'tab' : separator} disabled={controlsDisabled} onChange={event => changeSeparator(event.target.value === 'tab' ? '\t' : event.target.value as ',' | ';')}><option value=",">Koma (,)</option><option value=";">Titik koma (;)</option><option value="tab">Tab</option></select>{separatorGuessed && <span className="field-help" data-testid="separator-guess">Ditebak dari isi file: {SEPARATOR_NAMES[separator]}. Ubah bila tabel contoh di bawah tampak salah.</span>}</label>}
+    <details className="generic-import-paste" data-testid="paste-import">
+      <summary>Atau tempel tabel sebagai teks</summary>
+      <p className="field-help">Untuk dompet yang belum punya file mutasi: tempel tabel dari spreadsheet, catatan, chat, atau tabel Markdown dengan garis <code>|---|</code>. Baris pertama berisi judul kolom. Kolomnya dipilih dengan langkah yang sama seperti file.</p>
+      <label className="field"><span className="field-label">Tabel yang ditempel</span>
+        <textarea className="field-input generic-paste-text" aria-label="Tabel yang ditempel" rows={5} spellCheck={false} autoComplete="off" disabled={controlsDisabled}
+          placeholder={'Tanggal | Keterangan | Nominal'} value={pasteText} onChange={event => setPasteText(event.target.value)} /></label>
+      <button type="button" className="button secondary" disabled={controlsDisabled || !pasteText.trim()} onClick={readPaste}><ClipboardPaste size={16} />Baca teks yang ditempel</button>
+    </details>
+    {csvChosen && <label className="field generic-import-separator"><span className="field-label">Pemisah CSV</span><select className="select-input" aria-label="Pemisah CSV" value={separator === '\t' ? 'tab' : separator} disabled={controlsDisabled} onChange={event => changeSeparator(event.target.value === 'tab' ? '\t' : event.target.value as ',' | ';')}><option value=",">Koma (,)</option><option value=";">Titik koma (;)</option><option value="tab">Tab</option></select>{separatorGuessed && <span className="field-help" data-testid="separator-guess">Ditebak dari isinya: {SEPARATOR_NAMES[separator]}. Ubah bila tabel contoh di bawah tampak salah.</span>}</label>}
     {table && <>
       <p className="field-help generic-import-loaded">{hidden ? 'File mutasi' : filename} · {Math.max(0, table.values.length - mapping.headerRow - 1)} baris setelah judul. Pilihan kolom awal hanya bantuan; periksa semuanya.</p>
       <div className="form-grid">
