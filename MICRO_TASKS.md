@@ -9752,6 +9752,13 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `categoryPacks.test.ts`, `CategoryManager.test.tsx` (MW-338a),
   `cashflow_browser.py` (category pack).
   *Belum terbukti:* iPhone dan iPad asli.
+- [x] **MW-338b — Paket kategori saat mulai pakai data sendiri (ide 105, bagian 2)** (S)
+  Jendela "Mulai dengan uangmu sendiri?" punya pilihan "Paket kategori siap
+  pakai" (awalnya Tanpa paket). Setelah catatan tersimpan, nama paketnya
+  ditambahkan ke pengaturan kategori lewat penyimpanan yang biasa. Kalau gagal,
+  catatannya tetap tersimpan dan pesannya menyuruh menambah lewat Kelola kategori.
+  *Tes:* `StartOwnModal.test.tsx`, `browser_smoke.py` (desktop, paket Pelajar).
+  *Belum terbukti:* iPhone dan iPad asli.
 
 - [x] **MW-329b — Beberapa profil, bagian 2: menu Profil (ide 50)** (M)
   “Profil” di menu akun membuka daftar profil di browser ini: tambah profil
