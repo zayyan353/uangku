@@ -541,7 +541,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
         <button type="button" className="button danger" disabled={disabled} onClick={onClose}>Buang isian</button>
       </div>
     </>}
-    <form onSubmit={submit} hidden={askDiscard}><fieldset className="fieldset-contents" disabled={disabled || !!existing && readOnlyEntryIds.has(existing.id)}><div className="modal-body">
+    <form onSubmit={submit} hidden={askDiscard} noValidate><fieldset className="fieldset-contents" disabled={disabled || !!existing && readOnlyEntryIds.has(existing.id)}><div className="modal-body">
       {(isWalletArchived(data, walletId) || type === 'transfer' && isWalletArchived(data, toWalletId) || existing && readOnlyEntryIds.has(existing.id)) && <div className="notice warning">Dompet terkait sudah diarsipkan. Pulihkan di menu Dompet sebelum menyimpan; isian tetap dipertahankan.</div>}
       {bankHint && bankHint.kind !== 'none' && <div className={`notice ${bankHint.pending ? 'warning' : ''} bank-operation-hint`} data-bank-operation={bankHint.kind}><strong>{bankHint.label}.</strong> {bankHint.warning}</div>}
       {(type === 'transfer' ? sourceDate > today() || destinationDate > today() : date > today()) && <div className="notice warning" role="note">Tanggal masa depan: catatan ini belum masuk saldo aktual sampai tanggal posting masing-masing tiba.</div>}

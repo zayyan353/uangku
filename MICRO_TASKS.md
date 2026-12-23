@@ -9079,3 +9079,12 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   dan pesannya memberi contoh 16000 atau 0,0291. Juga "Anda" diganti
   "kamu" di dua kalimat supaya sama dengan bagian lain.
   *Tes:* `referenceRates.test.ts`.
+
+- [x] **MW-289 — Isian kosong memakai pesan Uangku, bukan pesan browser** (S)
+  Ditemukan saat periksa standar Catat transaksi: menyimpan tanpa nominal
+  memunculkan "Please fill out this field." dari browser, yang mengikuti
+  bahasa perangkat (Inggris atau Turki). Formulir catat transaksi dan dompet
+  kini mematikan pesan browser dan memakai pesannya sendiri: "Isi nominalnya
+  dulu.", "Isi nama dompet terlebih dahulu.", "Pilih dompet tujuan yang
+  tersedia." Atribut required tetap ada untuk pembaca layar.
+  *Tes:* `moneyInputProblem.test.ts`, `formOwnMessages.test.ts`.

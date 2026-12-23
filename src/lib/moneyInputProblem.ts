@@ -9,6 +9,8 @@ import { parseMoney } from './finance';
  */
 export function moneyInputProblem(text: string, currency: Currency): string | null {
   if (parseMoney(text, currency) !== null) return null;
+  // MW-289: the forms no longer lean on the browser's own message, which follows the device language.
+  if (!text.trim()) return 'Isi nominalnya dulu.';
   if (/\d/.test(text) && parseMoney(text.replace(/\d/g, '0'), currency) !== null) return 'Nominalnya terlalu besar untuk dihitung dengan tepat.';
   const digits = currencyDigits(currency);
   if (digits === 0) return `Nominal belum terbaca. Tulis angka bulat, misalnya 1.500.000; ${currency} tidak memakai pecahan.`;

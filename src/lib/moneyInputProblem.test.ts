@@ -18,6 +18,7 @@ describe('moneyInputProblem', () => {
     expect(text).toContain('1.500.000');
     expect(text).not.toMatch(/tanpa pengelompokan/);
     expect(moneyInputProblem('abc', 'IDR')).toContain('1.500.000,50');
-    expect(moneyInputProblem('', 'IDR')).toContain('Nominal belum terbaca');
+    expect(moneyInputProblem('', 'IDR')).toBe('Isi nominalnya dulu.');
+    expect(moneyInputProblem('  ', 'TRY')).toBe('Isi nominalnya dulu.');
   });
 });

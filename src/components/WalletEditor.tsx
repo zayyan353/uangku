@@ -32,6 +32,7 @@ export default function WalletEditor({ existing, prompt, defaultCurrency, usage,
     event.preventDefault();
     if (saving.current || disabled) return;
     if (!existing && !currencies.includes(currency)) return setError('Mata uang pilihan sedang disembunyikan. Pilih mata uang aktif atau tampilkan kembali lewat Kelola mata uang.');
+    if (!name.trim()) return setError('Isi nama dompet terlebih dahulu.');
     const openingBalance = parseMoney(balance, currency);
     if (openingBalance === null) return setError(`Saldo awal: ${(moneyInputProblem(balance, currency) ?? 'nominal belum terbaca.').replace(/^./, letter => letter.toLowerCase())}`);
     const wallet: Wallet = { id, name: name.trim(), currency, kind, openingBalance };
@@ -44,7 +45,7 @@ export default function WalletEditor({ existing, prompt, defaultCurrency, usage,
     finally { saving.current = false; setBusy(false); }
   }
   return <Modal title={existing ? 'Atur dompet' : 'Tambah dompet'} subtitle="Satu dompet untuk satu tempat uang dan mata uang." onClose={guard.request}>
-    <form onSubmit={submit}><fieldset className="fieldset-contents" disabled={disabled || busy}><div className="modal-body form-grid">
+    <form onSubmit={submit} noValidate><fieldset className="fieldset-contents" disabled={disabled || busy}><div className="modal-body form-grid">
       {prompt && <p className="notice full" role="status">{prompt}</p>}
       {disabledReason && <div className="notice warning full" role="status">{disabledReason}</div>}
       <label className="field full"><span className="field-label">Nama dompet</span><input required maxLength={60} className="field-input" value={name} onChange={event => setName(event.target.value)} placeholder="Contoh: Ziraat utama, Papara" /></label>
