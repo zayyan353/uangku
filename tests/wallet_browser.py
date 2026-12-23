@@ -499,7 +499,8 @@ def archive_export_restore(case):
     p.get_by_label('File cadangan Uangku',exact=True).set_input_files(path)
     dialog=p.get_by_role('dialog',name='Pulihkan cadangan?',exact=True)
     dialog.get_by_role('button',name='Pulihkan data',exact=True).click()
-    expect(dialog).to_have_count(0);assert case.saved()==archived
+    # MW-331a: the copy of what is stored now is kept first, so the restore is written a moment after the dialog closes.
+    expect(dialog).to_have_count(0);expect(p.locator('.toast')).to_contain_text('Cadangan berhasil dipulihkan');assert case.saved()==archived
     assert without_archives(archived)==without_archives(before);case.semantic_checks+=2
     raw=case.raw_now();p.reload(wait_until='networkidle');case.unchanged(raw)
 
