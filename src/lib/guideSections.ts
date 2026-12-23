@@ -309,7 +309,8 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Belum tahu angkanya? Buka “Isi batas anggaran dari riwayat” di bawah daftar kategori, pilih rata-rata 3 bulan atau bulan lalu, lalu “Pakai batas ini”. Di tab Anggaran pada Kelola kategori ada tombol yang sama di “Isi dari riwayat”; kolomnya terisi, tapi baru tersimpan setelah “Simpan pengaturan”.',
       'Kalau batas seluruh pengeluaran diisi, di bawahnya ada grafik laju belanja: garis putus-putus adalah laju ideal sampai akhir bulan, garis penuh adalah belanja yang sudah terjadi. Kalimat di bawahnya bilang lebih cepat, sesuai, atau di bawah laju. Kategori yang punya anggaran sendiri juga dapat grafik laju yang lebih kecil di bawah barisnya.',
       'Centang “Sisa anggaran bulan lalu ikut ke bulan ini” di bawah daftar kategori kalau sisa bulan lalu mau menambah batas bulan ini. Yang lewat bulan lalu ikut mengurangi. Hanya satu bulan yang ikut, dan batas yang kamu atur tidak berubah. Sisa anggaran di formulir pengeluaran dan Salin ringkasan untuk AI memakai batas yang sama.',
-      'Kartu “Anggaran mingguan” di Ringkasan memasang satu batas belanja per minggu, Senin sampai Minggu. Kartu itu menunjukkan yang sudah terpakai, sisa minggu ini, dan kira-kira berapa per hari sampai Minggu, dibulatkan ke bawah ke rupiah utuh. Di hari Minggu, sisanya ditulis untuk hari itu saja.',
+      'Kartu “Anggaran mingguan” di Ringkasan memasang satu batas belanja per minggu, biasanya Senin sampai Minggu. Kartu itu menunjukkan yang sudah terpakai, sisa minggu ini, dan kira-kira berapa per hari sampai akhir minggu, dibulatkan ke bawah ke rupiah utuh. Di hari terakhir minggu, sisanya ditulis untuk hari itu saja.',
+      'Kalau jadwal shift-mu mulai di hari lain, pilih Senin, Sabtu, atau Minggu di “Minggu mulai hari” pada kartu yang sama. Pilihan itu juga dipakai “Rekap mingguan” dan ikut file “Cadangkan semuanya”. Kalender tanpa jajan dan tantangan 52 minggu tetap mulai Senin.',
       'Kartu “Anggaran per tag atau dompet” di Ringkasan memasang batas belanja per bulan untuk satu tag di keterangan (misalnya #liburan) atau satu dompet. Batas tag membaca semua dompet bermata uang itu, tunai juga; batas dompet hanya dompet itu. Transaksi yang dikecualikan dari laporan tidak ikut. Menyimpan batas untuk tag atau dompet yang sudah punya batas akan menggantinya. Batasnya ikut “Cadangkan semuanya”.',
     ],
   },
@@ -381,7 +382,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     summary: 'Ke mana uangmu pergi minggu ini, dibandingkan dengan minggu lalu.',
     open: 'overview',
     steps: [
-      'Buka kartu “Rekap mingguan” di Ringkasan. Bilah paling kanan adalah minggu ini (Senin sampai Minggu).',
+      'Buka kartu “Rekap mingguan” di Ringkasan. Bilah paling kanan adalah minggu ini, mulai dari hari yang dipilih di “Minggu mulai hari” pada kartu “Anggaran mingguan” (biasanya Senin).',
       'Pilih bilah minggu lain untuk melihat rekap minggu itu; ada 12 minggu terakhir.',
       'Baca pengeluaran per hari, tiga kategori teratas, belanja paling besar, dan tempat yang paling sering kamu datangi.',
     ],

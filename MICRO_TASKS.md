@@ -9761,3 +9761,11 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   menghitung urutan hari dari pilihan itu. Pilihan ikut "Cadangkan semuanya" dan pemulihannya.
   *Tes:* `weekStart.test.ts`, `fullBackup.test.ts`, `persistence.test.ts`.
   *Belum terbukti:* anggaran mingguan, rekap mingguan, dan pemilihnya di layar menyusul di MW-344b.
+- [x] **MW-344b — Hari awal minggu di anggaran dan rekap mingguan (ide 116, bagian 2)** (S)
+  "Anggaran mingguan" punya pilihan "Minggu mulai hari" (Senin, Sabtu, atau Minggu) yang disimpan lewat
+  `lib/weekStartStore.ts` dan `hooks/useWeekStart.ts`. `weekStatus` dan `weeklyRecap` menerima hari awal itu,
+  dan "Rekap mingguan" mengurutkan nama harinya dari hari yang sama. Kalender tanpa jajan, tantangan 52 minggu,
+  dan aturan menabung tetap mulai Senin. Panduan diperbarui.
+  *Tes:* `weeklyRecap.test.ts`, `WeeklyBudgetCard.test.tsx`, `WeeklyRecapCard.test.tsx`,
+  `cashflow_browser.py` (weekly-budget).
+  *Belum terbukti:* tampilan di iPhone dan iPad asli.

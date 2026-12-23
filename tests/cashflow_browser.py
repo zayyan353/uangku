@@ -5064,7 +5064,7 @@ def tidy_check(case):
 
 
 def weekly_budget(case):
-    """MW-213a: one limit per week, Monday to Sunday, under its own key; the ledger bytes never change."""
+    """MW-213a: one limit per week, Monday to Sunday, under its own key; MW-344b moves the first day; the ledger bytes never change."""
     page = case.page
     page.clock.set_system_time('2026-12-16T12:00:00Z')
     page.evaluate('window.dispatchEvent(new Event("focus"))')
@@ -5094,6 +5094,18 @@ def weekly_budget(case):
     assert not contrast['failures'], contrast['failures']
     card.screenshot(path=str(case.args.output / f'{case.name}.png'))
     case.assert_unchanged()
+    # MW-344b: a Saturday start moves the week to 12-18 December, so Sunday 13 counts too; Monday again removes the key.
+    week_key = 'uangku:week-start:v1'
+    card.get_by_label('Minggu mulai hari', exact=True).select_option('sabtu')
+    expect(card.get_by_test_id('weekly-budget-message')).to_have_text('Minggu sekarang dihitung Sabtu sampai Jumat, juga di “Rekap mingguan”.')
+    assert json.loads(page.evaluate('(key) => localStorage.getItem(key)', week_key)) == {'first': 'sabtu'}
+    expect(card.get_by_test_id('weekly-budget-range')).to_have_text('12 Des 2026 sampai 18 Des 2026')
+    expect(card.get_by_test_id('weekly-budget-spent')).to_have_attribute('data-amount', '29000')
+    expect(page.get_by_test_id('weekly-recap').locator('.recap-day-name').first).to_have_text('Sab')
+    case.assert_unchanged()
+    card.get_by_label('Minggu mulai hari', exact=True).select_option('senin')
+    expect(card.get_by_test_id('weekly-budget-range')).to_have_text('14 Des 2026 sampai 20 Des 2026')
+    assert page.evaluate('(key) => localStorage.getItem(key)', week_key) is None
     # A smaller limit goes over; clearing the field removes the key.
     card.get_by_role('button', name='Ubah batas mingguan', exact=True).click()
     card.get_by_label('Batas per minggu', exact=True).fill('150')

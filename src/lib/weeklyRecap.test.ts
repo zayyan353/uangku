@@ -74,3 +74,18 @@ describe('MW-204a weekly recap', () => {
     expect(() => weeklyRecap(source(), 'TRY', '2026-02-30')).toThrow(/tidak valid/);
   });
 });
+
+describe('MW-344b: weeks from another first day', () => {
+  it('starts each week on Saturday or Sunday when chosen', () => {
+    expect(weekStart('2026-12-16', 'sabtu')).toBe('2026-12-12');
+    expect(weekStart('2026-12-12', 'sabtu')).toBe('2026-12-12');
+    expect(weekStart('2026-12-18', 'sabtu')).toBe('2026-12-12');
+    expect(weekStart('2026-12-16', 'minggu')).toBe('2026-12-13');
+    expect(weekStart('2026-12-19', 'minggu')).toBe('2026-12-13');
+    const data = source(entry('fri', 100, '2026-12-11'), entry('sat', 300, '2026-12-12'), entry('wed', 200, today));
+    const weeks = weeklyRecap(data, 'TRY', today, undefined, undefined, undefined, 'sabtu');
+    expect(weeks).toHaveLength(RECAP_WEEKS);
+    expect(weeks[11]).toMatchObject({ start: '2026-12-12', end: '2026-12-18', current: true, elapsed: 5, total: 500, days: [300, 0, 0, 0, 200, 0, 0] });
+    expect(weeks[10]).toMatchObject({ start: '2026-12-05', end: '2026-12-11', total: 100 });
+  });
+});
