@@ -218,7 +218,10 @@ def run_case(browser, args, output, mobile):
         expect(page.get_by_text('Uang masuk rekening', exact=True)).to_be_visible()
         expect(page.get_by_text('Uang keluar rekening', exact=True)).to_be_visible()
         expect(page.get_by_label('Bulan laporan', exact=True)).to_have_value('2025-01')
-        expect(page.get_by_test_id('cashflow-period')).to_have_text('1 Jan 2025 – 31 Jan 2025')
+        # MW-275: a phone names the dates once, on the balance card.
+        expect(page.locator('.balance-period') if mobile else page.get_by_test_id('cashflow-period')).to_have_text('1 Jan 2025 – 31 Jan 2025')
+        if mobile:
+            expect(page.get_by_test_id('cashflow-period')).to_have_count(0)
         page.get_by_role('button', name='TL Lira Turki', exact=True).click()
         page.get_by_label('Bulan laporan', exact=True).select_option('2026-10')
         unchanged()
