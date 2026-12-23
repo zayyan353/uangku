@@ -9501,3 +9501,23 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   `fullBackup.test.ts` (MW-327a), `persistence.test.ts`,
   `wallet_browser.py` `wallet-groups-subtotals-ledger-unchanged`.
   *Belum terbukti:* tampilan di iPhone dan iPad asli (`docs/cek-perangkat-asli.md`).
+- [x] **MW-329a — Beberapa profil, bagian 1: mesin penukar profil (ide 50)** (M)
+  Profil yang terbuka tetap memakai kunci penyimpanan biasa, jadi semua bagian
+  app (termasuk “Cadangkan semuanya” dan pemulihannya) otomatis hanya membaca
+  dan menulis profil yang terbuka, sesuai pilihan pemilik 23 Des 2026 (“Profil
+  yang dibuka”). Profil lain diparkir di satu kunci masing-masing
+  (`uangku:profile:<id>:v1`) sebagai salinan persis teks kuncinya. Membuka profil
+  lain memarkir profil yang terbuka dulu secara utuh, baru menulis profil tujuan
+  ke kunci biasa; tanda `switching` di `uangku:profiles:v1` membuat tab yang
+  tertutup di tengah jalan diselesaikan atau dibatalkan saat app dibuka lagi.
+  Profil pertama adalah data yang sudah ada dan tidak dipindah sampai profil
+  kedua dibuka; browser dengan satu profil tidak menyimpan daftar apa pun.
+  `PROFILE_KEYS` dan `DEVICE_KEYS` menyebut setiap kunci: tema, privasi,
+  keterbacaan, dan bahasa ikut browser; catatan, kategori, semua data sampingan,
+  tanggal cadangan terakhir, pilihan dompet terakhir, dan nama panggilan ikut
+  profil. Tes menolak kunci baru yang belum digolongkan. Paling banyak 8 profil.
+  Kalau penyimpanan penuh, profil tidak diganti dan isi yang terbuka utuh.
+  Bagian ini belum terlihat di layar; menu profilnya di MW-329b.
+  *Tes:* `profiles.test.ts` (bolak-balik persis per byte, penyimpanan penuh,
+  pemulihan tab yang tertutup di tengah jalan, nama dan batas, daftar rusak,
+  semua kunci tergolong).
