@@ -16,6 +16,7 @@ import { renameCategoryInBudgets, renameCategoryInSettings, type CategoryRename 
 import { unreadableCategorySettingsFileName } from '../lib/categorySettingsRescue';
 import { formatMoneyInput } from '../lib/moneyFormatting';
 import type { BudgetSuggestion, BudgetSuggestions } from '../lib/budgetSuggest';
+import { addCategoryPack, CATEGORY_PACKS, type CategoryPackId } from '../lib/categoryPacks';
 
 const UNCATEGORIZED = 'Belum dikategorikan';
 type ManagerTab = 'names' | 'budgets' | 'rules' | 'files';
@@ -63,6 +64,7 @@ export default function CategoryManager({ newerVersion = false, unreadableRaw, s
   const [renames, setRenames] = useState<CategoryRename[]>([]);
   const [renaming, setRenaming] = useState<{ from: string; to: string; updateEntries: boolean } | null>(null);
   const [newName, setNewName] = useState('');
+  const [packId, setPackId] = useState<CategoryPackId>('pelajar');
   const { hidden } = usePrivacyAmounts();
   const [keyword, setKeyword] = useState('');
   const [ruleCategory, setRuleCategory] = useState(settings.names.find(name => name !== UNCATEGORIZED) ?? '');
@@ -144,6 +146,13 @@ export default function CategoryManager({ newerVersion = false, unreadableRaw, s
     // Keep partial keyword edits in this draft; full validation runs on save.
     setDraft(current => ({ ...current, rules: current.rules.map(rule => rule.id === id ? { ...rule, ...change } : rule) }));
     setError(''); setMessage('');
+  }
+  function addPack() {
+    if (busyRef.current) return;
+    try {
+      const { settings: next, added, label } = addCategoryPack(validateCategorySettings(draft), packId);
+      update(next, added ? `${added} kategori dari paket ${label} ditambahkan ke formulir. Klik Simpan pengaturan untuk menyimpannya.` : `Semua kategori paket ${label} sudah ada.`);
+    } catch (reason) { setError(errorMessage(reason)); }
   }
   function addBundledKeywords() {
     if (busyRef.current) return;
@@ -268,6 +277,11 @@ export default function CategoryManager({ newerVersion = false, unreadableRaw, s
               <label className="field"><span className="field-label">Nama kategori baru</span><input className="field-input" aria-label="Nama kategori baru" maxLength={80} value={newName} placeholder="Contoh: Belanja kebutuhan harian" onChange={event => setNewName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addName(); } }} /></label>
               <button type="button" className="button secondary" disabled={draft.names.length >= 100 || !newName.trim()} onClick={addName}><Plus size={16} /> Tambah kategori</button>
             </div>
+            <div className="category-manager-add category-pack" data-testid="category-pack">
+              <label className="field"><span className="field-label">Paket kategori siap pakai</span><select className="select-input" aria-label="Paket kategori siap pakai" value={packId} onChange={event => setPackId(event.target.value as CategoryPackId)}>{CATEGORY_PACKS.map(pack => <option key={pack.id} value={pack.id}>{pack.label}</option>)}</select></label>
+              <button type="button" className="button secondary" onClick={addPack}><Plus size={16} /> Tambahkan paket</button>
+            </div>
+            <p className="field-help category-pack-names" data-testid="category-pack-names">Isinya: {CATEGORY_PACKS.find(pack => pack.id === packId)?.names.join(', ')}. Yang sudah ada tidak ditambah dua kali.</p>
             <ul className="category-manager-names">{draft.names.map(name => renaming?.from === name ? <li key={name} className="category-rename" data-testid="category-rename">
               <label className="field"><span className="field-label">Nama baru untuk “{name}”</span><input className="field-input" aria-label={`Nama baru untuk kategori ${name}`} maxLength={80} autoFocus value={renaming.to} onChange={event => { setRenaming({ ...renaming, to: event.target.value }); setError(''); }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); applyRename(); } else if (event.key === 'Escape') { event.stopPropagation(); setRenaming(null); } }} /></label>
               {recordsNamed(name) > 0 ? <label className="checkbox-row"><input type="checkbox" aria-label="Ganti juga di catatan lama" checked={renaming.updateEntries} onChange={event => setRenaming({ ...renaming, updateEntries: event.target.checked })} /><span>Ganti juga di {recordsNamed(name)} catatan lama. Tanpa centang, catatan itu tetap bernama “{name}”.</span></label> : <span className="field-help">Belum ada catatan yang memakai nama ini.</span>}

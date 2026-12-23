@@ -473,6 +473,29 @@ def rename_category(case):
     assert 'Kategori pindah' in p.evaluate('(key)=>JSON.parse(localStorage.getItem(key)).names', SETTINGS)
 
 
+def category_pack(case):
+    """MW-338a (idea 105): a ready-made pack adds only the missing names, and only after Simpan pengaturan."""
+    p = case.page
+    dialog = case.manager()
+    pack = dialog.get_by_test_id('category-pack')
+    pack.get_by_label('Paket kategori siap pakai', exact=True).select_option('perantau')
+    expect(dialog.get_by_test_id('category-pack-names')).to_contain_text('Izin tinggal, Tiket pulang')
+    pack.get_by_role('button', name='Tambahkan paket', exact=True).click()
+    expect(dialog.get_by_role('status')).to_contain_text('6 kategori dari paket Perantau ditambahkan ke formulir.')
+    case.unchanged()  # Nothing is written until the settings are saved.
+    before = p.evaluate('(key)=>JSON.parse(localStorage.getItem(key))', SETTINGS)
+    pack.get_by_role('button', name='Tambahkan paket', exact=True).click()
+    expect(dialog.get_by_role('status')).to_contain_text('Semua kategori paket Perantau sudah ada.')
+    assert not p.evaluate('document.documentElement.scrollWidth>innerWidth+1'), 'page overflow'
+    case.save_manager(dialog)
+    after = p.evaluate('(key)=>JSON.parse(localStorage.getItem(key))', SETTINGS)
+    added = ['Izin tinggal', 'Tiket pulang', 'Kirim uang ke keluarga', 'Biaya kirim uang', 'Kartu SIM & roaming', 'Kiriman keluarga']
+    assert after['names'][-6:] == added, after['names']
+    if before:
+        assert after['names'][:-6] == before['names'] and after['rules'] == before['rules']
+    case.unchanged()
+
+
 def budget_field(dialog, name):
     """The Anggaran tab lists only categories that have a limit; others are added from "Tambah anggaran"."""
     dialog.get_by_role('tab', name=re.compile('^Anggaran')).click()
@@ -1994,6 +2017,8 @@ def main():
              ('category-unload-unapplied-fields', {}, category_unload),
              ('rename-category-desktop', {}, rename_category),
              ('rename-category-mobile-dark', {'width': 390, 'theme': 'dark'}, rename_category),
+             ('category-pack-desktop', {}, category_pack),
+             ('category-pack-mobile-dark', {'width': 390, 'theme': 'dark'}, category_pack),
              ('manager-mobile-dark', {'width': 390, 'theme': 'dark'}, manager_lifecycle),
              ('full-backup-desktop', {}, category_suite_case),
              ('full-backup-mobile', {'width': 390, 'theme': 'dark'}, category_suite_case),

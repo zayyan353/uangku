@@ -10,6 +10,8 @@
 .category-manager-add { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 12px; }
 .category-manager-add .field { flex: 1; margin-bottom: 0; }
 .category-manager-add .button { flex-shrink: 0; }
+.category-manager-add.category-pack { margin-bottom: 4px; }
+.category-pack-names { margin: 0 0 12px; }
 .category-manager-names { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; list-style: none; margin: 0; padding: 0; }
 .category-manager-names li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 8px 8px; background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); }
 .category-manager-names li > span { overflow-wrap: anywhere; font-size: var(--text-md); line-height: 1.6; }
