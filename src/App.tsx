@@ -360,8 +360,11 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   async function runConfirmation() {
     if (!confirm || mutationInFlight.current || confirm.requireReason && !confirmReason.trim()) return;
     const request = confirm; setConfirm(null);
+    // MW-331a: a restore keeps a copy of what is stored first, so the status reads as saving from the press on.
+    setStepBusy(true);
     try { await request.action(confirmReason.trim(), confirmBankAnnotations); }
     catch (error) { notifyError(error instanceof Error ? error.message : 'Perubahan ditolak; catatan lama dipertahankan.'); }
+    finally { setStepBusy(false); }
   }
   function openWallet(value: Wallet | 'new', prompt = '') {
     if (mutationInFlight.current || value !== 'new' && (value.kind === 'cash' || isWalletArchived(data, value.id))) return;
@@ -478,6 +481,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   // apart from it, so a file problem is only reported. Sample data, an empty or unreadable profile and unsaved work never
   // reach the file, and "Cadangan terakhir" is left to the backups the user makes by hand.
   const stepSnapshot = useStepSnapshot();
+  const [stepBusy, setStepBusy] = useState(false);
   const autoBackup = useAutoBackupFile({
     eligible: !data.demo && !blocked && ledger.supported && !ledger.dirty && !ledger.pending && ledger.revisionToken !== null && state.entries.length > 0,
     ledgerRaw: ledger.revisionToken, settingsRaw: categoryPreferences.raw, budgetsRaw: categoryPreferences.budgetsRaw, templatesRaw: transactionTemplates.raw,
@@ -1477,7 +1481,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             data-testid="save-status"
           >
             <span className="status-dot" />
-            <span className="save-pill-text">{sampleOnly ? 'Data contoh' : ledger.label}</span>
+            <span className="save-pill-text">{sampleOnly ? 'Data contoh' : stepBusy ? 'Sedang menyimpan…' : ledger.label}</span>
           </span>}{persistenceNote && <button
             type="button"
             className="local-indicator persistence-indicator"
