@@ -9634,3 +9634,12 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `semesterCosts.test.ts` (MW-335c), `SemesterCostsCard.test.tsx`,
   `cashflow_browser.py` (semester costs).
   *Belum terbukti:* iPhone dan iPad asli.
+- [x] **MW-336a — Pemasukan per sumber (ide 103, bagian 1)** (S)
+  Kartu baru "Pemasukan per sumber" di Ringkasan: pemasukan terkonfirmasi dari
+  paling banyak 6 bulan penuh terakhir dipisah menurut kategorinya, dengan porsi,
+  rata-rata per bulan, dan stabil / naik turun / tidak tiap bulan. Kalau semua
+  ada di satu kategori, kartunya menyarankan memisahkan kategori. Hanya membaca;
+  tidak ada kunci baru.
+  *Tes:* `incomeSources.test.ts`, `IncomeSourcesCard.test.tsx`,
+  `cashflow_browser.py` (income sources).
+  *Belum terbukti:* iPhone dan iPad asli.

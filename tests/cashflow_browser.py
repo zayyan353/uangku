@@ -3561,6 +3561,35 @@ def wallet_interest(case):
     case.assert_unchanged()
 
 
+def income_sources(case):
+    """MW-336a (idea 103): income split by category over the last full months; only a reading, nothing stored."""
+    page = case.page
+    page.clock.set_system_time('2026-12-16T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    card = page.get_by_test_id('income-sources')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    expect(card).to_contain_text('Dari pemasukan Oktober 2026 sampai November 2026')
+    rows = card.get_by_test_id('income-source')
+    expect(rows).to_have_count(2)
+    expect(rows.nth(0)).to_contain_text('Gaji')
+    expect(rows.nth(0)).to_have_attribute('data-share', '8000')
+    expect(rows.nth(0)).to_have_attribute('data-steadiness', 'steady')
+    expect(rows.nth(1)).to_contain_text('Tip')
+    expect(rows.nth(1)).to_have_attribute('data-steadiness', 'varies')
+    area = card.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    # Hidden amounts hide the source names and the numbers.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(rows.nth(0)).to_contain_text('Sumber 1')
+    expect(card).not_to_contain_text('Gaji')
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    case.assert_unchanged()
+
+
 def semester_costs(case):
     """MW-335b (idea 102): start-of-semester costs under their own key; last semester's figure is only read, ledger bytes never change."""
     page = case.page
@@ -5214,6 +5243,14 @@ def cases():
     ], [wallet(opening=1_000_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'semester-costs-{width}-{theme}', {'width': width, 'theme': theme, 'data': semester_data}, semester_costs))
+    sources_data = document([
+        entry('salary-oct', 80_000, 'income', date='2026-10-05', category='Gaji'),
+        entry('salary-nov', 80_000, 'income', date='2026-11-05', category='Gaji'),
+        entry('tip-oct', 10_000, 'income', date='2026-10-20', category='Tip'),
+        entry('tip-nov', 30_000, 'income', date='2026-11-20', category='Tip'),
+    ], [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'income-sources-{width}-{theme}', {'width': width, 'theme': theme, 'data': sources_data}, income_sources))
     worth_data = document([], [wallet(opening=1_000_000), wallet('cash', 'Synthetic cash', opening=50_000, kind='cash')])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'net-worth-{width}-{theme}', {'width': width, 'theme': theme, 'data': worth_data}, net_worth))
