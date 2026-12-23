@@ -149,6 +149,10 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   const saving = useRef(false);
   const [askDiscard, setAskDiscard] = useState(false);
   const [templateName, setTemplateName] = useState<string | null>(null);
+  // MW-290: on a phone the name field opened below the fold, so the Save button was out of sight.
+  const templatePanel = useRef<HTMLDivElement>(null);
+  const templateOpen = templateName !== null;
+  useEffect(() => { if (templateOpen) templatePanel.current?.scrollIntoView?.({ block: 'nearest' }); }, [templateOpen]);
   const initialTemplateName = useRef('');
   const [templateError, setTemplateError] = useState('');
   const [savedTemplateName, setSavedTemplateName] = useState('');
@@ -626,12 +630,12 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
           ? `Kalau disimpan, ${merchantsOver.length === 1 ? 'satu tempat' : `${merchantsOver.length} tempat`} yang dipantau lewat batas ${monthPeriod}.`
           : merchantsOver.map(row => `Kalau disimpan, pantauan “${row.watch.name}” ${monthPeriod} jadi ${formatMoney(row.spent, row.watch.currency)} dari batas ${formatMoney(row.watch.limit, row.watch.currency)}, lewat ${formatMoney(-row.left, row.watch.currency)}.`).join(' ')}</span>}</label>
         {canTemplate && <div className="field full template-save">
-          {templateName === null ? <button type="button" className="button secondary small" onClick={openTemplate}><BookmarkPlus size={16} /> Simpan sebagai template</button> : <div className="template-save-panel" aria-busy={templateSaving}>
+          {templateName === null ? <button type="button" className="button secondary small" onClick={openTemplate}><BookmarkPlus size={16} /> Simpan sebagai template</button> : <div ref={templatePanel} className="template-save-panel" aria-busy={templateSaving}>
             <label className="field"><span className="field-label">Nama template</span><input className="field-input" aria-label="Nama template" maxLength={60} value={templateName} disabled={templateSaving} onChange={e => { setTemplateName(e.target.value); setTemplateError(''); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void saveTemplate(); } }} /><span className="field-help">{type === 'transfer' ? 'Menyimpan dompet asal dan tujuan, nominal yang keluar, biaya tambahan, dan keterangan di atas. Kurs dan tanggal tidak disimpan.' : 'Menyimpan jenis, dompet, kategori, nominal, dan keterangan di atas.'} Kosongkan nominal bila jumlahnya berubah-ubah. Tidak mencatat transaksi.</span></label>
             <div className="template-save-actions"><button type="button" className="button secondary small" disabled={templateSaving} onClick={() => { setTemplateName(null); setTemplateError(''); }}>Batal</button><button type="button" className="button primary small" disabled={templateSaving} onClick={() => void saveTemplate()}><BookmarkPlus size={16} /> {templateSaving ? 'Menyimpan…' : 'Simpan template'}</button></div>
           </div>}
           {templateError && <p className="notice error" role="alert">{templateErrorText(templateError)}</p>}
-          {savedTemplateName && <p className="notice success" role="status">Template{!hidden && ` “${savedTemplateName}”`} tersimpan. Transaksi belum dicatat; klik Simpan transaksi bila ingin mencatatnya sekarang.</p>}
+          {savedTemplateName && <p className="notice success" role="status">Template{!hidden && ` “${savedTemplateName}”`} tersimpan. Transaksi belum dicatat; pilih Simpan transaksi bila ingin mencatatnya sekarang.</p>}
         </div>}
         {existing && <SourceDetails data={data} entry={existing} />}
         {showReason && <label className="field full"><span className="field-label">Alasan perubahan finansial atau tanggal</span><input aria-label="Alasan perubahan" className="field-input" maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} placeholder="Contoh: koreksi nominal sesuai bukti pembayaran" /><span className="field-help">Kategori dan keterangan dapat dirapikan; data bank asli tetap disimpan terpisah.</span></label>}

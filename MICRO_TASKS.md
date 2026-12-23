@@ -9088,3 +9088,11 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   dulu.", "Isi nama dompet terlebih dahulu.", "Pilih dompet tujuan yang
   tersedia." Atribut required tetap ada untuk pembaca layar.
   *Tes:* `moneyInputProblem.test.ts`, `formOwnMessages.test.ts`.
+
+- [x] **MW-290 — Kolom nama template langsung terlihat di HP** (S)
+  Ditemukan saat periksa standar Template: di layar HP, menekan "Simpan
+  sebagai template" membuka kolom nama di bawah layar, jadi tombol Simpan
+  template tidak terlihat. Kini bagian itu digeser ke layar. Pesan "klik
+  Simpan transaksi" menjadi "pilih Simpan transaksi", dan Panduan menulis
+  "Ketuk atau klik judul transaksi".
+  *Tes:* `touchWords.test.ts`.
