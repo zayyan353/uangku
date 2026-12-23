@@ -38,6 +38,7 @@ import { useBuildUpdate } from './hooks/useBuildUpdate';
 import { useBudgetRollover } from './hooks/useBudgetRollover';
 import { useMonthLocks } from './hooks/useMonthLocks';
 import ReceiptPhotosField from './components/ReceiptPhotosField';
+import FrequentPlacesCard from './components/FrequentPlacesCard';
 import { useEntryPlaces } from './hooks/useEntryPlaces';
 import { withEntryPlace } from './lib/entryPlaces';
 import { useReceiptPhotos } from './hooks/useReceiptPhotos';
@@ -1729,6 +1730,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             setMonth(targetMonth);
           }} />
           <TopMerchantsCard data={data} currency={currency} today={clockDay} />
+          {!data.demo && <FrequentPlacesCard data={data} rows={entryPlaces.rows} error={entryPlaces.error} />}
           <WeeklyRecapCard data={data} currency={currency} today={clockDay} postings={postingContext} />
           <AgeOfMoneyCard data={data} currency={currency} today={clockDay} />
           {!data.demo && <EmergencyFundCard demo={false} data={data} currency={currency} today={clockDay} postings={postingContext} onRecord={recordTransfer} />}

@@ -3732,6 +3732,91 @@ def photo_attach(case):
     assert page.evaluate('() => Object.keys(localStorage).sort()') == keys, 'Photos went into localStorage'
 
 
+def entry_places(case):
+    """MW-348c (idea 113): a location read on request is kept with the transaction, listed as a place, and suggests its category."""
+    page, key = case.page, 'uangku:entry-places:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    # A made-up point; the browser grants it only in this test.
+    case.context.grant_permissions(['geolocation'])
+    case.context.set_geolocation({'latitude': -7.25, 'longitude': 112.75, 'accuracy': 12})
+    assert stored() is None
+    card = page.get_by_test_id('frequent-places')
+    card.scroll_into_view_if_needed()
+    card.locator('.fold-toggle').click()
+    expect(card.get_by_test_id('frequent-places-empty')).to_contain_text('tekan “Simpan lokasi sekarang”')
+    case.assert_unchanged()
+    # Two earlier coffees nearby, then a third recorded with the location button.
+    page.evaluate('([key, value]) => localStorage.setItem(key, value)', [key, compact([
+        {'entryId': 'place-1', 'lat': -7.2502, 'lon': 112.75}, {'entryId': 'place-2', 'lat': -7.2499, 'lon': 112.7501}])])
+    page.reload(wait_until='networkidle')
+    page.get_by_role('button', name='Catat transaksi', exact=True).first.click()
+    dialog = page.get_by_role('dialog')
+    dialog.get_by_label('Nominal', exact=True).fill('20')
+    dialog.get_by_label(re.compile('^Keterangan')).fill('Kopi lokasi sintetis')
+    dialog.get_by_label(re.compile('^Kategori')).select_option('Makan & minum')
+    field = dialog.get_by_test_id('entry-place')
+    field.scroll_into_view_if_needed()
+    field.get_by_role('button', name='Simpan lokasi sekarang', exact=True).click()
+    expect(field.get_by_role('status')).to_have_text('Lokasi terbaca, akurat sekitar 12 m. Ikut tersimpan saat kamu menekan Simpan transaksi.')
+    assert len(json.loads(stored())) == 2, 'The point was kept before Simpan transaksi'
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'entry-place'
+    case.contrasts.append(result)
+    assert not result['failures'], result['failures']
+    area = field.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    field.screenshot(path=str(case.args.output / f'{case.name}-form.png'))
+    dialog.get_by_role('button', name='Simpan transaksi', exact=True).click()
+    expect(dialog).to_have_count(0)
+    page.wait_for_function('(key) => JSON.parse(localStorage.getItem(key) || "[]").length === 3', arg=key)
+    saved = stored_document(page)
+    added = next(item for item in saved['state']['entries'] if item['note'] == 'Kopi lokasi sintetis' and item['id'] not in ('place-1', 'place-2'))
+    assert json.loads(stored())[-1] == {'entryId': added['id'], 'lat': -7.25, 'lon': 112.75, 'accuracy': 12}, stored()
+    # The place is listed once it has three transactions.
+    nav(page, 'Ringkasan')
+    card.scroll_into_view_if_needed()
+    if card.locator('.fold-toggle[aria-expanded="false"]').count():
+        card.locator('.fold-toggle').click()
+    row = card.get_by_test_id('frequent-place-row')
+    expect(row).to_have_count(1)
+    expect(row).to_have_attribute('data-visits', '3')
+    expect(row).to_contain_text('kopi lokasi sintetis')
+    expect(row).to_contain_text('paling sering Makan & minum (3 dari 3)')
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # A fourth record at the same spot is offered that category.
+    page.get_by_role('button', name='Catat transaksi', exact=True).first.click()
+    dialog = page.get_by_role('dialog')
+    field = dialog.get_by_test_id('entry-place')
+    field.scroll_into_view_if_needed()
+    field.get_by_role('button', name='Simpan lokasi sekarang', exact=True).click()
+    hint = field.get_by_role('group', name='Saran kategori dari tempat ini', exact=True)
+    expect(hint).to_contain_text('3 dari 3 transaksi di “kopi lokasi sintetis” memakai Makan & minum.')
+    hint.get_by_role('button', name='Makan & minum', exact=True).click()
+    expect(dialog.get_by_label(re.compile('^Kategori'))).to_have_value('Makan & minum')
+    expect(hint).to_have_count(0)
+    field.get_by_role('button', name='Hapus lokasi', exact=True).click()
+    expect(field.get_by_role('button', name='Simpan lokasi sekarang', exact=True)).to_be_visible()
+    page.keyboard.press('Escape')
+    page.get_by_role('button', name='Buang isian', exact=True).click()
+    expect(dialog).to_have_count(0)
+    assert len(json.loads(stored())) == 3
+    # A refused permission says so and keeps nothing.
+    case.context.clear_permissions()
+    page.get_by_role('button', name='Catat transaksi', exact=True).first.click()
+    dialog = page.get_by_role('dialog')
+    field = dialog.get_by_test_id('entry-place')
+    field.scroll_into_view_if_needed()
+    field.get_by_role('button', name='Simpan lokasi sekarang', exact=True).click()
+    expect(field.get_by_role('alert')).to_contain_text('Izin lokasi ditolak browser.')
+    page.keyboard.press('Escape')
+    discard = page.get_by_role('button', name='Buang isian', exact=True)
+    page.wait_for_timeout(300)
+    if discard.count():
+        discard.click()
+    expect(dialog).to_have_count(0)
+
+
 def month_locks(case):
     """MW-343c (idea 114): lock a month whose closing balance matched the bank; its amounts then refuse to change."""
     page = case.page
@@ -5632,6 +5717,10 @@ def cases():
         result.append((f'photo-backup-{width}-{theme}', {'width': width, 'theme': theme, 'data': photo_data}, photo_backup))
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'photo-attach-{width}-{theme}', {'width': width, 'theme': theme, 'data': photo_data}, photo_attach))
+    place_data = document([entry(f'place-{n}', 25_000, 'expense', date=f'2026-12-0{n + 7}', category='Makan & minum', note='Kopi lokasi sintetis') for n in (1, 2)],
+                          [wallet(opening=500_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'entry-places-{width}-{theme}', {'width': width, 'theme': theme, 'data': place_data}, entry_places))
     low_data = document([], [wallet(opening=1_000_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'low-point-{width}-{theme}', {'width': width, 'theme': theme, 'data': low_data}, low_point))

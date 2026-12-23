@@ -9826,3 +9826,8 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   Mode privasi menyembunyikan akurasinya. Data contoh tidak menyimpan lokasi.
   *Tes:* `EntryPlaceField.test.tsx` (titik buatan).
   *Belum terbukti:* izin lokasi di Safari iPhone dan Chrome; diuji di browser pada bagian 3.
+- [x] **MW-348c — Lokasi transaksi, bagian 3: daftar tempat yang sering didatangi (ide 113)** (S)
+  Di Ringkasan ada kartu lipat "Tempat yang sering didatangi": lokasi yang berjarak sampai 100 m digabung, dan
+  tempat dengan minimal 3 transaksi tampil dengan jumlah transaksi, kategori paling sering, dan tanggal terakhir.
+  Tanpa peta dan tanpa jaringan; mode sembunyikan nominal menyembunyikan namanya. Panduan punya bagian
+  "Lokasi transaksi". Tes browser `entry-places-*` memakai titik buatan dari browser uji, bukan lokasi asli.
