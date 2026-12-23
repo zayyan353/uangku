@@ -9794,3 +9794,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `ReceiptPhotosField.test.tsx`, `cashflow_browser.py` kasus `photo-attach` (gambar buatan, bukan foto asli).
   *Belum terbukti:* kamera dan galeri iPhone/iPad di perangkat asli. Foto dari transaksi yang dihapus tetap di
   browser sampai pemulihan berikutnya dan tidak ikut cadangan.
+- [x] **MW-346a — Impor mutasi tanpa dobel: bukti ujung ke ujung (ide 117)** (S)
+  Uangku sudah punya fungsinya: sidik baris bank memuat saldo berjalan, jadi file yang sama atau periode yang
+  tumpang tindih ditandai "sudah ada", sedangkan dua transaksi kembar di hari yang sama tetap dua. Sesuai aturan
+  pemilik ("kalau udah bagus, jangan diganti"), kodenya tidak diubah. Tes baru mengunci janji itu lewat jalur impor
+  yang dipakai layar, dan memastikan kode baca dan simpan mutasi tidak memanggil jaringan.
+  *Tes:* `importNoDuplicates.test.ts` (mutasi buatan).
+  *Belum terbukti:* parser untuk bank lain (ide 19) masih menunggu contoh file mutasi dari pemilik.
