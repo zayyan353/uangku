@@ -33,6 +33,7 @@ import { serializeBalanceChecks } from './balanceChecks';
 import { serializeSubscriptionMarks } from './subscriptionMarks';
 import { serializeValueHistory, type ValueHistoryEntry } from './valueHistory';
 import { serializeReportExclusions } from './reportExclusions';
+import { serializeWalletGroups } from './walletGroups';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -1071,6 +1072,31 @@ describe('MW-324a: report exclusions in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, reportExclusions: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian transaksi dikecualikan dari laporan di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-327a: wallet groups in full backups', () => {
+  // Sample wallet ids and group names only.
+  const walletGroups = [{ walletId: 'bank-contoh', group: 'Indonesia' }, { walletId: 'kartu-contoh', group: 'Turki' }];
+
+  it('writes the groups last, in their stored text, and reads them back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { walletGroups });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'walletGroups']);
+    expect(text).toContain(`"walletGroups":${serializeWalletGroups(walletGroups)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.walletGroups).toEqual(walletGroups);
+    expect(fullBackupExtraLabels(restored)).toEqual(['kelompok dompet']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { walletGroups: [] })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the groups are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [{ walletId: 'bank-contoh' }], [{ walletId: 'bank-contoh', group: ' Indonesia' }]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, walletGroups: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian kelompok dompet di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });
