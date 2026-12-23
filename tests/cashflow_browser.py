@@ -3950,6 +3950,52 @@ def entry_places(case):
     expect(dialog).to_have_count(0)
 
 
+def monthly_recap(case):
+    """MW-349b (idea 119): the last finished month against the one before; reading never changes ledger bytes."""
+    page = case.page
+    page.clock.set_system_time('2026-12-16T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    card = page.get_by_test_id('monthly-recap')
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    month = card.get_by_role('combobox', name='Bulan rekap', exact=True)
+    expect(month).to_have_value('2026-11')
+    expect(month.locator('option')).to_have_count(2)
+    expect(card.get_by_test_id('monthly-recap-month')).to_have_text('November 2026')
+    expect(card.get_by_test_id('monthly-recap-income')).to_have_attribute('data-amount', '550000')
+    expect(card.get_by_test_id('monthly-recap-income')).to_contain_text('Naik 10% dari Oktober.')
+    expect(card.get_by_test_id('monthly-recap-expense')).to_have_attribute('data-amount', '310000')
+    expect(card.get_by_test_id('monthly-recap-net')).to_have_attribute('data-amount', '240000')
+    rows = card.get_by_test_id('monthly-recap-category')
+    expect(rows).to_have_count(3)
+    expect(rows.first).to_contain_text('Makan')
+    expect(rows.first).to_contain_text('39% dari pengeluaran')
+    expect(rows.nth(2)).to_contain_text('tidak ada di Oktober')
+    expect(card.get_by_test_id('monthly-recap-rise')).to_contain_text('Hiburan')
+    expect(card.get_by_test_id('monthly-recap-fall')).to_have_attribute('data-amount', '-30000')
+    area = card.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'monthly-recap'
+    case.contrasts.append(result)
+    assert result['samples'] > 0, 'No visible contrast samples'
+    assert not result['failures'], result['failures']
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # The month before has nothing earlier to compare with.
+    month.select_option('2026-10')
+    expect(card.get_by_test_id('monthly-recap-income')).to_contain_text('September tidak ada.')
+    case.assert_unchanged()
+    # Hidden amounts hide the numbers.
+    page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(card.get_by_test_id('monthly-recap-income')).not_to_have_attribute('data-amount', re.compile('.'))
+    assert not re.search(r'₺\s?\d', card.inner_text()), card.inner_text()
+    page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
+    case.assert_unchanged()
+
+
 def month_locks(case):
     """MW-343c (idea 114): lock a month whose closing balance matched the bank; its amounts then refuse to change."""
     page = case.page
@@ -5854,6 +5900,18 @@ def cases():
                           [wallet(opening=500_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'entry-places-{width}-{theme}', {'width': width, 'theme': theme, 'data': place_data}, entry_places))
+    recap_data = document([
+        entry('recap-oi', 500_000, 'income', date='2026-10-01', category='Gaji', note='Gaji Oktober sintetis'),
+        entry('recap-o1', 150_000, 'expense', date='2026-10-05', category='Makan', note='Makan Oktober sintetis'),
+        entry('recap-o2', 100_000, 'expense', date='2026-10-09', category='Transport', note='Transport Oktober sintetis'),
+        entry('recap-ni', 550_000, 'income', date='2026-11-01', category='Gaji', note='Gaji November sintetis'),
+        entry('recap-n1', 120_000, 'expense', date='2026-11-05', category='Makan', note='Makan November sintetis'),
+        entry('recap-n2', 110_000, 'expense', date='2026-11-09', category='Transport', note='Transport November sintetis'),
+        entry('recap-n3', 80_000, 'expense', date='2026-11-20', category='Hiburan', note='Hiburan November sintetis'),
+        entry('recap-d1', 90_000, 'expense', date='2026-12-02', category='Makan', note='Makan Desember sintetis'),
+    ], [wallet(opening=1_000_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'monthly-recap-{width}-{theme}', {'width': width, 'theme': theme, 'data': recap_data}, monthly_recap))
     low_data = document([], [wallet(opening=1_000_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'low-point-{width}-{theme}', {'width': width, 'theme': theme, 'data': low_data}, low_point))
