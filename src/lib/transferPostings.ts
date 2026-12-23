@@ -81,8 +81,14 @@ export function createPostingDateIndex(context?: PostingContext): PostingDateInd
     ...(approved.size ? {approvedBaselineDatesByWallet:approved} : {}) };
 }
 
+const dayFormat = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+/** "30 Nov 2026" for a calendar date; anything else is shown as it is. Kept here because finance.ts imports this file. */
+const shortDay = (date: string): string => /^\d{4}-\d{2}-\d{2}$/.test(date) ? dayFormat.format(new Date(`${date}T12:00:00Z`)) : date;
+
+/** MW-317: said in everyday words with ordinary dates; it used to show ISO dates and the word "baseline". */
 function beforeBaselineMessage(through: string, baselineDate: string): string {
-  return `Saldo aktual pada ${through} belum diketahui karena berada sebelum batas baseline ${baselineDate}. Saldo awal tidak membuktikan saldo pada tanggal tersebut. Lengkapi histori dengan bukti baseline lebih awal untuk memeriksa periode itu.`;
+  const start = shortDay(baselineDate);
+  return `Saldo per ${shortDay(through)} belum bisa dipastikan karena catatannya baru dimulai ${start}. Impor mutasi atau cek saldo dari sebelum ${start} supaya periode itu bisa dihitung.`;
 }
 export class ActualBalanceUnavailableError extends Error {
   readonly code = 'ACTUAL_BEFORE_BASELINE' as const;

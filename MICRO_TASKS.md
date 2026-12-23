@@ -9327,3 +9327,13 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `theme_browser.py` (keterbacaan juga di lebar 500px; bulan yang dipilih
   dan semua nama dompet utuh).
   *Belum terbukti:* tampilan di iPhone dan iPad asli dengan huruf besar.
+
+- [x] **MW-317 — Teks saldo, tanda minus, dan baris transfer lebih jelas** (S)
+  Pesan saat laporan meminta tanggal sebelum catatan dimulai kini memakai tanggal
+  biasa (“30 Sep 2026”) dan bilang langkahnya: impor mutasi atau cek saldo dari
+  sebelum tanggal awal. Jumlah negatif memakai tanda minus asli (−), sama seperti
+  angka lain di tabel. Di baris transfer, baris kecil di bawah rute “BCA → BCA
+  Digital” kini hanya tanggal, jadi nama dompet tidak muncul dua kali.
+  *Tes:* `cashflowReport.test.ts`, `localSourceFoundation.test.ts`,
+  `TransactionTable.test.tsx` (baru).
+  *Belum terbukti:* tampilan di iPhone asli.

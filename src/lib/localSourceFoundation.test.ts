@@ -102,7 +102,7 @@ describe('local source reconstruction and bounded compatibility',()=>{
   expect(()=>prepareStatementCompletion(captured,id,{reason:'Backfill',at})).toThrow(/titik awal saldo/);
   const complete=prepareStatementCompletion(captured,id,{reason:'Adopt witnessed earlier boundary',at,rebase:true});
   expect(complete.state.entries).toHaveLength(3);expect(walletBalance(complete.state,'a',complete.metadata)).toBe(17450);expect(complete.state.wallets[0].openingBalance).toBe(10000);
-  expect(()=>walletBalanceAt(complete.state,'a','2026-09-30',complete.metadata)).toThrow(/belum diketahui/);
+  expect(()=>walletBalanceAt(complete.state,'a','2026-09-30',complete.metadata)).toThrow(/belum bisa dipastikan/);
  });
  it('rejects a rebase without overlap proof and does not alter the current baseline',()=>{
   const initial=importNow(empty(),preview([100],10000)),other=preview([100],9000);other.rows[0]={...other.rows[0],id:'older',date:'2026-09-01',sourceKey:'ziraat:ffffffffffffffff'};other.period={start:'2026-09-01',end:'2026-09-01'};
@@ -143,7 +143,7 @@ describe('local two-date transfer reconstruction',()=>{
   const prepared=prepareSourcedImport(data,data.state.wallets[1],creditPreview,{},true,'credit',at);if(prepared.status!=='ready')throw Error('Fixture credit import failed');data=prepared.data;
   const debitId=data.state.entries.find(e=>e.walletId==='a')!.id,creditId=data.state.entries.find(e=>e.walletId==='b')!.id;
   const paired=executeTransferCommand(data,{kind:'pair',debitId,creditId,fee:200,reason:'Explicit pair',at});
-  expect(walletBalanceAt(paired.state,'a','2026-11-01',paired.metadata)).toBe(39800);expect(()=>walletBalanceAt(paired.state,'b','2026-11-01',paired.metadata)).toThrow(/belum diketahui/);
+  expect(walletBalanceAt(paired.state,'a','2026-11-01',paired.metadata)).toBe(39800);expect(()=>walletBalanceAt(paired.state,'b','2026-11-01',paired.metadata)).toThrow(/belum bisa dipastikan/);
   expect(walletBalanceAt(paired.state,'b','2026-11-02',paired.metadata)).toBe(10000);expect(summaryForCurrency(paired.state,'TRY','2026-10',undefined,paired.metadata).expense).toBe(200);
   const deleted=deleteSourcedEntry(paired,debitId,{reason:'Remove group',at});expect(deleted.state.entries).toHaveLength(0);
   const restored=executeTransferCommand(deleted,{kind:'restore-deleted',entryId:debitId,reason:'Restore group',at});expect(restored.state.entries).toEqual(paired.state.entries);expect(restored.metadata!.transfers).toEqual(paired.metadata!.transfers);
