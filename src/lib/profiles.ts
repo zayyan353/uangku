@@ -36,6 +36,7 @@ export const PROFILE_KEYS = [
   'uangku:cost-per-use:v1', 'uangku:receipt-splits:v1', 'uangku:no-spend:v1', 'uangku:needs-wants:v1', 'uangku:wallet-minimum:v1',
   'uangku:balance-checks:v1', 'uangku:subscription-marks:v1', 'uangku:value-history:v1', 'uangku:report-exclusions:v1',
   'uangku:wallet-groups:v1',
+  'uangku:card-installments:v1',
   'uangku:last-backup:v1', 'uangku:backup-reminder-dismissed:v1', 'uangku:preferences:v1', 'uangku:nickname:v1',
 ] as const;
 
