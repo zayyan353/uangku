@@ -9209,3 +9209,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   sepuluh kali lipat atau lebih ditulis dengan kata. Di enam hari pertama
   bulan ada catatan bahwa angkanya masih bisa banyak berubah. Panduan ditambah.
   *Tes:* `dailyCost.test.ts`, `DailyCostCard.test.tsx` (MW-302).
+- [x] **MW-303 — Aman dibelanjakan tanpa sen** (XS)
+  Ditemukan saat periksa standar di situs: "Rp 153.555,55" per hari. Angka
+  per hari kini dibulatkan ke bawah ke satuan utuh mata uangnya, jadi jumlah
+  per hari × sisa hari tidak pernah melebihi sisa bebas. Panduan ditambah.
+  *Tes:* `safeToSpend.test.ts` (MW-303), `SafeToSpendCard.test.tsx`,
+  `cashflow_browser.py` (nilai per hari di tes browser ikut dibulatkan).

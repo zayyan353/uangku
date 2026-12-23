@@ -41,7 +41,7 @@ describe('MW-179a safe to spend today', () => {
     expect(value.installments).toBe(75_000_000);
     expect(value.reserved).toBe(110_000_000);
     expect(value.free).toBe(890_000_000);
-    expect(value.perDay).toBe(52_352_941);
+    expect(value.perDay).toBe(52_352_900);
     expect(value.withoutAmount).toBe(1);
   });
 
@@ -65,7 +65,7 @@ describe('MW-179a safe to spend today', () => {
   it('uses the whole free amount on the last day of the month and refuses an invalid day', () => {
     const last = run(1_000_000_000, '2026-12-31');
     expect(last.days).toBe(1);
-    expect(last.perDay).toBe(last.free);
+    expect(last.perDay).toBe(Math.floor((last.free ?? 0) / 100) * 100);
     expect(() => run(0, '2026-13-01')).toThrow('Tanggal hari ini tidak valid.');
   });
 
@@ -73,7 +73,7 @@ describe('MW-179a safe to spend today', () => {
     const lira = safeToSpend({ balance: 1_000_000, currency: 'TRY', today, routines: monthlyRoutines(templates, today), debts });
     expect(lira.items.map(item => item.name)).toEqual(['Kredi', 'Pulsa']);
     expect(lira.reserved).toBe(110_000);
-    expect(lira.perDay).toBe(52_352);
+    expect(lira.perDay).toBe(52_300);
   });
 });
 
@@ -101,7 +101,7 @@ describe('MW-179b savings goals in safe to spend', () => {
     expect(before.goals).toBe(0);
     expect(value.reserved).toBe(before.reserved! + 400_000_000);
     expect(value.free).toBe(before.free! - 400_000_000);
-    expect(value.perDay).toBe(Math.floor(value.free! / 17));
+    expect(value.perDay).toBe(Math.floor(value.free! / 17 / 100) * 100);
   });
 
   it('sets nothing more aside once this month is marked', () => {
@@ -109,5 +109,14 @@ describe('MW-179b savings goals in safe to spend', () => {
     expect(value.marked).toBe(100_000_000);
     expect(value.goals).toBe(0);
     expect(value.items.some(item => item.kind === 'goal')).toBe(false);
+  });
+});
+
+describe('MW-303: safe to spend per day in whole units', () => {
+  it('rounds the daily amount down to whole rupiah, never up', () => {
+    const value = safeToSpend({ balance: 100_000_00 + 99, currency: 'IDR', today: '2026-12-29', routines: [], debts: [] });
+    expect(value.free).toBe(10_000_099);
+    expect(value.perDay).toBe(3_333_300);
+    expect(value.perDay! * value.days).toBeLessThanOrEqual(value.free!);
   });
 });
