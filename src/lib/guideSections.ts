@@ -754,7 +754,10 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Ketuk nominal yang disamarkan untuk mengintipnya sebentar.',
       'Pilih “Lokal & pribadi” untuk melihat tempat catatan disimpan dan berapa ruang yang terpakai.',
     ],
-    notes: ['Browser, perangkat, mode privat, dan alamat yang berbeda punya penyimpanan sendiri-sendiri.'],
+    notes: [
+      'Browser, perangkat, mode privat, dan alamat yang berbeda punya penyimpanan sendiri-sendiri.',
+      'Mode privasi tetap menyala sampai kamu mematikannya, juga setelah halaman dibuka lagi. Pilihan ini hanya tersimpan di browser ini dan tidak ikut cadangan.',
+    ],
   },
   {
     id: 'cadangan',
@@ -792,7 +795,10 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Di Ringkasan, pilih “Salin ringkasan untuk AI”, periksa isinya, lalu “Salin teks” dan tempel di chat AI.',
       'Pilih “Salin untuk SankeyMATIC” untuk membuat diagram aliran uang di situs SankeyMATIC.',
     ],
-    notes: ['Teks yang disalin hanya berisi angka ringkasan yang terlihat di pratinjaunya.'],
+    notes: [
+      'Teks yang disalin hanya berisi angka ringkasan yang terlihat di pratinjaunya.',
+      'Ringkasan untuk AI menyebut berapa catatan bulan itu yang masih “Perlu dicek”, supaya AI tahu angkanya bisa bertambah. Kalau bulan itu belum ada pemasukan atau pengeluaran terkonfirmasi, pratinjau SankeyMATIC bilang diagramnya masih kosong.',
+    ],
   },
   {
     id: 'mode-sederhana',

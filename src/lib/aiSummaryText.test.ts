@@ -52,6 +52,8 @@ describe('ringkasan untuk AI', () => {
       '- Transport: Rp 0 dari anggaran Rp 100.000 (sisa Rp 100.000)',
     ]);
     expect(lines).toContain('Anggaran bulanan: 1 lewat batas, 1 hampir habis (80% atau lebih), 1 aman.');
+    // MW-306: the unconfirmed row in scope is counted; the next month's row is not.
+    expect(lines[3]).toBe('Hanya transaksi terkonfirmasi. Pindah uang antar dompet sendiri tidak dihitung; 1 catatan yang masih "Perlu dicek" belum ikut, jadi angkanya bisa bertambah.');
     expect(text).not.toMatch(/Bank Sintetis|1234567890|Dompet Digital|Kas\b|99\.000|Rp 77/);
   });
 
@@ -62,6 +64,7 @@ describe('ringkasan untuk AI', () => {
     expect(text).toContain('Anggaran bulanan: belum diatur.');
     expect(text).toContain('Merchant teratas (dari keterangan bank):\n- belum ada');
     expect(text).toContain('Selisih: Rp 0');
+    expect(text).toContain('tidak ada catatan yang masih "Perlu dicek".');
     expect(() => aiSummaryText(data([]), { ...query, today: '2026-09-30' })).toThrow(RangeError);
     const deficit = aiSummaryText(data([entry('food', 1_000)]), query);
     expect(deficit).toContain('Selisih: −Rp 1.000');

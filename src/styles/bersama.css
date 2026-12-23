@@ -66,7 +66,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
   .mobile-nav button.mobile-record { width: 52px; height: 52px; margin: -24px auto 0; border-radius: 50%; background: var(--primary-surface, var(--forest)); color: var(--nav-record-text, #f3f8eb); box-shadow: var(--shadow-sm); padding: 0; }
   .mobile-nav button.mobile-record svg { width: 24px; height: 24px; }
   /* 5.2.2 pemilih tema jadi ikon saja; select tetap ada di atas ikon untuk sentuhan dan pembaca layar */
-  .topbar .theme-picker { width: 40px; height: 40px; padding: 0; justify-content: center; gap: 0; }
+  .topbar .theme-picker { width: 44px; height: 44px; padding: 0; justify-content: center; gap: 0; border-radius: var(--radius-md); }
   .topbar .theme-picker select { position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; min-height: 0; padding: 0; opacity: 0; cursor: pointer; }
   .topbar .theme-picker-chevron { display: none; }
   .month-stepper { margin-left: auto; }

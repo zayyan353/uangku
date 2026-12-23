@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { CashflowReport } from '../lib/cashflowReport';
 import type { Currency } from '../lib/finance';
-import { sankeyText } from '../lib/sankeyText';
+import { sankeyIsEmpty, sankeyText } from '../lib/sankeyText';
 import Modal from './Modal';
 import { usePrivacyAmounts } from './PrivacyAmounts';
 
@@ -49,6 +49,7 @@ export default function SankeyExport({ report, currency, month }: { report: Cash
     {preview && <Modal title="Ekspor untuk SankeyMATIC" onClose={() => setPreview(null)}>
       <div className="modal-body">
         <p role="status" className="field-help">{notices[preview.status]}</p>
+        {sankeyIsEmpty(report) && <p className="field-help" data-testid="sankey-empty">Bulan ini belum ada pemasukan atau pengeluaran terkonfirmasi, jadi diagramnya masih kosong. Pilih bulan lain atau konfirmasi catatan “Perlu dicek” dulu.</p>}
         {hidden
           ? preview.status === 'manual' && <ManualCopy text={preview.text} />
           : <DiagramText text={preview.text} />}
