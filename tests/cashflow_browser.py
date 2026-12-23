@@ -3763,6 +3763,65 @@ def low_point(case):
     case.assert_unchanged()
 
 
+def scope_budgets(case):
+    """MW-341b (idea 109): monthly limits for one tag or one wallet under their own key; the ledger is only read."""
+    page = case.page
+    page.clock.set_system_time('2026-12-16T12:00:00Z')
+    page.evaluate('window.dispatchEvent(new Event("focus"))')
+    key = 'uangku:scope-budgets:v1'
+    stored = lambda: page.evaluate('(key) => localStorage.getItem(key)', key)
+    card = page.get_by_test_id('scope-budgets')
+    rows = card.get_by_test_id('scope-budget-row')
+    message = card.get_by_test_id('scope-budget-message')
+    save = lambda: card.get_by_role('button', name='Simpan batas', exact=True).click()
+    card.scroll_into_view_if_needed()
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored() is None
+    expect(card).to_contain_text('Pasang batas belanja per bulan')
+    # A tag is needed first; then 500 for #pipit, which has 350 spent in two wallets this month.
+    save()
+    expect(message).to_contain_text('Isi satu tag')
+    assert stored() is None
+    card.get_by_role('textbox', name='Tag', exact=True).fill('#Pipit')
+    card.get_by_role('textbox', name='Batas per bulan', exact=True).fill('500')
+    save()
+    expect(message).to_contain_text('Batas tersimpan')
+    expect(rows).to_have_count(1)
+    expect(rows.nth(0)).to_have_attribute('data-target', 'pipit')
+    expect(rows.nth(0)).to_have_attribute('data-spent', '35000')
+    expect(rows.nth(0)).to_have_attribute('data-status', 'safe')
+    expect(rows.nth(0)).to_contain_text('lebih cepat dari jalannya bulan')
+    assert json.loads(stored())[0] | {'id': ''} == {'id': '', 'kind': 'tag', 'target': 'pipit', 'currency': 'TRY', 'limit': 50_000}
+    # 100 for the e-wallet, which already spent 200.
+    card.get_by_role('combobox', name='Batas untuk', exact=True).select_option(label='Dompet')
+    card.get_by_role('combobox', name='Dompet', exact=True).select_option(label='Synthetic e-wallet')
+    card.get_by_role('textbox', name='Batas per bulan', exact=True).fill('100')
+    save()
+    expect(rows).to_have_count(2)
+    expect(rows.nth(1)).to_have_attribute('data-kind', 'wallet')
+    expect(rows.nth(1)).to_have_attribute('data-status', 'over')
+    expect(rows.nth(1)).to_contain_text('Lewat')
+    for target in [card, card.get_by_test_id('scope-budget-rows')]:
+        area = target.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    card.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    # The same tag again replaces its limit; the list stays at two after a reload.
+    card.get_by_role('combobox', name='Batas untuk', exact=True).select_option(label='Tag')
+    card.get_by_role('textbox', name='Tag', exact=True).fill('pipit')
+    card.get_by_role('textbox', name='Batas per bulan', exact=True).fill('300')
+    save()
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(rows).to_have_count(2)
+    expect(rows.nth(0)).to_have_attribute('data-status', 'over')
+    card.get_by_role('button', name='Hapus batas #pipit', exact=True).click()
+    expect(message).to_contain_text('Batas #pipit dihapus. Transaksinya tidak berubah.')
+    expect(rows).to_have_count(1)
+    assert len(json.loads(stored())) == 1
+    case.assert_unchanged()
+
+
 def custom_reports(case):
     """MW-339b (idea 107): reports the owner builds and saves under their own key; the ledger is only read."""
     page = case.page
@@ -5513,6 +5572,14 @@ def cases():
     ], [wallet(opening=1_000_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'custom-reports-{width}-{theme}', {'width': width, 'theme': theme, 'data': reports_data}, custom_reports))
+    scope_data = document([
+        entry('scope-gift', 20_000, 'expense', date='2026-12-03', category='Belanja', note='Kado #pipit'),
+        entry('scope-food', 15_000, 'expense', date='2026-12-05', category='Makan', wallet_id='ewallet', note='Makan #pipit'),
+        entry('scope-bus', 5_000, 'expense', date='2026-12-06', category='Transport', wallet_id='ewallet', note='Bus'),
+        entry('scope-old', 90_000, 'expense', date='2026-11-20', category='Belanja', note='Lama #pipit'),
+    ], [wallet(opening=1_000_000), wallet('ewallet', 'Synthetic e-wallet', opening=500_000, kind='ewallet')])
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'scope-budgets-{width}-{theme}', {'width': width, 'theme': theme, 'data': scope_data}, scope_budgets))
     low_data = document([], [wallet(opening=1_000_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'low-point-{width}-{theme}', {'width': width, 'theme': theme, 'data': low_data}, low_point))

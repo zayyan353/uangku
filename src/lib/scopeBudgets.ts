@@ -19,7 +19,7 @@ import { noteTags } from './tags';
  * “Cadangkan semuanya”. The ledger is only read.
  */
 
-type ScopeKind = 'tag' | 'wallet';
+export type ScopeKind = 'tag' | 'wallet';
 export interface ScopeBudget {
   id: string;
   kind: ScopeKind;

@@ -112,6 +112,7 @@ import BalanceForecastCard from './components/BalanceForecastCard';
 import IncomeForecastCard from './components/IncomeForecastCard';
 import IncomeSourcesCard from './components/IncomeSourcesCard';
 import CustomReportsCard from './components/CustomReportsCard';
+import ScopeBudgetsCard from './components/ScopeBudgetsCard';
 import WalletMinimumCard from './components/WalletMinimumCard';
 import WalletMinimumWarning from './components/WalletMinimumWarning';
 import SpendingCalendar from './components/SpendingCalendar';
@@ -1741,6 +1742,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           {!data.demo && <KakeiboCard demo={false} data={data} currency={currency} month={month} postings={postingContext} />}
           {!data.demo && <SavingTargetsCard demo={false} data={data} currency={currency} today={clockDay} />}
           {!data.demo && <WeeklyBudgetCard demo={false} data={data} currency={currency} today={clockDay} />}
+          {!data.demo && <ScopeBudgetsCard data={data} currency={currency} today={clockDay} splits={reportSplits} excluded={reportExcluded} />}
           {!data.demo && <NoSpendCard demo={false} data={data} currency={currency} today={clockDay} categoryNames={categoryPreferences.settings.names} />}
           {!data.demo && <DebtsCard demo={false} currency={currency} currencies={visibleCurrencies} today={clockDay} />}
           {!data.demo && <FriendSplitsCard demo={false} currency={currency} currencies={visibleCurrencies} today={clockDay} onRecord={recordSettlement} />}
