@@ -70,7 +70,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
   .topbar .theme-picker select { position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; min-height: 0; padding: 0; opacity: 0; cursor: pointer; }
   .topbar .theme-picker-chevron { display: none; }
   /* MW-315: di HP, bilah atas memakai nama Uangku; nama halaman sudah ada di judul besar di bawahnya. */
-  .topbar-brand { display: flex; }
+  .topbar .topbar-brand { display: flex; }
   .topbar .breadcrumb { display: none; }
   .month-stepper { margin-left: auto; }
   .month-stepper .icon-button { min-width: 40px; min-height: 40px; }
