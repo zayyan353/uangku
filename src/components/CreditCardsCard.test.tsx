@@ -16,6 +16,10 @@ vi.mock('./PrivacyAmounts', async () => {
 vi.mock('../hooks/useCreditCards', () => ({
   useCreditCards: () => ({ cards: stored.cards, raw: null, error: stored.error, save: vi.fn() }),
 }));
+const plans = vi.hoisted(() => ({ plans: [] as import('../lib/cardInstallments').CardInstallment[], error: '' }));
+vi.mock('../hooks/useCardInstallments', () => ({
+  useCardInstallments: () => ({ plans: plans.plans, raw: null, error: plans.error, save: vi.fn() }),
+}));
 const { default: CreditCardsCard } = await import('./CreditCardsCard');
 
 // Sample data only.
@@ -81,5 +85,19 @@ describe('MW-183a credit cards card', () => {
     const html = render();
     expect(html).toContain('role="alert"');
     expect(html).not.toContain('Tambah kartu kredit');
+  });
+
+  it('MW-332a: bills one installment of a purchase split into installments and shows what is left after the next statement', () => {
+    stored.cards = [card]; stored.error = ''; privacy.hidden = false; plans.plans = [{ entryId: 'e1', months: 5 }]; plans.error = '';
+    const html = render();
+    expect(html).toContain('data-testid="card-billed" data-amount="10000000"');
+    // The payment beyond the bill lowers the running spending first: 10M of the next installment + 15M spent − 10M.
+    expect(html).toContain('data-testid="card-current" data-amount="15000000"');
+    expect(html).toContain('Sisa cicilan sesudah tagihan itu');
+    expect(html).toContain('data-testid="card-later" data-amount="30000000"');
+    plans.plans = []; plans.error = 'Cicilan kartu tersimpan tidak dapat dibaca. Tagihan dihitung tanpa cicilan, dan daftarnya dikunci agar isi lama tidak tertimpa.';
+    expect(render()).toContain('Tagihan dihitung tanpa cicilan');
+    expect(render()).not.toContain('card-later');
+    plans.error = '';
   });
 });

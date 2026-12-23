@@ -34,6 +34,7 @@ import { serializeSubscriptionMarks } from './subscriptionMarks';
 import { serializeValueHistory, type ValueHistoryEntry } from './valueHistory';
 import { serializeReportExclusions } from './reportExclusions';
 import { serializeWalletGroups } from './walletGroups';
+import { serializeCardInstallments } from './cardInstallments';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -1097,6 +1098,31 @@ describe('MW-327a: wallet groups in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, walletGroups: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian kelompok dompet di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-332a: card installments in full backups', () => {
+  // Sample transaction ids only.
+  const cardInstallments = [{ entryId: 'tv-contoh', months: 6 }, { entryId: 'hp-contoh', months: 3 }];
+
+  it('writes the plans last, in their stored text, and reads them back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { cardInstallments });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'cardInstallments']);
+    expect(text).toContain(`"cardInstallments":${serializeCardInstallments(cardInstallments)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.cardInstallments).toEqual(cardInstallments);
+    expect(fullBackupExtraLabels(restored)).toEqual(['cicilan kartu']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { cardInstallments: [] })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the plans are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [{ entryId: 'tv-contoh' }], [{ entryId: 'tv-contoh', months: 1 }]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, cardInstallments: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian cicilan kartu di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });
