@@ -9263,3 +9263,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   bulannya, misalnya "Hapus refleksi November 2026". Saat uang keluar lebih
   besar dari uang masuk, kartu menulis selisihnya, bukan "-Rp".
   *Tes:* `KakeiboCard.test.tsx` (MW-309), `tests/cashflow_browser.py` kakeibo.
+
+- [x] **MW-310 — Rasio tabungan: periksa standar** (S)
+  Bulan yang ada pengeluarannya tapi tidak ada pemasukan dulu hanya menulis
+  "Tanpa pemasukan". Kini di bawahnya tertulis berapa yang keluar, kecuali saat
+  mode privasi.
+  *Tes:* `SavingsRateCard.test.tsx` (MW-310).

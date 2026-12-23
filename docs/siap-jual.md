@@ -194,7 +194,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Pengeluaran gak biasa | ~~Periksa standar~~ beres di MW-301: bulan yang dibaca tertulis, kosong karena riwayat kurang dibedakan dari kosong karena aman, sisa daftar bisa dibuka |
 | Biaya hidup per hari | ~~Periksa standar~~ beres di MW-302: rupiah utuh, bulan yang dilewati tidak disebut, kenaikan 10× dengan kata, catatan di minggu pertama |
 | Perkiraan pemasukan | ~~Baru dari pemasukan rutin; sebut di kartu~~ beres di MW-259 |
-| Rasio tabungan | ~~D4~~ beres; periksa standar |
+| Rasio tabungan | ~~D4~~ beres; ~~periksa standar~~ beres di MW-310: bulan tanpa pemasukan tapi ada pengeluaran kini menulis berapa yang keluar |
 | Skenario kebebasan finansial | ~~D4~~ beres; MW-159c simulasi Monte Carlo tidak dikerjakan |
 | Inflasi pribadi | ~~MW-202b isi otomatis imbal hasil setelah inflasi~~ beres |
 | Umur uang | ~~Periksa standar~~ beres di MW-304: angkanya dijelaskan; “Belum cukup data” kini bilang sudah berapa dari sepuluh, atau transfer mana yang tanggalnya belum ada |
