@@ -10,12 +10,12 @@ class FakeCard {
   constructor(public height: number) {}
   getBoundingClientRect() { return { height: this.height }; }
 }
-function fakeGrid(columns: string, heights: number[]) {
+function fakeGrid(columns: string, heights: number[], styleColumns = String(columns.split(' ').filter(Boolean).length)) {
   const classes = new Set<string>();
   const children = heights.map(height => new FakeCard(height));
   vi.stubGlobal('HTMLElement', FakeCard);
   vi.stubGlobal('getComputedStyle', (element: unknown) => ({ gridTemplateColumns: columns, columnGap: '16px',
-    getPropertyValue: () => element instanceof FakeCard && element.wide ? ' 1' : '' }));
+    getPropertyValue: (name: string) => name === '--masonry-columns' ? ` ${styleColumns}` : element instanceof FakeCard && element.wide ? ' 1' : '' }));
   vi.stubGlobal('requestAnimationFrame', (run: () => void) => { run(); return 1; });
   vi.stubGlobal('cancelAnimationFrame', () => {});
   const observers: { disconnect: ReturnType<typeof vi.fn> }[] = [];
@@ -89,5 +89,17 @@ describe('T14 masonry card grid', () => {
       { column: '1', row: 11, rows: 20, fill: true },
       { column: '1 / -1', row: 31, rows: 8, fill: false },
     ]);
+  });
+
+  it('MW-354r: follows the stylesheet’s one column even while the resolved tracks still hold an implicit second', () => {
+    // An iPad turned to portrait: the cards placed in column 2 keep a second track in the resolved list.
+    const { grid, classes, children } = fakeGrid('40px 700px', [200, 80], '1');
+    children[0].props.set('--masonry-column', '2');
+    children[0].dataset.masonryLone = '';
+    classes.add('is-masonry');
+    masonryGrid(grid);
+    expect(classes.has('is-masonry')).toBe(false);
+    expect(children[0].props.size).toBe(0);
+    expect(children[0].dataset.masonryLone).toBeUndefined();
   });
 });
