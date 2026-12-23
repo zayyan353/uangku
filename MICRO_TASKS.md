@@ -9415,3 +9415,25 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `transactionTemplates.test.ts`, `upcoming.test.ts`,
   `MonthlyRoutines.test.tsx`, `category_browser.py` (pilih Berakhir bulan ini).
   *Belum terbukti:* pilihan bulan di Safari iPhone asli.
+- [x] **MW-324a — Kecualikan transaksi dari laporan (ide 106, bagian 1)** (M)
+  Di “Rincian transaksi” pengeluaran atau pemasukan ada “Kecualikan dari
+  laporan”, untuk transaksi yang jarang terjadi (beli laptop, tiket pulang,
+  uang titipan). Uang masuk, uang keluar, dan semua saldo tetap
+  menghitungnya; total kategori, pemasukan dan pengeluaran terkonfirmasi,
+  pengeluaran per hari, anggaran, saran anggaran, “Tren bulanan”, dan
+  “Rasio tabungan” tidak. Ringkasan menulis
+  berapa yang dikecualikan pada periode itu, dan baris transaksinya menulis
+  “Tidak masuk laporan”.
+  *Keputusan agen (butuh keputusan, mudah dibatalkan):* daftarnya disimpan
+  terpisah di `uangku:report-exclusions:v1` (id transaksi saja, terurut),
+  bukan kolom baru di transaksi, mengikuti pilihan pemilik untuk pecahan struk
+  (21 Des 2026, “Disimpan terpisah”). Format ledger tidak berubah; kuncinya
+  hilang bersama transaksi terakhir yang dikecualikan. Ikut “Cadangkan
+  semuanya” dan pulihnya (15 Des 2026, “Semuanya ke file cadangan”).
+  *Tes:* `reportExclusions.test.ts` (baru), `cashflowReport.test.ts`,
+  `monthlyTrend.test.ts`, `fullBackup.test.ts`, `persistence.test.ts`,
+  `cashflow_browser.py`
+  `report_exclusion` (1440/390/320px, ledger tetap sama byte per byte).
+  *Sisa (MW-324b):* kartu yang membaca transaksi langsung, bukan dari laporan
+  (rekap mingguan, kalender pengeluaran, refleksi bulanan, hari tanpa jajan,
+  proyeksi akhir tahun, dan sejenisnya).

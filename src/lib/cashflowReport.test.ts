@@ -401,3 +401,31 @@ describe('MW-235a: split receipts in the category totals', () => {
     expect(report(source, { splits }).categoryTotals).toEqual([['Belanja', 120]]);
   });
 });
+
+describe('MW-324a: transactions left out of the report', () => {
+  const expense = (id: string, amount: number, category: string, fee?: number): Entry =>
+    ({ ...ordinary(id, amount, 'expense'), category, ...(fee ? { fee } : {}) });
+  it('keeps the balances and account flow but drops the totals by purpose', () => {
+    const source = data([expense('laptop', 900, 'Elektronik', 5), expense('makan', 40, 'Makan'), { ...ordinary('titipan', 300, 'income'), category: 'Lainnya' }, { ...ordinary('gaji', 1000, 'income'), category: 'Gaji' }]);
+    const plain = report(source), left = report(source, { excluded: new Set(['laptop', 'titipan']) });
+    expect(left.inflow).toBe(plain.inflow);
+    expect(left.outflow).toBe(plain.outflow);
+    expect(left.closingBalance).toBe(plain.closingBalance);
+    expect(left.categoryTotals).toEqual([['Makan', 40]]);
+    expect(left.categoryExpenseTotal).toBe(40);
+    expect(left.expenseByDay.reduce((sum, [, amount]) => sum + amount, 0)).toBe(40);
+    expect(left.categoryExpenseByDay.map(([name, , amount]) => [name, amount])).toEqual([['Makan', 40]]);
+    expect(left.incomeTotal).toBe(1000);
+    expect(left.excludedExpense).toBe(905);
+    expect(left.excludedIncome).toBe(300);
+    expect(plain.excludedExpense).toBe(0);
+    expect(plain.excludedIncome).toBe(0);
+    reconciles(left);
+  });
+  it('wins over a receipt split and ignores ids that are not an expense or an income', () => {
+    const source = data([expense('struk', 100, 'Belanja')]);
+    const splits = new Map([['struk', [{ category: 'Makan', amount: 70 }, { category: 'Kesehatan', amount: 30 }]]]);
+    expect(report(source, { splits, excluded: new Set(['struk']) }).categoryTotals).toEqual([]);
+    expect(report(source, { excluded: new Set(['tidak-ada']) }).categoryTotals).toEqual([['Belanja', 100]]);
+  });
+});

@@ -5,6 +5,7 @@ import { SAVINGS_RATE_RANGES, savingsRates, type SavingsRateMonth, type SavingsR
 import type { SourceDocument } from '../lib/sourceModel';
 import { choiceStorage, readSavingsRateRange, writeSavingsRateRange } from '../lib/viewChoices';
 import { usePrivacyAmounts } from './PrivacyAmounts';
+import { useReportExclusions } from '../hooks/useReportExclusions';
 
 const monthName = new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 
@@ -23,10 +24,12 @@ export default function SavingsRateCard({ data, currency, today }: { data: Sourc
   const { hidden } = usePrivacyAmounts();
   const [range, setRangeState] = useState<SavingsRateRange>(() => readSavingsRateRange(choiceStorage()));
   const setRange = (next: SavingsRateRange) => { setRangeState(next); writeSavingsRateRange(choiceStorage(), next); };
+  // MW-324a: as in “Tren bulanan”, transactions left out of the report are not counted.
+  const excluded = useReportExclusions().exclusions ?? undefined;
   const rates = useMemo(() => {
-    try { return savingsRates(buildMonthlyTrend(data, { currency, today, months: range })); }
+    try { return savingsRates(buildMonthlyTrend(data, { currency, today, months: range, excluded })); }
     catch { return null; }
-  }, [data, currency, today, range]);
+  }, [data, currency, today, range, excluded]);
   return <section className="panel savings-rate-card" aria-labelledby="savings-rate-title" data-testid="savings-rate" data-range={range}>
     <h2 className="stat-label" id="savings-rate-title">Rasio tabungan</h2>
     <div className="tab-group" role="group" aria-label="Rentang rasio tabungan">
