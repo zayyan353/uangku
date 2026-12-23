@@ -9857,3 +9857,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   dan ditutup catatan yang meminta AI menjelaskan dari angka Uangku saja, tanpa menghitung ulang atau menebak.
   Tidak ada kunci API dan tidak ada yang dikirim; teks baru keluar kalau pemilik sendiri yang menempel.
   *Tes:* `aiSummaryText.test.ts`.
+- [x] **MW-352b — Tanya AI: panduan dan tes browser (ide 122, bagian 2)** (S)
+  Panduan "Ekspor" menambah langkah menulis atau memilih pertanyaan, dan catatannya menyebut angka bulan lalu
+  serta permintaan agar AI menjelaskan dari angka Uangku saja. Tes browser memeriksa baris bulan lalu dan
+  catatan untuk AI, contoh pertanyaan mengisi kotak, pratinjau ikut berubah, papan klip baru berubah sesudah
+  "Salin teks", dan kotaknya kosong lagi saat jendela dibuka ulang.
+  *Tes:* `cashflow_browser.py` (ai-summary-copy). *Belum terbukti:* iPhone dan iPad asli.

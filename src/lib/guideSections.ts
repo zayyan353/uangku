@@ -995,11 +995,12 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     open: 'overview',
     steps: [
       'Di Ringkasan, pilih “Salin ringkasan untuk AI”, periksa isinya, lalu “Salin teks” dan tempel di chat AI.',
+      'Mau tanya sesuatu? Tulis di “Pertanyaanmu (boleh kosong)” atau pilih salah satu contoh pertanyaan. Pertanyaannya ikut di baris pertama teks yang disalin.',
       'Pilih “Salin untuk SankeyMATIC” untuk membuat diagram aliran uang di situs SankeyMATIC.',
     ],
     notes: [
       'Teks yang disalin hanya berisi angka ringkasan yang terlihat di pratinjaunya.',
-      'Ringkasan untuk AI menyebut berapa catatan bulan itu yang masih “Perlu dicek”, supaya AI tahu angkanya bisa bertambah. Kalau bulan itu belum ada pemasukan atau pengeluaran terkonfirmasi, pratinjau SankeyMATIC bilang diagramnya masih kosong.',
+      'Ringkasan untuk AI menyebut berapa catatan bulan itu yang masih “Perlu dicek”, supaya AI tahu angkanya bisa bertambah. Teksnya juga menyebut pemasukan dan pengeluaran bulan lalu, dan meminta AI menjelaskan dari angka Uangku saja, tanpa menghitung ulang atau menebak. Kalau bulan itu belum ada pemasukan atau pengeluaran terkonfirmasi, pratinjau SankeyMATIC bilang diagramnya masih kosong.',
     ],
   },
   {
