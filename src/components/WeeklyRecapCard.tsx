@@ -6,12 +6,12 @@ import type { SourceDocument } from '../lib/sourceModel';
 import type { PostingContext } from '../lib/transferPostings';
 import { weeklyRecap, type RecapWeek } from '../lib/weeklyRecap';
 import { useReceiptSplits } from '../hooks/useReceiptSplits';
+import { useWeekStart } from '../hooks/useWeekStart';
+import { firstWeekday, weekdayNames } from '../lib/weekStart';
 import { dateLocale } from '../lib/language';
 
 interface Props { data: SourceDocument; currency: Currency; today: string; postings?: PostingContext }
 
-const DAY_NAMES = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
-const LONG_DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
 const short = new Intl.DateTimeFormat(dateLocale(), { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const percent = new Intl.NumberFormat('id-ID', { style: 'percent', maximumFractionDigits: 0 });
 
@@ -53,23 +53,26 @@ export default function WeeklyRecapCard({ data, currency, today, postings }: Pro
   // MW-253: receipt split lines count under their own categories, as on the main report.
   const splits = useReceiptSplits().setting ?? undefined;
   const excluded = useReportExclusions().exclusions ?? undefined;
+  // MW-344b: the week starts on the day picked on “Anggaran mingguan”, Monday by default.
+  const first = firstWeekday(useWeekStart().setting);
   const model = useMemo(() => {
-    try { return { weeks: weeklyRecap(data, currency, today, postings, splits, excluded) }; }
+    try { return { weeks: weeklyRecap(data, currency, today, postings, splits, excluded, first) }; }
     catch (error) { return { error: error instanceof Error ? error.message : 'Rekap mingguan belum dapat dihitung.' }; }
-  }, [data, currency, today, postings, splits, excluded]);
+  }, [data, currency, today, postings, splits, excluded, first]);
   const [picked, setPicked] = useState<string | null>(null);
   return <section className="panel weekly-recap" aria-labelledby="weekly-recap-title" data-testid="weekly-recap">
     <h2 className="stat-label" id="weekly-recap-title">Rekap mingguan · {currency}</h2>
     {!model.weeks ? <p className="notice warning" role="alert">{model.error}</p>
       // MW-277: twelve empty bars and seven empty days say nothing a sentence can't.
       : model.weeks.every(week => week.total === 0) ? <p className="stat-foot" data-testid="weekly-recap-empty">Belum ada pengeluaran {currency} dalam 12 minggu terakhir. Batang tiap minggu muncul setelah ada pengeluaran yang dicatat.</p>
-      : <RecapBody weeks={model.weeks} currency={currency} hidden={hidden} picked={picked} onPick={setPicked} />}
+      : <RecapBody weeks={model.weeks} currency={currency} hidden={hidden} picked={picked} onPick={setPicked} longDays={weekdayNames(first)} />}
   </section>;
 }
 
-function RecapBody({ weeks, currency, hidden, picked, onPick }: {
-  weeks: RecapWeek[]; currency: Currency; hidden: boolean; picked: string | null; onPick: (start: string) => void;
+function RecapBody({ weeks, currency, hidden, picked, onPick, longDays }: {
+  weeks: RecapWeek[]; currency: Currency; hidden: boolean; picked: string | null; onPick: (start: string) => void; longDays: string[];
 }) {
+  const dayNames = longDays.map(name => name.slice(0, 3));
   const week = weeks.find(item => item.start === picked) ?? weeks[weeks.length - 1];
   const most = Math.max(1, ...weeks.map(item => item.total));
   const dayMost = Math.max(1, ...week.days);
@@ -91,9 +94,9 @@ function RecapBody({ weeks, currency, hidden, picked, onPick }: {
       {week.days.map((value, index) => {
         const future = index >= week.elapsed;
         return <li key={index} className={future ? 'recap-future' : undefined} data-testid="recap-day" data-amount={future ? undefined : amount(value)}
-          aria-label={`${LONG_DAYS[index]}: ${future ? 'belum lewat' : money(value)}`}>
+          aria-label={`${longDays[index]}: ${future ? 'belum lewat' : money(value)}`}>
           <Bar ratio={future ? 0 : value / dayMost} />
-          <span className="recap-day-name" aria-hidden="true">{DAY_NAMES[index]}</span>
+          <span className="recap-day-name" aria-hidden="true">{dayNames[index]}</span>
         </li>;
       })}
     </ul>

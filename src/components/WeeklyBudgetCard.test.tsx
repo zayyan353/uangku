@@ -16,6 +16,8 @@ vi.mock('./PrivacyAmounts', async () => {
 vi.mock('../hooks/useWeeklyBudget', () => ({
   useWeeklyBudget: () => ({ budgets: stored.budgets, raw: null, error: stored.error, save: vi.fn() }),
 }));
+const week = vi.hoisted(() => ({ setting: null as import('../lib/weekStart').WeekStart | null, error: '' }));
+vi.mock('../hooks/useWeekStart', () => ({ useWeekStart: () => ({ setting: week.setting, raw: null, error: week.error, save: vi.fn() }) }));
 const { default: WeeklyBudgetCard } = await import('./WeeklyBudgetCard');
 
 // Sample data only.
@@ -72,5 +74,23 @@ describe('MW-213a weekly budget card', () => {
     expect(html).toContain('role="alert"');
     expect(html).not.toContain('Atur batas mingguan');
     stored.error = '';
+  });
+});
+
+describe('MW-344b: the week starts on the chosen day', () => {
+  it('counts the week from Saturday and offers the choice', () => {
+    stored.budgets = { IDR: 50_000_000 }; week.setting = { first: 'sabtu' };
+    // Wednesday 16 December: Saturday 12 to Friday 18 December; Monday's 200.000 and Wednesday's 100.000 both count.
+    const html = render();
+    expect(html).toContain('12 Des 2026 sampai 18 Des 2026');
+    expect(html).toContain('data-testid="weekly-budget-spent" data-amount="30000000"');
+    expect(html).toContain('<option value="sabtu" selected="">Sabtu</option>');
+    week.setting = null;
+    expect(render()).toContain('14 Des 2026 sampai 20 Des 2026');
+    stored.budgets = {}; week.setting = { first: 'minggu' };
+    expect(render()).toContain('Minggunya Minggu sampai Sabtu');
+    week.setting = null; week.error = 'Hari awal minggu tersimpan tidak dapat dibaca.';
+    expect(render()).not.toContain('data-testid="week-start"');
+    week.error = '';
   });
 });

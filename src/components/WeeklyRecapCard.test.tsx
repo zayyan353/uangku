@@ -4,6 +4,8 @@ import type { Entry } from '../lib/finance';
 import type { SourceDocument } from '../lib/sourceModel';
 
 const privacy = vi.hoisted(() => ({ hidden: false }));
+const week = vi.hoisted(() => ({ setting: null as import('../lib/weekStart').WeekStart | null }));
+vi.mock('../hooks/useWeekStart', () => ({ useWeekStart: () => ({ setting: week.setting, raw: null, error: '', save: async () => undefined }) }));
 vi.mock('./PrivacyAmounts', async () => {
   const { formatMoney } = await import('../lib/finance');
   return {
@@ -31,7 +33,7 @@ const sample = () => source(
 );
 const render = (data = sample()) => renderToStaticMarkup(<WeeklyRecapCard data={data} currency="TRY" today={today} />);
 
-afterEach(() => { privacy.hidden = false; });
+afterEach(() => { privacy.hidden = false; week.setting = null; });
 
 describe('MW-204a WeeklyRecapCard', () => {
   it('shows the current week with its days, change, categories, biggest purchase and most frequent place', () => {
@@ -80,5 +82,15 @@ describe('MW-204a WeeklyRecapCard', () => {
     expect(labels.at(-1)).toBe('14');
     expect(labels.filter(label => label.includes(' '))).toHaveLength(4);
     expect(labels).toContain('7 Des');
+  });
+});
+
+describe('MW-344b: WeeklyRecapCard follows the chosen first day', () => {
+  it('names the days from Saturday', () => {
+    week.setting = { first: 'sabtu' };
+    const html = render();
+    const names = [...html.matchAll(/recap-day-name" aria-hidden="true">([^<]+)</g)].map(match => match[1]);
+    expect(names).toEqual(['Sab', 'Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum']);
+    expect(html).toContain('aria-label="Sabtu: ');
   });
 });
