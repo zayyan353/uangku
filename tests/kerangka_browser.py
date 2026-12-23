@@ -477,6 +477,54 @@ def run_language(browser, args, output, mobile):
     finally:
         context.close()
 
+
+def run_qr_transfer(browser, args, output, mobile):
+    """MW-325a (idea 39): the account menu shows the full backup as QR codes and opens the camera receiver.
+
+    The camera itself is not run here; qrTransfer.test.ts reads a drawn code back with jsQR."""
+    label = 'mobile' if mobile else 'desktop'
+    context, page, _raw = open_context(browser, mobile, main_fixture())
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    try:
+        page.goto(args.url, wait_until='networkidle')
+        expect(title(page)).to_be_visible()
+        page.get_by_role('button', name='Menu akun', exact=True).click()
+        page.get_by_role('button', name='Kirim ke perangkat lain', exact=True).click()
+        dialog = page.get_by_role('dialog', name='Kirim ke perangkat lain', exact=True)
+        count = dialog.get_by_test_id('qr-send-count')
+        expect(count).to_be_visible()
+        total = int(count.get_attribute('data-count'))
+        assert total >= 1, total
+        code = dialog.locator('svg.qr-code')
+        box = code.bounding_box()
+        assert box and box['width'] >= 200, f'QR code is {box} on {label}'
+        # Dark modules on a white field whatever the theme, so a camera can read it.
+        fill = dialog.locator('.qr-code-field').evaluate('el => getComputedStyle(el).fill')
+        assert fill in ('rgb(255, 255, 255)', '#fff', '#ffffff'), fill
+        page.screenshot(path=str(output / f'{label}-qr-send.png'), full_page=False)
+        if total > 1:
+            dialog.get_by_role('button', name='Jeda', exact=True).click()
+            before = int(count.get_attribute('data-index'))
+            dialog.get_by_role('button', name='Kode berikutnya', exact=True).click()
+            expect(count).to_have_attribute('data-index', str(before % total + 1))
+        dialog.get_by_role('button', name='Selesai', exact=True).click()
+        expect(dialog).to_have_count(0)
+        page.get_by_role('button', name='Menu akun', exact=True).click()
+        page.get_by_role('button', name='Terima dari perangkat lain', exact=True).click()
+        receive = page.get_by_role('dialog', name='Terima dari perangkat lain', exact=True)
+        expect(receive.get_by_role('button', name='Buka kamera', exact=True)).to_be_visible()
+        expect(receive.get_by_test_id('qr-receive')).to_have_attribute('data-state', 'idle')
+        receive.get_by_role('button', name='Batal', exact=True).click()
+        expect(receive).to_have_count(0)
+        assert not errors, errors
+        return {'name': f'{label}-qr-transfer', 'status': 'passed', 'checks': ['MW-325a send dialog', f'{total} codes', 'receive dialog opens']}
+    except Exception:
+        page.screenshot(path=str(output / f'{label}-qr-transfer-failure.png'), full_page=True)
+        raise
+    finally:
+        context.close()
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output', type=Path, required=True)
@@ -491,7 +539,7 @@ def main():
         version = browser.version
         try:
             for mobile in [False, True]:
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_language]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_qr_transfer, run_language]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:
@@ -503,7 +551,7 @@ def main():
                     print(json.dumps(result, ensure_ascii=False), flush=True)
         finally:
             browser.close()
-    report = {'scope': 'docs/archive/KERANGKA_HALAMAN.md 1.1.1, 1.6.2, 1.7.2, 1.7.3, 1.10.2, 2.3.3, 3.4.7, 3.6.3; MW-230 Panduan; MW-321 about page; MW-326a screen language; '
+    report = {'scope': 'docs/archive/KERANGKA_HALAMAN.md 1.1.1, 1.6.2, 1.7.2, 1.7.3, 1.10.2, 2.3.3, 3.4.7, 3.6.3; MW-230 Panduan; MW-321 about page; MW-325a QR transfer dialogs; MW-326a screen language; '
                        'desktop and phone emulation, synthetic data only',
               'synthetic_only': True, 'browser_version': version, 'dist_sha256': dist_sha,
               'results': results, 'passed': all(r['status'] == 'passed' for r in results)}

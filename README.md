@@ -199,6 +199,11 @@ jaringan tidak terjangkau, dan footer lalu menulis "Offline · versi `<commit>`"
   browser tujuan akan diganti bersama; isian lain yang ada di file ikut
   mengganti isian di browser tujuan, sedangkan isian yang tidak ada di file
   (misalnya pada cadangan lama) dibiarkan.
+- **Kirim ke perangkat lain** di menu akun menampilkan cadangan lengkap yang
+  sama sebagai rangkaian kode QR. Di perangkat lain, **Terima dari perangkat
+  lain** membacanya dengan kamera lalu menampilkan kotak pemulihan yang sama.
+  Kodenya dibaca kamera langsung, tanpa internet atau server. Siapa pun yang
+  bisa memotret layar pengirim bisa membaca isinya.
 - **Cadangkan transaksi saja** memakai format keuangan sebelumnya. Memulihkan
   file lama ini mengganti catatan keuangan dan mempertahankan pengaturan
   kategori di browser tujuan.
@@ -306,3 +311,11 @@ Situs memakai base relatif agar dapat dihosting pada subpath `/uangku/`.
 Lihat hasil workflow pada GitHub Actions untuk status pemeriksaan dan
 deployment yang sebenarnya; hasil lokal saja tidak membuktikan CI eksternal
 atau publikasi sudah berhasil. Data pribadi tetap berada di browser pengguna.
+
+## Pustaka pihak ketiga
+
+Berkas aplikasi memuat React, React DOM, lucide-react, fflate, fast-xml-parser,
+qrcode-generator (MIT, untuk membuat kode QR), dan jsQR (Apache-2.0, untuk
+membaca kode QR dari kamera). Lisensi aslinya ada di
+`public/lisensi-pihak-ketiga.txt`, yang ikut terbit sebagai
+`lisensi-pihak-ketiga.txt`.
