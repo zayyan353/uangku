@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { balanceForecast } from './balanceForecast';
+import type { Debt } from './debts';
+import { monthlyRoutines, type TransactionTemplate } from './transactionTemplates';
 import type { Entry } from './finance';
 import type { SourceDocument } from './sourceModel';
 
@@ -19,7 +21,7 @@ const monthly = (day: string, amount: number, extra: Partial<Entry> = {}, months
   months.map(month => entry(`2026-${month}-${day}`, amount, extra));
 const brief = (source: SourceDocument, today: string, currency: 'IDR' | 'USD' = 'IDR') => {
   const result = balanceForecast(source, currency, today);
-  return { ...result, items: result.items.map(item => [item.pattern.merchant, item.date, item.signed, item.walletName]) };
+  return { ...result, items: result.items.map(item => [item.pattern?.merchant ?? item.plan?.name, item.date, item.signed, item.walletName]) };
 };
 
 describe('MW-157c balance forecast', () => {
@@ -33,7 +35,7 @@ describe('MW-157c balance forecast', () => {
     );
     // Bank A: 1.000.000 - 3×50.000 - 3×20.000 - 7.000 = 783.000; Dompet B: 200.000 + 3×300.000 = 1.100.000.
     expect(brief(source, '2026-06-20')).toEqual({
-      monthEnd: '2026-06-30', balance: 1_883_000, income: 300_000, expense: 20_000, forecast: 2_163_000, overdue: 0, daily: null,
+      monthEnd: '2026-06-30', balance: 1_883_000, income: 300_000, expense: 20_000, forecast: 2_163_000, overdue: 0, merged: 0, daily: null,
       items: [['musik contoh', '2026-06-25', -20_000, 'Bank A'], ['gaji contoh', '2026-06-28', 300_000, 'Dompet B']],
     });
   });
@@ -86,7 +88,7 @@ describe('MW-157c balance forecast', () => {
       balance: 90_000, items: [['dolar contoh', '2026-06-26', -70_000, 'Bank USD']], forecast: 20_000,
     });
     const cashOnly: SourceDocument = { ...source, state: { ...source.state, wallets: source.state.wallets.filter(wallet => wallet.id === 'cash') } };
-    expect(brief(cashOnly, '2026-06-20')).toEqual({ monthEnd: '2026-06-30', balance: 0, items: [], income: 0, expense: 0, forecast: 0, overdue: 0, daily: null });
+    expect(brief(cashOnly, '2026-06-20')).toEqual({ monthEnd: '2026-06-30', balance: 0, items: [], income: 0, expense: 0, forecast: 0, overdue: 0, merged: 0, daily: null });
   });
 
   it('gives no forecast when the balance of today cannot be determined, but still lists what is expected', () => {
@@ -161,5 +163,46 @@ describe('MW-157d ordinary daily spending', () => {
     source.state.entries.push(transfer);
     const unknown = balanceForecast(source, 'IDR', '2026-06-20', { transfers: [{ entryId: transfer.id, sourceDate: null, destinationDate: '2026-06-02' }] });
     expect(unknown.daily).toMatchObject({ total: 10_000, forecast: null });
+  });
+});
+
+describe('MW-298 routines and installments in the balance forecast', () => {
+  const template = (extra: Partial<TransactionTemplate>): TransactionTemplate =>
+    ({ id: 't1', name: 'Kos Contoh', type: 'expense', walletId: 'a', currency: 'IDR', category: 'Tagihan', amount: 30_000, note: '', dueDay: 25, ...extra });
+  const debt = (extra: Partial<Debt> = {}): Debt =>
+    ({ id: 'd1', name: 'Paylater Contoh', currency: 'IDR', installment: 15_000, total: 6, paid: 1, dueDay: 10, firstMonth: '2026-05', ...extra });
+
+  it('counts unrecorded routines and unpaid installments, late ones included', () => {
+    const routines = monthlyRoutines([
+      template({}),
+      template({ id: 't2', name: 'Uang Saku Contoh', type: 'income', walletId: 'b', amount: 100_000, dueDay: 28 }),
+      template({ id: 't3', name: 'Sudah Contoh', dueDay: 5, lastRecordedOn: '2026-06-05' }),
+      template({ id: 't4', name: 'Bebas Contoh', amount: undefined }),
+      template({ id: 't5', name: 'Dolar Contoh', currency: 'USD', walletId: 'usd' }),
+      template({ id: 't6', name: 'Telat Contoh', dueDay: 2, amount: 5_000 }),
+    ], '2026-06-20');
+    // Installment 2 was due 10 June and is unpaid; installment 3 is due in July.
+    const result = balanceForecast(data(), 'IDR', '2026-06-20', undefined, { routines, debts: [debt(), debt({ id: 'd2', currency: 'USD' })] });
+    expect(result.items.map(item => [item.plan?.kind, item.plan?.name, item.date, item.signed, item.plan?.overdue, item.plan?.installment])).toEqual([
+      ['routine', 'Telat Contoh', '2026-06-02', -5_000, true, undefined],
+      ['debt', 'Paylater Contoh', '2026-06-10', -15_000, true, 2],
+      ['routine', 'Kos Contoh', '2026-06-25', -30_000, false, undefined],
+      ['routine', 'Uang Saku Contoh', '2026-06-28', 100_000, false, undefined],
+    ]);
+    expect(result).toMatchObject({ balance: 1_200_000, income: 100_000, expense: 50_000, forecast: 1_250_000, merged: 0 });
+  });
+
+  it('counts a bill once when the history shows the same amount as a routine or an installment', () => {
+    const source = data(
+      ...monthly('25', 30_000, { note: 'Kos Bulanan' }, ['03', '04', '05']),
+      ...monthly('10', 15_000, { note: 'Paylater Bulanan' }, ['03', '04', '05']),
+      ...monthly('27', 9_000, { note: 'Musik Contoh' }, ['03', '04', '05']),
+    );
+    const routines = monthlyRoutines([template({})], '2026-06-20');
+    const result = balanceForecast(source, 'IDR', '2026-06-20', undefined, { routines, debts: [debt({ dueDay: 22 })] });
+    expect(result.items.map(item => item.pattern?.merchant ?? item.plan?.name)).toEqual(['Paylater Contoh', 'Kos Contoh', 'musik contoh']);
+    expect(result).toMatchObject({ expense: 54_000, merged: 2 });
+    // Without the plans the history alone counts the rent and the music; the paylater day (10 June) already passed.
+    expect(balanceForecast(source, 'IDR', '2026-06-20')).toMatchObject({ expense: 39_000, merged: 0 });
   });
 });

@@ -541,7 +541,8 @@ fieldset.fieldset-contents { display: contents; }
 .guide-search-result { display: grid; gap: 2px; width: 100%; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--text); text-align: left; font: inherit; cursor: pointer; }
 .guide-search-result span { color: var(--text-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
 .guide-search-result:hover { border-color: var(--control-border); }
-/* MW-229a: tempat belanja teratas sepanjang catatan. */
+/* MW-229a: tempat belanja teratas; MW-299 pilihan rentang. */
+.top-merchants-card .tab-group { margin: 0 0 12px; }
 .top-merchants-note { margin: 0 0 8px; color: var(--text-muted); overflow-wrap: anywhere; }
 .top-merchants-rank { flex: 0 0 auto; min-width: 1.5em; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .top-merchants-amount { flex: 0 0 auto; font-variant-numeric: tabular-nums; }

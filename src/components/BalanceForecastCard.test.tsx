@@ -19,6 +19,7 @@ vi.mock('../lib/balanceForecast', async importOriginal => {
 });
 const { default: BalanceForecastCard, BalanceForecastView, YearEndView, plannedPayAmount } = await import('./BalanceForecastCard');
 const { yearEndProjection } = await import('../lib/yearEndProjection');
+const { monthlyRoutines } = await import('../lib/transactionTemplates');
 
 let serial = 0;
 function entry(date: string, amount: number, note: string, extra: Partial<Entry> = {}): Entry {
@@ -59,7 +60,7 @@ describe('MW-157c balance forecast card', () => {
     expect(html).toMatch(/data-testid="forecast-total" data-amount="805000">.*<span class="forecast-badge">Perkiraan<\/span> Saldo 30 Jun 2026<\/span><strong>Rp/);
     expect(html).toMatch(/Saldo hari ini · 20 Jun 2026<\/dt><dd data-testid="forecast-balance" data-amount="816000">Rp/);
     expect(html).toMatch(/\+ Pemasukan rutin yang ditunggu<\/dt><dd data-testid="forecast-income" data-amount="9000">/);
-    expect(html).toMatch(/− Pengeluaran rutin yang ditunggu<\/dt><dd data-testid="forecast-expense" data-amount="20000">/);
+    expect(html).toMatch(/− Pengeluaran rutin dan cicilan yang ditunggu<\/dt><dd data-testid="forecast-expense" data-amount="20000">/);
     const [music, pocket, ...rest] = rows(html);
     expect(rest).toEqual([]);
     expect(music).toContain('data-type="expense" data-date="2026-06-25"');
@@ -184,6 +185,25 @@ describe('MW-212a year-end projection view', () => {
     expect(hidden).not.toContain('data-amount');
     expect(hidden).toContain('IDR •••••');
     privacy.hidden = false;
+  });
+});
+
+describe('MW-298 forecast polish', () => {
+  it('lists routines and installments with where they come from, and rounds the year-end line to whole rupiah', () => {
+    privacy.hidden = false;
+    const routines = monthlyRoutines([{ id: 't1', name: 'Kos Contoh', type: 'expense', walletId: 'a', currency: 'IDR', category: 'Tagihan', amount: 30_000, note: '', dueDay: 2 }], '2026-06-20');
+    const debts = [{ id: 'd1', name: 'Paylater Contoh', currency: 'IDR' as const, installment: 15_000, total: 6, paid: 0, dueDay: 25, firstMonth: '2026-06' }];
+    const html = renderToStaticMarkup(<BalanceForecastView forecast={forecastModule.balanceForecast(source(), 'IDR', '2026-06-20', undefined, { routines, debts })} currency="IDR" today="2026-06-20" />);
+    expect(html).toContain('data-source="routine"');
+    expect(html).toContain('Pengeluaran dari “Rutin bulan ini” · Bank A · lewat 2 Jun 2026, belum dicatat');
+    expect(html).toContain('Cicilan ke-1 dari “Utang dan cicilan” · jatuh tempo 25 Jun 2026');
+    expect(html).toContain('dari “Rutin bulan ini” yang belum dicatat');
+    const base = yearEndProjection(data(), 'IDR', '2026-12-16', 0);
+    const year = renderToStaticMarkup(<YearEndView projection={{ ...base, balance: 1_400_055, averageNet: 123_456, monthsLeft: 2, projected: 1_646_967 }}
+      currency="IDR" yearsAhead={0} onYears={() => undefined} />);
+    // Rp 1.234,56 a month becomes Rp 1.235; today's balance stays exact and the line adds 2 × Rp 1.235.
+    expect(year).toContain('data-testid="year-end-average" data-amount="123500"');
+    expect(year).toContain('data-testid="year-end-total" data-amount="1647055"');
   });
 });
 

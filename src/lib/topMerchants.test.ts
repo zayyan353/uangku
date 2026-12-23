@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Entry } from './finance';
 import type { SourceDocument } from './sourceModel';
-import { topMerchants } from './topMerchants';
+import { readFileSync } from 'node:fs';
+import { TOP_MERCHANT_RANGES, topMerchants, topMerchantsFrom } from './topMerchants';
 
 // Sample data only.
 const today = '2026-12-16';
@@ -35,5 +36,27 @@ describe('MW-229a: top places across every record', () => {
     expect(tie.rows.map(row => row.count)).toEqual([2, 1]);
     expect(topMerchants(source(), 'IDR', today)).toEqual({ rows: [], named: 0, unnamed: 0 });
     expect(() => topMerchants(source(), 'IDR', 'bad')).toThrow(RangeError);
+  });
+});
+
+describe('MW-299: a range for the top places', () => {
+  it('starts this month, two or eleven months back, or reads everything', () => {
+    expect(TOP_MERCHANT_RANGES.map(range => [range.label, topMerchantsFrom(range.value, today)])).toEqual([
+      ['Bulan ini', '2026-12-01'], ['3 bulan', '2026-10-01'], ['12 bulan', '2026-01-01'], ['Semua', null]]);
+    expect(topMerchantsFrom('3', '2027-02-28')).toBe('2026-12-01');
+  });
+
+  it('leaves out what came before the first day', () => {
+    const data = source(entry('a1', 30_000, 'Warung Contoh', { date: '2026-11-30' }), entry('a2', 20_000, 'Warung Contoh'), entry('b1', 5_000, '12345', { date: '2026-11-02' }));
+    expect(topMerchants(data, 'IDR', today, '2026-12-01')).toMatchObject({ rows: [{ total: 20_000, count: 1, first: '2026-12-01' }], named: 20_000, unnamed: 0 });
+    expect(topMerchants(data, 'IDR', today).named).toBe(50_000);
+    expect(() => topMerchants(data, 'IDR', today, 'bad')).toThrow(RangeError);
+  });
+
+  it('offers the range on the card and rounds the average to whole units', () => {
+    const card = readFileSync(new URL('../components/TopMerchantsCard.tsx', import.meta.url), 'utf8');
+    expect(card).toContain('aria-label="Rentang tempat belanja"');
+    expect(card).toContain('aria-pressed={range === option.value}');
+    expect(card).toContain('Math.round(total / count / scale) * scale');
   });
 });

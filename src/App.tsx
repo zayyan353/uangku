@@ -1655,7 +1655,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           {!data.demo && <DueCalendarCard demo={false} data={data} today={clockDay} />}
           {!data.demo && <EventsCard demo={false} data={data} today={clockDay} />}
           {!data.demo && <MerchantWatchCard demo={false} data={data} currency={currency} currencies={visibleCurrencies} today={clockDay} />}
-          <BalanceForecastCard data={data} currency={currency} today={clockDay} postings={postingContext} />
+          <BalanceForecastCard data={data} currency={currency} today={clockDay} postings={postingContext} routines={routines} />
           <IncomeForecastCard data={data} currency={currency} today={clockDay} />
           <SpendingCalendar data={data} currency={currency} today={clockDay} onOpenMonth={targetMonth => {
             if (mutationInFlight.current) return;
