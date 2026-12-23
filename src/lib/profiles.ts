@@ -18,7 +18,7 @@ import type { PersistenceStorage } from './persistence';
 export const PROFILES_KEY = 'uangku:profiles:v1';
 export const FIRST_PROFILE_ID = 'profil-1';
 export const PROFILE_LIMIT = 8;
-export const PROFILE_NAME_MAX = 30;
+const PROFILE_NAME_MAX = 30;
 const REGISTRY_LIMIT = 4 * 1024;
 const parkedKey = (id: string) => `uangku:profile:${id}:v1`;
 
@@ -46,7 +46,7 @@ export const DEVICE_KEYS = [
   'uangku:full-restore:v1', 'uangku:full-restore-unreadable:v1', PROFILES_KEY,
 ] as const;
 
-export interface Profile { id: string; name: string }
+interface Profile { id: string; name: string }
 export interface ProfileRegistry {
   open: string;
   profiles: Profile[];
@@ -60,7 +60,7 @@ const unreadable = 'Daftar profil di browser ini tidak dapat dibaca, jadi profil
 function isId(value: unknown): value is string { return typeof value === 'string' && /^profil-[1-9][0-9]{0,3}$/.test(value); }
 
 /** Trims and joins spaces; refuses an empty name, a long one, or one that another profile already has. */
-export function profileName(value: string, others: readonly Profile[]): string {
+function profileName(value: string, others: readonly Profile[]): string {
   const name = value.trim().replace(/\s+/g, ' ');
   if (!name) throw new Error('Isi nama profil dulu.');
   if ([...name].length > PROFILE_NAME_MAX) throw new Error(`Nama profil paling panjang ${PROFILE_NAME_MAX} huruf.`);
@@ -201,8 +201,4 @@ export function renameProfile(storage: PersistenceStorage, id: string, name: str
   const next = { ...registry, profiles: registry.profiles.map(profile => profile.id === id ? { id, name: profileName(name, others) } : profile) };
   writeRegistry(storage, next);
   return next;
-}
-
-export function openProfileName(registry: ProfileRegistry): string {
-  return registry.profiles.find(profile => profile.id === registry.open)?.name ?? 'Profil 1';
 }

@@ -4963,5 +4963,14 @@
 "Nama kelompok paling panjang {0} huruf.": "A group name can be at most {0} characters.",
 "Nama kelompok berisi tanda yang tidak bisa disimpan.": "The group name has a character that cannot be saved.",
 "Paling banyak {0} dompet yang dikelompokkan.": "At most {0} wallets can be grouped.",
-"Kelompok dompet berubah di tab lain. Muat ulang halaman sebelum menyimpan.": "Wallet groups changed in another tab. Reload the page before saving."
+"Kelompok dompet berubah di tab lain. Muat ulang halaman sebelum menyimpan.": "Wallet groups changed in another tab. Reload the page before saving.",
+"Daftar profil di browser ini tidak dapat dibaca, jadi profil tidak diganti. Isi profil yang terbuka tidak berubah.": "The list of profiles in this browser cannot be read, so the profile was not switched. The open profile is unchanged.",
+"Isi nama profil dulu.": "Enter a profile name first.",
+"Nama profil paling panjang {0} huruf.": "A profile name can be at most {0} characters.",
+"Sudah ada profil bernama {0}.": "There is already a profile named {0}.",
+"Isi profil yang mau dibuka tidak dapat dibaca, jadi profil tidak diganti. Isi profil yang terbuka tidak berubah.": "The profile you want to open cannot be read, so the profile was not switched. The open profile is unchanged.",
+"Penyimpanan browser penuh, jadi profil belum diganti. Isi profil yang terbuka tidak berubah. Cadangkan lalu kosongkan profil yang tidak dipakai untuk memberi ruang.": "The browser storage is full, so the profile was not switched. The open profile is unchanged. Back up and then empty a profile you do not use to make room.",
+"Profil itu tidak ada di browser ini.": "That profile is not in this browser.",
+"Catatan sedang memakai salinan penyimpanan lain, jadi profil belum bisa diganti.": "The records are using another storage copy, so the profile cannot be switched yet.",
+"Paling banyak {0} profil di satu browser.": "At most {0} profiles in one browser."
 }
