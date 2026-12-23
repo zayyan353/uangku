@@ -167,6 +167,8 @@ describe('App.tsx after MW-144b', () => {
     expect(app).toContain('<TransactionsPage');
     expect(page).toContain('useHistoryView({');
     expect(page).toContain('data-testid="history-scope"');
+    // MW-280: the bulk-category hint only shows when there is something to pick.
+    expect(page).toContain("{allTransactions.length > 0 && ' Pilih catatan di halaman ini untuk kategori massal.'}");
     // A keystroke must not reach App: it reads only the period, the review queue and the wallet from the store.
     const read = [...app.matchAll(/useHistoryValue\(historyStore, current => current\.(\w+)\)/g)].map(match => match[1]).sort();
     expect(read).toEqual(['historyPeriod', 'historyWallet', 'reviewQueueOpen']);

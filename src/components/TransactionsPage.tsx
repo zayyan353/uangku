@@ -131,7 +131,7 @@ export default function TransactionsPage({
           >masuk {displayMoney(historyTotals.inflow, currency)}</span> · <span
             data-testid="history-outflow"
             data-amount={hidden ? undefined : historyTotals.outflow.toString()}
-          >keluar {displayMoney(historyTotals.outflow, currency)}</span></>}. Pilih catatan di halaman ini untuk kategori massal.</p>
+          >keluar {displayMoney(historyTotals.outflow, currency)}</span></>}.{/* MW-280: with nothing listed there is nothing to pick. */}{allTransactions.length > 0 && ' Pilih catatan di halaman ini untuk kategori massal.'}</p>
       <TransactionTable
         entries={historySlice.entries}
         state={state}

@@ -8997,3 +8997,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   330px untuk komputer membuat pilihan dompet lebih sempit dari kotak
   file di bawahnya. Di bawah 600px batas itu dilepas.
   *Tes:* `importDropTouch.test.ts`.
+
+- [x] **MW-280 — Transaksi tanpa catatan tidak menawarkan kategori massal** (S)
+  Ditemukan saat periksa standar 4 (keadaan kosong): baris "0 transaksi"
+  masih menulis "Pilih catatan di halaman ini untuk kategori massal."
+  Kalimat itu kini muncul hanya kalau ada catatan yang bisa dipilih.
+  *Tes:* `useHistoryView.test.tsx`.
