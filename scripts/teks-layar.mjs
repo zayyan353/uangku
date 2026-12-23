@@ -24,7 +24,8 @@ function files(dir) {
 const humanText = text => /\p{L}{2}/u.test(text)
   && (/\s/.test(text) || /^\p{Lu}\p{Ll}/u.test(text) || /[“”…]/.test(text))
   && !/^[a-z0-9]+([-_:/.][a-z0-9{}]+)+$/i.test(text) && !/^(https?:|\.\/|#\/|uangku:|data:|mailto:)/.test(text)
-  && !/^[\w.{}-]+\.(ts|tsx|css|json|png|svg|csv|xlsx|pdf|txt|html)$/.test(text) && !/^[A-Z0-9_]+$/.test(text);
+  && !/^[\w.{}-]+\.(ts|tsx|css|json|png|svg|csv|xlsx|pdf|txt|html)$/.test(text) && !/^[A-Z0-9_]+$/.test(text)
+  && !/^use (no )?memo$/.test(text) && !/^\((max|min)-(width|height)|^\(prefers-|^\(hover|^\(pointer/.test(text);
 
 /** The first non-expression ancestor decides whether a literal is screen text. */
 function isCode(node) {
