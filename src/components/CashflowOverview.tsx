@@ -110,7 +110,7 @@ export default function CashflowOverview({ report, error, currency, month, perio
   return <div className="cashflow-overview">
     <div className="cashflow-controls">
       <label><span className="field-label">Dompet</span><select className="select-input" aria-label="Dompet" value={walletId} onChange={event => onWalletChange(event.target.value)}><option value="all">Semua dompet {currency}</option>{wallets.map(wallet => <option key={wallet.id} value={wallet.id}>{wallet.name}{archivedWalletIds?.has(wallet.id) ? ' (arsip)' : ''}</option>)}</select></label>
-      <div className="cashflow-period-row"><p className="cashflow-period" data-testid="cashflow-period">{caption}</p>{monthControl}</div>
+      <div className="cashflow-period-row">{/* MW-275: on phones the balance card already names the dates. */}{!mobile && <p className="cashflow-period" data-testid="cashflow-period">{caption}</p>}{monthControl}</div>
     </div>
     {archiveNote && <p className="cashflow-explanation" data-testid="cashflow-archive-note">{archiveNote}</p>}
     {warning && <div className="notice warning" data-testid="cashflow-warning" role="status">{warning}</div>}

@@ -8956,3 +8956,11 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   nominalnya, catatan nominal kembar, dan jumlah serta keterangan yang
   disamarkan saat mode privasi menyala. Tampilan tidak berubah.
   *Tes:* `TransferPairFinder.test.tsx`.
+
+- [x] **MW-275 — tanggal periode cukup sekali di HP** (S)
+  Ditemukan saat cek web live sesudah MW-270: di HP, "1 Des 2026 – 23 Des
+  2026" tampil dua kali, di kartu saldo dan lagi di bawah pilihan Dompet.
+  Sekarang di HP tanggalnya cukup di kartu saldo. Di komputer dan iPad
+  tetap di samping pilihan bulan seperti sebelumnya.
+  *Tes:* tes browser `ux_browser` (di HP tanggal ada di kartu saldo dan
+  tidak dobel).
