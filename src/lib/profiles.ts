@@ -46,7 +46,7 @@ export const DEVICE_KEYS = [
   'uangku:full-restore:v1', 'uangku:full-restore-unreadable:v1', PROFILES_KEY,
 ] as const;
 
-export interface Profile { id: string; name: string }
+interface Profile { id: string; name: string }
 export interface ProfileRegistry {
   open: string;
   profiles: Profile[];
@@ -60,7 +60,7 @@ const unreadable = 'Daftar profil di browser ini tidak dapat dibaca, jadi profil
 function isId(value: unknown): value is string { return typeof value === 'string' && /^profil-[1-9][0-9]{0,3}$/.test(value); }
 
 /** Trims and joins spaces; refuses an empty name, a long one, or one that another profile already has. */
-export function profileName(value: string, others: readonly Profile[]): string {
+function profileName(value: string, others: readonly Profile[]): string {
   const name = value.trim().replace(/\s+/g, ' ');
   if (!name) throw new Error('Isi nama profil dulu.');
   if ([...name].length > PROFILE_NAME_MAX) throw new Error(`Nama profil paling panjang ${PROFILE_NAME_MAX} huruf.`);

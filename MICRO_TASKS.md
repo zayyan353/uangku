@@ -9521,3 +9521,20 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `profiles.test.ts` (bolak-balik persis per byte, penyimpanan penuh,
   pemulihan tab yang tertutup di tengah jalan, nama dan batas, daftar rusak,
   semua kunci tergolong).
+
+- [x] **MW-329b — Beberapa profil, bagian 2: menu Profil (ide 50)** (M)
+  “Profil” di menu akun membuka daftar profil di browser ini: tambah profil
+  kosong, ganti nama profil yang terbuka, dan buka profil lain (halaman dimuat
+  ulang). Penggantian memegang kunci file cadangan otomatis, catatan, dan
+  kategori sekaligus, menyelesaikan pemulihan lengkap yang tertunda dulu, dan
+  ditolak selama ada perubahan yang belum tersimpan. Tab lain yang masih
+  membuka profil lama dimuat ulang. Saat app dibuka, penggantian yang tertinggal
+  di tengah jalan diselesaikan atau dibatalkan sebelum catatan dibaca. Tiap
+  profil memilih file “Cadangan otomatis ke file” sendiri; profil pertama tetap
+  memakai pilihan lamanya. Menu akun menulis profil yang terbuka bila ada lebih
+  dari satu. Panduan “Beberapa profil”.
+  *Butuh keputusan pemilik:* menghapus profil belum ada, karena menghapus data
+  menunggu pemilik (AGENTS.md).
+  *Tes:* `profileSwitch.test.ts`, `ProfilesDialog.test.tsx`,
+  `cashflow_browser.py` (tambah, buka, kembali persis per byte, 1440 dan 390).
+  *Belum terbukti:* dua tab terbuka bersamaan di Safari iPhone.

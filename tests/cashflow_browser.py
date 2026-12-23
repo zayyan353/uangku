@@ -2106,6 +2106,51 @@ def simple_overview(case):
     case.assert_unchanged()
 
 
+def profiles(case):
+    """MW-329b (idea 50): a second, empty profile opens with a reload; the first comes back byte for byte."""
+    page = case.page
+    stored = lambda key: page.evaluate('(key) => localStorage.getItem(key)', key)
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    assert stored('uangku:profiles:v1') is None
+    def dialog():
+        page.get_by_role('button', name='Menu akun', exact=True).click()
+        page.get_by_role('button', name='Profil', exact=True).click()
+        box = page.get_by_role('dialog', name='Profil')
+        expect(box).to_be_visible()
+        return box
+    box = dialog()
+    expect(box.get_by_test_id('profile-row')).to_have_count(1)
+    box.get_by_label('Profil baru', exact=True).fill('  Usaha   contoh ')
+    box.get_by_role('button', name='Tambah profil', exact=True).click()
+    expect(box.get_by_test_id('profiles-message')).to_have_text('Profil Usaha contoh ditambahkan. Masih kosong sampai dibuka.')
+    expect(box.get_by_test_id('profile-row')).to_have_count(2)
+    case.assert_unchanged()
+    area = box.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'profiles'
+    case.contrasts.append(result)
+    assert not result['failures'], result['failures']
+    box.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    with page.expect_navigation():
+        box.get_by_role('button', name='Buka profil Usaha contoh', exact=True).click()
+    page.wait_for_load_state('networkidle')
+    assert stored(FINANCE) is None
+    assert json.loads(stored('uangku:profile:profil-1:v1'))['keys'][FINANCE] == case.raw
+    expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
+    page.get_by_role('button', name='Menu akun', exact=True).click()
+    expect(page.get_by_test_id('account-profile')).to_have_text('Profil Usaha contoh')
+    page.keyboard.press('Escape')
+    box = dialog()
+    with page.expect_navigation():
+        box.get_by_role('button', name='Buka profil Profil 1', exact=True).click()
+    page.wait_for_load_state('networkidle')
+    case.assert_unchanged()
+    assert stored('uangku:profile:profil-1:v1') is None
+    assert stored('uangku:profile:profil-2:v1') is not None
+    nav(page, 'Ringkasan')
+    expect(page.get_by_label('Dompet', exact=True)).to_be_visible()
+
 def challenge_52(case):
     """MW-207a: the 52-week challenge under its own key; ticking never changes ledger bytes."""
     page = case.page
@@ -5172,6 +5217,8 @@ def cases():
         result.append((f'challenge-52-{width}-{theme}', {'width': width, 'theme': theme, 'data': challenge_data}, challenge_52))
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'simple-overview-{width}-{theme}', {'width': width, 'theme': theme, 'data': challenge_data}, simple_overview))
+    for width, theme in [(1440, 'light'), (390, 'dark')]:
+        result.append((f'profiles-{width}-{theme}', {'width': width, 'theme': theme, 'data': challenge_data}, profiles))
     targets_data = document([
         entry('sep-meal', 30_000, 'expense', date='2026-09-12', category='Makan'),
         entry('oct-meal', 30_000, 'expense', date='2026-10-12', category='Makan'),

@@ -308,8 +308,16 @@ async function openDatabase(factory: IDBFactory, create: boolean): Promise<IDBDa
   });
 }
 
+/**
+ * MW-329b: each profile picks its own file, so one profile's backup never overwrites another's. The first profile
+ * keeps the key it always had.
+ */
+export function profileHandleKey(profileId: string): string {
+  return profileId === 'profil-1' ? HANDLE_KEY : `${HANDLE_KEY}:${profileId}`;
+}
+
 /** The picked handle under its own IndexedDB database; structured clone keeps it a usable handle. */
-export function browserHandleStore(factory: IDBFactory): AutoBackupHandleStore {
+export function browserHandleStore(factory: IDBFactory, key = HANDLE_KEY): AutoBackupHandleStore {
   async function withStore<T>(create: boolean, mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T | null> {
     const database = await openDatabase(factory, create);
     if (!database) return null;
@@ -324,8 +332,8 @@ export function browserHandleStore(factory: IDBFactory): AutoBackupHandleStore {
     } finally { database.close(); }
   }
   return {
-    load: async () => (await withStore<AutoBackupHandle | undefined>(false, 'readonly', store => store.get(HANDLE_KEY))) ?? null,
-    save: async handle => { await withStore(true, 'readwrite', store => store.put(handle, HANDLE_KEY)); },
-    clear: async () => { await withStore(false, 'readwrite', store => store.delete(HANDLE_KEY)); },
+    load: async () => (await withStore<AutoBackupHandle | undefined>(false, 'readonly', store => store.get(key))) ?? null,
+    save: async handle => { await withStore(true, 'readwrite', store => store.put(handle, key)); },
+    clear: async () => { await withStore(false, 'readwrite', store => store.delete(key)); },
   };
 }

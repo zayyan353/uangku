@@ -206,6 +206,11 @@ jaringan tidak terjangkau, dan footer lalu menulis "Offline · versi `<commit>`"
   lain** membacanya dengan kamera lalu menampilkan kotak pemulihan yang sama.
   Kodenya dibaca kamera langsung, tanpa internet atau server. Siapa pun yang
   bisa memotret layar pengirim bisa membaca isinya.
+- **Profil** di menu akun memisahkan catatan, misalnya Pribadi dan Usaha, di
+  browser yang sama. Membuka profil lain memuat ulang halaman; profil yang tadi
+  terbuka disimpan persis seperti adanya. **Cadangkan semuanya** hanya berisi
+  profil yang terbuka, dan memulihkan cadangan hanya mengganti profil yang
+  terbuka. Tema, ukuran huruf, privasi, dan bahasa sama untuk semua profil.
 - **Cadangkan transaksi saja** memakai format keuangan sebelumnya. Memulihkan
   file lama ini mengganti catatan keuangan dan mempertahankan pengaturan
   kategori di browser tujuan.
