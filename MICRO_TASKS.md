@@ -9653,6 +9653,17 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `cardInstallments.test.ts` (MW-332b), `CreditCardsCard.test.tsx`
   (MW-332b), `cashflow_browser.py` credit-cards (desktop, 390 px, 320 px).
   *Belum terbukti:* iPhone dan iPad asli.
+- [x] **MW-333a — Sisa limit, poin, dan cashback kartu (ide 99, bagian 1)** (S)
+  Kunci sampingan baru `uangku:card-extras:v1`: per dompet kartu boleh ada
+  limit, jumlah poin, nilai satu poin, dan cashback yang terkumpul (semua
+  satuan terkecil, bulat, 0 ke atas). Kartu kredit menampilkan "Sisa limit"
+  (limit dikurangi utang kartu hari ini, beserta persen terpakai, atau "Lewat
+  dari limit") dan "Nilai poin dan cashback". Tidak ada yang dicatat di
+  transaksi; cashback yang cair tetap dicatat sebagai pemasukan. Ikut
+  "Cadangkan semuanya" dan pemulihannya; nilai yang rusak mengunci isiannya.
+  Isian limit dan poin menyusul di MW-333b.
+  *Tes:* `cardExtras.test.ts`, `CreditCardsCard.test.tsx` (MW-333a),
+  `fullBackup.test.ts` (MW-333a), `persistence.test.ts`.
 
 - [x] **MW-329b — Beberapa profil, bagian 2: menu Profil (ide 50)** (M)
   “Profil” di menu akun membuka daftar profil di browser ini: tambah profil
