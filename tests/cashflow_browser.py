@@ -3783,7 +3783,8 @@ def scope_budgets(case):
     save()
     expect(message).to_contain_text('Isi satu tag')
     assert stored() is None
-    card.get_by_role('textbox', name='Tag', exact=True).fill('#Pipit')
+    # The tag field suggests saved tags through a datalist, which makes it a combobox, not a plain textbox.
+    card.get_by_role('combobox', name='Tag', exact=True).fill('#Pipit')
     card.get_by_role('textbox', name='Batas per bulan', exact=True).fill('500')
     save()
     expect(message).to_contain_text('Batas tersimpan')
@@ -3809,7 +3810,7 @@ def scope_budgets(case):
     card.screenshot(path=str(case.args.output / f'{case.name}.png'))
     # The same tag again replaces its limit; the list stays at two after a reload.
     card.get_by_role('combobox', name='Batas untuk', exact=True).select_option(label='Tag')
-    card.get_by_role('textbox', name='Tag', exact=True).fill('pipit')
+    card.get_by_role('combobox', name='Tag', exact=True).fill('pipit')
     card.get_by_role('textbox', name='Batas per bulan', exact=True).fill('300')
     save()
     page.reload(wait_until='networkidle')
