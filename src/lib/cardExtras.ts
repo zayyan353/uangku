@@ -1,3 +1,8 @@
+import type { Currency } from './currencyCatalog';
+import { parseMoney } from './finance';
+import { formatMoneyInput } from './moneyFormatting';
+import { moneyInputProblem } from './moneyInputProblem';
+
 /**
  * MW-333a (idea 99): the limit of a credit card, and the points and cashback it has collected, for the card list.
  * Uangku shows what is left of the limit (the limit less what the card owes today) and what the rewards are worth.
@@ -109,4 +114,51 @@ export function cardExtraView(extra: CardExtra | undefined, owed: number): CardE
     pointsWorth,
     rewards: pointsWorth === null && cashback === undefined ? null : (pointsWorth ?? 0) + (cashback ?? 0),
   };
+}
+
+/** MW-333b: the text of the limit and points form for one card. Every field is blank when nothing is stored. */
+export interface CardExtraInput { limit: string; points: string; pointValue: string; cashback: string }
+
+export function cardExtraInput(extra: CardExtra | undefined, currency: Currency): CardExtraInput {
+  const money = (value: number | undefined) => value === undefined ? '' : formatMoneyInput(value, currency);
+  return { limit: money(extra?.limit), points: extra?.points === undefined ? '' : String(extra.points), pointValue: money(extra?.pointValue), cashback: money(extra?.cashback) };
+}
+
+function readAmount(text: string, currency: Currency, label: string): number | undefined {
+  if (!text.trim()) return undefined;
+  const value = parseMoney(text, currency);
+  if (value === null) throw new Error(`${label}: ${moneyInputProblem(text, currency) ?? 'nominal belum terbaca.'}`);
+  if (value < 0) throw new Error(`${label} tidak boleh kurang dari nol.`);
+  if (value > MAX_AMOUNT) throw new Error(`${label} terlalu besar untuk dihitung dengan tepat.`);
+  return value;
+}
+
+/** Points are a whole number; dots or spaces that group thousands ("12.500") are read as grouping. */
+function readPoints(text: string): number | undefined {
+  const trimmed = text.trim();
+  if (!trimmed) return undefined;
+  if (!/^\d{1,3}([.\s\u00a0]\d{3})*$|^\d+$/.test(trimmed)) throw new Error('Jumlah poin: tulis angka bulat, misalnya 12.500.');
+  const value = Number(trimmed.replace(/[.\s\u00a0]/g, ''));
+  if (!Number.isSafeInteger(value) || value > MAX_AMOUNT) throw new Error('Jumlah poin terlalu besar untuk dihitung dengan tepat.');
+  return value;
+}
+
+/**
+ * The list with `walletId`'s row replaced by what the form holds. A field left blank is dropped, and a row with every
+ * field blank is removed. Throws, with the field named, when a value cannot be read. The worth of the points is
+ * checked too, so a row that the card list could not count is never saved.
+ */
+export function applyCardExtraInput(rows: readonly CardExtra[], walletId: string, input: CardExtraInput, currency: Currency): CardExtra[] {
+  const row: CardExtra = { walletId };
+  const limit = readAmount(input.limit, currency, 'Limit kartu');
+  const points = readPoints(input.points);
+  const pointValue = readAmount(input.pointValue, currency, 'Nilai satu poin');
+  const cashback = readAmount(input.cashback, currency, 'Cashback');
+  if (limit !== undefined) row.limit = limit;
+  if (points !== undefined) row.points = points;
+  if (pointValue !== undefined) row.pointValue = pointValue;
+  if (cashback !== undefined) row.cashback = cashback;
+  cardExtraView(row, 0);
+  const rest = rows.filter(item => item.walletId !== walletId);
+  return validateCardExtras(Object.keys(row).length > 1 ? [...rest, row] : rest);
 }

@@ -143,4 +143,17 @@ describe('MW-183a credit cards card', () => {
     expect(html).not.toContain('card-limit-left');
     extras.error = '';
   });
+
+  it('MW-333b: offers the limit and points form only while amounts are shown, and locks it when the stored values are unreadable', () => {
+    stored.cards = [card]; stored.error = ''; privacy.hidden = false; plans.plans = []; plans.error = ''; extras.rows = []; extras.error = '';
+    let html = render();
+    expect(html).toContain('aria-label="Atur limit dan poin Kartu contoh"');
+    expect(html).not.toMatch(/aria-label="Atur limit dan poin Kartu contoh"[^>]*disabled/);
+    extras.error = 'Limit dan poin kartu tersimpan tidak dapat dibaca.';
+    expect(render()).toMatch(/<button[^>]*disabled=""[^>]*aria-label="Atur limit dan poin Kartu contoh"|aria-label="Atur limit dan poin Kartu contoh"[^>]*disabled/);
+    extras.error = ''; privacy.hidden = true;
+    html = render();
+    expect(html).not.toContain('Atur limit dan poin');
+    privacy.hidden = false;
+  });
 });
