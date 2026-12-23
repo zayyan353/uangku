@@ -5450,5 +5450,15 @@
 "Saat mode privasi menyala, fotonya tidak ditampilkan, hanya jumlahnya.": "While privacy mode is on, the photos aren't shown, only their count.",
 "Kalau sebuah foto ditolak karena formatnya, misalnya HEIC, simpan ulang sebagai JPEG lalu pilih lagi.": "If a photo is refused because of its format, such as HEIC, save it again as JPEG and pick it again.",
 "{0} Aturan kata kunci menebak {1}, tetapi riwayatnya dipakai karena lebih baru.": "{0} The keyword rule guessed {1}, but your history is used because it is newer.",
-"Kalau kamu terus mengganti tebakan aturan kata kunci di satu tempat, riwayatmu yang dipakai: 5 dari 5 langsung terisi, 3 dari 5 jadi saran dulu.": "If you keep changing a keyword rule's guess at one place, your history wins: 5 out of 5 fills it in right away, 3 out of 5 is offered as a suggestion first."
+"Kalau kamu terus mengganti tebakan aturan kata kunci di satu tempat, riwayatmu yang dipakai: 5 dari 5 langsung terisi, 3 dari 5 jadi saran dulu.": "If you keep changing a keyword rule's guess at one place, your history wins: 5 out of 5 fills it in right away, 3 out of 5 is offered as a suggestion first.",
+"Lokasi transaksi: {0}": "Transaction places: {0}",
+"paling banyak {0} lokasi.": "at most {0} places.",
+"titik lokasi tidak valid.": "the location point is not valid.",
+"akurasi tidak valid.": "the accuracy is not valid.",
+"melewati batas 512 KiB.": "over the 512 KiB limit.",
+"Lokasi transaksi tersimpan melewati batas 512 KiB.": "The saved transaction places are over the 512 KiB limit.",
+"Lokasi transaksi tersimpan tidak dapat dibaca.": "The saved transaction places can't be read.",
+"tempat ini": "this place",
+"{0} dari {1} transaksi di {2} memakai {3}.": "{0} of {1} transactions at {2} use {3}.",
+"lokasi transaksi": "transaction places"
 }

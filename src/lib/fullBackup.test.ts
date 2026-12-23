@@ -1333,3 +1333,26 @@ describe('MW-345a: receipt photos in full backups', () => {
     }
   });
 });
+
+describe('MW-348a: transaction places in full backups', () => {
+  const place = { entryId: 'kopi', lat: -6.2, lon: 106.816666, accuracy: 12 };
+  it('writes the places before the photos and reads them back; no places writes nothing', () => {
+    const photo = { id: 'foto-1', entryId: 'kopi', type: 'image/jpeg' as const, data: '/9j/AAAAAAAA', width: 900, height: 1200, addedOn: '2026-12-20' };
+    const text = serializeFullBackup(ledger(), categories, {}, [], { places: [place], photos: [photo] });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'places', 'photos']);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.places).toEqual([place]);
+    expect(fullBackupExtraLabels(restored)).toEqual(['lokasi transaksi', 'foto bukti']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { places: [] })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when a place is damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [{ entryId: 'kopi' }], [{ ...place, lat: 91 }], [{ ...place, lon: 1.1234567 }], [{ ...place, accuracy: -1 }], [place, place], [{ ...place, note: 'x' }]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, places: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian lokasi transaksi di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});

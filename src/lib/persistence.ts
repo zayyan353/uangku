@@ -43,6 +43,7 @@ import { SEMESTER_COSTS_KEY, parseStoredSemesterCosts, serializeSemesterCosts } 
 import { CUSTOM_REPORTS_KEY, parseStoredCustomReports, serializeCustomReports } from './customReports';
 import { SCOPE_BUDGETS_KEY, parseStoredScopeBudgets, serializeScopeBudgets } from './scopeBudgets';
 import { MONTH_LOCKS_KEY, parseStoredMonthLocks, serializeMonthLocks } from './monthLocks';
+import { ENTRY_PLACES_KEY, parseStoredEntryPlaces, placesOfEntries, serializeEntryPlaces } from './entryPlaces';
 import { WEEK_START_KEY, parseStoredWeekStart, serializeWeekStart } from './weekStart';
 import { photosOfEntries, type ReceiptPhoto } from './receiptPhotos';
 import { parseStoredTemplates, serializeTemplates, TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
@@ -430,6 +431,7 @@ export class LedgerPersistenceController {
     let nextScopeBudgets: string | null | undefined;
     let nextMonthLocks: string | null | undefined;
     let nextWeekStart: string | null | undefined;
+    let nextPlaces: string | null | undefined;
     try {
       if (categories.totalBudgets) nextTotals = serializeTotalBudgets(categories.totalBudgets);
       if (categories.referenceRates) nextRates = serializeReferenceRates(categories.referenceRates);
@@ -472,6 +474,7 @@ export class LedgerPersistenceController {
       if (categories.scopeBudgets) nextScopeBudgets = serializeScopeBudgets(categories.scopeBudgets);
       if (categories.monthLocks) nextMonthLocks = serializeMonthLocks(categories.monthLocks);
       if (categories.weekStart) nextWeekStart = serializeWeekStart(categories.weekStart);
+      if (categories.places) nextPlaces = serializeEntryPlaces(categories.places);
     } catch (error) { this.update({ error: error instanceof Error ? error.message : 'Isian pada cadangan tidak valid.' }); return false; }
     const unsavedSections: string[] = [];
     const expectedSettings = categories.expectedRaw;
@@ -537,6 +540,7 @@ export class LedgerPersistenceController {
             { key: SCOPE_BUDGETS_KEY, label: 'anggaran per tag atau dompet', next: nextScopeBudgets },
             { key: MONTH_LOCKS_KEY, label: 'kunci bulan', next: nextMonthLocks },
             { key: WEEK_START_KEY, label: 'hari awal minggu', next: nextWeekStart },
+            { key: ENTRY_PLACES_KEY, label: 'lokasi transaksi', next: nextPlaces },
           ];
           const sections = listed.map(section => ({ ...section, raw: locks.claim && section.next !== undefined ? storage.getItem(section.key) : undefined }));
           const bases = [{ key: CATEGORY_SETTINGS_KEY, raw: expectedSettings, message: profileChangedMessage }];
@@ -635,6 +639,7 @@ export class LedgerPersistenceController {
       const scopeBudgets = storage.getItem(SCOPE_BUDGETS_KEY);
       const monthLocks = storage.getItem(MONTH_LOCKS_KEY);
       const weekStartRaw = storage.getItem(WEEK_START_KEY);
+      const placesRaw = storage.getItem(ENTRY_PLACES_KEY);
       const serialize = () => {
         // MW-174: an unreadable stored value refuses the backup, as an unreadable budget does, rather than leaving it out unseen.
         let extras: FullBackupExtras;
@@ -659,6 +664,7 @@ export class LedgerPersistenceController {
             scopeBudgets: parseStoredScopeBudgets(scopeBudgets),
             monthLocks: parseStoredMonthLocks(monthLocks),
             ...(parseStoredWeekStart(weekStartRaw) ? { weekStart: parseStoredWeekStart(weekStartRaw)! } : {}),
+            ...(placesRaw !== null ? { places: placesOfEntries(parseStoredEntryPlaces(placesRaw), new Set(ledger.state.entries.map(entry => entry.id))) } : {}),
             ...(photos.length ? { photos: photosOfEntries(photos, new Set(ledger.state.entries.map(entry => entry.id))) } : {}) };
         } catch (error) {
           throw new Error(`Cadangan lengkap belum dapat dibuat. ${error instanceof Error ? error.message : 'Isian tersimpan tidak dapat dibaca.'} Nilai itu tidak ditimpa. Sementara itu, “Cadangkan transaksi saja” tetap bisa dipakai.`);
@@ -714,6 +720,7 @@ export class LedgerPersistenceController {
         { key: SCOPE_BUDGETS_KEY, raw: scopeBudgets, message },
         { key: MONTH_LOCKS_KEY, raw: monthLocks, message },
         { key: WEEK_START_KEY, raw: weekStartRaw, message },
+        { key: ENTRY_PLACES_KEY, raw: placesRaw, message },
       ], serialize);
     };
     if (!locks) return exportCurrent();
