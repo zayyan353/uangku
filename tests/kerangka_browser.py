@@ -432,6 +432,10 @@ def run_about(browser, args, output, mobile):
         page.locator('.closing').get_by_role('link', name='Buka Uangku', exact=True).click()
         page.wait_for_load_state('networkidle')
         expect(title(page)).to_be_visible()
+        # WebKit reports the <style> Playwright itself inserts for clicks and screenshots; it has no source
+        # file (same rule as check_csp in browser_smoke.py). The page has no inline style: aboutPage.test.ts.
+        playwright_style = re.compile(r"CSP-VIOLATION style-src-elem inline\s+@:\d+|Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive")
+        errors = [e for e in errors if not playwright_style.match(e)]
         assert not errors, errors
         return {'name': f'{label}-about', 'status': 'passed', 'checks': ['MW-321 about page', *checks]}
     except Exception:
