@@ -9786,3 +9786,11 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   ada. Kirim lewat QR tidak membawa foto karena kodenya terlalu besar.
   *Tes:* `receiptPhotoStore.test.ts`, `cashflow_browser.py` kasus `photo-backup`.
   *Belum terbukti:* tombol lampirkan foto menyusul di MW-345c; foto HEIC dari iPhone baru terbukti di perangkat asli.
+- [x] **MW-345c — Foto bukti: tombol di formulir transaksi (ide 112, bagian 3)** (M)
+  Formulir "Ubah transaksi" punya bagian "Foto bukti": "Tambah foto" mengecilkan dan langsung menyimpan foto,
+  foto kecil bisa diketuk untuk dilihat besar, dan tiap foto punya tombol hapus. Batas 3 foto per transaksi dan
+  ruang yang terpakai dari 24 MiB tertulis di bawahnya. Mode privasi menyembunyikan fotonya. Data contoh tidak
+  menampilkan bagian ini. Panduan punya bagian "Foto bukti".
+  *Tes:* `ReceiptPhotosField.test.tsx`, `cashflow_browser.py` kasus `photo-attach` (gambar buatan, bukan foto asli).
+  *Belum terbukti:* kamera dan galeri iPhone/iPad di perangkat asli. Foto dari transaksi yang dihapus tetap di
+  browser sampai pemulihan berikutnya dan tidak ikut cadangan.

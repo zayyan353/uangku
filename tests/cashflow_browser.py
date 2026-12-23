@@ -3676,6 +3676,62 @@ def photo_backup(case):
     assert rows == [fresh], rows
 
 
+def synthetic_png(width=480, height=320):
+    """A made-up striped picture, built here so no real photo is ever used."""
+    import struct
+    import zlib
+    rows = b''.join(b'\x00' + b''.join(bytes((x * 7 % 256, y * 5 % 256, 120)) for x in range(width)) for y in range(height))
+    def chunk(kind, body):
+        return struct.pack('>I', len(body)) + kind + body + struct.pack('>I', zlib.crc32(kind + body) & 0xFFFFFFFF)
+    header = struct.pack('>IIBBBBB', width, height, 8, 2, 0, 0, 0)
+    return b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', header) + chunk(b'IDAT', zlib.compress(rows)) + chunk(b'IEND', b'')
+
+
+def photo_attach(case):
+    """MW-345c: a photo is shrunk, kept at once, shown, enlarged and removed from a saved transaction."""
+    page = case.page
+    keys = page.evaluate('() => Object.keys(localStorage).sort()')
+    nav(page, 'Transaksi')
+    page.get_by_role('button', name='Ubah Kopi foto sintetis', exact=True).click()
+    dialog = page.get_by_role('dialog', name='Ubah transaksi', exact=True)
+    field = dialog.get_by_test_id('receipt-photos')
+    field.scroll_into_view_if_needed()
+    expect(field).to_contain_text('Ruang foto terpakai 0,0 dari 24 MiB.')
+    with page.expect_file_chooser() as chooser:
+        field.get_by_role('button', name='Tambah foto', exact=True).click()
+    chooser.value.set_files({'name': 'struk-sintetis.png', 'mimeType': 'image/png', 'buffer': synthetic_png()})
+    expect(field.get_by_role('status')).to_have_text('Foto bukti tersimpan di browser ini.')
+    rows = page.evaluate(PHOTO_IDB_JS, {'mode': 'read', 'rows': []})
+    assert len(rows) == 1 and rows[0]['entryId'] == 'photo-coffee' and rows[0]['type'] == 'image/jpeg', rows
+    assert (rows[0]['width'], rows[0]['height']) == (480, 320), rows[0]
+    assert len(rows[0]['data']) * 3 / 4 <= 200 * 1024
+    thumb = field.get_by_role('button', name='Lihat foto 1', exact=True)
+    expect(thumb.locator('img')).to_have_js_property('complete', True)
+    assert thumb.locator('img').evaluate('img => img.naturalWidth') == 480
+    thumb.click()
+    expect(field.get_by_role('img', name='Foto bukti 1', exact=True)).to_be_visible()
+    area = field.bounding_box()
+    assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    result = page.evaluate(TEXT_CONTRAST_JS)
+    result['kind'] = 'photo-attach'
+    case.contrasts.append(result)
+    assert not result['failures'], result['failures']
+    dialog.screenshot(path=str(case.args.output / f'{case.name}.png'))
+    field.get_by_role('button', name='Tutup foto', exact=True).click()
+    field.get_by_role('button', name='Hapus foto 1', exact=True).click()
+    expect(field.get_by_role('status')).to_have_text('Foto bukti dihapus.')
+    assert page.evaluate(PHOTO_IDB_JS, {'mode': 'read', 'rows': []}) == []
+    # A file that is not a picture is refused with the reason.
+    with page.expect_file_chooser() as chooser:
+        field.get_by_role('button', name='Tambah foto', exact=True).click()
+    chooser.value.set_files({'name': 'catatan.txt', 'mimeType': 'text/plain', 'buffer': b'bukan gambar'})
+    expect(field.get_by_role('alert')).to_have_text('Pilih file gambar, misalnya foto struk.')
+    page.keyboard.press('Escape')
+    case.assert_unchanged()
+    assert page.evaluate('() => Object.keys(localStorage).sort()') == keys, 'Photos went into localStorage'
+
+
 def month_locks(case):
     """MW-343c (idea 114): lock a month whose closing balance matched the bank; its amounts then refuse to change."""
     page = case.page
@@ -5574,6 +5630,8 @@ def cases():
     photo_data = document([entry('photo-coffee', 30_000, 'expense', date='2026-12-10', category='Makan', note='Kopi foto sintetis')], [wallet(opening=500_000)])
     for width, theme in [(1440, 'light'), (390, 'dark')]:
         result.append((f'photo-backup-{width}-{theme}', {'width': width, 'theme': theme, 'data': photo_data}, photo_backup))
+    for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
+        result.append((f'photo-attach-{width}-{theme}', {'width': width, 'theme': theme, 'data': photo_data}, photo_attach))
     low_data = document([], [wallet(opening=1_000_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'low-point-{width}-{theme}', {'width': width, 'theme': theme, 'data': low_data}, low_point))

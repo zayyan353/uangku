@@ -37,6 +37,7 @@ import { useLanguage } from './hooks/useLanguage';
 import { useBuildUpdate } from './hooks/useBuildUpdate';
 import { useBudgetRollover } from './hooks/useBudgetRollover';
 import { useMonthLocks } from './hooks/useMonthLocks';
+import ReceiptPhotosField from './components/ReceiptPhotosField';
 import { useReceiptPhotos } from './hooks/useReceiptPhotos';
 import { assertLockedMonthsUnchanged } from './lib/monthLocks';
 import { rollBudgetLimits, setBudgetRollover } from './lib/budgetRollover';
@@ -1812,6 +1813,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       initialWallet={txModal.walletId}
       existing={txModal.existing}
       disabled={ledger.pending}
+      photos={txModal.existing && !data.demo ? <ReceiptPhotosField entryId={txModal.existing.id} rows={receiptPhotos.rows} ready={receiptPhotos.ready} error={receiptPhotos.error} hidden={hidden}
+        onAttach={file => receiptPhotos.attach(txModal.existing!.id, file, today())} onRemove={receiptPhotos.remove} /> : undefined}
       onUnpair={txModal.existing?.type === 'transfer' ? () => unpairTransfer(txModal.existing!) : undefined}
       onSave={saveEntry}
       onClose={() => { if (!mutationInFlight.current) setTxModal(null); }}

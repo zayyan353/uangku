@@ -33,7 +33,7 @@ export const PHOTO_MAX_BYTES = 200 * 1024;
 export const PHOTO_MAX_SIDE = 1600;
 /** All photos together, as JSON in the backup file. */
 export const PHOTOS_LIMIT = 24 * 1024 * 1024;
-const PHOTOS_PER_ENTRY = 3;
+export const PHOTOS_PER_ENTRY = 3;
 const MAX_PHOTOS = 600;
 const FIELDS = ['id', 'entryId', 'type', 'data', 'width', 'height', 'addedOn'] as const;
 const ID = /^[A-Za-z0-9_-]{1,80}$/;
