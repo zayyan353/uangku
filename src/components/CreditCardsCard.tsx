@@ -13,6 +13,7 @@ import { cardExtraView } from '../lib/cardExtras';
 import { cardCycle } from '../lib/cardInstallments';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import CardInstallments from './CardInstallments';
+import CardExtrasForm from './CardExtrasForm';
 
 interface Props { demo: boolean; data: SourceDocument; today: string; postings?: PostingContext }
 
@@ -118,6 +119,7 @@ function CardList({ data, today, postings }: Omit<Props, 'demo'>) {
             <dd data-testid="card-limit-left" data-amount={shown(extra.limitLeft)}>{amount(Math.abs(extra.limitLeft))}</dd></div>}
           {extra.rewards !== null && <div><dt>Nilai poin dan cashback</dt><dd data-testid="card-rewards" data-amount={shown(extra.rewards)}>{amount(extra.rewards)}</dd></div>}
         </dl>}
+        {currency && <CardExtrasForm walletId={card.walletId} cardName={name} currency={currency} rows={extras.rows} locked={!!extras.error} onSave={extras.save} />}
         {currency && <CardInstallments state={data.state} card={card} cardName={name} currency={currency} plans={installments.plans} today={today}
           locked={!!installments.error} onSave={installments.save} />}
       </li>;

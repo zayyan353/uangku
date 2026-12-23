@@ -560,12 +560,14 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Di kartu “Kartu kredit” di Ringkasan, pilih “Tambah kartu kredit”.',
       'Pilih dompet kartunya, isi tanggal cetak tagihan dan tanggal jatuh tempo, lalu “Simpan kartu”.',
       'Belanja yang dicicil: di kartunya pilih “Jadikan cicilan”, pilih belanjanya, isi lama cicilan (2 sampai 36 bulan), lalu “Simpan cicilan”.',
+      'Limit dan poin: pilih “Atur limit dan poin”, isi limit kartu, jumlah poin, nilai satu poin, atau cashback yang terkumpul (boleh sebagian), lalu “Simpan limit dan poin”.',
     ],
     notes: [
       'Kartu menampilkan tagihan yang dicetak, yang sudah dibayar, sisa tagihan dengan jatuh temponya, dan belanja berjalan yang masuk tagihan berikutnya.',
       'Status tagihan: “Belum dibayar”, “Lunas”, atau “Terlambat” kalau sudah lewat jatuh tempo.',
       'Belanja yang dicicil tetap satu pengeluaran di catatan. Tagihannya dibagi rata mulai dari tagihan yang mencakup tanggal beli, dan sisanya terlihat di “Sisa cicilan sesudah tagihan itu”. Bunga cicilan dicatat sebagai pengeluaran sendiri.',
-      'Uangku tidak membayar apa pun. Pengaturan kartu dan cicilannya ikut “Cadangkan semuanya”.',
+      'Sisa limit adalah limit dikurangi utang kartu hari ini, beserta persen yang terpakai. Nilai poin dan cashback adalah jumlah poin dikali nilai satu poin, ditambah cashback. Cashback yang cair tetap dicatat sebagai pemasukan, lalu angkanya di kartu dikurangi.',
+      'Uangku tidak membayar apa pun. Pengaturan kartu, cicilan, limit, dan poinnya ikut “Cadangkan semuanya”.',
     ],
   },
   {

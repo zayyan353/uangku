@@ -3575,6 +3575,59 @@ def credit_cards(case):
     expect(card.get_by_test_id('card-billed')).to_have_attribute('data-amount', '50000')
     expect(installments.get_by_test_id('installment-row')).to_have_count(0)
     case.assert_unchanged()
+    # MW-333b (idea 99): the card owes 500 + 150 - 200 = 450 today. A limit of 1.000 leaves 550 (45% used); 200
+    # points worth 0,50 each and 25 of cashback are worth 125. Kept under their own key; the ledger never changes.
+    extras_key = 'uangku:card-extras:v1'
+    extras = lambda: page.evaluate('(key) => localStorage.getItem(key)', extras_key)
+    extra_box = card.get_by_test_id('card-extras')
+    extra_note = extra_box.get_by_test_id('card-extras-message')
+    assert extras() is None
+    expect(card.get_by_test_id('card-limit-left')).to_have_count(0)
+    extra_box.get_by_role('button', name='Atur limit dan poin Synthetic card', exact=True).click()
+    limit_input = extra_box.get_by_label('Limit kartu Synthetic card', exact=True)
+    limit_input.fill('seribu')
+    extra_box.get_by_role('button', name='Simpan limit dan poin', exact=True).click()
+    expect(extra_note).to_have_attribute('role', 'alert')
+    expect(extra_note).to_contain_text('Limit kartu: Nominal belum terbaca.')
+    assert extras() is None
+    limit_input.fill('1.000')
+    extra_box.get_by_label('Jumlah poin Synthetic card', exact=True).fill('200')
+    extra_box.get_by_label('Nilai satu poin Synthetic card', exact=True).fill('0,5')
+    extra_box.get_by_label('Cashback terkumpul Synthetic card', exact=True).fill('25')
+    for target_box in [extra_box, limit_input]:
+        area = target_box.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    extra_box.get_by_role('button', name='Simpan limit dan poin', exact=True).click()
+    expect(extra_note).to_contain_text('Limit dan poin kartu tersimpan.')
+    assert json.loads(extras()) == [{'walletId': 'card', 'limit': 100_000, 'points': 200, 'pointValue': 50, 'cashback': 2_500}], extras()
+    expect(card.get_by_test_id('card-limit-left')).to_have_attribute('data-amount', '55000')
+    expect(row).to_contain_text('Sisa limit · 45% terpakai')
+    expect(card.get_by_test_id('card-rewards')).to_have_attribute('data-amount', '12500')
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(card.get_by_test_id('card-limit-left')).to_have_attribute('data-amount', '55000')
+    # A limit below what the card owes shows how far over it is; clearing every field removes the key.
+    extra_box.get_by_role('button', name='Atur limit dan poin Synthetic card', exact=True).click()
+    expect(limit_input).to_have_value('1000')
+    limit_input.fill('300')
+    extra_box.get_by_role('button', name='Simpan limit dan poin', exact=True).click()
+    expect(extra_note).to_contain_text('Limit dan poin kartu tersimpan.')
+    expect(row).to_contain_text('Lewat dari limit · 150% terpakai')
+    expect(card.get_by_test_id('card-limit-left')).to_have_attribute('data-amount', '-15000')
+    extra_box.get_by_role('button', name='Atur limit dan poin Synthetic card', exact=True).click()
+    for label in ['Limit kartu', 'Jumlah poin', 'Nilai satu poin', 'Cashback terkumpul']:
+        extra_box.get_by_label(f'{label} Synthetic card', exact=True).fill('')
+    extra_box.get_by_role('button', name='Simpan limit dan poin', exact=True).click()
+    expect(extra_note).to_contain_text('Limit dan poin kartu ini dikosongkan.')
+    assert extras() is None
+    expect(card.get_by_test_id('card-limit-left')).to_have_count(0)
+    expect(card.get_by_test_id('card-rewards')).to_have_count(0)
+    extra_box.get_by_role('button', name='Atur limit dan poin Synthetic card', exact=True).click()
+    limit_input.fill('1.000')
+    extra_box.get_by_role('button', name='Simpan limit dan poin', exact=True).click()
+    expect(extra_note).to_contain_text('Limit dan poin kartu tersimpan.')
+    case.assert_unchanged()
     # Kept after a reload; hidden amounts hide the wallet name and the numbers.
     page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
     page.reload(wait_until='networkidle')
@@ -3582,6 +3635,8 @@ def credit_cards(case):
     expect(row).to_contain_text('Kartu 1')
     assert 'Synthetic card' not in card.inner_text()
     expect(card.get_by_test_id('card-due')).not_to_have_attribute('data-amount', re.compile('.'))
+    expect(card.get_by_test_id('card-limit-left')).not_to_have_attribute('data-amount', re.compile('.'))
+    expect(card.get_by_role('button', name=re.compile('^Atur limit dan poin'))).to_have_count(0)
     page.evaluate('(key) => localStorage.removeItem(key)', 'uangku:privacy:v1')
     page.reload(wait_until='networkidle')
     card.scroll_into_view_if_needed()
