@@ -225,6 +225,22 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'tag',
+    title: 'Tag',
+    summary: 'Kelompokkan catatan dari kategori yang berbeda, misalnya semua pengeluaran #bali.',
+    open: 'transactions',
+    steps: [
+      'Tulis tag di keterangan dengan tanda pagar, misalnya Makan malam #bali. Satu catatan boleh punya beberapa tag.',
+      'Saat mengetik “#”, tag yang pernah dipakai muncul di bawah keterangan. Ketuk salah satunya untuk melengkapinya.',
+      'Di Transaksi, pilih tag di “Filter tag”, atau ketik #bali di pencarian. Daftar menampilkan semua periode, lengkap dengan total masuk dan keluar.',
+    ],
+    notes: [
+      'Tag diambil dari keterangan, jadi tidak ada yang perlu diatur dan tag ikut tersimpan di cadangan bersama catatannya.',
+      'Tag harus punya huruf: #2 dibaca sebagai nomor, bukan tag. Huruf besar dan kecil dianggap sama.',
+      'Saat mode privasi menyala, daftar tag disembunyikan bersama keterangan.',
+    ],
+  },
+  {
     id: 'tempat-belanja-teratas',
     title: 'Tempat belanja teratas',
     summary: 'Tempat yang paling banyak menghabiskan uangmu, bulan ini, 3 atau 12 bulan terakhir, atau sepanjang catatan.',

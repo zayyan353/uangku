@@ -1,5 +1,5 @@
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowLeftRight, BookmarkPlus, Check, ChevronLeft, ChevronRight, Lightbulb, Pencil, Trash2, Zap } from 'lucide-react';
+import { ArrowLeftRight, BookmarkPlus, Check, ChevronLeft, ChevronRight, Hash, Lightbulb, Pencil, Trash2, Zap } from 'lucide-react';
 import { entryFormSubtitle, entryNotePlaceholder, typeHints } from '../lib/entryTypeLabels';
 import { entrySignedAmount, formatDate, formatMoney, isValidDate, makeId, parseMoney, subcategoriesOf, validateEntry, walletBalanceAt, type Currency, type Entry, type State } from '../lib/finance';
 import { moneyInputProblem } from '../lib/moneyInputProblem';
@@ -34,6 +34,7 @@ import { useReceiptSplits } from '../hooks/useReceiptSplits';
 import { usePayPeriod } from '../hooks/usePayPeriod';
 import { payPeriodOf } from '../lib/payPeriod';
 import MoneyEcho from './MoneyEcho';
+import { completeTag, tagSuggestions, tagsInUse } from '../lib/tags';
 import { PrivateAmount, PrivateValue, maskedMoney, usePrivacyAmounts } from './PrivacyAmounts';
 import SourceDetails from './SourceDetails';
 import { balanceCheckEntry, defaultDifferenceCategory, defaultDifferenceMode, type DifferenceMode } from '../lib/balanceDifference';
@@ -191,6 +192,9 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
   const categoryOrder = useMemo(() => orderCategories(categoryChoices(categorySettings, category), state.entries, type), [categorySettings, category, state.entries, type]);
   const suggestCategory = useMemo(() => createCategorySuggester(categorySettings), [categorySettings]);
   // Manual entries only: imported rows get their suggestions from the bank wording in the review tools.
+  // MW-322: once the last word starts with #, offer tags already used elsewhere, one tap to finish it.
+  const knownTags = useMemo(() => hidden ? [] : tagsInUse(data.state.entries.map(entry => entry.note)).map(item => item.tag), [hidden, data.state.entries]);
+  const tagHints = tagSuggestions(note, knownTags);
   const noteSuggestions = useMemo(() => existing?.sourceKey || !note.trim() || !isUncategorized(category) || type !== 'expense' && type !== 'income' ? []
     : [...new Set(suggestCategory(note, type).suggestions.map(item => item.category))].filter(name => categorySettings.names.includes(name)).slice(0, 3),
   [existing, note, category, type, suggestCategory, categorySettings.names]);
@@ -628,7 +632,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
           : <>{budgetLeft.remaining >= 0 ? `Sisa anggaran ${category} ${budgetPeriod}: ${formatMoney(budgetLeft.remaining, budgetCurrency)}.` : `Anggaran ${category} ${budgetPeriod} sudah lewat ${formatMoney(-budgetLeft.remaining, budgetCurrency)}.`}{budgetCounted ? ' Sudah termasuk transaksi ini.' : budgetLeft.after !== undefined && (budgetLeft.after >= 0 ? ` Setelah transaksi ini: sisa ${formatMoney(budgetLeft.after, budgetCurrency)}.` : ` Setelah transaksi ini: lewat ${formatMoney(-budgetLeft.after, budgetCurrency)}.`)}{carryText}</>} Dari pengeluaran terkonfirmasi di semua rekening {budgetCurrency}.</span>}</label>}
         {droppedSubcategory && !subcategory.trim() && (type === 'expense' || type === 'income') && <p className="field full field-help subcategory-dropped" role="status" data-testid="subcategory-dropped">Sub-kategori “{droppedSubcategory.name}” milik {droppedSubcategory.from} dilepas karena kategorinya diganti.{subcategoryShown && <> <button type="button" className="text-link" onClick={() => { setSubcategory(droppedSubcategory.name); setDroppedSubcategory(null); }}>Pakai juga di {category}</button></>}</p>}
         {subcategoryShown && <label className="field full"><span className="field-label">Sub-kategori <span className="optional">opsional</span></span><input className="field-input" aria-label="Sub-kategori" maxLength={80} list="transaction-subcategories" value={subcategory} placeholder={`Contoh: rincian dari ${category}`} onChange={e => { setSubcategory(e.target.value); setDroppedSubcategory(null); }} />{subcategoryOptions.length > 0 && <datalist id="transaction-subcategories">{subcategoryOptions.map(name => <option key={name} value={name} />)}</datalist>}</label>}
-        <label className="field full"><span className="field-label">Keterangan <span className="optional">opsional</span></span><input className="field-input" maxLength={2000} value={note} placeholder={entryNotePlaceholder(type)} onChange={e => setNote(e.target.value)} />{noteSuggestions.length > 0 && <span className="category-suggest" role="group" aria-label="Saran kategori dari keterangan"><Lightbulb size={16} aria-hidden="true" /> Saran kategori:{noteSuggestions.map(name => <button key={name} type="button" className="text-link" onClick={e => { e.preventDefault(); chooseCategory(name); }}>{name}</button>)}</span>}{merchantsOver.length > 0 && <span className="field-help merchant-over" role="status" data-testid="merchant-over">{hidden
+        <label className="field full"><span className="field-label">Keterangan <span className="optional">opsional</span></span><input className="field-input" maxLength={2000} value={note} placeholder={entryNotePlaceholder(type)} onChange={e => setNote(e.target.value)} />{tagHints.length > 0 && <span className="category-suggest" role="group" aria-label="Tag yang pernah dipakai"><Hash size={16} aria-hidden="true" /> Tag:{tagHints.map(tag => <button key={tag} type="button" className="text-link" onClick={e => { e.preventDefault(); setNote(completeTag(note, tag)); }}>#{tag}</button>)}</span>}{noteSuggestions.length > 0 && <span className="category-suggest" role="group" aria-label="Saran kategori dari keterangan"><Lightbulb size={16} aria-hidden="true" /> Saran kategori:{noteSuggestions.map(name => <button key={name} type="button" className="text-link" onClick={e => { e.preventDefault(); chooseCategory(name); }}>{name}</button>)}</span>}{merchantsOver.length > 0 && <span className="field-help merchant-over" role="status" data-testid="merchant-over">{hidden
           ? `Kalau disimpan, ${merchantsOver.length === 1 ? 'satu tempat' : `${merchantsOver.length} tempat`} yang dipantau lewat batas ${monthPeriod}.`
           : merchantsOver.map(row => `Kalau disimpan, pantauan “${row.watch.name}” ${monthPeriod} jadi ${formatMoney(row.spent, row.watch.currency)} dari batas ${formatMoney(row.watch.limit, row.watch.currency)}, lewat ${formatMoney(-row.left, row.watch.currency)}.`).join(' ')}</span>}</label>
         {canTemplate && <div className="field full template-save">

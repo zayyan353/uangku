@@ -33,4 +33,23 @@ describe('categories that records still use', () => {
     const html = renderToStaticMarkup(createElement(HistoryFilters, { ...props, oldCategoryOptions: ['Zakat lama'] }));
     expect(html).toContain('<optgroup label="Tidak ada lagi di pengaturan"><option value="Zakat lama">Zakat lama</option></optgroup>');
   });
+
+  it('MW-322: offers tags as a filter that writes "#tag" into the search', () => {
+    const noop = () => {};
+    const props = {
+      isReviewQueue: false, query: '', onQueryChange: noop, walletId: 'all', walletOptions: [], onWalletChange: noop,
+      typeFilter: 'all', onTypeFilterChange: noop, category: 'all', categoryOptions: ['Makan'], onCategoryChange: noop,
+      subcategory: null, subcategoryOptions: [], onSubcategoryChange: noop, sort: 'newest', onSortChange: noop,
+      reviewReason: 'all', onReviewReasonChange: noop, range: { min: '', max: '', from: '', to: '' }, rangeActive: false,
+      currencyLabel: 'IDR', onRangeChange: noop, onOpenReview: noop, onReset: noop, onDownloadCsv: noop, transactionCount: 0, pendingCount: 0,
+    } as unknown as Parameters<typeof HistoryFilters>[0];
+    expect(renderToStaticMarkup(createElement(HistoryFilters, props))).not.toContain('Filter tag');
+    const html = renderToStaticMarkup(createElement(HistoryFilters, { ...props, tagOptions: ['liburan', 'kantor'], query: '#Liburan' }));
+    expect(html).toContain('aria-label="Filter tag"');
+    expect(html).toContain('<option value="liburan" selected="">#liburan</option><option value="kantor">#kantor</option>');
+    // A tag typed by hand that no note uses yet still shows as the current choice.
+    const typed = renderToStaticMarkup(createElement(HistoryFilters, { ...props, tagOptions: [], query: '#baru' }));
+    expect(typed).toContain('<option value="baru" selected="">#baru</option>');
+    expect(renderToStaticMarkup(createElement(HistoryFilters, { ...props, tagOptions: ['liburan'], isReviewQueue: true }))).not.toContain('Filter tag');
+  });
 });

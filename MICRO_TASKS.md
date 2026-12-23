@@ -9384,3 +9384,18 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   harga atau testimoni, tautan footer), `kerangka_browser.py` `run_about`
   (dari footer, 360/390/820/1440px tanpa geser ke samping, kembali ke aplikasi).
   *Belum terbukti:* Safari iPhone dan iPad asli.
+
+- [x] **MW-322 — Tag bebas lewat #kata di keterangan (ide 36)** (S)
+  Tag ditulis di keterangan, mis. “Makan malam #bali”. Tidak ada kolom baru,
+  jadi format penyimpanan tidak berubah dan tag ikut cadangan bersama
+  catatannya. `src/lib/tags.ts` membaca tag (harus ada huruf, jadi “#2” bukan
+  tag; tidak di tengah kata atau alamat web). Di Transaksi ada “Filter tag”
+  (tag paling sering dulu) yang menulis “#tag” ke pencarian; pencarian satu tag
+  mencocokkan tag persis, jadi #bal tidak ikut menampilkan #bali. Total masuk
+  dan keluar yang sudah ada di atas daftar jadi total per tag. Di formulir,
+  begitu kata terakhir diawali “#”, tag yang pernah dipakai muncul untuk
+  diketuk. Mode privasi menyembunyikan daftar tag bersama keterangan. Panduan
+  punya bagian “Tag”.
+  *Tes:* `tags.test.ts` (baru), `historyView.test.ts`, `HistoryFilters.test.ts`,
+  `browser_smoke.py` (saran tag di formulir, Filter tag).
+  *Belum terbukti:* keyboard Safari iPhone asli saat mengetik “#”.
