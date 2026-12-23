@@ -42,3 +42,13 @@
 .wallet-balance-pick .field-input { width: 100%; min-width: 0; }
 .wallet-balance-text { margin: 0; color: var(--text); font-size: var(--text-base); overflow-wrap: anywhere; }
 .wallet-balance-range, .wallet-balance-note { margin: 6px 0 0; color: var(--text-muted); font-size: var(--text-md); overflow-wrap: anywhere; }
+/* MW-327a: wallets in groups, each with its subtotal. */
+.wallet-groups-editor { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: var(--block-gap); }
+.wallet-groups-form { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+.wallet-groups-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.wallet-groups-row .field-input { min-height: 44px; }
+.wallet-group + .wallet-group { margin-top: var(--block-gap); }
+.wallet-group-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 12px; }
+.wallet-group-title { margin: 0; font-size: var(--text-lg); font-weight: 600; color: var(--text); }
+.wallet-group-count { font-size: var(--text-sm); color: var(--text-muted); }
+.wallet-group-total { margin-left: auto; font-size: var(--text-lg); font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

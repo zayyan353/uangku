@@ -49,6 +49,22 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'kelompok-dompet',
+    title: 'Kelompok dompet',
+    summary: 'Dompet dikelompokkan, misalnya Indonesia, Turki, dan Tabungan, dengan subtotal per kelompok.',
+    open: 'wallets',
+    steps: [
+      'Di halaman Dompet, pilih “Kelompokkan dompet”.',
+      'Ketik nama kelompok di samping tiap dompet. Nama yang sudah dipakai muncul sebagai saran.',
+      'Pilih “Simpan kelompok”. Dompet tampil per kelompok, masing-masing dengan subtotal saldo hari ini.',
+    ],
+    notes: [
+      'Dompet tanpa kelompok tampil paling bawah di “Tanpa kelompok”. Kosongkan nama untuk mengeluarkan dompet dari kelompoknya.',
+      'Kelompok hanya label tampilan. Saldo, transaksi, dan laporan tidak berubah.',
+      'Kelompok dompet ikut “Cadangkan semuanya”.',
+    ],
+  },
+  {
     id: 'catat',
     title: 'Catat transaksi dan pindah uang',
     summary: 'Pemasukan, pengeluaran, dan perpindahan uang antar dompetmu sendiri.',

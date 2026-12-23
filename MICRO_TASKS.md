@@ -9517,3 +9517,20 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   `kamus.test.ts` (setiap teks layar punya terjemahan kecuali kata kunci bank
   dan kode yang tercatat; tombol yang dikutip “…” memakai kata yang sama dengan
   tombolnya), `kerangka_browser.py` `run_language_picker`.
+- [x] **MW-327a — Kelompok dompet dengan subtotal (ide 110)** (S–M)
+  Di halaman Dompet, “Kelompokkan dompet” membuka satu formulir: tiap dompet aktif
+  mendapat nama kelompok, misalnya Indonesia, Turki, atau Tabungan. Nama yang sudah
+  dipakai muncul sebagai saran, dan nama yang sama tanpa melihat huruf besar kecil
+  digabung ke ejaan yang sudah ada. Dompet lalu tampil per kelompok (A sampai Z,
+  “Tanpa kelompok” paling bawah) dengan jumlah dompet dan subtotal saldo hari ini;
+  kalau ada saldo yang belum bisa dihitung, subtotalnya bilang begitu dan tidak
+  menebak. Kelompok hanya label tampilan: buku besar, saldo, dan laporan tidak
+  berubah. Disimpan terpisah di `uangku:wallet-groups:v1` (batas 16 KiB, nama
+  paling panjang 30 huruf) dengan kunci kategori dan jurnal pemulihan yang sama
+  seperti data sampingan lain, dan ikut “Cadangkan semuanya” serta pemulihannya.
+  Mode contoh tidak menampilkan formulirnya. Isi yang rusak tidak dipakai dan
+  dikunci supaya tidak tertimpa.
+  *Tes:* `walletGroups.test.ts`, `WalletGroupsEditor.test.tsx`,
+  `fullBackup.test.ts` (MW-327a), `persistence.test.ts`,
+  `wallet_browser.py` `wallet-groups-subtotals-ledger-unchanged`.
+  *Belum terbukti:* tampilan di iPhone dan iPad asli (`docs/cek-perangkat-asli.md`).
