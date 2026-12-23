@@ -1740,6 +1740,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       onRemoveTemplate={transactionTemplates.remove}
       onRenameTemplate={transactionTemplates.rename}
       onSetTemplateDueDay={transactionTemplates.setDueDay}
+      onSetRoutineEndMonth={transactionTemplates.setEndMonth}
       onTemplateRecorded={routineRecorded}
       initialTemplate={txModal.template}
       initialRepeat={txModal.repeat}

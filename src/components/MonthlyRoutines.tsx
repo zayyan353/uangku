@@ -66,7 +66,7 @@ export default function MonthlyRoutines({ demo = false, routines, today, onRecor
       const label = hidden ? `Rutin ${index + 1}` : template.name;
       return <li key={template.id} data-recorded={row.recorded}>
         <span className="routine-name"><strong>{label}</strong>
-          <span>Jatuh tempo {dayText(row.dueOn)} · {template.type === 'income' ? 'Pemasukan' : template.type === 'transfer' ? 'Transfer' : 'Pengeluaran'}{template.amount !== undefined && <> · <PrivateAmount value={template.amount} currency={template.currency} /></>}</span>
+          <span>Jatuh tempo {dayText(row.dueOn)} · {template.type === 'income' ? 'Pemasukan' : template.type === 'transfer' ? 'Transfer' : 'Pengeluaran'}{template.amount !== undefined && <> · <PrivateAmount value={template.amount} currency={template.currency} /></>}{row.last && ' · Bulan terakhir'}</span>
         </span>
         {row.overdue && <span className="badge unreviewed">Terlambat</span>}
         {row.recorded ? <span className="badge neutral">Sudah dicatat</span>
