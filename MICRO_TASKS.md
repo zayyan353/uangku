@@ -9975,3 +9975,11 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   langkah mundur tidak pernah membawa isi profil lain; kalau daftar profil tidak terbaca, salinan tidak ditawarkan.
   Kunci data dari ide yang masih antre (kartu, bunga dompet, biaya semester, laporan sendiri, anggaran cakupan,
   kunci bulan, awal minggu, lokasi transaksi) sudah ikut daftar kunci profil.
+
+- [x] **MW-353a — Foto bukti ikut profil yang dibuka (ide 112 dan 50)** (S)
+  Foto bukti disimpan di bawah id profil yang terbuka, bukan selalu di profil pertama. Jadi tiap profil punya
+  fotonya sendiri, dan "Cadangkan semuanya" hanya membawa foto profil yang terbuka, sama seperti transaksinya.
+  Foto yang sudah ada tetap di profil pertama, karena id profil pertama tetap `profil-1`.
+  *Tes:* `receiptPhotoStore.test.ts`, `profileSwitch.test.ts` (id profil yang terbuka, dan profil pertama kalau
+  daftar tidak terbaca), `cashflow_browser.py` (foto dan cadangan di profil pertama tetap sama).
+  *Belum terbukti:* foto di profil kedua di browser sungguhan dan di Safari iPhone.

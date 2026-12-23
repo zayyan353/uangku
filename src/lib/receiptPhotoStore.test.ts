@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { indexedDbPhotoStore, PHOTO_SCOPE } from './receiptPhotoStore';
+import { indexedDbPhotoStore } from './receiptPhotoStore';
+
+const PHOTO_SCOPE = 'profil-1';
 
 const photo = { id: 'foto-1', entryId: 'tx-1', type: 'image/jpeg' as const, data: '/9j/AAAAAAAA', width: 90, height: 120, addedOn: '2026-12-20' };
 
