@@ -43,6 +43,15 @@ describe('SavingsRateCard', () => {
     expect(html).not.toContain('Rp');
   });
 
+  it('says so in one line when nothing was recorded in the range (MW-277)', () => {
+    const empty = { ...data, state: { ...data.state, entries: [] } } as SourceDocument;
+    const html = renderToStaticMarkup(<SavingsRateCard data={empty} currency="IDR" today="2026-12-15" />);
+    expect(html).toContain('data-testid="savings-rate-empty"');
+    expect(html).toContain('Belum ada pemasukan atau pengeluaran IDR dalam 6 bulan terakhir.');
+    expect(html).not.toContain('Tanpa pemasukan');
+    expect(html).not.toContain('data-testid="savings-rate-row"');
+  });
+
   it('words a month without income', () => {
     expect(rateText({ rate: null, income: 0 })).toBe('Tanpa pemasukan');
     expect(rateText({ rate: null, income: null })).toBe('Belum terhitung');

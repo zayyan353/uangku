@@ -8975,3 +8975,12 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `CategoryIconsCard.test.tsx` (kepala lipatan, awal tertutup);
   tes browser `category_icons` membuka kartu lewat judulnya seperti
   sebelumnya.
+
+- [x] **MW-277 — kartu kosong bilang kosong (Rekap mingguan, Rasio tabungan, Tantangan 52 minggu)** (S)
+  Ditemukan saat periksa standar 4 (keadaan kosong) di HP.
+  Di buku tanpa catatan, Rekap mingguan tidak lagi menggambar 12 batang
+  Rp 0 dan Rasio tabungan tidak lagi menulis "Tanpa pemasukan" di tiap
+  bulan; keduanya cukup satu kalimat. Contoh di Tantangan 52 minggu kini
+  menyebut mata uangnya (Rp 10.000 per bagian, Rp 13.780.000 setahun).
+  *Tes:* `WeeklyRecapCard.test.tsx`, `SavingsRateCard.test.tsx`,
+  `Challenge52Card.test.tsx`.

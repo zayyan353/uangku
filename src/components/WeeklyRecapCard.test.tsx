@@ -50,10 +50,18 @@ describe('MW-204a WeeklyRecapCard', () => {
     expect(html).toContain('Kafe Contoh · 2 kali');
   });
 
-  it('says so when nothing has been spent yet', () => {
+  it('says so in one line when nothing has been spent in the twelve weeks (MW-277)', () => {
     const html = render(source());
-    expect(html).toContain('Belum ada pengeluaran minggu ini.');
+    expect(html).toContain('data-testid="weekly-recap-empty"');
+    expect(html).toContain('Belum ada pengeluaran TRY dalam 12 minggu terakhir.');
+    expect(html).not.toContain('data-testid="recap-week"');
     expect(html).not.toContain('data-testid="recap-biggest"');
+  });
+
+  it('keeps the weeks when only an earlier week had spending', () => {
+    const html = render(source(entry('old', 10_000, '2026-12-01')));
+    expect(html.match(/data-testid="recap-week"/g)).toHaveLength(12);
+    expect(html).toContain('Belum ada pengeluaran minggu ini.');
   });
 
   it('hides amounts and notes in privacy mode', () => {

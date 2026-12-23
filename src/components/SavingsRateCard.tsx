@@ -32,7 +32,9 @@ export default function SavingsRateCard({ data, currency, today }: { data: Sourc
     <div className="tab-group" role="group" aria-label="Rentang rasio tabungan">
       {SAVINGS_RATE_RANGES.map(months => <button key={months} type="button" className={range === months ? 'active' : ''} aria-pressed={range === months} onClick={() => setRange(months)}>{months} bulan</button>)}
     </div>
-    {!rates ? <p className="stat-foot">Rasio tabungan belum bisa dihitung untuk mata uang ini.</p> : <>
+    {!rates ? <p className="stat-foot">Rasio tabungan belum bisa dihitung untuk mata uang ini.</p>
+      // MW-277: months with nothing recorded at all would only repeat "Tanpa pemasukan".
+      : rates.months.every(month => !month.income && !month.expense) ? <p className="stat-foot" data-testid="savings-rate-empty">Belum ada pemasukan atau pengeluaran {currency} dalam {range} bulan terakhir. Rasionya muncul setelah ada yang dicatat.</p> : <>
       <p className="savings-rate-average" data-testid="savings-rate-average" data-average={rates.average ?? undefined} data-months={rates.averageMonths}>
         {rates.average === null ? 'Belum ada bulan penuh dengan pemasukan untuk dirata-rata.'
           : rates.average < 0 ? `Rata-rata ${rates.averageMonths} bulan penuh: pengeluaran ${-rates.average}% di atas pemasukan.`
