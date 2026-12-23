@@ -46,7 +46,9 @@ const typeLabels = { expense: 'Pengeluaran', income: 'Pemasukan', transfer: 'Tra
 const DUE_DAYS = Array.from({ length: 31 }, (_, index) => index + 1);
 export interface EntrySaveOptions { reason: string; sourceDate: string | null; destinationDate: string | null; declareDates?: true;
   /** MW-181: the entry is a new balance check's difference, computed from the balance the form saw. */
-  balanceCheck?: true }
+  balanceCheck?: true;
+  /** MW-293: two plain rows joined from "Transfer antar dompet"; the join can be taken back from its message. */
+  joinedPair?: true }
 
 export default function TransactionModal({ data, state, receipt, undatedWallets, initialMode, initialWallet, existing, onSave, onSaveTemplate, onRemoveTemplate, onRenameTemplate, onSetTemplateDueDay, onTemplateRecorded, initialTemplate, initialRepeat, initialQuick, templates = [], templatesError = '', budgets, onClose, onBalanceMatched, balanceNeedsRecovery = false, onDelete, onUnpair, disabled = false }: {
   receipt?: ReactNode;

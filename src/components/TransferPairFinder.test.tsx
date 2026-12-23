@@ -49,6 +49,19 @@ describe('TransferPairFinder', () => {
     expect(render([pair(true)])).toContain('data-testid="transfer-pair-ambiguous"');
   });
 
+  // MW-293
+  it('names the pair on each button and leaves out an empty category', () => {
+    const html = render([pair()]);
+    expect(html).toContain('aria-label="Gabung jadi transfer: Bank contoh ke Dompet contoh, 3 Nov 2026"');
+    expect(html).toContain('aria-label="Bukan transfer: Bank contoh ke Dompet contoh, 3 Nov 2026"');
+    expect(html).toContain('menyembunyikan pasangan itu sampai Uangku dibuka lagi');
+  });
+
+  it('shows the app message inside the dialog when one is given', () => {
+    const html = renderToStaticMarkup(<TransferPairFinder data={data} receipt={<p data-testid="receipt">Pesan</p>} pairs={[]} busy={false} onJoin={() => {}} onSkip={() => {}} onClose={() => {}} />);
+    expect(html).toContain('data-testid="receipt"');
+  });
+
   it('keeps the amount and the notes out while amounts are hidden', () => {
     privacy.hidden = true;
     const html = render([pair()]);

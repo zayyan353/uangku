@@ -149,7 +149,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Template dan "Rutin bulan ini" | ~~Periksa standar~~ beres di MW-290 dan MW-291: kolom nama template terlihat di HP, "Sudah dicatat" untuk tagihan yang dicatat dengan cara lain |
 | Impor mutasi bank | ~~Periksa standar~~ beres di MW-292: saran format tanggal, nama baris pratinjau, pesan file yang sudah diimpor (ide 19 tetap menunggu contoh file) |
 | Kategori otomatis | Periksa standar |
-| Transfer antar dompet | Periksa standar |
+| Transfer antar dompet | ~~Periksa standar~~ beres di MW-293: gabung bisa diurungkan, tombol menyebut pasangannya. "Bukan transfer" belum diingat setelah dibuka lagi (perlu keputusan pemilik soal format simpan) |
 
 ### Transaksi
 

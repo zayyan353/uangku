@@ -175,7 +175,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Pilih “Periksa” untuk melihat daftar pasangannya.',
       'Pilih “Gabung jadi transfer” kalau memang cuma pindah dompet, atau “Bukan transfer” kalau bukan.',
     ],
-    notes: ['Pasangan yang punya calon lain diberi tanda “Pastikan pasangannya benar”.'],
+    notes: ['Pasangan yang punya calon lain diberi tanda “Pastikan pasangannya benar”.', 'Salah gabung? Pilih “Urungkan” di pesan yang muncul, selama belum ada perubahan lain. “Bukan transfer” menyembunyikan pasangan sampai Uangku dibuka lagi.'],
   },
   {
     id: 'riwayat',

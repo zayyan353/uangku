@@ -9122,3 +9122,13 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   ribuan; pecahan memakai koma".
   *Tes:* `genericImportHints.test.ts`, `importRowNames.test.ts`,
   `tests/browser_smoke.py` (impor ulang Ziraat).
+- [x] **MW-293 — Transfer antar dompet: urungkan gabung, tombol bernama** (S)
+  Ditemukan saat periksa standar Transfer antar dompet dengan dua catatan
+  contoh. "Gabung jadi transfer" langsung mengganti dua catatan tanpa jalan
+  balik; kini pesannya punya "Urungkan" bila kedua catatan tanpa data bank.
+  Pesan itu tampil di dalam dialog, jadi bisa dicapai dengan keyboard. Tombol
+  tiap pasangan menyebut dompet dan tanggalnya untuk pembaca layar, label
+  "Belum dikategorikan" tidak ditampilkan lagi, daftar yang habis diperiksa
+  bilang "Semua pasangan sudah diperiksa.", dan dialog serta Panduan
+  menjelaskan bahwa "Bukan transfer" hanya berlaku sampai Uangku dibuka lagi.
+  *Tes:* `TransferPairFinder.test.tsx`, `tests/wallet_browser.py` transfer_pairs.

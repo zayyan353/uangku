@@ -966,8 +966,10 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       // MW-209a: an edit of a row without bank data can be taken back from the same message. The form lists the row it
       // replaces; a second id means a pending row was paired into a transfer, which is not offered back.
       const before = data, savedToken = editorBaseToken.current;
-      const undo = txModal?.existing && !options?.balanceCheck && removeIds.length <= 1 && !entry.sourceKey && plainEntries([...removeIds, entry.id])
-        ? () => void undoEdit(before, savedToken, 'Perubahan transaksi') : undefined;
+      // MW-293: a pair joined from "Transfer antar dompet" goes back to its two rows the same way.
+      const undoWhat = txModal?.existing ? (removeIds.length <= 1 ? 'Perubahan transaksi' : null) : options?.joinedPair ? 'Penggabungan transfer' : null;
+      const undo = undoWhat && !options?.balanceCheck && !entry.sourceKey && plainEntries([...removeIds, entry.id])
+        ? () => void undoEdit(before, savedToken, undoWhat) : undefined;
       notify(checkedWallet ? `Saldo ${checkedWallet} sudah sesuai. Selisihnya dicatat sebagai ${entry.type === 'expense' ? 'pengeluaran' : entry.type === 'income' ? 'pemasukan' : 'penyesuaian'}.`
         : entry.type === 'transfer' ? `Transfer tersimpan${where}. Kedua saldo sudah diperbarui.` : went ? `Tersimpan${where}.` : 'Transaksi tersimpan.',
         went ? { label: 'Lihat', run: () => showSavedMonth(went, shownCurrency, entry.id) } : undefined, undo);
@@ -982,7 +984,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     catch (error) { notifyError(error instanceof Error ? error.message : 'Pasangan transfer belum bisa digabung.'); return; }
     const debit = data.state.entries.find(row => row.id === pair.debitId)!, credit = data.state.entries.find(row => row.id === pair.creditId)!;
     editorBaseToken.current = ledger.revisionToken;
-    await saveEntry(entry, [pair.debitId, pair.creditId], false, { reason: 'Pengguna mengonfirmasi pasangan dari daftar Transfer antar dompet.', sourceDate: debit.date, destinationDate: credit.date, declareDates: true });
+    await saveEntry(entry, [pair.debitId, pair.creditId], false, { reason: 'Pengguna mengonfirmasi pasangan dari daftar Transfer antar dompet.', sourceDate: debit.date, destinationDate: credit.date, declareDates: true, joinedPair: true });
   }
   /** Opens Transaksi on the month a saved transaction went to, with the filters that could hide it cleared, on the page that holds it. */
   function showSavedMonth(target: string, shown: Currency, entryId: string) {
@@ -1356,7 +1358,9 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         <button className="button ghost small" disabled={ledger.pending || ledger.dirty} onClick={startOwn}>Mulai pakai data sendiri <ArrowRight size={16} /></button>
       </div>}
   </>;
-  const notification = toast && <div className={`toast${toast.error ? ' error' : toast.inTransactionForm ? ' transaction-receipt' : ''}`} role={toast.error ? 'alert' : 'status'}>
+  // MW-293: while "Transfer antar dompet" is open, its messages sit inside the dialog, so Urungkan is reachable by keyboard.
+  const inPairFinder = pairFinderOpen && !txModal;
+  const notification = toast && <div className={`toast${toast.error ? ' error' : ''}${!toast.error && toast.inTransactionForm || inPairFinder ? ' transaction-receipt' : ''}`} role={toast.error ? 'alert' : 'status'}>
     {toast.error ? <AlertTriangle size={18} /> : <CheckCircle2 size={18} />}
     <span>{toast.text}{toast.detail && <details key={`${toast.text}\n${toast.detail}`} className="toast-detail">
       <summary>Detail teknis</summary><span>{toast.detail}</span>
@@ -1768,7 +1772,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     {cashArchiveOpen && <CashArchive data={data} onClose={() => setCashArchiveOpen(false)} />}
     {privacyOpen && <PrivacyNotice persistence={persistence} usage={storageUsage} autoBackup={autoBackup && { state: autoBackup.state, eligible: autoBackup.eligible, onChoose: () => void chooseAutoBackup(), onAllow: () => void allowAutoBackup(), onRetry: () => void autoBackup.retry(), onStop: () => void stopAutoBackup() }} onClose={() => setPrivacyOpen(false)} />}
     {demoReview && <StartOwnModal data={demoReview.data} persisted={demoReview.token !== null} busy={ledger.pending} onClose={() => { if (!mutationInFlight.current) setDemoReview(null); }} onCarry={ids => void finishStartOwn(demoReview, ids)} onEmpty={walletIds => void finishStartOwn(demoReview, undefined, false, walletIds)} />}
-    {pairFinderOpen && <TransferPairFinder data={data} pairs={transferPairs} busy={ledger.pending || ledger.dirty || blocked || !ledger.supported} onJoin={pair => void joinTransferPair(pair)} onSkip={pair => setSkippedPairs(previous => new Set(previous).add(pairKey(pair.debitId, pair.creditId)))} onClose={() => { if (!mutationInFlight.current) setPairFinderOpen(false); }} />}
+    {pairFinderOpen && <TransferPairFinder data={data} receipt={inPairFinder ? notification : null} pairs={transferPairs} busy={ledger.pending || ledger.dirty || blocked || !ledger.supported} onJoin={pair => void joinTransferPair(pair)} onSkip={pair => setSkippedPairs(previous => new Set(previous).add(pairKey(pair.debitId, pair.creditId)))} onClose={() => { if (!mutationInFlight.current) setPairFinderOpen(false); }} />}
     {manualMerge && <ManualMergeModal browser={manualMerge.base} file={manualMerge.file} fileName={manualMerge.fileName} busy={ledger.pending} onClose={() => { if (!mutationInFlight.current) setManualMerge(null); }} onMerge={ids => void mergeManual(ids)} />}
     {confirm &&
     <Modal
@@ -1834,6 +1838,6 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       </div>
       <div className="modal-footer"><button className="button primary" data-autofocus onClick={() => setBackupCheck(null)}>Tutup</button></div>
     </Modal>}
-    {!toast?.inTransactionForm && notification}
+    {!toast?.inTransactionForm && !inPairFinder && notification}
   </div></ModalOpenedContext.Provider></CategorySettingsContext.Provider>;
 }

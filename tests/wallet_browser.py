@@ -731,7 +731,8 @@ def visual(case):
 
 def transfer_pairs(case):
     """MW-180: a spending row and an income row of the same amount in two own wallets are offered as one transfer.
-    "Bukan transfer" hides the pair until reload and stores nothing; "Gabung jadi transfer" joins them."""
+    "Bukan transfer" hides the pair until reload and stores nothing; "Gabung jadi transfer" joins them.
+    MW-293: each button names its pair, and the join can be taken back with Urungkan inside the dialog."""
     p=case.page
     notice=p.get_by_test_id('transfer-pairs-notice')
     expect(notice).to_contain_text('Ada 1 pasangan')
@@ -740,15 +741,23 @@ def transfer_pairs(case):
     expect(dialog.get_by_test_id('transfer-pair')).to_have_count(1)
     expect(dialog.get_by_test_id('transfer-pair')).to_contain_text(BANK)
     expect(dialog.get_by_test_id('transfer-pair')).to_contain_text(PEER)
-    dialog.get_by_role('button',name='Bukan transfer',exact=True).click()
-    expect(dialog.get_by_test_id('transfer-pairs-empty')).to_be_visible()
+    dialog.get_by_role('button',name=re.compile(r'^Bukan transfer: .+ ke .+, ')).click()
+    expect(dialog.get_by_test_id('transfer-pairs-empty')).to_contain_text('Semua pasangan sudah diperiksa.')
     case.unchanged()
     dialog.get_by_role('button',name='Selesai',exact=True).click()
     expect(notice).to_have_count(0)
     case.page.reload(wait_until='networkidle');nav(p,'Dompet')
     p.get_by_test_id('transfer-pairs-notice').get_by_role('button',name='Periksa',exact=True).click()
     dialog=p.get_by_role('dialog',name='Transfer antar dompet',exact=True)
-    dialog.get_by_role('button',name='Gabung jadi transfer',exact=True).click()
+    join=re.compile(r'^Gabung jadi transfer: .+ ke .+, ')
+    dialog.get_by_role('button',name=join).click()
+    case.saved()
+    dialog.get_by_role('status').get_by_role('button',name='Urungkan',exact=True).click()
+    expect(dialog.get_by_role('status')).to_contain_text('Penggabungan transfer dibatalkan.')
+    expect(dialog.get_by_test_id('transfer-pair')).to_have_count(1)
+    undone=case.saved()['state']['entries']
+    assert sorted((row['id'],row['type']) for row in undone)==[('pair-in','income'),('pair-out','expense')],undone
+    dialog.get_by_role('button',name=join).click()
     data=case.saved()
     rows=data['state']['entries']
     assert [(row['id'],row['type'],row['walletId'],row.get('toWalletId'),row['amount'],row.get('toAmount')) for row in rows]==[
