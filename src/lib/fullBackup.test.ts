@@ -37,6 +37,7 @@ import { serializeWalletGroups } from './walletGroups';
 import { serializeCardInstallments } from './cardInstallments';
 import { serializeCardExtras } from './cardExtras';
 import { serializeWalletInterest } from './walletInterest';
+import { serializeSemesterCosts } from './semesterCosts';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -1175,6 +1176,31 @@ describe('MW-334a: wallet interest rates in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, walletInterest: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian bunga dompet di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-335a: semester costs in full backups', () => {
+  // Sample names and amounts only.
+  const semesterCosts = [{ id: 'buku-contoh', name: 'Buku contoh', currency: 'IDR' as const, amount: 600_000_00, dueOn: '2027-02-15', lastDueOn: '2026-09-15', category: 'Buku' }];
+
+  it('writes the rows last, in their stored text, and reads them back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { semesterCosts });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'semesterCosts']);
+    expect(text).toContain(`"semesterCosts":${serializeSemesterCosts(semesterCosts)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.semesterCosts).toEqual(semesterCosts);
+    expect(fullBackupExtraLabels(restored)).toEqual(['biaya awal semester']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { semesterCosts: [] })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the rows are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [{ id: 'a' }], [{ ...semesterCosts[0], amount: 0 }], [{ ...semesterCosts[0], bonus: 1 }], [{ ...semesterCosts[0], lastDueOn: '2027-03-01' }]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, semesterCosts: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian biaya awal semester di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });
