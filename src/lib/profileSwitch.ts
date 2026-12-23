@@ -29,7 +29,9 @@ export async function openProfile(storage: PersistenceStorage, locks: Persistenc
  * nothing on an ordinary start, where no switch was under way.
  */
 export async function recoverProfileOnStart(storage: PersistenceStorage, locks: PersistenceLocks | undefined): Promise<void> {
-  const raw = storage.getItem(PROFILES_KEY);
+  // A browser that refuses storage throws here; the app then opens as it would without profiles.
+  let raw: string | null;
+  try { raw = storage.getItem(PROFILES_KEY); } catch { return; }
   if (raw === null || !raw.includes('"switching"') || !locks) return;
   try { await withSwitchLocks(locks, () => recoverProfileSwitch(storage)); }
   catch { /* The profiles dialog shows why; the app still opens what is stored. */ }

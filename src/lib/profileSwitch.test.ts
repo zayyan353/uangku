@@ -65,6 +65,14 @@ describe('MW-329b: switching profiles in the browser', () => {
     expect(profilesForScreen(() => halfway).registry.switching).toBeUndefined();
   });
 
+  it('starts quietly when the browser refuses to read storage', async () => {
+    const refusing = new MemoryStorage({});
+    refusing.getItem = () => { throw new DOMException('blocked', 'SecurityError'); };
+    const { locks, seen } = recordingLocks();
+    await expect(recoverProfileOnStart(refusing, locks)).resolves.toBeUndefined();
+    expect(seen).toEqual([]);
+  });
+
   it('reports an unreadable list in words and falls back to the first profile', () => {
     const broken = new MemoryStorage({ [PROFILES_KEY]: '{broken' });
     const shown = profilesForScreen(() => broken);
