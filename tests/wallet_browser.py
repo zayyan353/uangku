@@ -799,6 +799,39 @@ def wallet_difference(case):
     case.semantic_checks+=1
 
 
+def wallet_groups(case):
+    """MW-327a: wallets shown in named groups with a subtotal each; the ledger bytes stay the same."""
+    p=case.page
+    expect(p.get_by_test_id('wallet-group')).to_have_count(0)
+    p.get_by_role('button',name='Kelompokkan dompet',exact=True).click()
+    p.get_by_label('Kelompok '+BANK,exact=True).fill('Turki')
+    p.get_by_label('Kelompok '+PEER,exact=True).fill(' turki ')
+    p.get_by_role('button',name='Simpan kelompok',exact=True).click()
+    expect(p.get_by_test_id('wallet-groups-message')).to_have_text('Kelompok dompet tersimpan di browser ini.')
+    stored=json.loads(p.evaluate("()=>localStorage.getItem('uangku:wallet-groups:v1')"))
+    assert stored==[{'walletId':'bank','group':'Turki'},{'walletId':'peer','group':'Turki'}],stored
+    case.unchanged()
+    for page in (p,case.new_page()):
+        nav(page,'Dompet')
+        sections=page.get_by_test_id('wallet-group')
+        expect(sections).to_have_count(2)
+        expect(sections.nth(0)).to_have_attribute('data-group','Turki')
+        expect(sections.nth(0).locator('.wallet-card')).to_have_count(2)
+        expect(sections.nth(0).get_by_test_id('wallet-group-total')).to_contain_text('15.000')
+        expect(sections.nth(1)).to_contain_text('Tanpa kelompok')
+        expect(sections.nth(1).locator(f'[data-wallet-id="empty"]')).to_have_count(1)
+    case.semantic_checks+=1
+    # Emptying every name takes the groups away and leaves the wallets as they were.
+    p.get_by_role('button',name='Ubah kelompok dompet',exact=True).click()
+    p.get_by_label('Kelompok '+BANK,exact=True).fill('')
+    p.get_by_label('Kelompok '+PEER,exact=True).fill('')
+    p.get_by_role('button',name='Simpan kelompok',exact=True).click()
+    expect(p.get_by_test_id('wallet-groups-message')).to_have_text('Kelompok dompet dikosongkan. Dompetnya tidak berubah.')
+    expect(p.get_by_test_id('wallet-group')).to_have_count(0)
+    assert p.evaluate("()=>localStorage.getItem('uangku:wallet-groups:v1')") is None
+    case.unchanged();case.semantic_checks+=1
+
+
 def cases():
     unknown = document(entries=[
         entry('split', 100, 'transfer', toWalletId='peer', toAmount=100, date='2026-10-30', category=''),
@@ -841,6 +874,7 @@ def cases():
             entry('pair-in',1500,'income','peer',category='Gaji')])},transfer_pairs),
         ('ewallet-balance-check-counts-difference',{'data':document(wallets=[wallet('bank',BANK,10000),
             wallet('peer',PEER,5000),wallet('dana','Synthetic e-wallet',50000,kind='ewallet')])},wallet_difference),
+        ('wallet-groups-subtotals-ledger-unchanged',{},wallet_groups),
         ('visual-320-dark-wallet-controls',{'data':history_fixture(),'width':320,'theme':'dark'},visual),
         ('visual-320-light-wallet-controls',{'data':history_fixture(),'width':320,'theme':'light'},visual),
     ]

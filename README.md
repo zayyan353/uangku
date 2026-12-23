@@ -21,6 +21,8 @@ dalam aplikasi (sidebar, atau menu akun di HP).
   sudah mempunyai histori dapat diarsipkan dan diaktifkan kembali. Penghapusan
   permanen hanya tersedia bila saldo awal nol dan tidak ada catatan atau fakta sumber.
   Dompet cash tidak digunakan dalam pembukuan aktif.
+  Dompet dapat dikelompokkan (misalnya Indonesia, Turki, Tabungan) dengan subtotal
+  per kelompok; kelompok hanya label tampilan dan ikut cadangan lengkap.
 - **Mata uang:** Kelola mata uang menyediakan 165 kode dari katalog ISO 4217
   yang didukung. Tambah atau sembunyikan pilihan tanpa menghapus histori;
   laporan mata uang tersembunyi yang sudah dipakai tetap dapat dibuka.
@@ -193,7 +195,7 @@ jaringan tidak terjangkau, dan footer lalu menulis "Offline · versi `<commit>`"
   fakta sumber, pengaturan mata uang, daftar kategori, dan aturan kategori,
   serta (bila diisi) anggaran, template, batas seluruh pengeluaran, kurs acuan,
   nilai investasi, daftar utang, target tabungan, pengaturan kartu kredit, aset
-  lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan dengan teman, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, mode tampilan Ringkasan, harga per pakai, pecahan struk, pilihan hari tanpa jajan, pilihan kebutuhan/keinginan pembagian 50/30/20, saldo minimum dompet, tanggal cek saldo, tanda langganan, riwayat nilai kekayaan bersih dan portofolio, dan daftar transaksi yang dikecualikan dari laporan. Tampilan dan pilihan perangkat tidak ikut.
+  lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan dengan teman, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, mode tampilan Ringkasan, harga per pakai, pecahan struk, pilihan hari tanpa jajan, pilihan kebutuhan/keinginan pembagian 50/30/20, saldo minimum dompet, tanggal cek saldo, tanda langganan, riwayat nilai kekayaan bersih dan portofolio, daftar transaksi yang dikecualikan dari laporan, dan kelompok dompet. Tampilan dan pilihan perangkat tidak ikut.
 - Untuk memulihkannya, pilih **Pulihkan cadangan**, periksa jumlah tiap jenis
   data, lalu pilih **Pulihkan semuanya**. Catatan dan pengaturan kategori di
   browser tujuan akan diganti bersama; isian lain yang ada di file ikut
