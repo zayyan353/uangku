@@ -9405,7 +9405,8 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   laporan”, untuk transaksi yang jarang terjadi (beli laptop, tiket pulang,
   uang titipan). Uang masuk, uang keluar, dan semua saldo tetap
   menghitungnya; total kategori, pemasukan dan pengeluaran terkonfirmasi,
-  pengeluaran per hari, anggaran, dan saran anggaran tidak. Ringkasan menulis
+  pengeluaran per hari, anggaran, saran anggaran, “Tren bulanan”, dan
+  “Rasio tabungan” tidak. Ringkasan menulis
   berapa yang dikecualikan pada periode itu, dan baris transaksinya menulis
   “Tidak masuk laporan”.
   *Keputusan agen (butuh keputusan, mudah dibatalkan):* daftarnya disimpan
@@ -9415,7 +9416,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   hilang bersama transaksi terakhir yang dikecualikan. Ikut “Cadangkan
   semuanya” dan pulihnya (15 Des 2026, “Semuanya ke file cadangan”).
   *Tes:* `reportExclusions.test.ts` (baru), `cashflowReport.test.ts`,
-  `fullBackup.test.ts`, `persistence.test.ts`, `cashflow_browser.py`
+  `monthlyTrend.test.ts`, `fullBackup.test.ts`, `persistence.test.ts`,
+  `cashflow_browser.py`
   `report_exclusion` (1440/390/320px, ledger tetap sama byte per byte).
   *Sisa (MW-324b):* kartu yang membaca transaksi langsung, bukan dari laporan
-  (rekap mingguan, kalender, kakeibo, inflasi pribadi, tren, dan sejenisnya).
+  (rekap mingguan, kalender pengeluaran, refleksi bulanan, hari tanpa jajan,
+  proyeksi akhir tahun, dan sejenisnya).
