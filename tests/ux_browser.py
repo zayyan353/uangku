@@ -2145,6 +2145,8 @@ def guide_search_case(browser, args, output, width):
         expect(form).to_have_count(1)
         focused = form.locator('input:focus, select:focus, textarea:focus')
         expect(focused).to_have_count(1)
+        # The keyboard opens when a field is tapped, after the sheet has slid up.
+        page.evaluate('() => Promise.all(document.getAnimations().map(animation => animation.finished.catch(() => null)))')
         height = page.evaluate('innerHeight')
         keyboard = round(height * 0.45)
         page.evaluate('px => window.__keyboard(px)', keyboard)
