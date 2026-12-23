@@ -6,6 +6,7 @@ import type { PostingContext } from '../lib/transferPostings';
 import { markInstallment } from '../lib/debts';
 import { dueLabel, UPCOMING_DAYS, upcomingItems } from '../lib/upcoming';
 import { useCreditCards } from '../hooks/useCreditCards';
+import { useCardInstallments } from '../hooks/useCardInstallments';
 import { useDebts } from '../hooks/useDebts';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 
@@ -31,10 +32,11 @@ function UpcomingBody({ data, currency, today, templates, postings, onRecord }: 
   const { hidden } = usePrivacyAmounts();
   const debts = useDebts();
   const cards = useCreditCards();
+  const installments = useCardInstallments();
   const result = useMemo(() => {
-    try { return { items: upcomingItems({ today, currency, state: data.state, templates, debts: debts.debts, cards: cards.cards, postings }) }; }
+    try { return { items: upcomingItems({ today, currency, state: data.state, templates, debts: debts.debts, cards: cards.cards, plans: installments.plans, postings }) }; }
     catch (error) { return { error: error instanceof Error ? error.message : 'Daftar yang akan datang belum dapat dibuat.' }; }
-  }, [today, currency, data.state, templates, debts.debts, cards.cards, postings]);
+  }, [today, currency, data.state, templates, debts.debts, cards.cards, installments.plans, postings]);
   const items = result.items ?? [];
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
