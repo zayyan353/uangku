@@ -10,6 +10,7 @@ import { useCreditCards } from '../hooks/useCreditCards';
 import { useCardInstallments } from '../hooks/useCardInstallments';
 import { cardCycle } from '../lib/cardInstallments';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import CardInstallments from './CardInstallments';
 
 interface Props { demo: boolean; data: SourceDocument; today: string; postings?: PostingContext }
 
@@ -107,6 +108,8 @@ function CardList({ data, today, postings }: Omit<Props, 'demo'>) {
           <div><dt>Belanja berjalan · masuk tagihan {formatDate(cycle.nextStatementOn)}</dt><dd data-testid="card-current" data-amount={shown(cycle.current)}>{amount(cycle.current)}</dd></div>
           {cycle.later > 0 && <div><dt>Sisa cicilan sesudah tagihan itu</dt><dd data-testid="card-later" data-amount={shown(cycle.later)}>{amount(cycle.later)}</dd></div>}
         </dl>}
+        {currency && <CardInstallments state={data.state} card={card} cardName={name} currency={currency} plans={installments.plans} today={today}
+          locked={!!installments.error} onSave={installments.save} />}
       </li>;
     })}</ul>}
     {form ? <CardForm form={form} wallets={formWallets} pending={pending} onChange={set} onSubmit={submit}

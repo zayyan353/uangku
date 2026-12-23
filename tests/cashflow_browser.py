@@ -3624,6 +3624,45 @@ def credit_cards(case):
     # setting the bill aside a second time.
     safe = page.get_by_test_id('safe-to-spend')
     expect(safe.get_by_test_id('safe-credit-cards')).to_contain_text('Utang kartu kredit TRY sudah mengurangi saldo di atas')
+    # MW-332b (idea 98): the 500 bought on 10 December is split over 5 bills. Only 100 of it is on the December
+    # statement, so the 200 paid since covers it; the plans have their own key and the ledger bytes never change.
+    plans_key = 'uangku:card-installments:v1'
+    plans = lambda: page.evaluate('(key) => localStorage.getItem(key)', plans_key)
+    installments = card.get_by_test_id('card-installments')
+    note = installments.get_by_test_id('installments-message')
+    assert plans() is None
+    installments.get_by_role('button', name='Jadikan cicilan', exact=True).click()
+    installments.get_by_label('Belanja yang dicicil di Synthetic card', exact=True).select_option('card-buy-1')
+    months = installments.get_by_label('Lama cicilan (bulan)', exact=True)
+    months.fill('1')
+    installments.get_by_role('button', name='Simpan cicilan', exact=True).click()
+    expect(note).to_have_attribute('role', 'alert')
+    expect(note).to_have_text('Isi lama cicilan dengan angka 2 sampai 36 bulan.')
+    assert plans() is None
+    months.fill('5')
+    installments.get_by_role('button', name='Simpan cicilan', exact=True).click()
+    expect(note).to_contain_text('Cicilan tersimpan.')
+    assert json.loads(plans()) == [{'entryId': 'card-buy-1', 'months': 5}], plans()
+    expect(card.get_by_test_id('card-billed')).to_have_attribute('data-amount', '10000')
+    expect(card.get_by_test_id('card-due')).to_have_attribute('data-amount', '0')
+    expect(row).to_have_attribute('data-state', 'paid')
+    expect(card.get_by_test_id('card-later')).to_have_attribute('data-amount', '30000')
+    expect(installments.get_by_test_id('installment-row')).to_have_count(1)
+    expect(installments.get_by_test_id('installment-progress')).to_contain_text('1 dari 5 sudah ditagih.')
+    expect(installments.get_by_test_id('installment-progress')).to_contain_text('di tagihan 15 Jan 2027')
+    for target_box in [installments, installments.get_by_test_id('installment-row')]:
+        area = target_box.bounding_box()
+        assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    page.reload(wait_until='networkidle')
+    card.scroll_into_view_if_needed()
+    expect(card.get_by_test_id('card-billed')).to_have_attribute('data-amount', '10000')
+    installments.get_by_role('button', name='Batalkan cicilan Synthetic flow card-buy-1', exact=True).click()
+    expect(note).to_contain_text('Cicilan dibatalkan.')
+    assert plans() is None
+    expect(card.get_by_test_id('card-billed')).to_have_attribute('data-amount', '50000')
+    expect(installments.get_by_test_id('installment-row')).to_have_count(0)
+    case.assert_unchanged()
     # Kept after a reload; hidden amounts hide the wallet name and the numbers.
     page.evaluate('(key) => localStorage.setItem(key, "on")', 'uangku:privacy:v1')
     page.reload(wait_until='networkidle')
