@@ -9369,3 +9369,18 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   `CategoryOptionGroups` dan `categoryPickerOrder`.
   *Tes:* `CategoryAutomation.test.tsx` (baru), `TransactionTable.test.tsx`.
   *Belum terbukti:* daftar pilihan bawaan di Safari iPhone asli.
+
+- [x] **MW-321 — Halaman tentang Uangku (ide 64)** (S)
+  `public/tentang.html` dan `public/tentang.css` disalin apa adanya ke dist.
+  Halaman berdiri sendiri: tanpa skrip, tanpa gaya inline, CSP
+  `default-src 'none'; style-src 'self'; img-src 'self'`. Warna dan ukuran dari
+  token aplikasi, terang dan gelap mengikuti perangkat, tombol 48px. Isinya
+  diambil dari Panduan supaya tidak menjanjikan yang tidak ada: impor Ziraat,
+  Bank Jago, CSV/Excel; transfer sendiri dicatat sebagai pindah uang; kategori
+  dari kata kunci dan riwayat; laporan; anggaran, target, dana darurat, utang;
+  privasi; cara mulai; dan yang belum bisa. Footer aplikasi menautkan
+  “Tentang Uangku”.
+  *Tes:* `src/lib/aboutPage.test.ts` (CSP, tanpa skrip, tautan lokal, tanpa
+  harga atau testimoni, tautan footer), `kerangka_browser.py` `run_about`
+  (dari footer, 360/390/820/1440px tanpa geser ke samping, kembali ke aplikasi).
+  *Belum terbukti:* Safari iPhone dan iPad asli.

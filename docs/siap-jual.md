@@ -237,3 +237,11 @@ standar di atas, termasuk melihat tampilannya di browser.
 ## Tahap 4: halaman jualan
 
 Ide 64, sesudah tahap 1 sampai 3 selesai.
+
+~~Ide 64~~ beres di MW-321: `public/tentang.html` dan `tentang.css`, halaman terpisah
+tanpa skrip dengan CSP ketat, ditautkan dari footer aplikasi (“Tentang Uangku”).
+Isinya hanya fitur yang ada di Panduan: impor mutasi, pindah uang, kategori,
+laporan, rencana, privasi, cara mulai, dan yang belum bisa (sinkron antar
+perangkat, sambungan langsung ke bank). Tanpa harga, testimoni, atau angka
+karangan. Halaman tidak ikut tersimpan untuk dibuka tanpa internet, karena
+halaman ini untuk pengunjung baru.
