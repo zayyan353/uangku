@@ -9150,3 +9150,12 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   dan tombol hapus baris jadi 44px. Panduan ditambah satu kalimat.
   *Tes:* `receiptSplits.test.ts`, `tests/cashflow_browser.py` (baris pertama
   mengikuti sisa sebelum diketik).
+
+- [x] **MW-296 — Cek transaksi impor dibuka di pilihan jenis** (S)
+  Periksa standar untuk Cek kerapian. "Cek transaksi ini" meminta satu
+  keputusan, yaitu jenisnya, tetapi fokus jatuh ke Keterangan di bawah,
+  sehingga di layar HP pilihan jenis tergulir keluar. Kini fokus ada di jenis
+  yang sedang terpilih. Nominal mutasi bank di "Asal dan data bank" memakai
+  tanda minus yang sama dengan bagian lain (−Rp, bukan -Rp).
+  *Tes:* `importCheckFocus.test.ts`, `tests/browser_smoke.py` (jenis terpilih
+  difokus saat cek dibuka).

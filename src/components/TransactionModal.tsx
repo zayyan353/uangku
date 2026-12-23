@@ -568,7 +568,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
       </div>}
       {fillNotice?.quick && <div className={`notice ${fillNotice.warnings.length ? 'warning' : 'success'}`} role="status" data-testid="quick-entry-notice">{fillNotice.text ?? 'Formulir diisi dari alamat Catat cepat dengan tanggal hari ini.'} Belum ada yang dicatat; periksa lalu simpan.{fillNotice.warnings.map(warning => <span key={warning} className="template-fill-warning">{warning}</span>)}</div>}
       {repeatNotice && <div className={`notice ${repeatNotice.warnings.length ? 'warning' : 'success'}`} role="status" data-testid="repeat-notice">Formulir diisi dari transaksi {formatDate(repeatNotice.date)} dengan tanggal hari ini. Belum ada yang dicatat; periksa lalu simpan.{repeatNotice.warnings.map(warning => <span key={warning} className="template-fill-warning">{warning}</span>)}</div>}
-      <TypeChoices options={options} type={type} onChange={changeType} />
+      <TypeChoices options={options} type={type} onChange={changeType} focusActive={importedPending} />
       <p className="field-help type-hint" data-testid="type-hint">{typeHints[type]}</p>
       {suggestedPairs.length > 0 && <div className="transfer-suggestion"><strong>Mungkin pasangan transfer</strong><p>Nominal sama, arah berlawanan, di dompet lain. Pilih pasangan yang benar, lalu simpan. Dua catatan itu digabung jadi satu transfer.</p>{suggestedPairs.map(candidate => {
         const pair = state.entries.find(e => e.id === candidate.id)!;
@@ -648,7 +648,8 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
 }
 
 /** Jenis transaksi dalam satu baris; bila tidak muat, baris bisa digeser dan pilihan aktif selalu terlihat. */
-function TypeChoices({ options, type, onChange }: { options: TxMode[]; type: TxMode; onChange: (type: TxMode) => void }) {
+/** focusActive: MW-296, an imported row to check opens on its type choice, the one decision the form asks for. */
+function TypeChoices({ options, type, onChange, focusActive }: { options: TxMode[]; type: TxMode; onChange: (type: TxMode) => void; focusActive?: boolean }) {
   const row = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ before: false, after: false });
   useLayoutEffect(() => {
@@ -674,7 +675,7 @@ function TypeChoices({ options, type, onChange }: { options: TxMode[]; type: TxM
   const nudge = (direction: 1 | -1) => { const el = row.current; if (el) el.scrollBy({ left: direction * el.clientWidth * 0.6, behavior: 'smooth' }); };
   return <div className="type-choices">
     {edges.before && <button type="button" className="type-scroll before" tabIndex={-1} aria-hidden="true" onClick={() => nudge(-1)}><ChevronLeft size={16} /></button>}
-    <div ref={row} className="segmented-control transaction-types" role="group" aria-label="Jenis transaksi" data-more-before={edges.before || undefined} data-more-after={edges.after || undefined}>{options.map(t => <button key={t} type="button" aria-pressed={type === t} className={type === t ? 'active' : ''} onClick={() => onChange(t)}>{t === 'adjustment' ? 'Cek saldo' : typeLabels[t]}</button>)}</div>
+    <div ref={row} className="segmented-control transaction-types" role="group" aria-label="Jenis transaksi" data-more-before={edges.before || undefined} data-more-after={edges.after || undefined}>{options.map(t => <button key={t} type="button" aria-pressed={type === t} data-autofocus={focusActive && type === t ? '' : undefined} className={type === t ? 'active' : ''} onClick={() => onChange(t)}>{t === 'adjustment' ? 'Cek saldo' : typeLabels[t]}</button>)}</div>
     {edges.after && <button type="button" className="type-scroll after" tabIndex={-1} aria-hidden="true" onClick={() => nudge(1)}><ChevronRight size={16} /></button>}
   </div>;
 }

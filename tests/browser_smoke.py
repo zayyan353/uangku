@@ -329,6 +329,8 @@ def check_regressions(browser, tmp):
     seed(page, paired=False)
     original_arrival_balance = balance(state(page), "ziraat-try")
     page.get_by_role("button", name="Cek Kredit transfer contoh", exact=True).click()
+    # MW-296: the check opens on its one decision, the type, not on the note field below it.
+    expect(dialog(page).get_by_role("group", name="Jenis transaksi", exact=True).locator('[aria-pressed="true"]')).to_be_focused()
     dialog(page).get_by_role("button", name="Transfer", exact=True).click()
     source = dialog(page).get_by_label("Dari dompet", exact=True)
     assert source.locator('option[value="ziraat-try"]').count() == 0
