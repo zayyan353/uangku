@@ -64,6 +64,15 @@ describe('MW-202a: personal inflation', () => {
     expect(result.annual).toBeCloseTo(1.1125 ** 4 - 1, 10);
   });
 
+  it('names a bank card line by its shop and groups it with other lines from that shop (MW-328c)', () => {
+    const card = (shop: string, ref: number) => `POS ALISVERIS KART NO: 1111 **** **** 2222 ISYERI: ${shop} MUTABAKAT: ${ref}`;
+    const rows: Row[] = [...yearAgo, ...recent].map(([date, amount, category, note, wallet], index): Row =>
+      [date, amount, category, note === 'Toko Roti' ? card('TOKO ROTI CONTOH', 100 + index) : note, wallet]);
+    const result = personalInflation(doc(rows), 'IDR', '2026-12-16')!;
+    expect(result.places.map(place => [place.name, place.before, place.after])).toContainEqual(['TOKO ROTI CONTOH', 50_000, 55_000]);
+    expect(result.places.some(place => /MUTABAKAT|\*{4}/.test(place.name))).toBe(false);
+  });
+
   it('needs three places bought from in both windows', () => {
     expect(personalInflation(doc([...yearAgo.slice(0, 4), ...recent.slice(0, 3)]), 'IDR', '2026-12-16')).toBeNull();
     expect(personalInflation(doc([]), 'IDR', '2026-12-16')).toBeNull();
