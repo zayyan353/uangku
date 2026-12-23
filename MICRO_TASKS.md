@@ -9256,3 +9256,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   "Pengeluaran", jadi saat mode privasi tidak terbaca "IDR ••••• dari 1
   kategori".
   *Tes:* `needsWants.test.ts`, `NeedsWantsCard.test.tsx` (MW-308).
+
+- [x] **MW-309 — Refleksi bulanan: periksa standar** (S)
+  Kartu ini mengikuti bulan yang dipilih, tapi kalimatnya selalu menulis
+  "bulan ini". Kalimat sisa, label target, dan tombol hapus kini menyebut
+  bulannya, misalnya "Hapus refleksi November 2026". Saat uang keluar lebih
+  besar dari uang masuk, kartu menulis selisihnya, bukan "-Rp".
+  *Tes:* `KakeiboCard.test.tsx` (MW-309), `tests/cashflow_browser.py` kakeibo.

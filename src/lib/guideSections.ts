@@ -696,6 +696,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     notes: [
       'Uang masuk dan keluar dihitung dari catatanmu bulan itu, dari semua rekening dan dompet mata uang yang dipilih, termasuk biaya transfer.',
       'Jawabanmu muncul lagi di atas kartu bulan berikutnya sebagai pengingat.',
+      'Kalau uang keluar lebih besar dari uang masuk, kartu menulis selisihnya. Saat mode privasi, angka dan jawabanmu disembunyikan.',
       'Kelompok kategori berlaku untuk semua bulan. Kalau kategori diganti namanya, kelompoknya ikut pindah ke nama baru.',
       'Isiannya tersimpan terpisah dari transaksi dan ikut “Cadangkan semuanya”.',
     ],
