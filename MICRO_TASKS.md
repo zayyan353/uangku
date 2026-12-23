@@ -9664,6 +9664,16 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   Isian limit dan poin menyusul di MW-333b.
   *Tes:* `cardExtras.test.ts`, `CreditCardsCard.test.tsx` (MW-333a),
   `fullBackup.test.ts` (MW-333a), `persistence.test.ts`.
+- [x] **MW-333b — Isian limit, poin, dan cashback kartu (ide 99, bagian 2)** (S)
+  Tombol "Atur limit dan poin" di tiap kartu membuka isian limit kartu, jumlah
+  poin (angka bulat), nilai satu poin, dan cashback terkumpul. Semua boleh
+  kosong; mengosongkan semuanya menghapus baris kartu itu, dan kunci dihapus
+  bersama baris terakhir. Isian yang tidak terbaca menyebut kolomnya dan tidak
+  menyimpan apa pun. Tombolnya disembunyikan saat nominal disembunyikan dan
+  dikunci saat isi tersimpan rusak. Panduan "Kartu kredit" ikut diperbarui.
+  *Tes:* `cardExtras.test.ts` (MW-333b), `CreditCardsCard.test.tsx` (MW-333b),
+  `cashflow_browser.py` (credit cards).
+  *Belum terbukti:* iPhone dan iPad asli.
 
 - [x] **MW-329b — Beberapa profil, bagian 2: menu Profil (ide 50)** (M)
   “Profil” di menu akun membuka daftar profil di browser ini: tambah profil

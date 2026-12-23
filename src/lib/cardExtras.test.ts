@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardExtraView, parseStoredCardExtras, serializeCardExtras, validateCardExtras } from './cardExtras';
+import { applyCardExtraInput, cardExtraInput, cardExtraView, parseStoredCardExtras, serializeCardExtras, validateCardExtras } from './cardExtras';
 
 // Sample wallet ids and amounts only.
 describe('MW-333a card limits, points and cashback', () => {
@@ -25,5 +25,27 @@ describe('MW-333a card limits, points and cashback', () => {
       .toEqual({ limitLeft: -200_000_00, usedPercent: 120, pointsWorth: null, rewards: null });
     expect(cardExtraView(undefined, 0)).toEqual({ limitLeft: null, usedPercent: null, pointsWorth: null, rewards: null });
     expect(cardExtraView({ walletId: 'kartu', limit: 0, cashback: 0 }, 0)).toEqual({ limitLeft: 0, usedPercent: null, pointsWorth: null, rewards: 0 });
+  });
+});
+
+describe('MW-333b the limit and points form', () => {
+  const blank = { limit: '', points: '', pointValue: '', cashback: '' };
+  it('reads the form into one row, keeps other cards and fills the form back from it', () => {
+    const other = { walletId: 'lain', limit: 1_000_00 };
+    const rows = applyCardExtraInput([other], 'kartu', { limit: '10.000.000', points: '12.500', pointValue: '1,5', cashback: '' }, 'IDR');
+    expect(rows).toEqual([other, { walletId: 'kartu', limit: 10_000_000_00, points: 12_500, pointValue: 150 }]);
+    expect(cardExtraInput(rows[1], 'IDR')).toEqual({ limit: '10000000', points: '12500', pointValue: '1,50', cashback: '' });
+    expect(cardExtraInput(undefined, 'IDR')).toEqual(blank);
+    expect(applyCardExtraInput(rows, 'kartu', { ...blank, points: '7 500' }, 'IDR')[1]).toEqual({ walletId: 'kartu', points: 7_500 });
+  });
+  it('removes the row when every field is blank', () => {
+    expect(applyCardExtraInput([{ walletId: 'kartu', limit: 5 }], 'kartu', blank, 'IDR')).toEqual([]);
+  });
+  it('names the field it cannot read and saves nothing a card could not count', () => {
+    expect(() => applyCardExtraInput([], 'kartu', { ...blank, limit: 'sepuluh' }, 'IDR')).toThrow(/^Limit kartu: Nominal belum terbaca/);
+    expect(() => applyCardExtraInput([], 'kartu', { ...blank, cashback: '-5' }, 'IDR')).toThrow('Cashback tidak boleh kurang dari nol.');
+    expect(() => applyCardExtraInput([], 'kartu', { ...blank, points: '12,5' }, 'IDR')).toThrow('Jumlah poin: tulis angka bulat');
+    expect(() => applyCardExtraInput([], 'kartu', { ...blank, points: '1.25' }, 'IDR')).toThrow('Jumlah poin: tulis angka bulat');
+    expect(() => applyCardExtraInput([], 'kartu', { ...blank, points: '9000000000000', pointValue: '9000000' }, 'IDR')).toThrow('terlalu besar');
   });
 });
