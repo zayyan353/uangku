@@ -3794,6 +3794,8 @@ def month_locks(case):
     card.screenshot(path=str(case.args.output / f'{case.name}.png'))
     # A new amount for a November record is refused with the reason; the ledger keeps its bytes.
     nav(page, 'Transaksi')
+    # The clock says 16 December, so Transaksi opens on December; the record to change is in November.
+    page.get_by_label('Periode transaksi', exact=True).select_option('2026-11')
     page.get_by_role('button', name='Ubah Kopi November sintetis', exact=True).click()
     dialog = page.get_by_role('dialog', name='Ubah transaksi', exact=True)
     dialog.get_by_label('Nominal', exact=True).fill('300')
