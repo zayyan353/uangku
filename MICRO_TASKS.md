@@ -9449,3 +9449,21 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   aturan menabung, batas per tempat belanja, jam kerja, dan harga per pakai,
   karena semuanya tentang uang yang benar-benar keluar.
   *Tes:* `reportExclusionsAnalytics.test.ts` (baru).
+- [x] **MW-325a — Pindah ke perangkat lain pakai kode QR (ide 39)** (M)
+  Menu akun punya “Kirim ke perangkat lain” dan “Terima dari perangkat lain”.
+  Pengirim menampilkan cadangan lengkap yang sama dengan “Cadangkan semuanya”,
+  dikompres (fflate) lalu dipotong jadi kode QR 700 byte yang berganti tiap
+  0,45 detik; bisa dijeda dan dimajukan satu per satu. Penerima membaca kamera
+  belakang, mengumpulkan kode dalam urutan apa pun, mencocokkan SHA-256, lalu
+  menyerahkan teksnya ke pemulihan biasa (“Pulihkan semuanya” tetap ditanya).
+  Kode dari pengiriman lain ditolak supaya tidak tercampur; isi yang dibuka
+  dibatasi 32 MiB seperti file. Tanpa internet dan tanpa server.
+  *Dependency baru (disetujui pemilik lewat daftar ide 22 Des 2026):*
+  `qrcode-generator` 2.0.4 (MIT) untuk membuat kode, `jsqr` 1.4.0
+  (Apache-2.0) untuk membaca kamera, karena Safari tidak punya
+  BarcodeDetector. Lisensi aslinya di `public/lisensi-pihak-ketiga.txt`.
+  *Tes:* `qrTransfer.test.ts` (urutan acak, kode ganda, pengiriman lain, isi
+  diubah, dan kode yang digambar lalu dibaca balik dengan jsQR),
+  `kerangka_browser.py` `run_qr_transfer` (dialog kirim, jeda dan maju, dialog terima).
+  *Belum terbukti:* membaca kamera di iPhone dan iPad asli
+  (`docs/cek-perangkat-asli.md`).
