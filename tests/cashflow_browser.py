@@ -3803,7 +3803,7 @@ def photo_backup(case):
         restore.click()
     chooser.value.set_files({'name': 'synthetic-photos.json', 'mimeType': 'application/json', 'buffer': json.dumps(full).encode()})
     dialog = page.get_by_role('dialog', name='Pulihkan cadangan lengkap?', exact=True)
-    expect(dialog).to_contain_text('foto bukti')
+    expect(dialog).to_contain_text('Foto bukti dari file')
     dialog.get_by_role('button', name='Pulihkan semuanya', exact=True).click()
     expect(page.locator('.toast')).to_contain_text('Cadangan lengkap dipulihkan.')
     rows = page.evaluate(PHOTO_IDB_JS, {'mode': 'read', 'rows': []})
