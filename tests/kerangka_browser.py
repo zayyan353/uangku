@@ -550,6 +550,25 @@ def run_qr_transfer(browser, args, output, mobile):
             before = int(count.get_attribute('data-index'))
             dialog.get_by_role('button', name='Kode berikutnya', exact=True).click()
             expect(count).to_have_attribute('data-index', str(before % total + 1))
+        # MW-356a: one code a second by default; "Kamera jelek" makes bigger, sparser codes (more of them) and slows
+        # the pace; a typed list of missing codes cycles only those.
+        speed = dialog.get_by_role('combobox', name='Kecepatan')
+        expect(speed).to_have_value('1000')
+        dense_box = dialog.locator('svg.qr-code').get_attribute('viewBox')
+        dialog.get_by_role('button', name='Kamera jelek', exact=True).click()
+        expect(dialog.get_by_role('button', name='Kamera jelek', exact=True)).to_have_attribute('aria-pressed', 'true')
+        expect(speed).to_have_value('1500')
+        big_total = int(count.get_attribute('data-count'))
+        assert big_total >= total, (big_total, total)
+        big_box = dialog.locator('svg.qr-code').get_attribute('viewBox')
+        assert int(big_box.split()[2]) < int(dense_box.split()[2]), (big_box, dense_box)
+        if big_total > 2:
+            dialog.get_by_role('textbox', name='Hanya kode yang belum terbaca').fill('1, 3')
+            dialog.get_by_role('button', name='Tampilkan nomor ini', exact=True).click()
+            expect(count).to_have_attribute('data-shown', '2')
+            dialog.get_by_role('button', name='Semua kode', exact=True).click()
+            expect(count).to_have_attribute('data-shown', str(big_total))
+        page.screenshot(path=str(output / f'{label}-qr-send-besar.png'), full_page=False)
         dialog.get_by_role('button', name='Selesai', exact=True).click()
         expect(dialog).to_have_count(0)
         # "Kirim sebagai file" closes the codes and hands over the same full backup (here a download, since the test
@@ -569,7 +588,7 @@ def run_qr_transfer(browser, args, output, mobile):
         receive.get_by_role('button', name='Batal', exact=True).click()
         expect(receive).to_have_count(0)
         assert not errors, errors
-        return {'name': f'{label}-qr-transfer', 'status': 'passed', 'checks': ['MW-325a send dialog', f'{total} codes', 'MW-355a file route', 'receive dialog opens']}
+        return {'name': f'{label}-qr-transfer', 'status': 'passed', 'checks': ['MW-325a send dialog', f'{total} codes', 'MW-355a file route', 'MW-356a code size, speed and missing list', 'receive dialog opens']}
     except Exception:
         page.screenshot(path=str(output / f'{label}-qr-transfer-failure.png'), full_page=True)
         raise

@@ -10016,3 +10016,23 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   menyimpannya di server mereka. Fitur bagikan dan unduh yang sudah ada (MW-105c) dipakai ulang.
   *Tes:* `kerangka_browser.py` (blok file tampil, tombol mengunduh cadangan lengkap, tombol file di penerima).
   *Belum terbukti:* AirDrop dari laptop Windows tidak ada; di iPad dan iPhone menu bagikan sungguhan.
+- [x] **MW-356a — Kode QR lebih pelan, kode terbaca disimpan, mode "Kamera jelek"** (M)
+  Data cadangan dipotong jadi keping 120 byte; satu kode membawa 6 keping (Padat), 3 (Biasa, bawaan) atau 1
+  (Kamera jelek). Ganti ukuran tidak mengulang bacaan: penerima menyimpan per keping, jadi kode yang sudah terbaca
+  tetap terpakai dan hitungannya ikut ukuran yang sedang tampil. Kecepatan bawaan 1 kode per detik (Kamera jelek
+  1,5 detik), bisa diganti 0,6 sampai 2 detik. Penerima menampilkan berapa kode terbaca dan, kalau sisanya 40 atau
+  kurang, nomor yang belum; pengirim bisa mengetik nomor itu untuk mengulang hanya kode tersebut. Penerima membaca
+  kotak tengah gambar kamera dengan resolusi penuh di setiap pembacaan kedua, dengan kotak panduan di atas video.
+  Kode lama (versi 1) ditolak dengan pesan "versi Uangku lain".
+  *Ukuran (data contoh seukuran 130 kode lama, 486 KB teks, 90 KB setelah dikompres):* Padat 126 kode, Biasa 252,
+  Kamera jelek 754. Satu putaran tanpa ada yang terlewat: Padat sekitar 2 menit, Biasa sekitar 4 menit, Kamera jelek
+  sekitar 19 menit (1,5 detik per kode). File cadangan (MW-355a) tetap cara paling cepat.
+  *Pengukuran baca (gambar kamera buatan 576 px, kode selebar 290 px, 16 percobaan):* jelas: semua ukuran terbaca
+  94–100%. Buram (sigma 1,8 px): Kamera jelek 94%, Biasa dan kode lama 0%. Redup (gelap 80, terang 150): Kamera jelek
+  100%, Biasa 75%, kode lama 6%. Buram dan redup: Kamera jelek 75%, lainnya 0%. Satu pembacaan jsQR sekitar 26 ms di
+  mesin tes; dengan prosesor 6 kali lebih lambat tetap ada 3 pembacaan kotak tengah per kode pada 1 detik, jadi
+  simulasinya (200 kali) memberi waktu yang sama: Biasa redup sekitar 4,3 menit kalau nomor yang terlewat diketik ulang,
+  8,7 menit kalau tidak.
+  *Tes:* `qrTransfer.test.ts` (ganti ukuran di tengah, daftar nomor yang belum, panjang keping, gambar buram dan redup
+  buatan), `kerangka_browser.py` (ukuran, kecepatan, daftar nomor).
+  *Belum terbukti:* kamera sungguhan di laptop, iPad dan iPhone.
