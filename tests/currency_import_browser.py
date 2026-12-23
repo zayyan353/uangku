@@ -310,6 +310,8 @@ def backup_archive(case):
     assert json.loads(file.read_text(encoding='utf-8'))['codec']=='table-tuples-v6'
     case.unchanged();p.get_by_label('File cadangan Uangku',exact=True).set_input_files(file)
     p.get_by_role('dialog').get_by_role('button',name='Pulihkan data',exact=True).click()
+    # MW-331a: the copy of what is stored now is kept first, so the restore is written a moment after the dialog closes.
+    expect(p.locator('.toast')).to_contain_text('Cadangan berhasil dipulihkan')
     assert case.saved()==before
     case.currency('JPY');p.get_by_test_id('wallet-archive-tab').click()
     expect(p.get_by_role('button',name='Pulihkan dompet Synthetic JPY jpy',exact=True)).to_be_visible()
