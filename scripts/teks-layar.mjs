@@ -8,7 +8,9 @@ import { fileURLToPath } from 'node:url';
 const SRC = fileURLToPath(new URL('../src', import.meta.url));
 /** Props whose text is shown or read aloud. */
 const TEXT_PROPS = new Set(['title', 'aria-label', 'placeholder', 'alt', 'aria-description', 'label', 'subtitle', 'summary', 'hint', 'description', 'text', 'message', 'note', 'heading', 'help', 'empty']);
-const CODE_PROPS = new Set(['className', 'class', 'id', 'key', 'type', 'name', 'role', 'href', 'src', 'data-testid', 'htmlFor', 'value', 'inputMode', 'autoComplete', 'pattern', 'accept', 'rel', 'target', 'lang', 'd', 'viewBox', 'fill', 'stroke', 'transform', 'points']);
+const CODE_PROPS = new Set(['className', 'class', 'id', 'key', 'type', 'name', 'role', 'href', 'src', 'data-testid', 'htmlFor', 'value', 'inputMode', 'autoComplete', 'pattern', 'accept', 'rel', 'target', 'lang', 'd', 'viewBox', 'fill', 'stroke', 'transform', 'points', 'aria-describedby', 'aria-labelledby', 'aria-controls', 'aria-owns', 'aria-activedescendant', 'aria-errormessage', 'aria-invalid', 'aria-live', 'aria-current', 'aria-haspopup', 'aria-expanded', 'aria-pressed', 'aria-hidden', 'aria-modal', 'aria-busy', 'aria-sort', 'aria-orientation', 'aria-autocomplete', 'enterKeyHint']);
+const ENTITIES = { amp: '&', nbsp: '\u00a0', lt: '<', gt: '>', quot: '"', apos: "'" };
+const decodeEntities = text => text.replace(/&(amp|nbsp|lt|gt|quot|apos);/g, (_, name) => ENTITIES[name]);
 const CODE_CALLS = /^(querySelector(All)?|closest|matches|getItem|setItem|removeItem|addEventListener|removeEventListener|matchMedia|createElement|getElementById|getAttribute|setAttribute|startsWith|endsWith|includes|indexOf|split|test|replace|replaceAll|match|matchAll|RegExp|describe|it|require|import|Symbol|localeCompare|toLocaleString|toLocaleDateString|Intl|DateTimeFormat|NumberFormat|postMessage|dispatchEvent|Event|CustomEvent|has|get|delete)$/;
 
 /** Files whose strings are data, not screen text: synthetic test documents and the ISO currency list (English names). */
@@ -66,12 +68,12 @@ export function collectScreenText() {
         let text = node.head.text;
         node.templateSpans.forEach((span, index) => { text += `{${index}}${span.literal.text}`; });
         add(text, file);
-      } else if (ts.isJsxText(node)) add(node.text, file);
+      } else if (ts.isJsxText(node)) add(decodeEntities(node.text), file);
       if (ts.isJsxElement(node) || ts.isJsxFragment(node)) {
         const parts = node.children.filter(child => !(ts.isJsxText(child) && !child.text.trim()));
         if (parts.length > 1 && parts.some(ts.isJsxText) && parts.every(child => ts.isJsxText(child) || ts.isJsxExpression(child) && child.expression)) {
           let text = ''; let slot = 0;
-          for (const child of parts) text += ts.isJsxText(child) ? child.text : `{${slot++}}`;
+          for (const child of parts) text += ts.isJsxText(child) ? decodeEntities(child.text) : `{${slot++}}`;
           add(text, file);
         }
       }
