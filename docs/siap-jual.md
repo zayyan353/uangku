@@ -185,7 +185,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Kalender pengeluaran dan pola hari boros | Pola hanya per hari (jam tidak tercatat di data); ikut rentang tahun kalender |
 | Rekap mingguan | ~~MW-204b notifikasi Senin butuh server; tulis sebagai batas di Panduan~~ batas ditulis (MW-267) |
 | Refleksi bulanan | ~~D1~~ beres; periksa standar |
-| Tempat belanja teratas | Periksa standar |
+| Tempat belanja teratas | ~~Periksa standar~~ beres di MW-299: pilihan rentang bulan ini, 3 bulan, 12 bulan, semua; rata-rata dibulatkan |
 | Pantau tempat belanja | ~~MW-195b peringatan saat mencatat~~ beres |
 | Langganan | ~~MW-187b tandai sendiri mana yang langganan~~ beres |
 | Akan datang | ~~MW-194b tombol "Sudah bayar" dari strip~~ beres |

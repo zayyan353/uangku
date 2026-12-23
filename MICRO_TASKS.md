@@ -9178,3 +9178,11 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   sama dihitung sekali. Rata-rata dan proyeksi akhir tahun dibulatkan ke
   rupiah utuh; saldo hari ini tetap persis. Panduan diperbarui.
   *Tes:* `balanceForecast.test.ts` (MW-298), `BalanceForecastCard.test.tsx` (MW-298).
+- [x] **MW-299 — Tempat belanja teratas dengan pilihan rentang** (S)
+  Ditemukan saat periksa standar Tempat belanja teratas. Daftarnya hanya
+  sepanjang catatan, jadi tempat dari tahun lalu bisa menutupi belanja bulan
+  ini. Kini ada pilihan "Bulan ini", "3 bulan", "12 bulan", dan "Semua"
+  (bawaan "Semua", tidak disimpan), dan kalimat jumlahnya menyebut sejak
+  kapan. Rata-rata sekali belanja dibulatkan ke rupiah utuh. Panduan
+  diperbarui.
+  *Tes:* `topMerchants.test.ts` (MW-299).

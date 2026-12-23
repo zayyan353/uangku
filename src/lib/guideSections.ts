@@ -227,11 +227,12 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
   {
     id: 'tempat-belanja-teratas',
     title: 'Tempat belanja teratas',
-    summary: 'Tempat yang paling banyak menghabiskan uangmu, sepanjang catatan.',
+    summary: 'Tempat yang paling banyak menghabiskan uangmu, bulan ini, 3 atau 12 bulan terakhir, atau sepanjang catatan.',
     open: 'overview',
     steps: [
       'Di Ringkasan, buka “Tempat belanja teratas”.',
-      'Baca daftarnya: total, berapa kali, rata-rata sekali belanja, dan tanggal terakhir di tiap tempat.',
+      'Pilih rentangnya: “Bulan ini”, “3 bulan”, “12 bulan”, atau “Semua”. Pilihan ini tidak disimpan; tiap kali dibuka mulai dari “Semua”.',
+      'Baca daftarnya: total, berapa kali, rata-rata sekali belanja (dibulatkan ke rupiah utuh), dan tanggal terakhir di tiap tempat.',
       'Kalau tempatnya lebih dari sepuluh, pilih tombol di bawah daftar untuk melihat sepuluh tempat berikutnya.',
     ],
     notes: [
