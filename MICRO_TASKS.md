@@ -9597,6 +9597,21 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `useMasonry.test.ts`, `personalInflation.test.ts`,
   `cashflow_browser.py` (kolom Ringkasan saat dilipat/dibuka, panjang batang).
   *Belum terbukti:* tampilan di iPad asli; tes CI memakai emulasi ukuran layar.
+- [x] **MW-331a — Salinan sebelum pemulihan dan tombol balikin (ide 115)** (S)
+  Sebelum "Pulihkan semuanya" (cadangan lengkap atau file lama) mengganti isi
+  browser, Uangku menyimpan cadangan lengkap isi yang sekarang (teks yang sama
+  dengan "Cadangkan semuanya") ke IndexedDB `uangku-salinan`, lalu membacanya
+  balik. Menu akun menampilkan "Balikin ke sebelum pemulihan" dengan waktu dan
+  jumlahnya; memilihnya membuka kotak pemulihan biasa dengan perbandingannya.
+  *Keputusan pemilik (23 Desember 2026):* salinan disimpan "Di browser ini".
+  Hanya salinan terakhir yang disimpan, satu per profil, dan tidak ikut cadangan
+  karena isinya sama dengan cadangan. Kalau salinan gagal disimpan, pemulihan
+  ditahan kecuali cadangan terakhir sudah sama persis dengan isi sekarang.
+  Salinan sebelum impor mutasi menyusul di MW-331b.
+  *Tes:* `stepSnapshot.test.ts`, `full_backup_browser.py` (salinan ada di
+  IndexedDB setelah pemulihan, tombol menu membuka kotak pemulihannya, Batal
+  tidak mengubah apa pun).
+  *Belum terbukti:* Safari iPhone dengan penyimpanan hampir penuh.
 - [x] **MW-332b — Menandai belanja kartu sebagai cicilan (ide 98, bagian 2)** (S)
   Di tiap kartu di "Kartu kredit" ada "Cicilan di kartu ini": "Jadikan
   cicilan" memilih belanja kartu yang belum dicicil (60 terbaru) dan lama
