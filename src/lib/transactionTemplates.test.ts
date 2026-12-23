@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appendTemplate, markRoutineRecorded, restoreRoutineRecorded, markTemplateRecorded, monthlyRoutines, removeTemplate, setTemplateDueDay, renameTemplate, templateFill, MAX_TEMPLATES, parseStoredTemplates, serializeTemplates, TEMPLATES_LIMIT, validateTemplates, type TransactionTemplate } from './transactionTemplates';
+import { appendTemplate, markRoutineRecorded, restoreRoutineRecorded, markTemplateRecorded, monthlyRoutines, removeTemplate, setTemplateDueDay, renameTemplate, routineEndOptions, setRoutineEndMonth, templateFill, MAX_TEMPLATES, parseStoredTemplates, serializeTemplates, TEMPLATES_LIMIT, validateTemplates, type TransactionTemplate } from './transactionTemplates';
 
 const coffee: TransactionTemplate = { id: 't1', name: 'Kopi pagi', type: 'expense', walletId: 'bank', currency: 'TRY', category: 'Makan & minum', amount: 4500, note: 'Kopi dekat kampus' };
 const salary: TransactionTemplate = { id: 't2', name: 'Gaji', type: 'income', walletId: 'bank', currency: 'IDR', category: 'Gaji', note: '' };
@@ -281,5 +281,58 @@ describe('transfer templates (MW-133c)', () => {
     const marked = markRoutineRecorded(raw, saving.id, '2026-12-25')!;
     expect(monthlyRoutines(marked.templates, '2026-12-26')[0]).toMatchObject({ dueOn: '2026-12-25', recorded: true });
     expect(setTemplateDueDay(marked.raw, saving.id, null).raw).toBe(serializeTemplates([saving]));
+  });
+});
+
+describe('routine end month (MW-323)', () => {
+  const rent: TransactionTemplate = { ...coffee, id: 'r1', name: 'Sewa', dueDay: 5 };
+  const promo: TransactionTemplate = { ...coffee, id: 'r2', name: 'Langganan promo', dueDay: 12, endMonth: '2027-01' };
+
+  it('validates endMonth and only on a routine', () => {
+    expect(validateTemplates([promo])).toEqual([promo]);
+    expect(() => validateTemplates([{ ...promo, endMonth: '2027-13' }])).toThrow('bulan terakhir rutin tidak valid');
+    expect(() => validateTemplates([{ ...promo, endMonth: '2027-01-12' }])).toThrow('bulan terakhir rutin tidak valid');
+    const { dueDay: _day, ...plain } = promo;
+    expect(() => validateTemplates([plain])).toThrow('hanya untuk rutin bulanan');
+  });
+
+  it('keeps a routine without an end byte-identical', () => {
+    const raw = serializeTemplates(validateTemplates([rent]));
+    expect(raw).not.toContain('endMonth');
+    expect(serializeTemplates(parseStoredTemplates(raw))).toBe(raw);
+  });
+
+  it('sets and clears the last month without touching the record or other templates', () => {
+    const raw = serializeTemplates(validateTemplates([{ ...rent, lastRecordedOn: '2026-12-05' }, coffee]));
+    const set = setRoutineEndMonth(raw, 'r1', '2027-03');
+    expect(set.templates).toEqual([{ ...rent, endMonth: '2027-03', lastRecordedOn: '2026-12-05' }, coffee]);
+    expect(setRoutineEndMonth(set.raw, 'r1', null).raw).toBe(raw);
+    expect(() => setRoutineEndMonth(raw, 't1', '2027-03')).toThrow('Pilih dulu tanggal jatuh temponya');
+    expect(() => setRoutineEndMonth(raw, 'gone', '2027-03')).toThrow('Template sudah tidak ada');
+    expect(() => setRoutineEndMonth(raw, 'r1', '2027-3')).toThrow('Bulan terakhir rutin tidak valid');
+  });
+
+  it('a new due day keeps the end; Bukan rutin drops it with the record', () => {
+    const raw = JSON.stringify([{ ...promo, lastRecordedOn: '2026-12-12' }]);
+    expect(setTemplateDueDay(raw, 'r2', 20).templates[0]).toEqual({ ...promo, dueDay: 20, lastRecordedOn: '2026-12-12' });
+    const { dueDay: _day, endMonth: _end, ...plain } = promo;
+    expect(setTemplateDueDay(raw, 'r2', null).templates[0]).toEqual(plain);
+  });
+
+  it('runs up to and including its last month, then stops', () => {
+    expect(monthlyRoutines([promo, rent], '2026-12-21').map(row => [row.template.name, row.last])).toEqual([['Sewa', false], ['Langganan promo', false]]);
+    expect(monthlyRoutines([promo], '2027-01-03').map(row => [row.template.name, row.last])).toEqual([['Langganan promo', true]]);
+    expect(monthlyRoutines([promo, rent], '2027-02-01').map(row => row.template.name)).toEqual(['Sewa']);
+  });
+
+  it('offers this month and two years on, counting this month, and keeps a stored month outside them', () => {
+    const options = routineEndOptions('2026-12-21');
+    expect(options).toHaveLength(24);
+    expect(options[0]).toEqual({ value: '2026-12', label: 'Berakhir bulan ini' });
+    expect(options[2]).toEqual({ value: '2027-02', label: 'Sampai Februari 2027 · 3 bulan' });
+    expect(options[23].value).toBe('2028-11');
+    expect(routineEndOptions('2026-12-21', '2026-10')[0]).toEqual({ value: '2026-10', label: 'Sudah berakhir Oktober 2026' });
+    expect(routineEndOptions('2026-12-21', '2030-06').at(-1)).toEqual({ value: '2030-06', label: 'Sampai Juni 2030' });
+    expect(routineEndOptions('2026-12-21', '2027-02')).toHaveLength(24);
   });
 });

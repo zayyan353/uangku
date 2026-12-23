@@ -594,8 +594,22 @@ def build_update_case(browser, args, output, mobile):
                 'uncaught_script_errors': len(script_errors)}
 
 
+def wait_storage_quiet(page, label):
+    """Waits until no write is landing. A save can be followed by the net worth card's value-history snapshot
+    (MW-184b), which is stored after the save status already reads saved; a filler measured before it lands is off."""
+    last = page.evaluate(STORAGE_SUM_JS)
+    for _ in range(40):
+        page.wait_for_timeout(250)
+        now = page.evaluate(STORAGE_SUM_JS)
+        if now == last:
+            return
+        last = now
+    raise AssertionError(f'{label}: storage kept changing for 10 seconds')
+
+
 def fill_storage(page, target, label):
     """Fills the origin to exactly `target` characters. Returns False when this engine's own quota refuses it."""
+    wait_storage_quiet(page, label)
     filled = page.evaluate(STORAGE_FILL_JS, target)
     if filled != 'stored':
         # An engine whose own quota is below the Chromium threshold cannot reach the warning this way. That is a

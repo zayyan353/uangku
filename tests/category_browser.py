@@ -1799,6 +1799,13 @@ def transfer_template(case):
     quick.get_by_label('Jatuh tempo bulanan template Tabungan sintetis', exact=True).select_option('25')
     p.wait_for_function('([key, before]) => localStorage.getItem(key) !== before', arg=[TEMPLATES, raw])
     assert json.loads(stored()) == [{**saved[0], 'dueDay': 25}], stored()
+    # MW-323: the routine can end; with this month as its last it still shows, marked as the last month.
+    raw = stored()
+    end = quick.get_by_label('Rutin template Tabungan sintetis berakhir', exact=True)
+    expect(end).to_have_value('')
+    end.select_option(label='Berakhir bulan ini')
+    p.wait_for_function('([key, before]) => localStorage.getItem(key) !== before', arg=[TEMPLATES, raw])
+    assert json.loads(stored()) == [{**saved[0], 'dueDay': 25, 'endMonth': '2026-10'}], stored()
     quick.get_by_role('button', name='Selesai', exact=True).click()
     dialog.get_by_role('button', name='Batal', exact=True).click()
     expect(p.get_by_role('dialog')).to_have_count(0)
@@ -1807,6 +1814,7 @@ def transfer_template(case):
     panel = p.get_by_test_id('monthly-routines')
     expect(panel).to_contain_text('Transfer')
     expect(panel).to_contain_text('Terlambat')
+    expect(panel).to_contain_text('Bulan terakhir')
     assert not page_overflows(panel), 'Routine panel overflows'
     panel.get_by_role('button', name='Catat rutin Tabungan sintetis', exact=True).click()
     dialog = p.get_by_role('dialog')
@@ -1816,7 +1824,7 @@ def transfer_template(case):
     dialog.get_by_role('button', name='Simpan transaksi', exact=True).click()
     expect(p.get_by_role('dialog')).to_have_count(0)
     p.wait_for_function('(key) => JSON.parse(localStorage.getItem(key)).some(row => row.lastRecordedOn)', arg=TEMPLATES)
-    assert json.loads(stored()) == [{**saved[0], 'dueDay': 25, 'lastRecordedOn': '2026-10-31'}], stored()
+    assert json.loads(stored()) == [{**saved[0], 'dueDay': 25, 'endMonth': '2026-10', 'lastRecordedOn': '2026-10-31'}], stored()
     expect(panel).to_contain_text('Semua sudah dicatat')
     assert len([entry for entry in stored_document(p)['state']['entries'] if entry['note'] == 'Tabungan sintetis']) == 2
     case.raw = p.evaluate('(key)=>localStorage.getItem(key)', FINANCE)
