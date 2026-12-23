@@ -1,6 +1,6 @@
 import { UNCATEGORIZED } from './categorySettings';
 import { isValidDate, type Currency } from './finance';
-import { merchantKey } from './merchantKey';
+import { merchantKey, merchantName } from './merchantKey';
 import { activeReceiptSplit, type ReceiptLine, type ReceiptSplits } from './receiptSplits';
 import type { SourceDocument } from './sourceModel';
 import { createPostingDateIndex, entryPostings, isExpensePosting, type PostingContext } from './transferPostings';
@@ -112,10 +112,10 @@ export function weeklyRecap(data: SourceDocument, currency: Currency, today: str
       if (rest) categories.set(item.category, add(categories.get(item.category) ?? 0, rest));
       if (!biggest || item.amount > biggest.amount || (item.amount === biggest.amount && item.date > biggest.date)) biggest = item;
       if (!item.place) continue;
-      const place = places.get(item.place) ?? { name: item.note, date: item.date, count: 0, amount: 0, entries: new Set<string>() };
+      const place = places.get(item.place) ?? { name: merchantName(item.note), date: item.date, count: 0, amount: 0, entries: new Set<string>() };
       if (!place.entries.has(item.entryId)) { place.entries.add(item.entryId); place.count += 1; }
       place.amount = add(place.amount, item.amount);
-      if (item.date >= place.date) { place.date = item.date; place.name = item.note; }
+      if (item.date >= place.date) { place.date = item.date; place.name = merchantName(item.note); }
       places.set(item.place, place);
     }
     const frequent = [...places.values()].filter(place => place.count >= 2)

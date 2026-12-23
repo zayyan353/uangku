@@ -9579,6 +9579,24 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   lebar 1440, 820, 390, dan 320 (jarak antarkartu minimal `--block-gap`, tepi
   dalam semua kartu sama).
   *Belum terbukti:* tampilan di iPhone dan iPad asli.
+
+- [x] **MW-328c — Ringkasan di iPad tanpa celah, menu samping muat layar (laporan pemilik 23 Desember 2026)** (M)
+  Di iPad mendatar, kartu setengah lebar yang sendirian di antara dua kartu
+  lebar kini dibuat selebar penuh, kartu pendek ditaruh di kolom yang lebih
+  pendek, dan kartu terakhir sebelum kartu lebar (atau di akhir) memanjang
+  sampai sejajar kolom sebelahnya, jadi tidak ada lubang. Tetap berlaku saat
+  kartu disembunyikan, diurutkan ulang, dilipat atau dibuka (`planMasonry` di
+  `useMasonry.ts`). Tombol di bawah paragraf dalam kartu (Tambah pantauan dan
+  sejenisnya) diberi jarak yang sama. Kartu inflasi pribadi dan rekap mingguan
+  menamai baris kartu bank dengan nama tokonya, bukan teks mutasi mentah
+  (`merchantName`); pengelompokannya memang sudah per toko. Di layar pendek
+  (tinggi 960px ke bawah) kartu "Nggak harus sempurna" disembunyikan dan jarak
+  di bawah logo dikurangi supaya menu samping muat tanpa digeser; menu tetap
+  bisa digeser kalau teks besar, tanpa ikut menarik halaman. Batang "Paling
+  boros di hari" kini mulai dan berakhir di tempat yang sama di tiap baris.
+  *Tes:* `useMasonry.test.ts`, `personalInflation.test.ts`,
+  `cashflow_browser.py` (kolom Ringkasan saat dilipat/dibuka, panjang batang).
+  *Belum terbukti:* tampilan di iPad asli; tes CI memakai emulasi ukuran layar.
 - [x] **MW-329a — Beberapa profil, bagian 1: mesin penukar profil (ide 50)** (M)
   Profil yang terbuka tetap memakai kunci penyimpanan biasa, jadi semua bagian
   app (termasuk “Cadangkan semuanya” dan pemulihannya) otomatis hanya membaca

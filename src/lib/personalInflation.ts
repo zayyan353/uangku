@@ -1,6 +1,6 @@
 import { isCurrencyCode } from './currencyCatalog';
 import { isValidDate, type Currency } from './finance';
-import { merchantKey } from './merchantKey';
+import { merchantKey, merchantName } from './merchantKey';
 import type { SourceDocument } from './sourceModel';
 import { createPostingDateIndex, entryPostings, isExpensePosting, type PostingContext } from './transferPostings';
 import { isExcludedFromReport, type ReportExclusions } from './reportExclusions';
@@ -94,10 +94,10 @@ function collect(data: SourceDocument, wallets: Set<string>, range: Window, cont
       const key = merchantKey(entry.note);
       if (!key) continue;
       const place = result.places.get(key);
-      if (!place) { result.places.set(key, { amounts: [amount], total: amount, name: entry.note.trim(), nameDate: posting.date, category }); continue; }
+      if (!place) { result.places.set(key, { amounts: [amount], total: amount, name: merchantName(entry.note), nameDate: posting.date, category }); continue; }
       place.amounts.push(amount);
       place.total += amount;
-      if (posting.date >= place.nameDate) { place.name = entry.note.trim(); place.nameDate = posting.date; place.category = category; }
+      if (posting.date >= place.nameDate) { place.name = merchantName(entry.note); place.nameDate = posting.date; place.category = category; }
     }
   }
   return result;
