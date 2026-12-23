@@ -1,4 +1,5 @@
 import { useId, useMemo, useState } from 'react';
+import { currencyScale } from '../lib/currencyCatalog';
 import { formatDate, type Currency } from '../lib/finance';
 import { needsWantsSplit, setNeedsWants, shareOfIncome, type NeedsWantsKind, type NeedsWantsSplit } from '../lib/needsWants';
 import { useNeedsWants } from '../hooks/useNeedsWants';
@@ -30,9 +31,9 @@ function NeedsWantsBody({ currency, income, totals, period }: Props) {
   // Opens by itself only when nothing was marked at first; it then stays as the owner leaves it while marking.
   const [editOpen, setEditOpen] = useState(() => stored.marks.length === 0);
   const result = useMemo<{ value?: NeedsWantsSplit; error?: string }>(() => {
-    try { return { value: needsWantsSplit(income, totals, stored.marks) }; }
+    try { return { value: needsWantsSplit(income, totals, stored.marks, currencyScale(currency)) }; }
     catch (error) { return { error: error instanceof Error ? error.message : 'Pembagian 50/30/20 belum dapat dihitung.' }; }
-  }, [income, totals, stored.marks]);
+  }, [income, totals, stored.marks, currency]);
   const kinds = new Map(stored.marks.map(mark => [mark.name, mark.kind]));
   const spent = totals.filter(([, amount]) => amount > 0);
   async function mark(name: string, kind: NeedsWantsKind | null) {
@@ -51,9 +52,9 @@ function NeedsWantsBody({ currency, income, totals, period }: Props) {
     {result.error && <p className="notice warning" role="alert">{result.error}</p>}
     {period && <p className="stat-foot" data-testid="needs-wants-period">Periode gajian {formatDate(period.start)} sampai {formatDate(period.end)}.</p>}
     {value && income === 0 && <p className="stat-foot">Belum ada pemasukan {currency} terkonfirmasi {period ? 'di periode ini' : 'bulan ini'}. Setelah ada, pengeluaranmu dibandingkan dengan 50% untuk kebutuhan, 30% untuk keinginan, dan 20% untuk ditabung.</p>}
-    {value && income > 0 && <SplitRows value={value} currency={currency} hidden={hidden} />}
+    {value && income > 0 && <SplitRows value={value} currency={currency} hidden={hidden} periodWord={period ? 'periode ini' : 'bulan ini'} />}
     {value && value.unsorted > 0 && <p className="field-help" data-testid="needs-wants-unsorted">
-      <PrivateAmount value={value.unsorted} currency={currency} /> dari {value.unsortedNames.length} kategori belum dipilih, jadi belum masuk kebutuhan atau keinginan: {value.unsortedNames.join(', ')}.</p>}
+      Pengeluaran <PrivateAmount value={value.unsorted} currency={currency} /> dari {value.unsortedNames.length} kategori belum dipilih, jadi belum masuk kebutuhan atau keinginan: {value.unsortedNames.join(', ')}.</p>}
     {spent.length > 0 && <details className="needs-wants-edit" open={editOpen} onToggle={event => setEditOpen(event.currentTarget.open)}>
       <summary>Pilih kebutuhan dan keinginan</summary>
       {stored.error && <p className="notice warning" role="alert">{stored.error}</p>}
@@ -77,7 +78,7 @@ function KindPick({ name, kind, disabled, onChange }: { name: string; kind: Need
   </li>;
 }
 
-function SplitRows({ value, currency, hidden }: { value: NeedsWantsSplit; currency: Currency; hidden: boolean }) {
+function SplitRows({ value, currency, hidden, periodWord }: { value: NeedsWantsSplit; currency: Currency; hidden: boolean; periodWord: string }) {
   const shown = (amount: number) => hidden ? undefined : amount;
   const rows = [
     { key: 'need', name: 'Kebutuhan', target: 50, amount: value.needs, limit: value.targets.needs, saving: false },
@@ -85,7 +86,7 @@ function SplitRows({ value, currency, hidden }: { value: NeedsWantsSplit; curren
     { key: 'saved', name: 'Ditabung', target: 20, amount: value.saved, limit: value.targets.saved, saving: true },
   ];
   return <>
-    <p className="stat-foot">Dari pemasukan terkonfirmasi bulan ini <span data-testid="needs-wants-income" data-amount={shown(value.income)}><PrivateAmount value={value.income} currency={currency} /></span>.</p>
+    <p className="stat-foot">Dari pemasukan terkonfirmasi {periodWord} <span data-testid="needs-wants-income" data-amount={shown(value.income)}><PrivateAmount value={value.income} currency={currency} /></span>.</p>
     <ul className="needs-wants-rows">{rows.map(row => {
       const share = shareOfIncome(Math.max(row.amount, 0), value.income) ?? 0;
       const gap = row.saving ? row.limit - row.amount : row.amount - row.limit;

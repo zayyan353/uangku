@@ -9248,3 +9248,11 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   (dulu "Sekitar Rp 0 per hari"), dan hari Minggu (dulu "untuk 1 hari lagi,
   termasuk hari ini").
   *Tes:* `weeklyBudget.test.ts`, `WeeklyBudgetCard.test.tsx` (MW-307).
+
+- [x] **MW-308 — Pembagian 50/30/20: periksa standar** (S)
+  Target 50% dan 30% dibulatkan ke rupiah utuh, dan target ditabung tetap
+  sisanya. Kalimat "Dari pemasukan terkonfirmasi" kini menulis "periode ini"
+  saat tanggal gajian dipasang. Baris kategori yang belum dipilih mulai dengan
+  "Pengeluaran", jadi saat mode privasi tidak terbaca "IDR ••••• dari 1
+  kategori".
+  *Tes:* `needsWants.test.ts`, `NeedsWantsCard.test.tsx` (MW-308).

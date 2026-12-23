@@ -172,7 +172,7 @@ standar di atas, termasuk melihat tampilannya di browser.
 | Target hemat | ~~Pembulatan ke bawah dijelaskan di kartu~~ beres di MW-258 |
 | Periode gajian | ~~MW-189b anggaran di Ringkasan ikut periode gajian; MW-189c sisa anggaran di formulir pengeluaran~~ beres |
 | Pembagi gaji | ~~MW-191b ikut periode gajian~~ beres |
-| Pembagian 50/30/20 | ~~MW-220b ikut periode gajian; D1~~ beres; periksa standar |
+| Pembagian 50/30/20 | ~~MW-220b ikut periode gajian; D1~~ beres; ~~periksa standar~~ beres di MW-308: target dibulatkan ke rupiah utuh; kalimat pemasukan ikut periode gajian; baris kategori belum dipilih mulai dengan "Pengeluaran" supaya terbaca saat mode privasi |
 
 ### Kartu Ringkasan
 
