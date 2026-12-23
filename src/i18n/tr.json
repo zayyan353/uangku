@@ -5505,5 +5505,15 @@
 "Saat mode privasi menyala, fotonya tidak ditampilkan, hanya jumlahnya.": "Gizlilik modu açıkken fotoğraflar gösterilmez, yalnızca sayıları görünür.",
 "Kalau sebuah foto ditolak karena formatnya, misalnya HEIC, simpan ulang sebagai JPEG lalu pilih lagi.": "Bir fotoğraf biçimi yüzünden reddedilirse, örneğin HEIC, JPEG olarak yeniden kaydedip tekrar seç.",
 "{0} Aturan kata kunci menebak {1}, tetapi riwayatnya dipakai karena lebih baru.": "{0} Anahtar kelime kuralı {1} tahmin etti, ancak daha yeni olduğu için geçmişin kullanılıyor.",
-"Kalau kamu terus mengganti tebakan aturan kata kunci di satu tempat, riwayatmu yang dipakai: 5 dari 5 langsung terisi, 3 dari 5 jadi saran dulu.": "Bir yerde anahtar kelime kuralının tahminini sürekli değiştirirsen geçmişin kullanılır: 5 üzerinden 5 hemen doldurur, 5 üzerinden 3 önce öneri olarak gelir."
+"Kalau kamu terus mengganti tebakan aturan kata kunci di satu tempat, riwayatmu yang dipakai: 5 dari 5 langsung terisi, 3 dari 5 jadi saran dulu.": "Bir yerde anahtar kelime kuralının tahminini sürekli değiştirirsen geçmişin kullanılır: 5 üzerinden 5 hemen doldurur, 5 üzerinden 3 önce öneri olarak gelir.",
+"Lokasi transaksi: {0}": "İşlem konumları: {0}",
+"paling banyak {0} lokasi.": "en fazla {0} konum.",
+"titik lokasi tidak valid.": "konum noktası geçersiz.",
+"akurasi tidak valid.": "doğruluk geçersiz.",
+"melewati batas 512 KiB.": "512 KiB sınırını aşıyor.",
+"Lokasi transaksi tersimpan melewati batas 512 KiB.": "Kayıtlı işlem konumları 512 KiB sınırını aşıyor.",
+"Lokasi transaksi tersimpan tidak dapat dibaca.": "Kayıtlı işlem konumları okunamıyor.",
+"tempat ini": "bu yer",
+"{0} dari {1} transaksi di {2} memakai {3}.": "{2} konumundaki {1} işlemden {0} tanesi {3} kullanıyor.",
+"lokasi transaksi": "işlem konumları"
 }

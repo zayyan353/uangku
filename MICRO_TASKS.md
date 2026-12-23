@@ -9901,6 +9901,15 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   impor dan di "Isi kategori otomatis". Alasannya ditulis, jadi pemilik tahu kenapa aturan dikalahkan.
   *Tes:* `importHistorySuggestions.test.ts`, `categoryLearning.test.ts` (transaksi buatan).
   *Belum terbukti:* catatan manual di form transaksi masih memakai aturan saja.
+
+- [x] **MW-348a — Lokasi transaksi, bagian 1: simpanan dan cadangan (ide 113)** (S)
+  Kunci samping baru `uangku:entry-places:v1`: titik lokasi per transaksi, persis seperti yang diberi browser
+  (6 desimal, sekitar 0,1 m) beserta akurasinya, sesuai pilihan pemilik "Persis". Ikut "Cadangkan semuanya" dan
+  pemulihannya; titik dari transaksi yang sudah dihapus tidak ikut cadangan. Dari titik itu dihitung daftar tempat
+  yang paling sering (titik dalam 100 m jadi satu tempat, minimal 3 kunjungan) dan kategori yang paling sering
+  dipakai di tempat itu. Belum ada tombol; lokasi baru diminta di bagian 2, hanya saat pemilik menekan tombolnya.
+  *Tes:* `entryPlaces.test.ts`, `fullBackup.test.ts`, `persistence.test.ts` (titik buatan).
+  *Belum terbukti:* izin lokasi di Safari iPhone dan Chrome; dicek di bagian 2.
 - [x] **MW-329b — Beberapa profil, bagian 2: menu Profil (ide 50)** (M)
   “Profil” di menu akun membuka daftar profil di browser ini: tambah profil
   kosong, ganti nama profil yang terbuka, dan buka profil lain (halaman dimuat
