@@ -138,6 +138,7 @@ import { autoBackupNotice } from './lib/autoBackupFile';
 import { decryptBackup, encryptBackup, isEncryptedBackup, MAX_ENCRYPTED_BACKUP_BYTES, WRONG_PASSPHRASE } from './lib/backupPassphrase';
 import { PassphraseDialog } from './components/PassphraseDialog';
 import { QrReceiveDialog, QrSendDialog } from './components/QrTransferDialogs';
+import ProfilesDialog from './components/ProfilesDialog';
 import { useAutoBackupFile } from './hooks/useAutoBackupFile';
 import { useStepSnapshot } from './hooks/useStepSnapshot';
 import { snapshotDetail } from './lib/stepSnapshot';
@@ -162,6 +163,8 @@ import { categoryRenameTargets, categoryUsage, type CategoryRename } from './lib
 import { incomeOnlyCategories } from './lib/categoryOrder';
 import { renameCategoryExtras } from './lib/categoryRenameExtras';
 import { BACKUP_EXTRAS_SAVED, browserLocks } from './lib/fullRestoreStorage';
+import { changeProfiles, openProfile, profilesForScreen } from './lib/profileSwitch';
+import { openProfileName, PROFILES_KEY } from './lib/profiles';
 import { greeting, nicknameInitial, NICKNAME_KEY, readNickname, sanitizeNickname, writeNickname } from './lib/nickname';
 
 const today = () => deviceDay();
@@ -480,7 +483,9 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   // MW-100d: after a successful save the picked file is rewritten with the same full backup. It runs after the save and
   // apart from it, so a file problem is only reported. Sample data, an empty or unreadable profile and unsaved work never
   // reach the file, and "Cadangan terakhir" is left to the backups the user makes by hand.
-  const stepSnapshot = useStepSnapshot();
+  // MW-329b: each profile keeps its own copy, so taking a step back never brings another profile's records in.
+  const [snapshotProfile] = useState(() => { const found = profilesForScreen(); return found.problem ? null : found.registry.open; });
+  const stepSnapshot = useStepSnapshot(snapshotProfile);
   const [stepBusy, setStepBusy] = useState(false);
   const autoBackup = useAutoBackupFile({
     eligible: !data.demo && !blocked && ledger.supported && !ledger.dirty && !ledger.pending && ledger.revisionToken !== null && state.entries.length > 0,
@@ -807,6 +812,21 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     if (!writeNickname(value) && !nicknameUnsaved.current) { nicknameUnsaved.current = true; notify('Nama panggilan berlaku untuk sesi ini. Browser belum bisa menyimpannya.'); }
   }
   const avatarInitial = nicknameInitial(sanitizeNickname(nickname));
+  // MW-329b (idea 50): several profiles in one browser. Each opens with a reload, so every part of the app reads one.
+  const [profiles, setProfiles] = useState(() => profilesForScreen());
+  const [profilesOpen, setProfilesOpen] = useState(false);
+  const openProfileRef = useRef(profiles.registry.open);
+  useEffect(() => {
+    const changed = (event: StorageEvent) => {
+      if (event.key !== PROFILES_KEY && event.key !== null) return;
+      const next = profilesForScreen();
+      // Another tab opened another profile: this tab still holds the old one's records, so it starts over.
+      if (!next.problem && next.registry.switching === undefined && next.registry.open !== openProfileRef.current) { window.location.reload(); return; }
+      setProfiles(next);
+    };
+    window.addEventListener('storage', changed);
+    return () => window.removeEventListener('storage', changed);
+  }, []);
   // MW-234a: Ringkasan shows every card (“Lengkap”, the default) or only the core ones (“Sederhana”).
   const viewMode = useViewMode();
   const shownOverviewMode = overviewMode(viewMode.setting);
@@ -1536,6 +1556,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             undoStep={stepSnapshot.snapshot && !data.demo ? { reason: stepSnapshot.snapshot.reason, detail: snapshotDetail(stepSnapshot.snapshot), run: () => { const text = stepSnapshot.snapshot?.text; if (text) offerRestore(text, 'salinan sebelum langkah terakhir'); } } : undefined}
             onCheckBackup={() => checkBackupRef.current?.click()}
             onPrivacy={() => setPrivacyOpen(true)}
+            onProfiles={() => { setProfiles(profilesForScreen()); setProfilesOpen(true); }}
+            profileName={profiles.registry.profiles.length > 1 ? openProfileName(profiles.registry) : undefined}
             onGuide={() => navigate('guide')}
             persistenceNote={persistenceNote}
             autoBackupNote={autoBackupNote}
@@ -1893,6 +1915,17 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           onClick={confirm.extra.run}
         >{confirm.extra.label}</button>}</div>
     </Modal>}
+    {profilesOpen && <ProfilesDialog
+      registry={profiles.registry}
+      blocked={profiles.problem ?? (blocked ? 'Catatan belum bisa diubah sekarang, jadi profil belum bisa diganti.' : ledger.dirty || ledger.pending ? 'Ada perubahan yang belum tersimpan. Tunggu sampai tersimpan, lalu buka profil lain.' : undefined)}
+      onOpen={async id => {
+        if (mutationInFlight.current) throw new Error('Tunggu sampai perubahan terakhir tersimpan, lalu coba lagi.');
+        await openProfile(localStorage, browserLocks(), id);
+        window.location.reload();
+      }}
+      onAdd={async name => setProfiles({ registry: await changeProfiles(localStorage, browserLocks(), { add: name }) })}
+      onRename={async (id, name) => setProfiles({ registry: await changeProfiles(localStorage, browserLocks(), { rename: id, name }) })}
+      onClose={() => setProfilesOpen(false)} />}
     {qrDialog === 'send' && <QrSendDialog load={loadQrBackup} onClose={() => setQrDialog(null)} />}
     {qrDialog === 'receive' && <QrReceiveDialog onClose={() => setQrDialog(null)} onText={text => { setQrDialog(null); offerRestore(text, 'kode QR'); }} />}
     {passphrasePrompt &&

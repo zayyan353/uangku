@@ -1,12 +1,13 @@
 /** MW-100d: wires the optional automatic backup file to the saved state. Does not touch the ledger keys. */
 import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react';
-import { AutoBackupFile, autoBackupOff, autoBackupSupported, browserHandleStore, pickAutoBackupFile, type AutoBackupProblem } from '../lib/autoBackupFile';
+import { AutoBackupFile, autoBackupOff, autoBackupSupported, browserHandleStore, pickAutoBackupFile, profileHandleKey, type AutoBackupProblem } from '../lib/autoBackupFile';
 import { BACKUP_EXTRAS_SAVED, browserLocks } from '../lib/fullRestoreStorage';
+import { openProfileId } from '../lib/profileSwitch';
 
 function browserAutoBackup(): AutoBackupFile | null {
   const locks = browserLocks();
   if (!locks || !autoBackupSupported()) return null;
-  return new AutoBackupFile({ store: browserHandleStore(globalThis.indexedDB), pick: () => pickAutoBackupFile(), runExclusive: locks.runExclusive });
+  return new AutoBackupFile({ store: browserHandleStore(globalThis.indexedDB, profileHandleKey(openProfileId())), pick: () => pickAutoBackupFile(), runExclusive: locks.runExclusive });
 }
 const RETRY_MS = 2000;
 const noSubscription = () => () => undefined;

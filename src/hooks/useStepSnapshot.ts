@@ -2,9 +2,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { indexedDbSnapshotStore, keepSnapshot, latestSnapshot, makeSnapshot, SNAPSHOT_SAVE_FAILED, snapshotKey, type SnapshotReason, type StepSnapshot } from '../lib/stepSnapshot';
 
-export function useStepSnapshot(profileId?: string) {
-  const key = snapshotKey(profileId);
-  const store = useMemo(() => typeof indexedDB === 'undefined' ? null : indexedDbSnapshotStore(indexedDB), []);
+/** `profileId` is the open profile (MW-329b); null when the profile list can't be read, and then no copy is kept or offered. */
+export function useStepSnapshot(profileId?: string | null) {
+  const key = snapshotKey(profileId ?? undefined);
+  const store = useMemo(() => profileId === null || typeof indexedDB === 'undefined' ? null : indexedDbSnapshotStore(indexedDB), [profileId]);
   const [snapshot, setSnapshot] = useState<StepSnapshot | null>(null);
   useEffect(() => {
     let live = true;

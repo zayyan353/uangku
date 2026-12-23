@@ -9653,3 +9653,24 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `cardInstallments.test.ts` (MW-332b), `CreditCardsCard.test.tsx`
   (MW-332b), `cashflow_browser.py` credit-cards (desktop, 390 px, 320 px).
   *Belum terbukti:* iPhone dan iPad asli.
+
+- [x] **MW-329b — Beberapa profil, bagian 2: menu Profil (ide 50)** (M)
+  “Profil” di menu akun membuka daftar profil di browser ini: tambah profil
+  kosong, ganti nama profil yang terbuka, dan buka profil lain (halaman dimuat
+  ulang). Penggantian memegang kunci file cadangan otomatis, catatan, dan
+  kategori sekaligus, menyelesaikan pemulihan lengkap yang tertunda dulu, dan
+  ditolak selama ada perubahan yang belum tersimpan. Tab lain yang masih
+  membuka profil lama dimuat ulang. Saat app dibuka, penggantian yang tertinggal
+  di tengah jalan diselesaikan atau dibatalkan sebelum catatan dibaca. Tiap
+  profil memilih file “Cadangan otomatis ke file” sendiri; profil pertama tetap
+  memakai pilihan lamanya. Menu akun menulis profil yang terbuka bila ada lebih
+  dari satu. Panduan “Beberapa profil”.
+  *Butuh keputusan pemilik:* menghapus profil belum ada, karena menghapus data
+  menunggu pemilik (AGENTS.md).
+  *Tes:* `profileSwitch.test.ts`, `ProfilesDialog.test.tsx`,
+  `cashflow_browser.py` (tambah, buka, kembali persis per byte, 1440 dan 390).
+  *Belum terbukti:* dua tab terbuka bersamaan di Safari iPhone.
+  Sesudah digabung dengan main: salinan "Balikin ke sebelum pemulihan/impor" (MW-331a) disimpan per profil, jadi
+  langkah mundur tidak pernah membawa isi profil lain; kalau daftar profil tidak terbaca, salinan tidak ditawarkan.
+  Kunci data dari ide yang masih antre (kartu, bunga dompet, biaya semester, laporan sendiri, anggaran cakupan,
+  kunci bulan, awal minggu, lokasi transaksi) sudah ikut daftar kunci profil.

@@ -814,6 +814,23 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'profil',
+    title: 'Beberapa profil',
+    summary: 'Pisahkan catatan, misalnya Pribadi dan Usaha, di browser yang sama. Tiap profil punya dompet, transaksi, kategori, dan cadangannya sendiri.',
+    steps: [
+      'Buka menu akun (lingkaran berhuruf di kanan atas), lalu pilih “Profil”.',
+      'Isi “Profil baru”, misalnya Usaha, lalu “Tambah profil”. Profil baru masih kosong.',
+      'Pilih “Buka” di samping nama profil. Halaman dimuat ulang dan menampilkan isi profil itu. Profil yang tadi terbuka disimpan persis seperti adanya.',
+      'Nama profil yang terbuka bisa diganti di kotak yang sama. Menu akun menulis profil mana yang sedang terbuka.',
+    ],
+    notes: [
+      '“Cadangkan semuanya” hanya berisi profil yang terbuka. Cadangkan tiap profil sendiri-sendiri.',
+      'Memulihkan cadangan hanya mengganti isi profil yang terbuka; profil lain tidak berubah. Cadangan lama juga pulih ke profil yang terbuka.',
+      'Tema, ukuran huruf, privasi, dan bahasa sama untuk semua profil di browser ini. “Cadangan otomatis ke file” dipilih per profil.',
+      'Semua profil tetap di browser ini saja. Paling banyak 8 profil.',
+    ],
+  },
+  {
     id: 'cadangan',
     title: 'Cadangan dan pindah perangkat',
     summary: 'Satu-satunya cara supaya catatanmu tidak hilang dan bisa dibawa ke perangkat lain.',

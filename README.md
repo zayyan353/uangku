@@ -207,6 +207,11 @@ jaringan tidak terjangkau, dan footer lalu menulis "Offline · versi `<commit>`"
   lain** membacanya dengan kamera lalu menampilkan kotak pemulihan yang sama.
   Kodenya dibaca kamera langsung, tanpa internet atau server. Siapa pun yang
   bisa memotret layar pengirim bisa membaca isinya.
+- **Profil** di menu akun memisahkan catatan, misalnya Pribadi dan Usaha, di
+  browser yang sama. Membuka profil lain memuat ulang halaman; profil yang tadi
+  terbuka disimpan persis seperti adanya. **Cadangkan semuanya** hanya berisi
+  profil yang terbuka, dan memulihkan cadangan hanya mengganti profil yang
+  terbuka. Tema, ukuran huruf, privasi, dan bahasa sama untuk semua profil.
 - Sebelum **Pulihkan semuanya** mengganti isi browser, dan sebelum impor mutasi
   disimpan, Uangku menyimpan salinan isi yang sekarang di IndexedDB browser ini
   (satu salinan terakhir, tidak ikut cadangan). Menu akun lalu menawarkan
