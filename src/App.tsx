@@ -37,6 +37,7 @@ import { useLanguage } from './hooks/useLanguage';
 import { useBuildUpdate } from './hooks/useBuildUpdate';
 import { useBudgetRollover } from './hooks/useBudgetRollover';
 import { useMonthLocks } from './hooks/useMonthLocks';
+import { useReceiptPhotos } from './hooks/useReceiptPhotos';
 import { assertLockedMonthsUnchanged } from './lib/monthLocks';
 import { rollBudgetLimits, setBudgetRollover } from './lib/budgetRollover';
 import BudgetRolloverToggle from './components/BudgetRolloverToggle';
@@ -227,6 +228,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const balanceChecks = useBalanceChecks();
   // MW-343b: months whose balance matched the bank; their money facts cannot change until they are unlocked.
   const monthLocks = useMonthLocks();
+  const receiptPhotos = useReceiptPhotos();
   const visibleCurrencies = useMemo(() => visibleCurrencyCodes(data), [data.metadata, data.state.wallets]);
   const [currencyManager, setCurrencyManager] = useState<{ data: StoredData; token: string | null } | null>(null);
   const storageError = ledger.error;
@@ -437,14 +439,16 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     dismissReminder(clockDay);
     setReminderDismissedOn(clockDay);
   }
-  /** MW-325a: the same full backup as "Cadangkan semuanya", for the QR codes. Showing codes does not count as a backup. */
+  /** MW-345b: every full backup carries the receipt photos, read fresh from IndexedDB. */
+  async function fullBackupText() { return ledger.exportFullBackup(categoryPreferences.raw, await receiptPhotos.forBackup()); }
+  /** MW-325a: the same full backup as "Cadangkan semuanya", for the QR codes, without the photos, which would need hundreds of codes. Showing codes does not count as a backup. */
   function loadQrBackup() { return ledger.exportFullBackup(categoryPreferences.raw); }
   async function backupAll() {
     // A successful full export proves the stored ledger equals this token. If the
     // token is stale, the fingerprint just differs later and errs toward reminding.
     const exportedToken = ledger.revisionToken;
     try {
-      const text = await ledger.exportFullBackup(categoryPreferences.raw);
+      const text = await fullBackupText();
       const filename = downloadBackup(text, 'lengkap');
       if (exportedToken !== null && recordBackup(exportedToken)) setLastBackup(readLastBackup());
       notify(`Cadangan lengkap diunduh sebagai ${filename}. Dompet, transaksi, dan pengaturan kategori ada dalam satu file.`);
@@ -457,7 +461,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     const exportedToken = ledger.revisionToken;
     setPassphraseBusy(true); setPassphraseError(null);
     try {
-      const text = await encryptBackup(await ledger.exportFullBackup(categoryPreferences.raw), passphrase);
+      const text = await encryptBackup(await fullBackupText(), passphrase);
       const filename = downloadBackup(text, 'lengkap-berfrasa-sandi');
       if (exportedToken !== null && recordBackup(exportedToken)) setLastBackup(readLastBackup());
       setPassphrasePrompt(null);
@@ -493,7 +497,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     eligible: !data.demo && !blocked && ledger.supported && !ledger.dirty && !ledger.pending && ledger.revisionToken !== null && state.entries.length > 0,
     ledgerRaw: ledger.revisionToken, settingsRaw: categoryPreferences.raw, budgetsRaw: categoryPreferences.budgetsRaw, templatesRaw: transactionTemplates.raw,
     totalsRaw: categoryPreferences.totalsRaw,
-    produce: () => ledger.exportFullBackup(categoryPreferences.raw),
+    produce: fullBackupText,
     onProblem: problem => { if (problem.kind === 'failed') notifyError(problem.message, problem.detail); },
   });
   const autoBackupNote = autoBackup && autoBackupNotice(autoBackup.state);
@@ -538,7 +542,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   async function shareBackupAll() {
     const exportedToken = ledger.revisionToken;
     try {
-      const file = textFile(await ledger.exportFullBackup(categoryPreferences.raw), backupFilename('lengkap'));
+      const file = textFile(await fullBackupText(), backupFilename('lengkap'));
       if (!file) { notifyError('Cadangan belum dapat dibagikan dari browser ini. Pakai “Cadangkan semuanya” untuk mengunduhnya.'); return; }
       await sendBackupToShareSheet(file, exportedToken);
     } catch (reason) {
@@ -1143,7 +1147,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       const backupFirst = { label: 'Cadangkan dulu', primary: backupForward, run: () => { if (blocked || data.demo) backupCurrent(); else void backupAll(); } };
       if (backup.kind === 'full') {
         const settings = backup.categorySettings;
-        const { totalBudgets, referenceRates, investmentValues, debts, savingsGoals, creditCards, assets, categoryIcons, events, payPeriod, budgetRollover, merchantWatches, friendSplits, workHours, emergencyFund, officialInflation, portfolio, kakeibo, saveRules, challenge52, savingTargets, weeklyBudgets, viewMode, costPerUse, receiptSplits: restoredReceiptSplits, noSpend, needsWants, walletMinimums, balanceChecks, subscriptionMarks, valueHistory, reportExclusions, walletGroups, cardInstallments, cardExtras, walletInterest, semesterCosts, customReports, scopeBudgets, monthLocks, weekStart } = backup, extras = fullBackupExtraLabels(backup);
+        const { totalBudgets, referenceRates, investmentValues, debts, savingsGoals, creditCards, assets, categoryIcons, events, payPeriod, budgetRollover, merchantWatches, friendSplits, workHours, emergencyFund, officialInflation, portfolio, kakeibo, saveRules, challenge52, savingTargets, weeklyBudgets, viewMode, costPerUse, receiptSplits: restoredReceiptSplits, noSpend, needsWants, walletMinimums, balanceChecks, subscriptionMarks, valueHistory, reportExclusions, walletGroups, cardInstallments, cardExtras, walletInterest, semesterCosts, customReports, scopeBudgets, monthLocks, weekStart, photos } = backup, extras = fullBackupExtraLabels(backup);
         setConfirm({
           title: 'Pulihkan cadangan lengkap?',
           text: `${counts}, ${settings.names.length} kategori, dan ${settings.rules.length} aturan dari file akan menggantikan catatan dan pengaturan kategori di browser ini.${extras.length ? ` ${restoreExtrasSentence(extras)}` : ''} Cadangkan isi saat ini dulu jika masih diperlukan.`,
@@ -1156,6 +1160,14 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             });
             if (saved) {
               setLastBackup(readLastBackup());
+              // MW-345b: photos live in IndexedDB, so they follow once the stored values are in. A file without photos leaves them as they are.
+              if (photos) {
+                try { await receiptPhotos.replaceAll(photos); }
+                catch {
+                  notifyError('Cadangan lengkap dipulihkan, tetapi foto bukti dari file belum tersimpan di browser ini. Foto lama tetap ada. Pulihkan file yang sama sekali lagi untuk mencoba.');
+                  return;
+                }
+              }
               notify('Cadangan lengkap dipulihkan. Transaksi dan pengaturan kategori sudah tersimpan.');
             }
             else notifyError('Cadangan lengkap belum dipulihkan. Periksa status penyimpanan sebelum mencoba lagi.');
@@ -1206,7 +1218,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     if (ledger.pending || ledger.dirty || mutationInFlight.current) { notifyError('Selesaikan penyimpanan dulu, lalu uji file cadangan lagi.'); return; }
     // The full backup of what is stored now, read through the controller; without it only presence is compared.
     let fullBackup: string | null = null;
-    if (!blocked && !data.demo) { try { fullBackup = await ledger.exportFullBackup(categoryPreferences.raw); } catch { fullBackup = null; } }
+    if (!blocked && !data.demo) { try { fullBackup = await fullBackupText(); } catch { fullBackup = null; } }
     setBackupCheck({ name, check: checkBackupFile(text, { browser: blocked ? null : data, fullBackup, settingsNewer: categoryPreferences.newerVersion }) });
   }
   const backupCheckCopy = backupCheck && backupFileCheckCopy(backupCheck.check);

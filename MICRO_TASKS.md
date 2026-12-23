@@ -9777,3 +9777,12 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   sudah dihapus tidak ikut. Bagian yang rusak menolak seluruh file.
   *Tes:* `receiptPhotos.test.ts`, `fullBackup.test.ts`, `persistence.test.ts`.
   *Belum terbukti:* penyimpanan di browser, pengecilan foto, dan tombolnya menyusul di MW-345b dan MW-345c.
+- [x] **MW-345b — Foto bukti: simpanan di browser dan cadangan (ide 112, bagian 2)** (M)
+  Foto disimpan di IndexedDB `uangku-foto`, terpisah dari ruang 8 MiB catatan, satu baris per foto di bawah
+  `profil-1/<id>`, jadi dua tab yang menambah foto tidak saling menimpa. `lib/photoShrink.ts` mengecilkan foto
+  di browser sampai paling besar 200 KB dan 1600 piksel (EXIF ikut hilang karena gambarnya digambar ulang).
+  "Cadangkan semuanya", cadangan otomatis, berbagi, dan cek cadangan memuat fotonya; pemulihan file yang
+  punya bagian `photos` mengganti semua foto dalam satu transaksi, file tanpa bagian itu membiarkan foto yang
+  ada. Kirim lewat QR tidak membawa foto karena kodenya terlalu besar.
+  *Tes:* `receiptPhotoStore.test.ts`, `cashflow_browser.py` kasus `photo-backup`.
+  *Belum terbukti:* tombol lampirkan foto menyusul di MW-345c; foto HEIC dari iPhone baru terbukti di perangkat asli.

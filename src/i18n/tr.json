@@ -5411,5 +5411,16 @@
 "paling banyak {0} foto per transaksi.": "işlem başına en fazla {0} fotoğraf.",
 "semua foto bersama melewati 24 MiB.": "tüm fotoğraflar birlikte 24 MiB'ı aşıyor.",
 "ruang foto sudah penuh. Hapus foto lama dulu sebelum menambah yang baru.": "fotoğraf alanı dolu. Yenisini eklemeden önce eski fotoğrafları sil.",
-"Ruang foto terpakai {0} dari 24 MiB.": "Kullanılan fotoğraf alanı: 24 MiB'ın {0} kadarı."
+"Ruang foto terpakai {0} dari 24 MiB.": "Kullanılan fotoğraf alanı: 24 MiB'ın {0} kadarı.",
+"Cadangan lengkap dipulihkan, tetapi foto bukti dari file belum tersimpan di browser ini. Foto lama tetap ada. Pulihkan file yang sama sekali lagi untuk mencoba.": "Tam yedek geri yüklendi, ancak dosyadaki makbuz fotoğrafları henüz bu tarayıcıya kaydedilmedi. Eski fotoğraflar duruyor. Denemek için aynı dosyayı yeniden geri yükle.",
+"Foto bukti di browser ini belum bisa dibaca, jadi foto tidak ditampilkan dan tidak bisa ditambah dulu. Catatan lainnya tidak terpengaruh.": "Bu tarayıcıdaki makbuz fotoğrafları okunamıyor, bu yüzden fotoğraflar şimdilik gösterilmiyor ve eklenemiyor. Diğer kayıtların etkilenmez.",
+"Cadangan lengkap belum dapat dibuat, karena foto bukti di browser ini belum bisa dibaca. Sementara itu, “Cadangkan transaksi saja” tetap bisa dipakai.": "Bu tarayıcıdaki makbuz fotoğrafları okunamadığı için tam yedek henüz oluşturulamıyor. Bu arada “Yalnızca işlemleri yedekle” kullanılabilir.",
+"Gambar ini belum bisa dibaca browser. Coba foto JPEG atau PNG.": "Tarayıcı bu resmi okuyamıyor. JPEG veya PNG bir fotoğraf dene.",
+"Foto belum bisa dikecilkan di browser ini.": "Fotoğraf bu tarayıcıda küçültülemiyor.",
+"Pilih file gambar, misalnya foto struk.": "Bir resim dosyası seç, örneğin bir fiş fotoğrafı.",
+"Gambar ini lebih dari 25 MB. Pilih foto yang lebih kecil.": "Bu resim 25 MB'tan büyük. Daha küçük bir fotoğraf seç.",
+"Foto ini belum bisa dikecilkan sampai 200 KB. Coba potong bagian yang tidak perlu dulu.": "Bu fotoğraf 200 KB'a kadar küçültülemiyor. Önce gereksiz kısımları kırpmayı dene.",
+"Browser ini belum bisa menyimpan foto bukti. Coba Chrome atau Safari terbaru.": "Bu tarayıcı henüz makbuz fotoğrafı kaydedemiyor. En yeni Chrome veya Safari'yi dene.",
+"Penyimpanan foto sedang dipakai tab lain. Tutup tab Uangku lain lalu coba lagi.": "Fotoğraf depolaması başka bir sekme tarafından kullanılıyor. Diğer Uangku sekmelerini kapatıp tekrar dene.",
+"Foto bukti belum bisa disimpan di browser ini.": "Makbuz fotoğrafı bu tarayıcıya kaydedilemedi."
 }

@@ -5411,5 +5411,16 @@
 "paling banyak {0} foto per transaksi.": "at most {0} photos per transaction.",
 "semua foto bersama melewati 24 MiB.": "all photos together go over 24 MiB.",
 "ruang foto sudah penuh. Hapus foto lama dulu sebelum menambah yang baru.": "photo space is full. Delete old photos before adding new ones.",
-"Ruang foto terpakai {0} dari 24 MiB.": "Photo space used: {0} of 24 MiB."
+"Ruang foto terpakai {0} dari 24 MiB.": "Photo space used: {0} of 24 MiB.",
+"Cadangan lengkap dipulihkan, tetapi foto bukti dari file belum tersimpan di browser ini. Foto lama tetap ada. Pulihkan file yang sama sekali lagi untuk mencoba.": "The full backup was restored, but the receipt photos from the file are not saved in this browser yet. The old photos are still there. Restore the same file again to try.",
+"Foto bukti di browser ini belum bisa dibaca, jadi foto tidak ditampilkan dan tidak bisa ditambah dulu. Catatan lainnya tidak terpengaruh.": "The receipt photos in this browser can't be read, so photos aren't shown and can't be added for now. Your other records aren't affected.",
+"Cadangan lengkap belum dapat dibuat, karena foto bukti di browser ini belum bisa dibaca. Sementara itu, “Cadangkan transaksi saja” tetap bisa dipakai.": "The full backup can't be made yet, because the receipt photos in this browser can't be read. Meanwhile, “Back up transactions only” still works.",
+"Gambar ini belum bisa dibaca browser. Coba foto JPEG atau PNG.": "The browser can't read this picture. Try a JPEG or PNG photo.",
+"Foto belum bisa dikecilkan di browser ini.": "The photo can't be shrunk in this browser.",
+"Pilih file gambar, misalnya foto struk.": "Choose a picture file, such as a photo of a receipt.",
+"Gambar ini lebih dari 25 MB. Pilih foto yang lebih kecil.": "This picture is over 25 MB. Choose a smaller photo.",
+"Foto ini belum bisa dikecilkan sampai 200 KB. Coba potong bagian yang tidak perlu dulu.": "This photo can't be shrunk to 200 KB. Try cropping out the parts you don't need first.",
+"Browser ini belum bisa menyimpan foto bukti. Coba Chrome atau Safari terbaru.": "This browser can't save receipt photos yet. Try the latest Chrome or Safari.",
+"Penyimpanan foto sedang dipakai tab lain. Tutup tab Uangku lain lalu coba lagi.": "Photo storage is being used by another tab. Close the other Uangku tabs and try again.",
+"Foto bukti belum bisa disimpan di browser ini.": "The receipt photo can't be saved in this browser."
 }

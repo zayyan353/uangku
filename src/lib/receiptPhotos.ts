@@ -30,7 +30,7 @@ const PHOTO_TYPES: readonly PhotoType[] = ['image/jpeg', 'image/webp', 'image/pn
 /** The most one shrunk photo may weigh, in bytes. */
 export const PHOTO_MAX_BYTES = 200 * 1024;
 /** The longest side a kept photo may have, in pixels. */
-const PHOTO_MAX_SIDE = 1600;
+export const PHOTO_MAX_SIDE = 1600;
 /** All photos together, as JSON in the backup file. */
 export const PHOTOS_LIMIT = 24 * 1024 * 1024;
 const PHOTOS_PER_ENTRY = 3;
