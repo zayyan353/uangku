@@ -4980,5 +4980,17 @@
 "Nama kelompok paling panjang {0} huruf.": "Grup adı en fazla {0} karakter olabilir.",
 "Nama kelompok berisi tanda yang tidak bisa disimpan.": "Grup adında kaydedilemeyen bir karakter var.",
 "Paling banyak {0} dompet yang dikelompokkan.": "En fazla {0} cüzdan gruplanabilir.",
-"Kelompok dompet berubah di tab lain. Muat ulang halaman sebelum menyimpan.": "Cüzdan grupları başka bir sekmede değişti. Kaydetmeden önce sayfayı yeniden yükleyin."
+"Kelompok dompet berubah di tab lain. Muat ulang halaman sebelum menyimpan.": "Cüzdan grupları başka bir sekmede değişti. Kaydetmeden önce sayfayı yeniden yükleyin.",
+"Sisa cicilan sesudah tagihan itu": "O ekstreden sonra kalan taksitler",
+"Cicilan kartu tersimpan tidak dapat dibaca. Tagihan dihitung tanpa cicilan, dan daftarnya dikunci agar isi lama tidak tertimpa.": "Kayıtlı kart taksitleri okunamıyor. Ekstre taksitler olmadan hesaplanır ve eski içeriğin üzerine yazılmaması için liste kilitlenir.",
+"Cicilan kartu berubah di tab lain. Muat ulang halaman sebelum menyimpan.": "Kart taksitleri başka bir sekmede değişti. Kaydetmeden önce sayfayı yeniden yükleyin.",
+"Cicilan kartu: {0}": "Kart taksitleri: {0}",
+"paling banyak {0} cicilan.": "en fazla {0} taksit planı.",
+"transaksi cicilan tidak valid.": "taksitli işlem geçerli değil.",
+"lama cicilan harus {0} sampai {1} bulan.": "taksit süresi {0} ile {1} ay arasında olmalı.",
+"Cicilan kartu tersimpan melewati batas 32 KiB.": "Kayıtlı kart taksitleri 32 KiB sınırını aşıyor.",
+"Cicilan kartu tersimpan tidak dapat dibaca.": "Kayıtlı kart taksitleri okunamıyor.",
+"Nominalnya terlalu kecil untuk dicicil.": "Tutar taksitlendirmek için çok küçük.",
+"Tanggal transaksi tidak valid.": "İşlem tarihi geçerli değil.",
+"cicilan kartu": "kart taksitleri"
 }

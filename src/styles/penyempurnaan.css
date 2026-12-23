@@ -10,6 +10,8 @@
 .balance-card-compact, .cashflow-reconciliation, .cashflow-breakdown-panel,
 .page-content > .transactions-panel, .page-content > .notice { margin-bottom: var(--block-gap); }
 .page-content > .notice { margin-top: 0; }
+/* MW-328a: Ringkasan shows and hides cards by month and mode, so the gap belongs to the card below, whichever card sits above it. */
+.overview-stack > * + .panel, .overview-stack > * + .dashboard-columns { margin-top: var(--block-gap); }
 .wallet-grid + .notice, .page-content > .bottom-note { margin-top: var(--block-gap); }
 .wallet-view-tabs.tab-group { gap: 4px; margin-bottom: var(--block-gap); }
 .import-format-picker + .field-help { margin-bottom: 16px; }

@@ -20,6 +20,9 @@ disimpan, kecuali pulihkan cadangan, yang memakai file yang baru dibuat.
   masuk ke kolomnya.
 - [ ] Formulir muncul sebagai lembar dari bawah; papan ketik tidak menutupi
   kolom yang sedang diisi.
+- [ ] “Cari di panduan” (kaca pembesar di atas): saat mengetik, lembar naik
+  di atas papan ketik, kolom dan hasil cari terlihat, dan tombol tutup ada.
+  Coba beberapa kali buka-tutup, karena masalah ini dulu hanya kadang muncul.
 - [ ] Judul Ringkasan tanpa simbol hijau di belakangnya.
 - [ ] Tema gelap: semua tulisan terbaca, termasuk di menu bawah.
 - [ ] “Tambahkan ke Layar Utama”: ikon Uangku muncul, dan saat dibuka dari
@@ -43,7 +46,11 @@ disimpan, kecuali pulihkan cadangan, yang memakai file yang baru dibuat.
 - [ ] Ikon di menu samping bisa ditekan dengan jari dan namanya terbaca dari
   VoiceOver.
 - [ ] Mendatar: kartu Ringkasan dua kolom, dan kartu pendek tidak
-  meninggalkan celah kosong di bawahnya.
+  meninggalkan celah kosong di bawahnya, juga setelah kartu dilipat, dibuka
+  atau disembunyikan.
+- [ ] Mendatar, di app terpasang dan di Safari: menu samping kiri muat tanpa
+  digeser, dan tidak ada area kosong yang tertarik di atas logo atau di bawah
+  "Ruang pribadi".
 - [ ] Dengan Apple Pencil atau jari, membuka dan menutup kartu lipat tidak
   menggeser halaman ke tempat lain.
 - [ ] Papan ketik luar (kalau ada): Tab berpindah antar kolom sesuai urutan

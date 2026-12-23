@@ -9534,6 +9534,69 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   `fullBackup.test.ts` (MW-327a), `persistence.test.ts`,
   `wallet_browser.py` `wallet-groups-subtotals-ledger-unchanged`.
   *Belum terbukti:* tampilan di iPhone dan iPad asli (`docs/cek-perangkat-asli.md`).
+- [x] **MW-328b — Lembar dialog tetap di atas keyboard HP** (S)
+  Di iPhone, keyboard menutup bagian bawah layar tanpa menggeser elemen `fixed`,
+  jadi lembar "Cari di panduan" (dan lembar lain yang punya kolom isian) tertutup
+  keyboard. `Modal` sekarang membaca `visualViewport`: selama bagian layar yang
+  terlihat jelas lebih pendek dari halaman dan tidak sedang di-zoom
+  (`keyboardFrame`), latar dialog dipaskan ke bagian yang terlihat itu dan kolom
+  yang sedang diisi digulir ke dalam pandangan. Tombol tutup lembar cari panduan
+  hilang di layar ≤420px karena aturan `.topbar .icon-button`; dialognya sekarang
+  dipasang di `body`. Ikon kaca pembesar di kolom cari sekarang sejajar tengah
+  dengan teksnya.
+  *Tes:* `keyboardFrame.test.ts`, `ux_browser.py` `guide_search_case` (320, 390,
+  1440: tombol Tutup terlihat, ikon sejajar, kolom cari dan kolom formulir
+  transaksi tetap di bagian yang terlihat saat keyboard tiruan menutup 45% layar).
+  *Belum terbukti:* keyboard iOS asli; browser uji tidak punya keyboard layar,
+  jadi pembacaan `visualViewport` ditiru (`docs/cek-perangkat-asli.md`).
+- [x] **MW-332a — Tagihan kartu kredit menghitung cicilan (ide 98, bagian 1)** (S)
+  Belanja kartu yang dicicil bank tetap satu pengeluaran utuh di dompet kartu,
+  jadi saldo dan laporan tetap menghitungnya sekali. Rencana cicilan (kunci
+  `uangku:card-installments:v1`, isi `entryId` dan `months` 2–36) hanya
+  menentukan berapa yang masuk tiap tagihan: dibagi rata dalam satuan terkecil,
+  cicilan pertama membawa sisanya dan biaya transaksinya, ditagih mulai cetak
+  tagihan pertama pada atau sesudah tanggal belanja. Kartu kredit dan strip
+  "Akan datang" memakai tagihan yang sudah dikurangi cicilan yang belum
+  ditagih, dan kartu menampilkan "Sisa cicilan sesudah tagihan itu". Bunga atau
+  biaya cicilan dari bank dicatat sebagai pengeluaran sendiri. Ikut "Cadangkan
+  semuanya" dan pemulihannya; nilai yang rusak mengunci daftarnya. Menandai
+  belanja sebagai cicilan menyusul di MW-332b.
+  *Tes:* `cardInstallments.test.ts`, `CreditCardsCard.test.tsx` (MW-332a),
+  `fullBackup.test.ts` (MW-332a), `persistence.test.ts`.
+  *Belum terbukti:* cara tiap bank membulatkan cicilan bisa berbeda dari
+  pembagian rata di sini; bandingkan dengan lembar tagihan asli.
+- [x] **MW-328a — Jarak dan tepi kartu Ringkasan** (S)
+  Laporan pemilik dari iPhone (23 Des 2026): kartu “Setahun uangmu” menempel di
+  bawah kartu “Pembagian 50/30/20”, dan teksnya mulai lebih ke kiri dari kartu
+  lain. Penyebabnya, kartu di Ringkasan memakai dua cara memberi jarak (ada yang
+  memberi jarak di atas, ada yang di bawah), jadi dua kartu tertentu yang
+  berurutan tidak berjarak sama sekali; dan strip ekspor memakai padding 16px
+  sendiri. Sekarang jarak di Ringkasan menjadi milik kartu di bawahnya
+  (`.overview-stack`), apa pun kartu yang tampil di atasnya menurut bulan dan
+  mode, dan strip “Setahun uangmu” serta “Salin data bulan ini” memakai tepi
+  dalam yang sama dengan kartu lain.
+  *Tes:* `cashflow_browser.py` `overview_stack_spacing` di kasus needs-wants pada
+  lebar 1440, 820, 390, dan 320 (jarak antarkartu minimal `--block-gap`, tepi
+  dalam semua kartu sama).
+  *Belum terbukti:* tampilan di iPhone dan iPad asli.
+
+- [x] **MW-328c — Ringkasan di iPad tanpa celah, menu samping muat layar (laporan pemilik 23 Desember 2026)** (M)
+  Di iPad mendatar, kartu setengah lebar yang sendirian di antara dua kartu
+  lebar kini dibuat selebar penuh, kartu pendek ditaruh di kolom yang lebih
+  pendek, dan kartu terakhir sebelum kartu lebar (atau di akhir) memanjang
+  sampai sejajar kolom sebelahnya, jadi tidak ada lubang. Tetap berlaku saat
+  kartu disembunyikan, diurutkan ulang, dilipat atau dibuka (`planMasonry` di
+  `useMasonry.ts`). Tombol di bawah paragraf dalam kartu (Tambah pantauan dan
+  sejenisnya) diberi jarak yang sama. Kartu inflasi pribadi dan rekap mingguan
+  menamai baris kartu bank dengan nama tokonya, bukan teks mutasi mentah
+  (`merchantName`); pengelompokannya memang sudah per toko. Di layar pendek
+  (tinggi 960px ke bawah) kartu "Nggak harus sempurna" disembunyikan dan jarak
+  di bawah logo dikurangi supaya menu samping muat tanpa digeser; menu tetap
+  bisa digeser kalau teks besar, tanpa ikut menarik halaman. Batang "Paling
+  boros di hari" kini mulai dan berakhir di tempat yang sama di tiap baris.
+  *Tes:* `useMasonry.test.ts`, `personalInflation.test.ts`,
+  `cashflow_browser.py` (kolom Ringkasan saat dilipat/dibuka, panjang batang).
+  *Belum terbukti:* tampilan di iPad asli; tes CI memakai emulasi ukuran layar.
 - [x] **MW-331a — Salinan sebelum pemulihan dan tombol balikin (ide 115)** (S)
   Sebelum "Pulihkan semuanya" (cadangan lengkap atau file lama) mengganti isi
   browser, Uangku menyimpan cadangan lengkap isi yang sekarang (teks yang sama
