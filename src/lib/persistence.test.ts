@@ -42,6 +42,7 @@ import { CARD_INSTALLMENTS_KEY } from './cardInstallments';
 import { CARD_EXTRAS_KEY } from './cardExtras';
 import { WALLET_INTEREST_KEY } from './walletInterest';
 import { SEMESTER_COSTS_KEY } from './semesterCosts';
+import { CUSTOM_REPORTS_KEY } from './customReports';
 import { VALUE_HISTORY_KEY } from './valueHistory';
 import { parseRestoreFile } from './fullBackup';
 import { TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
@@ -1107,6 +1108,8 @@ describe('coordinated full restore', () => {
     { key: WALLET_INTEREST_KEY, section: { walletInterest: [{ walletId: 'tabungan-contoh', rate: 450 }] }, replacement: { walletInterest: [] } },
     // MW-335a: and the semester costs.
     { key: SEMESTER_COSTS_KEY, section: { semesterCosts: [{ id: 'buku-contoh', name: 'Buku contoh', currency: 'IDR' as const, amount: 600_000_00, dueOn: '2027-02-15' }] }, replacement: { semesterCosts: [] } },
+    // MW-339a: and the saved reports.
+    { key: CUSTOM_REPORTS_KEY, section: { customReports: [{ id: 'laporan-contoh', name: 'Makan per bulan', measure: 'expense' as const, group: 'month' as const, currency: 'IDR' as const, range: { last: 6 }, shape: 'bars' as const }] }, replacement: { customReports: [] } },
     // MW-184b: and the value history.
     { key: VALUE_HISTORY_KEY, section: { valueHistory: [{ currency: 'IDR' as const, month: '2026-12', date: '2026-12-22', investments: 2000000, assets: 500000, portfolio: 120000, portfolioCost: 100000, debts: 300000 }] }, replacement: { valueHistory: [] } },
   ])('MW-164c: stale $key after a restore changed that section alone', ({ key, section, replacement }) => {

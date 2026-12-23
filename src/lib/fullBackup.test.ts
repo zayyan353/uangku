@@ -38,6 +38,7 @@ import { serializeCardInstallments } from './cardInstallments';
 import { serializeCardExtras } from './cardExtras';
 import { serializeWalletInterest } from './walletInterest';
 import { serializeSemesterCosts } from './semesterCosts';
+import { serializeCustomReports } from './customReports';
 import { TEMPLATES_LIMIT } from './transactionTemplates';
 import { MAX_RESTORE_BYTES, parseBackupText, serializeBackup, type StoredData } from './storage';
 
@@ -1201,6 +1202,34 @@ describe('MW-335a: semester costs in full backups', () => {
       let reason: unknown;
       try { parseRestoreFile(JSON.stringify({ ...base, semesterCosts: bad })); } catch (error) { reason = error; }
       expect(restoreFailure(reason).message).toBe('Bagian biaya awal semester di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
+    }
+  });
+});
+
+describe('MW-339a: saved reports in full backups', () => {
+  // Sample names only.
+  const customReports = [
+    { id: 'makan-bulanan', name: 'Makan per bulan', measure: 'expense' as const, group: 'month' as const, currency: 'IDR' as const, range: { last: 6 }, shape: 'bars' as const },
+    { id: 'liburan', name: 'Liburan #bali', measure: 'net' as const, group: 'tag' as const, currency: 'IDR' as const, range: { from: '2027-01-20', to: '2027-02-05' }, shape: 'table' as const },
+  ];
+
+  it('writes the reports last, in their stored text, and reads them back', () => {
+    const text = serializeFullBackup(ledger(), categories, {}, [], { customReports });
+    expect(Object.keys(JSON.parse(text))).toEqual(['app', 'version', 'ledger', 'categorySettings', 'customReports']);
+    expect(text).toContain(`"customReports":${serializeCustomReports(customReports)}`);
+    const restored = parseRestoreFile(text);
+    if (restored.kind !== 'full') throw new Error('expected full backup');
+    expect(restored.customReports).toEqual(customReports);
+    expect(fullBackupExtraLabels(restored)).toEqual(['laporan buatan sendiri']);
+    expect(serializeFullBackup(ledger(), categories, {}, [], { customReports: [] })).toBe(serializeFullBackup(ledger(), categories));
+  });
+
+  it('refuses the whole file, in words, when the reports are damaged', () => {
+    const base = JSON.parse(serializeFullBackup(ledger(), categories));
+    for (const bad of [{}, [{ id: 'a' }], [{ ...customReports[0], range: { last: 5 } }], [{ ...customReports[0], chart: 'pie' }], [{ ...customReports[1], range: { from: '2027-02-05', to: '2027-01-20' } }]]) {
+      let reason: unknown;
+      try { parseRestoreFile(JSON.stringify({ ...base, customReports: bad })); } catch (error) { reason = error; }
+      expect(restoreFailure(reason).message).toBe('Bagian laporan buatan sendiri di file cadangan ini rusak atau tidak dikenali, jadi file ini tidak dipulihkan. Isi browser tidak diubah.');
     }
   });
 });

@@ -9759,6 +9759,15 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   catatannya tetap tersimpan dan pesannya menyuruh menambah lewat Kelola kategori.
   *Tes:* `StartOwnModal.test.tsx`, `browser_smoke.py` (desktop, paket Pelajar).
   *Belum terbukti:* iPhone dan iPad asli.
+- [x] **MW-339a — Hitungan dan penyimpanan laporan buatan sendiri (ide 107, bagian 1)** (S)
+  `runReport` menghitung pengeluaran, pemasukan, atau selisihnya dalam satu mata
+  uang, dikelompokkan per kategori, dompet, tag, atau bulan, untuk N bulan
+  terakhir atau tanggal tetap. Hanya pemasukan dan pengeluaran yang sudah pasti;
+  transaksi yang dikecualikan dari laporan tidak ikut, dan struk yang dipecah
+  dihitung per barisnya. Laporan yang disimpan punya kunci sendiri
+  `uangku:custom-reports:v1` (paling banyak 20) dan ikut "Cadangkan semuanya".
+  *Tes:* `customReports.test.ts`, `fullBackup.test.ts`, `persistence.test.ts`.
+  *Belum terbukti:* kartunya menyusul di MW-339b.
 
 - [x] **MW-329b — Beberapa profil, bagian 2: menu Profil (ide 50)** (M)
   “Profil” di menu akun membuka daftar profil di browser ini: tambah profil
