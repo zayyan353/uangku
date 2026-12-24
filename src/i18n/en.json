@@ -4896,7 +4896,6 @@
 "Di Ringkasan, pilih “Salin ringkasan untuk AI”, periksa isinya, lalu “Salin teks” dan tempel di chat AI.": "In Overview, choose “Copy summary for AI”, check its contents, then “Copy text” and paste it in an AI chat.",
 "Pilih “Salin untuk SankeyMATIC” untuk membuat diagram aliran uang di situs SankeyMATIC.": "Choose “Copy for SankeyMATIC” to make a money flow diagram on the SankeyMATIC site.",
 "Teks yang disalin hanya berisi angka ringkasan yang terlihat di pratinjaunya.": "The copied text holds only the summary figures you see in its preview.",
-"Ringkasan untuk AI menyebut berapa catatan bulan itu yang masih “Perlu dicek”, supaya AI tahu angkanya bisa bertambah. Kalau bulan itu belum ada pemasukan atau pengeluaran terkonfirmasi, pratinjau SankeyMATIC bilang diagramnya masih kosong.": "The summary for AI says how many of that month's records still “Needs checking”, so the AI knows the figures may grow. If that month has no confirmed income or spending yet, the SankeyMATIC preview says the diagram is still empty.",
 "Mode sederhana": "Simple mode",
 "Ringkasan yang lebih pendek kalau kartu tambahannya terasa terlalu banyak.": "A shorter Overview if the extra cards feel like too much.",
 "Buka menu akun (huruf bulat di kanan atas), lalu di “Tampilan Ringkasan” pilih “Sederhana”.": "Open the account menu (the round letter at the top right), then in “Overview layout” choose “Simple”.",
@@ -5583,5 +5582,7 @@
 "Pertanyaan saya: {0} {1}": "My question: {0} {1}",
 "Bulan lalu ({0}): {1}": "Last month ({0}): {1}",
 "belum ada pemasukan atau pengeluaran tercatat.": "no income or spending recorded yet.",
-"pemasukan {0} · pengeluaran {1}": "income {0} · spending {1}"
+"pemasukan {0} · pengeluaran {1}": "income {0} · spending {1}",
+"Mau tanya sesuatu? Tulis di “Pertanyaanmu (boleh kosong)” atau pilih salah satu contoh pertanyaan. Pertanyaannya ikut di baris pertama teks yang disalin.": "Have a question? Write it in “Your question (optional)” or pick one of the example questions. The question goes on the first line of the copied text.",
+"Ringkasan untuk AI menyebut berapa catatan bulan itu yang masih “Perlu dicek”, supaya AI tahu angkanya bisa bertambah. Teksnya juga menyebut pemasukan dan pengeluaran bulan lalu, dan meminta AI menjelaskan dari angka Uangku saja, tanpa menghitung ulang atau menebak. Kalau bulan itu belum ada pemasukan atau pengeluaran terkonfirmasi, pratinjau SankeyMATIC bilang diagramnya masih kosong.": "The summary for AI says how many of that month's records still “Needs checking”, so the AI knows the figures may grow. It also gives last month's income and spending, and asks the AI to explain from Uangku's figures only, without recalculating or guessing. If that month has no confirmed income or spending yet, the SankeyMATIC preview says the diagram is still empty."
 }

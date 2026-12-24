@@ -1433,6 +1433,34 @@ def ai_summary_copy(case):
     dialog.get_by_role('button', name='Salin teks', exact=True).click()
     expect(dialog.get_by_role('status')).to_contain_text('Teks disalin')
     assert page.evaluate('window.copiedSummary') == text
+    # MW-352b (idea 122): last month and the explain-only note come with the numbers; an own question goes on top.
+    assert any(line.startswith('Bulan lalu (September 2026): ') for line in lines), lines
+    assert any(line.startswith('Catatan untuk AI: semua angka di atas dihitung Uangku.') for line in lines), lines
+    question = dialog.get_by_role('textbox', name='Pertanyaanmu (boleh kosong)', exact=True)
+    expect(question).to_have_value('')
+    dialog.get_by_role('group', name='Contoh pertanyaan', exact=True).get_by_role(
+        'button', name='Apakah anggaranku masuk akal?', exact=True).click()
+    expect(question).to_have_value('Apakah anggaranku masuk akal?')
+    expect(dialog.get_by_role('status')).to_contain_text('Uangku tidak mengirim teks ini ke mana pun')
+    asked = preview.input_value()
+    assert asked == 'Pertanyaan saya: Apakah anggaranku masuk akal?\n\n' + text, asked[:120]
+    question.fill('Kenapa pendidikan hampir habis?')
+    assert preview.input_value().startswith('Pertanyaan saya: Kenapa pendidikan hampir habis?\n\nRingkasan keuangan dari Uangku\n')
+    assert page.evaluate('window.copiedSummary') == text
+    contrast = page.evaluate(TEXT_CONTRAST_JS)
+    contrast['kind'] = 'ai-question'
+    case.contrasts.append(contrast)
+    assert contrast['samples'] > 0 and not contrast['failures'], contrast['failures']
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+    page.screenshot(path=str(case.args.output / f'{case.name}-question.png'))
+    dialog.get_by_role('button', name='Salin teks', exact=True).click()
+    expect(dialog.get_by_role('status')).to_contain_text('Teks disalin')
+    assert page.evaluate('window.copiedSummary').startswith('Pertanyaan saya: Kenapa pendidikan hampir habis?\n\n')
+    dialog.get_by_role('button', name='Tutup', exact=True).last.click()
+    expect(dialog).to_have_count(0)
+    # A new preview starts without the last question.
+    button.click()
+    expect(question).to_have_value('')
     dialog.get_by_role('button', name='Tutup', exact=True).last.click()
     expect(dialog).to_have_count(0)
     if case.width > 760:
