@@ -51,10 +51,12 @@ export interface EntrySaveOptions { reason: string; sourceDate: string | null; d
   /** MW-293: two plain rows joined from "Transfer antar dompet"; the join can be taken back from its message. */
   joinedPair?: true }
 
-export default function TransactionModal({ data, state, receipt, undatedWallets, initialMode, initialWallet, existing, onSave, onSaveTemplate, onRemoveTemplate, onRenameTemplate, onSetTemplateDueDay, onSetRoutineEndMonth, onTemplateRecorded, initialTemplate, initialRepeat, initialQuick, templates = [], templatesError = '', budgets, onClose, onBalanceMatched, balanceNeedsRecovery = false, onDelete, onUnpair, disabled = false }: {
+export default function TransactionModal({ data, state, receipt, undatedWallets, initialMode, initialWallet, existing, onSave, onSaveTemplate, onRemoveTemplate, onRenameTemplate, onSetTemplateDueDay, onSetRoutineEndMonth, onTemplateRecorded, initialTemplate, initialRepeat, initialQuick, templates = [], templatesError = '', budgets, onClose, onBalanceMatched, balanceNeedsRecovery = false, onDelete, onUnpair, disabled = false, photos }: {
   receipt?: ReactNode;
   data: StoredData; state: State; undatedWallets: ReadonlySet<string>; initialMode: TxMode; initialWallet?: string; existing?: Entry;
   onSave: (entry: Entry, removeIds: string[], keepOpen?: boolean, options?: EntrySaveOptions) => Promise<boolean>; onClose: () => void; onBalanceMatched?: (walletName: string, walletId: string, day: string) => void; onDelete?: () => void; onUnpair?: () => void; disabled?: boolean;
+  /** MW-345c: the receipt photos of a saved transaction, kept apart from this form's save. */
+  photos?: ReactNode;
   /** The ledger on screen is a recovery draft or the stored ledger could not be read. */
   balanceNeedsRecovery?: boolean;
   /** Saves a template only; it never records a transaction. Rejects with a message on failure. */
@@ -646,6 +648,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
           {savedTemplateName && <p className="notice success" role="status">Template{!hidden && ` “${savedTemplateName}”`} tersimpan. Transaksi belum dicatat; pilih Simpan transaksi bila ingin mencatatnya sekarang.</p>}
         </div>}
         {existing && <SourceDetails data={data} entry={existing} />}
+        {existing && photos}
         {showReason && <label className="field full"><span className="field-label">Alasan perubahan finansial atau tanggal</span><input aria-label="Alasan perubahan" className="field-input" maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} placeholder="Contoh: koreksi nominal sesuai bukti pembayaran" /><span className="field-help">Kategori dan keterangan dapat dirapikan; data bank asli tetap disimpan terpisah.</span></label>}
         {error && <div ref={validationRef} tabIndex={-1} className="notice error full" role="alert">{error}</div>}
       </div>
