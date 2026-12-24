@@ -10071,3 +10071,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   di runner Chromium, Firefox, dan WebKit (di Chromium, font sistem runner sempat bikin geser kartu Rekap meleset).
   *Tes:* `styles.test.ts` (daftar font sistem, tidak ada Inter, tidak ada berkas font), `theme_browser.py`
   (huruf lebih besar di 320 px tanpa geser ke samping) di Firefox dan WebKit.
+
+- [x] **MW-358c — Tombol tanpa panah di ujung (temuan anti-slop)** (XS)
+  Sepuluh tombol dan tautan, misalnya "Lihat semua", "Semua transaksi", "Cek catatan", "+5 dompet lainnya", dan
+  "Mulai pakai data sendiri", diakhiri ikon panah. Panduan desain bagian 15 menyebut panah di setiap tombol sebagai
+  pola slop; teks tombolnya sudah bilang ke mana. Panahnya dihapus. Panah yang menunjukkan arah uang di pencari
+  pasangan transfer tetap ada.
+  *Tes:* `styles.test.ts` (tidak ada tombol yang diakhiri ikon panah); `kamus.test.ts` (dua teks tombol yang sekarang utuh punya terjemahan Inggris dan Turki).
