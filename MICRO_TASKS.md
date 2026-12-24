@@ -9937,6 +9937,14 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   mulai bulan pertama yang ada catatannya). Isinya pemasukan, pengeluaran, dan selisih dibanding bulan sebelumnya,
   tiga kategori paling boros dengan bagiannya, serta kategori yang paling naik dan paling turun. Angkanya dari hitungan
   yang sama dengan tren bulanan, jadi transaksi yang dikecualikan tetap tidak ikut. Hanya membaca; tidak ada data baru.
+- [x] **MW-349b — Rekap bulanan, bagian 2: panduan dan tes browser (ide 119)** (S)
+  Panduan punya bagian "Rekap bulanan". Tes browser `monthly-recap-*` (1440 terang, 390 gelap, 320 terang) memakai
+  data buatan: November dibanding Oktober, pilih bulan lain, mode sembunyikan nominal, kontras, dan tidak ada
+  geser samping. Byte catatan keuangan tidak berubah karena kartu ini hanya membaca.
+- [x] **MW-349c — Pencarian panduan: judul yang cocok tampil duluan** (S)
+  Kotak "Cari di panduan" cuma menampilkan 8 hasil pertama. Bagian "Rekap bulanan" ikut menyebut cadangan, jadi
+  bagian "Cadangan" terdorong keluar dari 8 itu. Sekarang bagian yang judulnya memuat semua kata tampil duluan,
+  sisanya tetap urut halaman. Halaman Panduan sendiri tidak berubah urutannya.
 - [x] **MW-329b — Beberapa profil, bagian 2: menu Profil (ide 50)** (M)
   “Profil” di menu akun membuka daftar profil di browser ini: tambah profil
   kosong, ganti nama profil yang terbuka, dan buka profil lain (halaman dimuat
