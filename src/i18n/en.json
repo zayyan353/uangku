@@ -5440,5 +5440,9 @@
 "Dua belas bulan terakhir dompet ini sudah dikunci semua.": "The last twelve months of this wallet are all locked.",
 "Kunci bulan ini": "Lock this month",
 "Tambahkan dompet dulu.": "Add a wallet first.",
-"Kalau saldo akhir satu bulan sudah sama dengan rekening koran, kunci bulannya di kartu “Kunci bulan” di Ringkasan (tampilan lengkap). Nominal, tanggal, dan dompet transaksi bulan itu lalu tidak bisa diubah sampai kuncinya dibuka, tapi kategori dan catatan tetap bisa. Kuncinya ikut “Cadangkan semuanya”.": "When a month's closing balance matches the bank statement, lock the month on the “Month locks” card in Overview (Full view). The amount, date and wallet of that month's transactions then can't be changed until it's unlocked, but category and note still can. The lock goes into “Back up everything”."
+"Kalau saldo akhir satu bulan sudah sama dengan rekening koran, kunci bulannya di kartu “Kunci bulan” di Ringkasan (tampilan lengkap). Nominal, tanggal, dan dompet transaksi bulan itu lalu tidak bisa diubah sampai kuncinya dibuka, tapi kategori dan catatan tetap bisa. Kuncinya ikut “Cadangkan semuanya”.": "When a month's closing balance matches the bank statement, lock the month on the “Month locks” card in Overview (Full view). The amount, date and wallet of that month's transactions then can't be changed until it's unlocked, but category and note still can. The lock goes into “Back up everything”.",
+"hari awal minggu": "first day of the week",
+"Hari awal minggu: {0}": "First day of the week: {0}",
+"Hari awal minggu tersimpan melewati batas.": "The saved first day of the week goes over the limit.",
+"Hari awal minggu tersimpan tidak dapat dibaca.": "The saved first day of the week cannot be read."
 }

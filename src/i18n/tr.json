@@ -5440,5 +5440,9 @@
 "Dua belas bulan terakhir dompet ini sudah dikunci semua.": "Bu cüzdanın son on iki ayı zaten kilitli.",
 "Kunci bulan ini": "Bu ayı kilitle",
 "Tambahkan dompet dulu.": "Önce bir cüzdan ekleyin.",
-"Kalau saldo akhir satu bulan sudah sama dengan rekening koran, kunci bulannya di kartu “Kunci bulan” di Ringkasan (tampilan lengkap). Nominal, tanggal, dan dompet transaksi bulan itu lalu tidak bisa diubah sampai kuncinya dibuka, tapi kategori dan catatan tetap bisa. Kuncinya ikut “Cadangkan semuanya”.": "Bir ayın kapanış bakiyesi banka ekstresiyle aynıysa, ayı Özet'teki (Tam görünüm) “Ay kilitleri” kartından kilitleyin. O ayın işlemlerinin tutarı, tarihi ve cüzdanı kilit açılana kadar değiştirilemez, ama kategori ve not değiştirilebilir. Kilit “Her şeyi yedekle” yedeğine dahil."
+"Kalau saldo akhir satu bulan sudah sama dengan rekening koran, kunci bulannya di kartu “Kunci bulan” di Ringkasan (tampilan lengkap). Nominal, tanggal, dan dompet transaksi bulan itu lalu tidak bisa diubah sampai kuncinya dibuka, tapi kategori dan catatan tetap bisa. Kuncinya ikut “Cadangkan semuanya”.": "Bir ayın kapanış bakiyesi banka ekstresiyle aynıysa, ayı Özet'teki (Tam görünüm) “Ay kilitleri” kartından kilitleyin. O ayın işlemlerinin tutarı, tarihi ve cüzdanı kilit açılana kadar değiştirilemez, ama kategori ve not değiştirilebilir. Kilit “Her şeyi yedekle” yedeğine dahil.",
+"hari awal minggu": "haftanın ilk günü",
+"Hari awal minggu: {0}": "Haftanın ilk günü: {0}",
+"Hari awal minggu tersimpan melewati batas.": "Kayıtlı haftanın ilk günü sınırı aşıyor.",
+"Hari awal minggu tersimpan tidak dapat dibaca.": "Kayıtlı haftanın ilk günü okunamıyor."
 }

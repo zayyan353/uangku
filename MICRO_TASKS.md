@@ -9847,6 +9847,12 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   390 gelap, 320): kunci November, nominal transaksi November ditolak dengan alasannya dan buku
   tidak berubah, keterangan tetap bisa diubah, lalu kunci dibuka.
   *Belum terbukti:* Safari di iPhone dan iPad asli.
+- [x] **MW-344a — Hari awal minggu: pengaturan dan cadangan (ide 116, bagian 1)** (S)
+  `lib/weekStart.ts` menyimpan hari awal minggu (Senin, Sabtu, atau Minggu) di kunci samping baru
+  `uangku:week-start:v1`. Senin bawaan dan menghapus kuncinya. `dayOfWeek` dan `weekdayNames`
+  menghitung urutan hari dari pilihan itu. Pilihan ikut "Cadangkan semuanya" dan pemulihannya.
+  *Tes:* `weekStart.test.ts`, `fullBackup.test.ts`, `persistence.test.ts`.
+  *Belum terbukti:* anggaran mingguan, rekap mingguan, dan pemilihnya di layar menyusul di MW-344b.
 
 - [x] **MW-329b — Beberapa profil, bagian 2: menu Profil (ide 50)** (M)
   “Profil” di menu akun membuka daftar profil di browser ini: tambah profil

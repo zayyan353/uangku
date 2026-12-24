@@ -41,6 +41,7 @@ import { WALLET_INTEREST_LIMIT, serializeWalletInterest, validateWalletInterest,
 import { SEMESTER_COSTS_LIMIT, serializeSemesterCosts, validateSemesterCosts, type SemesterCost } from './semesterCosts';
 import { CUSTOM_REPORTS_LIMIT, serializeCustomReports, validateCustomReports, type SavedReport } from './customReports';
 import { SCOPE_BUDGETS_LIMIT, serializeScopeBudgets, validateScopeBudgets, type ScopeBudget } from './scopeBudgets';
+import { WEEK_START_LIMIT, serializeWeekStart, validateWeekStart, type WeekStart } from './weekStart';
 import { MONTH_LOCKS_LIMIT, serializeMonthLocks, validateMonthLocks, type MonthLock } from './monthLocks';
 import { NewerVersionError, rejectNewerVersion } from './newerVersion';
 import { sourceKeys } from './sourceModel';
@@ -52,7 +53,7 @@ const FULL_BACKUP_FIELDS = ['app', 'version', 'ledger', 'categorySettings'] as c
 // templates stay byte-identical to earlier backups.
 // MW-174: the overall spending limit, the reference rates and the investment values follow the same rule.
 // MW-178c: so does the debt list, and MW-182a the savings goals.
-const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'categoryIcons', 'events', 'payPeriod', 'budgetRollover', 'merchantWatches', 'friendSplits', 'workHours', 'emergencyFund', 'officialInflation', 'portfolio', 'kakeibo', 'saveRules', 'challenge52', 'savingTargets', 'weeklyBudgets', 'viewMode', 'costPerUse', 'receiptSplits', 'noSpend', 'needsWants', 'walletMinimums', 'balanceChecks', 'subscriptionMarks', 'valueHistory', 'reportExclusions', 'walletGroups', 'cardInstallments', 'cardExtras', 'walletInterest', 'semesterCosts', 'customReports', 'scopeBudgets', 'monthLocks'] as const;
+const FULL_BACKUP_OPTIONAL = ['budgets', 'templates', 'totalBudgets', 'referenceRates', 'investmentValues', 'debts', 'savingsGoals', 'creditCards', 'assets', 'categoryIcons', 'events', 'payPeriod', 'budgetRollover', 'merchantWatches', 'friendSplits', 'workHours', 'emergencyFund', 'officialInflation', 'portfolio', 'kakeibo', 'saveRules', 'challenge52', 'savingTargets', 'weeklyBudgets', 'viewMode', 'costPerUse', 'receiptSplits', 'noSpend', 'needsWants', 'walletMinimums', 'balanceChecks', 'subscriptionMarks', 'valueHistory', 'reportExclusions', 'walletGroups', 'cardInstallments', 'cardExtras', 'walletInterest', 'semesterCosts', 'customReports', 'scopeBudgets', 'monthLocks', 'weekStart'] as const;
 
 /**
  * MW-174: values kept under their own keys beside the ledger. Each is undefined when the file has no such section
@@ -109,6 +110,8 @@ export interface FullBackupExtras {
   scopeBudgets?: ScopeBudget[];
   /** MW-343a: kunci bulan. */
   monthLocks?: MonthLock[];
+  /** MW-344a: hari awal minggu. */
+  weekStart?: WeekStart;
 }
 
 export type RestoreFile =
@@ -174,6 +177,7 @@ export function fullBackupExtraLabels(file: FullBackupExtras): string[] {
     ...(file.customReports ? ['laporan buatan sendiri'] : []),
     ...(file.scopeBudgets ? ['anggaran per tag atau dompet'] : []),
     ...(file.monthLocks ? ['kunci bulan'] : []),
+    ...(file.weekStart ? ['hari awal minggu'] : []),
   ];
 }
 
@@ -227,7 +231,8 @@ export function serializeFullBackup(ledger: StoredData, categorySettings: Catego
     + section('semesterCosts', serializeSemesterCosts(extras.semesterCosts ?? []))
     + section('customReports', serializeCustomReports(extras.customReports ?? []))
     + section('scopeBudgets', serializeScopeBudgets(extras.scopeBudgets ?? []))
-    + section('monthLocks', serializeMonthLocks(extras.monthLocks ?? []));
+    + section('monthLocks', serializeMonthLocks(extras.monthLocks ?? []))
+    + section('weekStart', serializeWeekStart(extras.weekStart ?? null));
   // Embed the existing financial wire JSON directly, including its codec version.
   return `{"app":"${FULL_BACKUP_APP}","version":1,"ledger":${serializeBackup(ledger)},"categorySettings":${JSON.stringify(settings)}${budgetSection}${templateSection}${extraSections}}`;
 }
@@ -362,5 +367,7 @@ export function parseRestoreFile(text: string): RestoreFile {
   if (scopeBudgets) extras.scopeBudgets = scopeBudgets;
   const monthLocks = extra('monthLocks', MONTH_LOCKS_LIMIT, 'kunci bulan', validateMonthLocks);
   if (monthLocks) extras.monthLocks = monthLocks;
+  const weekStart = extra('weekStart', WEEK_START_LIMIT, 'hari awal minggu', validateWeekStart);
+  if (weekStart) extras.weekStart = weekStart;
   return { kind: 'full', ledger: readLedgerEnvelope(full.ledger), categorySettings, ...(budgets ? { budgets } : {}), ...(templates ? { templates } : {}), ...extras };
 }
