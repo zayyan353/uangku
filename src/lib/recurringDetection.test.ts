@@ -156,3 +156,19 @@ describe('recurring detection', () => {
     expect(detectRecurring(data())).toEqual([]);
   });
 });
+
+describe('MW-350a (idea 120): a bill counts as recurring only after three in a row', () => {
+  it('waits for the third month, and a skipped month starts the count again', () => {
+    const jan = entry('2026-01-07', 75_000), feb = entry('2026-02-07', 75_000), apr = entry('2026-04-07', 75_000), may = entry('2026-05-07', 75_000);
+    expect(detect([jan, feb], '2026-02-20')).toEqual([]);
+    expect(detect([jan, feb, apr, may], '2026-05-20')).toEqual([]);
+    const jun = entry('2026-06-07', 75_000);
+    expect(detect([jan, feb, apr, may, jun], '2026-06-20')).toMatchObject([{ occurrences: 3, entryIds: [apr.id, may.id, jun.id], nextDate: '2026-07-07' }]);
+  });
+
+  it('waits for the third week of a weekly bill too', () => {
+    const one = entry('2026-06-01', 20_000), two = entry('2026-06-08', 20_000);
+    expect(detect([one, two], '2026-06-10')).toEqual([]);
+    expect(detect([one, two, entry('2026-06-15', 20_000)], '2026-06-16')).toMatchObject([{ cadence: 'weekly', occurrences: 3 }]);
+  });
+});

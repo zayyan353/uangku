@@ -9941,6 +9941,11 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   Panduan punya bagian "Rekap bulanan". Tes browser `monthly-recap-*` (1440 terang, 390 gelap, 320 terang) memakai
   data buatan: November dibanding Oktober, pilih bulan lain, mode sembunyikan nominal, kontras, dan tidak ada
   geser samping. Byte catatan keuangan tidak berubah karena kartu ini hanya membaca.
+- [x] **MW-350a — Tagihan rutin setelah 3 kali berturut-turut: sudah ada, dikunci dengan tes (ide 120)** (S)
+  Kartu "Kelihatannya rutin" (MW-157) sudah menampilkan tagihan dan pemasukan yang tercatat tiga kali atau lebih
+  berturut-turut, tiap minggu atau tiap bulan, dengan status bulan ini, total setahun, kenaikan harga, dan tanda
+  langganan. Fungsinya tidak diganti. Tes baru mengunci aturannya: dua kali belum dianggap rutin, bulan yang terlewat
+  memulai hitungan dari awal, dan tagihan mingguan juga baru muncul di minggu ketiga.
 - [x] **MW-349c — Pencarian panduan: judul yang cocok tampil duluan** (S)
   Kotak "Cari di panduan" cuma menampilkan 8 hasil pertama. Bagian "Rekap bulanan" ikut menyebut cadangan, jadi
   bagian "Cadangan" terdorong keluar dari 8 itu. Sekarang bagian yang judulnya memuat semua kata tampil duluan,
