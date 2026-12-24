@@ -9894,6 +9894,13 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `importNoDuplicates.test.ts` (mutasi buatan).
   *Belum terbukti:* parser untuk bank lain (ide 19) masih menunggu contoh file mutasi dari pemilik.
 
+- [x] **MW-347a — Kategori otomatis belajar dari koreksi (ide 118)** (S)
+  Riwayat tempat yang sama sudah dipakai untuk baris yang kategorinya kosong, tapi aturan kata kunci selalu menang.
+  Sekarang, kalau pemilik terus mengganti tebakan aturan (bukan pola bank) di satu tempat, riwayatnya yang dipakai:
+  5 dari 5 langsung terisi, 3 dari 5 jadi saran dengan tebakan aturan sebagai pilihan kedua. Berlaku di pratinjau
+  impor dan di "Isi kategori otomatis". Alasannya ditulis, jadi pemilik tahu kenapa aturan dikalahkan.
+  *Tes:* `importHistorySuggestions.test.ts`, `categoryLearning.test.ts` (transaksi buatan).
+  *Belum terbukti:* catatan manual di form transaksi masih memakai aturan saja.
 - [x] **MW-329b — Beberapa profil, bagian 2: menu Profil (ide 50)** (M)
   “Profil” di menu akun membuka daftar profil di browser ini: tambah profil
   kosong, ganti nama profil yang terbuka, dan buka profil lain (halaman dimuat

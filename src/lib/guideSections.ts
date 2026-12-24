@@ -177,6 +177,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Kalau 5 dari 5 transaksi terakhir di tempat yang sama berkategori sama, kategorinya langsung terisi (“Riwayat saat dibaca”).',
       'Yang belum sekuat itu muncul sebagai “Saran dari riwayat”. Tekan tombolnya untuk memakai saran itu.',
       'Sesudah impor, “Isi kategori otomatis” merapikan catatan yang kategorinya masih kosong.',
+      'Kalau kamu terus mengganti tebakan aturan kata kunci di satu tempat, riwayatmu yang dipakai: 5 dari 5 langsung terisi, 3 dari 5 jadi saran dulu.',
     ],
     notes: [
       'Semua kategori di pratinjau tetap bisa diubah sebelum Simpan.',

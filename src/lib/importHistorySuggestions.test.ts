@@ -77,3 +77,35 @@ describe('history suggestions for an import preview (MW-177a)', () => {
     expect(importHistorySuggestions(document(older), [row('new')], settings).get('new')).toMatchObject({ category: food, strong: false });
   });
 });
+
+describe('MW-347a corrections teach the next guess (idea 118)', () => {
+  // The keyword rule guesses "Bahan makanan" for this shop; the owner kept saving it as "Belanja".
+  const shop = 'INDOMARET CONTOH';
+  const corrected = (id: string, date: string, category = 'Belanja') => saved(id, { note: `${shop} #F-00000${id}`, date, category });
+  const ruleRow = (id: string) => row(id, { description: `${shop} #F-0000099`, category: 'Bahan makanan' });
+
+  it('fills the corrected category when the last five saved entries all agree, and says why', () => {
+    const data = document(['1', '2', '3', '4', '5'].map((id, index) => corrected(id, `2026-06-2${index}`)));
+    const result = importHistorySuggestions(data, [ruleRow('new')], settings);
+    expect(result.get('new')).toEqual({ category: 'Belanja', merchant: 'indomaret contoh', strong: true,
+      reason: '5 dari 5 transaksi terakhir “indomaret contoh” memakai Belanja. Aturan kata kunci menebak Bahan makanan, tetapi riwayatnya dipakai karena lebih baru.' });
+  });
+
+  it('only offers the corrected category when three of the last five agree', () => {
+    const data = document([corrected('1', '2026-06-20'), corrected('2', '2026-06-21'), corrected('3', '2026-06-22'),
+      corrected('4', '2026-06-23', 'Bahan makanan'), corrected('5', '2026-06-24', 'Bahan makanan')]);
+    expect(importHistorySuggestions(data, [ruleRow('new')], settings).get('new')).toMatchObject({ category: 'Belanja', strong: false });
+  });
+
+  it('leaves the rule alone when the saved entries agree with it, or are too few', () => {
+    const agree = document(['1', '2', '3', '4', '5'].map((id, index) => corrected(id, `2026-06-2${index}`, 'Bahan makanan')));
+    expect(importHistorySuggestions(agree, [ruleRow('new')], settings).size).toBe(0);
+    const few = document([corrected('1', '2026-06-20'), corrected('2', '2026-06-21')]);
+    expect(importHistorySuggestions(few, [ruleRow('new')], settings).size).toBe(0);
+  });
+
+  it('keeps a category that no rule gave: the owner’s own pick in the file stays', () => {
+    const data = document(['1', '2', '3', '4', '5'].map((id, index) => corrected(id, `2026-06-2${index}`)));
+    expect(importHistorySuggestions(data, [row('own', { description: `${shop} #F-0000099`, category: 'Transportasi' })], settings).size).toBe(0);
+  });
+});
