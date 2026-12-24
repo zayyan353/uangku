@@ -10007,3 +10007,20 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   `merchantKey.test.ts`, `cashflow_browser.py` (tidak ada kartu Ringkasan yang melar lebih dari 96px, kategori dibuka
   dan ditutup).
   *Belum terbukti:* di iPad dan Safari sungguhan; nama toko yang terpotong dari bank ("... KONT") tetap seperti aslinya.
+- [x] **MW-355a — Kirim ke perangkat lain sebagai satu file** (S)
+  "Kirim ke perangkat lain" sekarang menawarkan satu file cadangan lengkap (foto bukti ikut) di atas kode QR, lewat
+  menu bagikan perangkat (AirDrop, Simpan ke File) atau sebagai unduhan kalau browser tidak punya menu itu. Kalau
+  kodenya lebih dari 8, cara file ditaruh paling depan. "Terima dari perangkat lain" punya tombol "Pakai file
+  cadangan" yang membuka pemulihan biasa, jadi salinan sebelum pemulihan tetap dibuat. Teksnya tidak menjanjikan apa
+  pun soal aplikasi lain di menu bagikan: AirDrop atau kabel pindah langsung, aplikasi chat atau penyimpanan awan bisa
+  menyimpannya di server mereka. Fitur bagikan dan unduh yang sudah ada (MW-105c) dipakai ulang.
+  *Tes:* `kerangka_browser.py` (blok file tampil, tombol mengunduh cadangan lengkap, tombol file di penerima).
+  *Belum terbukti:* AirDrop dari laptop Windows tidak ada; di iPad dan iPhone menu bagikan sungguhan.
+- [x] **MW-354b — Batang laporan buatan sendiri tampil lagi** (XS)
+  Bentuk "Batang" di Laporan buatan sendiri hanya menampilkan nama dan jumlah: warna batangnya hanya ditetapkan di
+  dalam Kalender pengeluaran, jadi di luar kalender batang tidak punya warna dan tidak terlihat, di tema terang dan
+  gelap, di semua browser. Skala hijaunya sekarang juga berlaku untuk daftar batang laporan. Saat jumlah
+  disembunyikan, batangnya ikut disembunyikan, sama seperti Pola pengeluaran, karena panjang batang menunjukkan
+  perbandingan jumlahnya. Tes unit menambah kasus kartu pendek di samping tumpukan dua kartu (sudah ditangani
+  MW-354a: kartu terakhir tumpukan tampil selebar halaman). Tes browser memastikan batang dan isinya berwarna dan
+  batang terbesar terisi penuh, di tema terang dan gelap.

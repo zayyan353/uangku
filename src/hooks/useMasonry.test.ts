@@ -112,6 +112,14 @@ describe('T14 masonry card grid', () => {
     expect(slots[0].fill && slots[0].rows === 74).toBe(true);
   });
 
+  it('MW-354b: a short card beside a stack of two that ends far lower is not stretched; the last card goes wide', () => {
+    // A few lines on the left; a short card and a long form stacked on the right, then a wide card.
+    const slots = planMasonry([{ wide: false, rows: 90 }, { wide: false, rows: 84 }, { wide: false, rows: 300, wideRows: 220 }, { wide: true, rows: 10 }]);
+    expect(slots.map(slot => slot.column)).toEqual(['1', '2', '1 / -1', '1 / -1']);
+    expect(slots.slice(0, 2).map(slot => [slot.rows, slot.fill])).toEqual([[90, true], [90, true]]);
+    expect(slots[2]).toEqual({ column: '1 / -1', row: 91, rows: 220, fill: false });
+  });
+
   it('MW-354r: follows the stylesheet’s one column even while the resolved tracks still hold an implicit second', () => {
     // An iPad turned to portrait: the cards placed in column 2 keep a second track in the resolved list.
     const { grid, classes, children } = fakeGrid('40px 700px', [200, 80], '1');

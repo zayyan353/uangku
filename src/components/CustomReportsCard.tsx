@@ -155,7 +155,7 @@ function ReportView({ result, definition, hidden }: { result: ReportResult; defi
         <li key={row.key} data-testid="custom-report-row" data-key={row.key} data-amount={hidden ? undefined : row.value}>
           <span className="custom-report-label">{labelOf(row, index)}</span>
           <span className="custom-report-amount"><PrivateAmount value={row.value} currency={currency} /></span>
-          <span className={`spending-pattern-bar${row.value < 0 ? ' negative' : ''}`} aria-hidden="true"><span style={{ width: `${Math.round(Math.abs(row.value) / peak * 100)}%` }} /></span>
+          {!hidden && <span className={`spending-pattern-bar${row.value < 0 ? ' negative' : ''}`} aria-hidden="true"><span style={{ width: `${Math.round(Math.abs(row.value) / peak * 100)}%` }} /></span>}
         </li>)}</ul>
       : <div className="table-wrap"><table className="cashflow-table custom-report-table" data-testid="custom-report-rows">
         <thead><tr><th scope="col">{GROUPS.find(([value]) => value === group)![1]}</th>

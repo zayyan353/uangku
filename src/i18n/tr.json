@@ -4673,7 +4673,6 @@
 "Laporan": "Raporlar",
 "Pilihan laporan belum tersimpan.": "Rapor seçimi henüz kaydedilmedi.",
 "Untuk transaksi yang jarang terjadi. Saldo tetap menghitungnya.": "Seyrek işlemler için. Bakiyeler onu yine sayar.",
-"Cadangan lengkap ditampilkan sebagai kode QR untuk dipindai perangkat lain. Tidak lewat internet.": "Tam yedek, başka bir cihazın taraması için QR kodları olarak gösterilir. İnternetten geçmez.",
 "Pindai kode QR dari perangkat lain dengan kamera. Uangku bertanya dulu sebelum mengganti isi browser ini.": "Başka bir cihazdaki QR kodlarını kamerayla tara. Uangku bu tarayıcıdakileri değiştirmeden önce sorar.",
 ". Uang masuk, uang keluar, dan saldo tetap menghitungnya.": ". Giren para, çıkan para ve bakiyeler onu yine sayar.",
 "Dikecualikan dari laporan:": "Raporlardan hariç tutulan:",
@@ -5584,5 +5583,14 @@
 "belum ada pemasukan atau pengeluaran tercatat.": "henüz kayıtlı gelir veya harcama yok.",
 "pemasukan {0} · pengeluaran {1}": "gelir {0} · harcama {1}",
 "Mau tanya sesuatu? Tulis di “Pertanyaanmu (boleh kosong)” atau pilih salah satu contoh pertanyaan. Pertanyaannya ikut di baris pertama teks yang disalin.": "Bir sorun mu var? “Sorun (boş bırakılabilir)” alanına yaz ya da örnek sorulardan birini seç. Soru, kopyalanan metnin ilk satırına girer.",
-"Ringkasan untuk AI menyebut berapa catatan bulan itu yang masih “Perlu dicek”, supaya AI tahu angkanya bisa bertambah. Teksnya juga menyebut pemasukan dan pengeluaran bulan lalu, dan meminta AI menjelaskan dari angka Uangku saja, tanpa menghitung ulang atau menebak. Kalau bulan itu belum ada pemasukan atau pengeluaran terkonfirmasi, pratinjau SankeyMATIC bilang diagramnya masih kosong.": "Yapay zekâ için özet o ayın kayıtlarından kaçının hâlâ “Kontrol gerekli” olduğunu söyler, böylece yapay zekâ rakamların artabileceğini bilir. Metin geçen ayın gelir ve harcamasını da verir ve yapay zekâdan yalnızca Uangku rakamlarıyla, yeniden hesaplamadan veya tahmin etmeden açıklamasını ister. O ay henüz onaylı gelir veya harcama yoksa SankeyMATIC önizlemesi şemanın hâlâ boş olduğunu söyler."
+"Ringkasan untuk AI menyebut berapa catatan bulan itu yang masih “Perlu dicek”, supaya AI tahu angkanya bisa bertambah. Teksnya juga menyebut pemasukan dan pengeluaran bulan lalu, dan meminta AI menjelaskan dari angka Uangku saja, tanpa menghitung ulang atau menebak. Kalau bulan itu belum ada pemasukan atau pengeluaran terkonfirmasi, pratinjau SankeyMATIC bilang diagramnya masih kosong.": "Yapay zekâ için özet o ayın kayıtlarından kaçının hâlâ “Kontrol gerekli” olduğunu söyler, böylece yapay zekâ rakamların artabileceğini bilir. Metin geçen ayın gelir ve harcamasını da verir ve yapay zekâdan yalnızca Uangku rakamlarıyla, yeniden hesaplamadan veya tahmin etmeden açıklamasını ister. O ay henüz onaylı gelir veya harcama yoksa SankeyMATIC önizlemesi şemanın hâlâ boş olduğunu söyler.",
+"Cadangan lengkap sebagai satu file lewat menu Bagikan, atau sebagai kode QR untuk dipindai perangkat lain.": "Tam yedek, Paylaş menüsüyle tek bir dosya olarak ya da başka bir cihazın tarayacağı QR kodları olarak.",
+"Paling cepat: kirim sebagai satu file": "En hızlısı: tek dosya olarak gönder",
+"Bisa juga lewat satu file": "Tek bir dosyayla da olur",
+"Satu file cadangan lengkap, foto bukti ikut. Di perangkat lain, buka menu akun, pilih “Pulihkan cadangan”, lalu pilih filenya. Lewat AirDrop atau kabel, file pindah langsung antar perangkatmu. Aplikasi lain di menu bagikan, misalnya chat atau penyimpanan awan, bisa menyimpannya di server mereka.": "Fiş fotoğrafları dahil tek bir tam yedek dosyası. Diğer cihazda hesap menüsünü açın, “Yedeği geri yükle”yi seçin ve dosyayı seçin. AirDrop ya da kabloyla dosya doğrudan cihazlarınız arasında gider. Paylaş menüsündeki sohbet ya da bulut depolama gibi diğer uygulamalar onu kendi sunucularında tutabilir.",
+"Kirim sebagai file": "Dosya olarak gönder",
+"Atau pindai kode QR": "Ya da QR kodlarını tarayın",
+"Foto bukti tidak ikut lewat kode QR.": "Fiş fotoğrafları QR kodlarıyla gitmez.",
+"Dapat file cadangan dari perangkat lain, misalnya lewat AirDrop? Pilih “Pakai file cadangan”.": "Başka bir cihazdan, örneğin AirDrop ile bir yedek dosyası mı aldınız? “Yedek dosyası kullan”ı seçin.",
+"Pakai file cadangan": "Yedek dosyası kullan"
 }

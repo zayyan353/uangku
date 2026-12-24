@@ -4673,7 +4673,6 @@
 "Laporan": "Reports",
 "Pilihan laporan belum tersimpan.": "The report choice is not saved yet.",
 "Untuk transaksi yang jarang terjadi. Saldo tetap menghitungnya.": "For rare transactions. Balances still count it.",
-"Cadangan lengkap ditampilkan sebagai kode QR untuk dipindai perangkat lain. Tidak lewat internet.": "The full backup is shown as QR codes for another device to scan. It doesn't go over the internet.",
 "Pindai kode QR dari perangkat lain dengan kamera. Uangku bertanya dulu sebelum mengganti isi browser ini.": "Scan the QR codes from another device with the camera. Uangku asks first before replacing what is in this browser.",
 ". Uang masuk, uang keluar, dan saldo tetap menghitungnya.": ". Money in, money out and balances still count it.",
 "Dikecualikan dari laporan:": "Excluded from reports:",
@@ -5584,5 +5583,14 @@
 "belum ada pemasukan atau pengeluaran tercatat.": "no income or spending recorded yet.",
 "pemasukan {0} · pengeluaran {1}": "income {0} · spending {1}",
 "Mau tanya sesuatu? Tulis di “Pertanyaanmu (boleh kosong)” atau pilih salah satu contoh pertanyaan. Pertanyaannya ikut di baris pertama teks yang disalin.": "Have a question? Write it in “Your question (optional)” or pick one of the example questions. The question goes on the first line of the copied text.",
-"Ringkasan untuk AI menyebut berapa catatan bulan itu yang masih “Perlu dicek”, supaya AI tahu angkanya bisa bertambah. Teksnya juga menyebut pemasukan dan pengeluaran bulan lalu, dan meminta AI menjelaskan dari angka Uangku saja, tanpa menghitung ulang atau menebak. Kalau bulan itu belum ada pemasukan atau pengeluaran terkonfirmasi, pratinjau SankeyMATIC bilang diagramnya masih kosong.": "The summary for AI says how many of that month's records still “Needs checking”, so the AI knows the figures may grow. It also gives last month's income and spending, and asks the AI to explain from Uangku's figures only, without recalculating or guessing. If that month has no confirmed income or spending yet, the SankeyMATIC preview says the diagram is still empty."
+"Ringkasan untuk AI menyebut berapa catatan bulan itu yang masih “Perlu dicek”, supaya AI tahu angkanya bisa bertambah. Teksnya juga menyebut pemasukan dan pengeluaran bulan lalu, dan meminta AI menjelaskan dari angka Uangku saja, tanpa menghitung ulang atau menebak. Kalau bulan itu belum ada pemasukan atau pengeluaran terkonfirmasi, pratinjau SankeyMATIC bilang diagramnya masih kosong.": "The summary for AI says how many of that month's records still “Needs checking”, so the AI knows the figures may grow. It also gives last month's income and spending, and asks the AI to explain from Uangku's figures only, without recalculating or guessing. If that month has no confirmed income or spending yet, the SankeyMATIC preview says the diagram is still empty.",
+"Cadangan lengkap sebagai satu file lewat menu Bagikan, atau sebagai kode QR untuk dipindai perangkat lain.": "The full backup as one file through the Share menu, or as QR codes for another device to scan.",
+"Paling cepat: kirim sebagai satu file": "Fastest: send it as one file",
+"Bisa juga lewat satu file": "You can also use one file",
+"Satu file cadangan lengkap, foto bukti ikut. Di perangkat lain, buka menu akun, pilih “Pulihkan cadangan”, lalu pilih filenya. Lewat AirDrop atau kabel, file pindah langsung antar perangkatmu. Aplikasi lain di menu bagikan, misalnya chat atau penyimpanan awan, bisa menyimpannya di server mereka.": "One full backup file, receipt photos included. On the other device, open the account menu, choose “Restore backup” and pick the file. With AirDrop or a cable the file goes straight between your devices. Other apps in the share menu, such as chat or cloud storage, may keep it on their servers.",
+"Kirim sebagai file": "Send as a file",
+"Atau pindai kode QR": "Or scan the QR codes",
+"Foto bukti tidak ikut lewat kode QR.": "Receipt photos don't go through the QR codes.",
+"Dapat file cadangan dari perangkat lain, misalnya lewat AirDrop? Pilih “Pakai file cadangan”.": "Got a backup file from another device, for example by AirDrop? Choose “Use a backup file”.",
+"Pakai file cadangan": "Use a backup file"
 }

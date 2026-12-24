@@ -522,6 +522,8 @@ def run_qr_transfer(browser, args, output, mobile):
     errors = []
     page.on('pageerror', lambda err: errors.append(str(err)))
     try:
+        # Whatever browser runs this, "Kirim sebagai file" falls back to the download here.
+        page.add_init_script('delete Navigator.prototype.share; delete Navigator.prototype.canShare;')
         page.goto(args.url, wait_until='networkidle')
         expect(title(page)).to_be_visible()
         page.get_by_role('button', name='Menu akun', exact=True).click()
@@ -537,6 +539,11 @@ def run_qr_transfer(browser, args, output, mobile):
         # Dark modules on a white field whatever the theme, so a camera can read it.
         fill = dialog.locator('.qr-code-field').evaluate('el => getComputedStyle(el).fill')
         assert fill in ('rgb(255, 255, 255)', '#fff', '#ffffff'), fill
+        # MW-355a: the single file (photos included) is offered beside the codes, first when there are many codes.
+        file_route = dialog.get_by_test_id('qr-send-file')
+        expect(file_route).to_be_visible()
+        expect(file_route.get_by_role('button', name='Kirim sebagai file', exact=True)).to_be_visible()
+        expect(file_route).to_contain_text('AirDrop')
         page.screenshot(path=str(output / f'{label}-qr-send.png'), full_page=False)
         if total > 1:
             dialog.get_by_role('button', name='Jeda', exact=True).click()
@@ -545,15 +552,24 @@ def run_qr_transfer(browser, args, output, mobile):
             expect(count).to_have_attribute('data-index', str(before % total + 1))
         dialog.get_by_role('button', name='Selesai', exact=True).click()
         expect(dialog).to_have_count(0)
+        # "Kirim sebagai file" closes the codes and hands over the same full backup (here a download, since the test
+        # browser has no share sheet for files).
+        page.get_by_role('button', name='Menu akun', exact=True).click()
+        page.get_by_role('button', name='Kirim ke perangkat lain', exact=True).click()
+        with page.expect_download() as download:
+            dialog.get_by_test_id('qr-send-file').get_by_role('button', name='Kirim sebagai file', exact=True).click()
+        assert download.value.suggested_filename.endswith('.json'), download.value.suggested_filename
+        expect(dialog).to_have_count(0)
         page.get_by_role('button', name='Menu akun', exact=True).click()
         page.get_by_role('button', name='Terima dari perangkat lain', exact=True).click()
         receive = page.get_by_role('dialog', name='Terima dari perangkat lain', exact=True)
         expect(receive.get_by_role('button', name='Buka kamera', exact=True)).to_be_visible()
         expect(receive.get_by_test_id('qr-receive')).to_have_attribute('data-state', 'idle')
+        expect(receive.get_by_role('button', name='Pakai file cadangan', exact=True)).to_be_visible()
         receive.get_by_role('button', name='Batal', exact=True).click()
         expect(receive).to_have_count(0)
         assert not errors, errors
-        return {'name': f'{label}-qr-transfer', 'status': 'passed', 'checks': ['MW-325a send dialog', f'{total} codes', 'receive dialog opens']}
+        return {'name': f'{label}-qr-transfer', 'status': 'passed', 'checks': ['MW-325a send dialog', f'{total} codes', 'MW-355a file route', 'receive dialog opens']}
     except Exception:
         page.screenshot(path=str(output / f'{label}-qr-transfer-failure.png'), full_page=True)
         raise
