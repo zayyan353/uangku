@@ -1,6 +1,6 @@
 /* MW-71: token warna/ukuran, elemen dasar, cincin fokus, kerangka aplikasi, komponen umum. Bagian 1 dari 11; urutan impor di src/styles.css. */
 :root {
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: var(--text);
   background: var(--canvas);
   font-synthesis: none;

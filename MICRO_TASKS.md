@@ -10056,3 +10056,13 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `qrTransfer.test.ts` (kode Biasa terbaca di gambar buram dan di gambar redup), `kerangka_browser.py`
   (perkiraan tiga ukuran tampil).
   *Belum terbukti:* kamera sungguhan.
+
+- [x] **MW-357a — Font sistem jadi font resmi (temuan impeccable)** (XS)
+  Pemolesan akhir dimulai dengan `impeccable detect` (paket npm `impeccable` 4.13.20, Apache-2.0, dijalankan di
+  komputer kerja saja, tidak masuk ke repo, tanpa kirim data pemakaian). Pemindaian kode di `src/` menemukan satu hal:
+  `font-family` di `dasar.css` menyebut Inter, font yang terlalu umum dan sebenarnya tidak pernah dimuat. Inter
+  dihapus dari daftar dan `system-ui` jadi nama pertama, sesuai usulan panduan desain bagian 4. Di iPhone, iPad dan
+  Windows tampilan tidak berubah, karena di sana Inter memang tidak terpasang. Pemindaian halaman yang sudah tampil
+  (kontras, ukuran tombol, teks terpotong) butuh Chrome di komputer kerja, jadi tidak dijalankan; cek anti-slop
+  terakhir melihat halaman yang tampil.
+  *Tes:* `styles.test.ts` (daftar font sistem, tidak ada Inter, tidak ada berkas font).
