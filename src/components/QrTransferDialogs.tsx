@@ -10,7 +10,7 @@ const DEFAULT_MS: Record<QrDensity, number> = { padat: 1000, biasa: 1000, besar:
 const DENSITY_HELP: Record<QrDensity, string> = {
   padat: 'Kode paling sedikit, untuk kamera yang tajam dan ruangan terang. Kalau banyak yang terlewat, pilih “Biasa” atau “Kamera jelek”.',
   biasa: 'Untuk kamera biasa, juga kalau gambarnya agak buram atau ruangannya redup. Kode yang terlewat muncul lagi di putaran berikutnya. Kalau masih susah terbaca, pilih “Kamera jelek”.',
-  besar: 'Kode lebih besar dan berganti lebih pelan, untuk kamera yang buram atau ruangan yang redup. Kode yang sudah terbaca di penerima tetap tersimpan.',
+  besar: 'Kode lebih besar, untuk kamera yang buram atau ruangan yang redup. Kecepatannya mulai dari “Pelan (1,5 detik)”, dan bisa diubah. Kode yang sudah terbaca di penerima tetap tersimpan.',
 };
 /** The camera picture is read at most this wide. The centre of the picture is read at full sharpness on every other look. */
 const SCAN_WIDTH = 720;
@@ -60,6 +60,11 @@ function SendAsFile({ onSendFile, many }: { onSendFile: () => void; many: boolea
   </section>;
 }
 
+/** MW-359b: the speed's own name, so each estimate says how fast it counts the codes. */
+function speedLabel(ms: number): string {
+  return SPEEDS.find(option => option.ms === ms)?.label ?? SPEEDS[1].label;
+}
+
 /** "1 menit 30 detik" or "45 detik", for how long one round of codes takes. */
 function duration(ms: number): string {
   const seconds = Math.max(1, Math.round(ms / 1000));
@@ -96,6 +101,8 @@ export function QrSendDialog({ load, onClose, onSendFile }: { load: () => Promis
     return () => window.clearInterval(timer);
   }, [paused, length, speed]);
   const index = shown ? shown[position % shown.length] : position % Math.max(1, count);
+  // MW-359b: the chosen size at the chosen speed, every other size at the speed it starts with, each speed named.
+  const paceOf = (value: QrDensity) => value === density ? speed : DEFAULT_MS[value];
   function chooseDensity(next: QrDensity) {
     if (next === density) return;
     // The numbers change with the size, so a typed list of missing codes no longer fits.
@@ -131,7 +138,7 @@ export function QrSendDialog({ load, onClose, onSendFile }: { load: () => Promis
         <div className="qr-transfer-estimates" data-testid="qr-send-estimates">
           <p className="field-help">Satu putaran tanpa ada yang terlewat:</p>
           <ul>{DENSITIES.map(([value, label]) => <li key={value} className={value === density ? 'active' : undefined}>
-            <span>{label}</span>: <span>{duration(qrCodeCount(set.pieces, value) * (value === density ? speed : DEFAULT_MS[value]))}</span>
+            <span>{label}</span>: <span>{duration(qrCodeCount(set.pieces, value) * paceOf(value))}</span> · <span className="qr-transfer-pace">{speedLabel(paceOf(value))}</span>
           </li>)}</ul>
           {onSendFile && length * speed > LONG_ROUND_MS && <p className="field-help">Kalau terasa terlalu lama, kirim sebagai file di atas.</p>}
         </div>

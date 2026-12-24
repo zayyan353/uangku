@@ -5599,7 +5599,7 @@
 "Ukuran kode": "Kod boyutu",
 "Kamera jelek": "Kötü kamera",
 "Kecepatan": "Hız",
-"Kode lebih besar dan berganti lebih pelan, untuk kamera yang buram atau ruangan yang redup. Kode yang sudah terbaca di penerima tetap tersimpan.": "Bulanık bir kamera ya da loş bir oda için daha büyük ve daha yavaş değişen kodlar. Alıcının okuduğu kodlar saklanır.",
+"Kode lebih besar, untuk kamera yang buram atau ruangan yang redup. Kecepatannya mulai dari “Pelan (1,5 detik)”, dan bisa diubah. Kode yang sudah terbaca di penerima tetap tersimpan.": "Bulanık bir kamera ya da loş bir oda için daha büyük kodlar. Hız “Yavaş (1,5 saniye)” ile başlar ve değiştirilebilir. Alıcının okuduğu kodlar saklanır.",
 "Kode {0} dari {1}{2}{3}": "Kod {0} / {1}{2}{3}",
 "· satu putaran sekitar {0}": "· bir tur yaklaşık {0} sürer",
 "· hanya {0} kode yang belum terbaca": "· yalnızca henüz okunmamış {0} kod",

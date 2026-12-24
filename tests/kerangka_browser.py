@@ -592,6 +592,18 @@ def run_qr_transfer(browser, args, output, mobile):
         dialog.get_by_role('button', name='Kamera jelek', exact=True).click()
         expect(dialog.get_by_role('button', name='Kamera jelek', exact=True)).to_have_attribute('aria-pressed', 'true')
         expect(speed).to_have_value('1500')
+        # MW-359b: each estimate names the speed it counts with, and the chosen size uses the chosen speed, so its
+        # time matches the round shown under the code.
+        active = estimates.locator('li.active')
+        expect(active).to_contain_text('Pelan (1,5 detik)')
+        speed.select_option('1000')
+        expect(active).to_contain_text('Sedang (1 detik)')
+        round_time = active.locator('span').nth(1).inner_text()
+        if int(count.get_attribute('data-count')) > 1:
+            expect(count).to_contain_text(f'satu putaran sekitar {round_time}')
+        for item in estimates.locator('li:not(.active)').all():
+            expect(item).to_contain_text('Sedang (1 detik)')
+        speed.select_option('1500')
         big_total = int(count.get_attribute('data-count'))
         assert big_total >= total, (big_total, total)
         big_box = dialog.locator('svg.qr-code').get_attribute('viewBox')
