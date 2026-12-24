@@ -5597,7 +5597,6 @@
 "Ukuran kode": "Kod boyutu",
 "Kamera jelek": "Kötü kamera",
 "Kecepatan": "Hız",
-"Kode yang terlewat muncul lagi di putaran berikutnya. Kalau kamera penerima susah membaca, pilih “Kamera jelek”: kodenya lebih besar dan lebih jarang, jumlahnya lebih banyak.": "Kaçırılan kodlar bir sonraki turda yeniden gelir. Alıcı kamera okumakta zorlanırsa “Kötü kamera”yı seçin: kodlar daha büyük ve seyrek olur, sayıları artar.",
 "Kode lebih besar dan berganti lebih pelan, untuk kamera yang buram atau ruangan yang redup. Kode yang sudah terbaca di penerima tetap tersimpan.": "Bulanık bir kamera ya da loş bir oda için daha büyük ve daha yavaş değişen kodlar. Alıcının okuduğu kodlar saklanır.",
 "Kode {0} dari {1}{2}{3}": "Kod {0} / {1}{2}{3}",
 "· satu putaran sekitar {0}": "· bir tur yaklaşık {0} sürer",
@@ -5614,5 +5613,8 @@
 "Taruh kodenya di dalam kotak. Kalau banyak yang terlewat, pilih “Kamera jelek” atau kecepatan yang lebih pelan di perangkat pengirim.": "Kodu karenin içinde tutun. Çok kod kaçırılırsa gönderen cihazda “Kötü kamera”yı ya da daha yavaş bir hızı seçin.",
 "Ada kode QR dari pengiriman lain. Tutup salah satu layar pengirim, lalu pindai lagi. Kode yang sudah terbaca tetap tersimpan.": "Başka bir aktarımdan QR kodları var. Gönderen ekranlardan birini kapatın, sonra yeniden tarayın. Okunan kodlar saklanır.",
 "Kode paling sedikit, untuk kamera yang tajam dan ruangan terang. Kalau banyak yang terlewat, pilih “Biasa” atau “Kamera jelek”.": "En az kod; keskin bir kamera ve aydınlık bir oda için. Çok kod kaçırılırsa “Normal”i ya da “Kötü kamera”yı seçin.",
-"Padat": "Yoğun"
+"Padat": "Yoğun",
+"Untuk kamera biasa, juga kalau gambarnya agak buram atau ruangannya redup. Kode yang terlewat muncul lagi di putaran berikutnya. Kalau masih susah terbaca, pilih “Kamera jelek”.": "Sıradan bir kamera için, görüntü biraz bulanık ya da oda loş olsa da. Kaçırılan kodlar bir sonraki turda yeniden gelir. Hâlâ zor okunuyorsa “Kötü kamera”yı seçin.",
+"Satu putaran tanpa ada yang terlewat:": "Hiçbir kod kaçırılmadan bir tur:",
+"Kalau terasa terlalu lama, kirim sebagai file di atas.": "Bu çok uzun geliyorsa yukarıdan dosya olarak gönderin."
 }

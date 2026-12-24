@@ -75,7 +75,7 @@ describe('MW-325a: moving a backup with QR codes', () => {
     const dense = set.frames('biasa'), big = set.frames('besar');
     expect(dense).toHaveLength(qrCodeCount(set.pieces, 'biasa'));
     expect(big).toHaveLength(set.pieces);
-    expect(big.length).toBeGreaterThan(dense.length * 2);
+    expect(big.length).toBeGreaterThan(dense.length);
     const receiver = createQrReceiver();
     // Half the dense codes, then the rest as big codes: nothing read is lost and the count follows the new size.
     const half = Math.floor(dense.length / 2);
@@ -133,10 +133,14 @@ describe('MW-325a: moving a backup with QR codes', () => {
       for (let i = 0; i < size * size; i++) pixels.fill(blurred[i], i * 4, i * 4 + 3), pixels[i * 4 + 3] = 255;
       return jsQR(pixels, size, size, { inversionAttempts: 'dontInvert' });
     };
-    const big = set.frames('besar')[1], dense = set.frames('padat')[1];
+    const big = set.frames('besar')[1], usual = set.frames('biasa')[1], dense = set.frames('padat')[1];
     for (const [radius, dark, light] of [[1, 80, 150], [2, 0, 255]]) {
       expect(camera(big, radius, dark, light)?.binaryData).toEqual(bytesOf(big));
       expect(camera(dense, radius, dark, light)).toBeNull();
     }
+    // MW-356b: "Biasa" is read off a picture that is blurred or dim, one at a time; blurred and dim together is left
+    // to "Kamera jelek".
+    expect(camera(usual, 1, 80, 150)?.binaryData).toEqual(bytesOf(usual));
+    expect(camera(usual, 1, 0, 255)?.binaryData).toEqual(bytesOf(usual));
   });
 });

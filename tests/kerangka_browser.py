@@ -554,6 +554,11 @@ def run_qr_transfer(browser, args, output, mobile):
         # the pace; a typed list of missing codes cycles only those.
         speed = dialog.get_by_role('combobox', name='Kecepatan')
         expect(speed).to_have_value('1000')
+        # MW-356b: the time one round takes is shown for every size before anything is scanned.
+        estimates = dialog.get_by_test_id('qr-send-estimates')
+        expect(estimates.locator('li')).to_have_count(3)
+        for size in ('Padat: ', 'Biasa: ', 'Kamera jelek: '):
+            expect(estimates).to_contain_text(size)
         dense_box = dialog.locator('svg.qr-code').get_attribute('viewBox')
         dialog.get_by_role('button', name='Kamera jelek', exact=True).click()
         expect(dialog.get_by_role('button', name='Kamera jelek', exact=True)).to_have_attribute('aria-pressed', 'true')
