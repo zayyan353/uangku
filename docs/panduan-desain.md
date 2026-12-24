@@ -106,13 +106,12 @@ pergeseran nada kecil di dalam satu warna yang sama.
 
 - **Satu keluarga huruf** untuk seluruh antarmuka. Huruf monospace hanya kalau
   ada alasan tertulis (misalnya kode pengenal mutasi), bukan untuk gaya.
-- **Pilihan font menunggu MW-72.** `font-family` sekarang menyebut Inter, tapi
-  Inter tidak dimuat, jadi yang tampil adalah font sistem (SF Pro di iPhone,
-  Segoe UI di Windows). Usulan: jadikan font sistem pilihan resmi dan hapus
-  nama Inter dari daftar, karena font sistem tajam di HP, angkanya mendukung
-  `tabular-nums`, dan tidak menambah ukuran build satu file. Kalau nanti ingin
-  font sendiri, pilih karena cocok dengan watak di bagian 1, muat secara lokal,
-  dan catat alasannya di MW-72.
+- **Font sistem adalah font resmi (MW-357a).** Uangku memakai huruf antarmuka
+  perangkat itu sendiri: SF Pro di iPhone, iPad dan Mac, Segoe UI di Windows,
+  Roboto di Android. Font ini tajam di HP, angkanya mendukung `tabular-nums`,
+  dan tidak menambah ukuran build satu file. Nama Inter dihapus dari daftar,
+  karena Inter tidak pernah dimuat. Kalau nanti ingin font sendiri, pilih karena
+  cocok dengan watak di bagian 1, muat secara lokal, dan catat alasannya.
 - **Skala ukuran tetap:** `--text-xs` 11, `--text-sm` 12, `--text-md` 13,
   `--text-base` 14, `--text-lg` 15, `--text-xl` 16, lalu ukuran angka kartu
   (24 sampai 28) dan judul halaman (28 sampai 34). Tidak menambah ukuran di luar
@@ -414,7 +413,7 @@ daftar kerja untuk tahap merapikan, satu MW per fungsi.
 | 25 aturan memakai berat 700, termasuk judul halaman | Beberapa file CSS | 600 untuk judul, 700 hanya nama merek |
 | Jarak huruf negatif pada teks 13 sampai 19px | `.section-title`, `.panel-header h2`, `.modal-header h2`, `.wallet-icon`, `.amount-input input` | 0 untuk teks di bawah 16px |
 | Label HURUF BESAR berjarak lebar | `.eyebrow`, `.brand-copy small`, teks "RUANG UANGMU" di sidebar, kepala tabel transaksi dan impor, label grup tanggal | Huruf kapital di awal saja |
-| `font-family` menyebut Inter tapi Inter tidak dimuat | `dasar.css` | Putuskan lewat MW-72 (bagian 4) |
+| `font-family` menyebut Inter tapi Inter tidak dimuat | `dasar.css` | Beres di MW-357a: font sistem (bagian 4) |
 | Tanda pisah panjang di kalimat | `CategoryAutomation.tsx` ("Saran — pilih sendiri"), dua kalimat di `TransactionModal.tsx` | Koma atau titik dua |
 | Banyak nilai di luar kelipatan 4 (7px muncul 33 kali, 9px 47 kali, 13px 41 kali, 22px 31 kali) | Banyak file | Ke langkah terdekat saat fungsi itu dirapikan |
 | Ukuran ikon tersebar dari 13 sampai 30px (15, 16, dan 18 paling sering, menu 20), ketebalan garis bawaan 2 kecuali satu tempat 1,5 | Komponen, `struktur.css` | 16 di teks dan tombol, 18 di menu, 24 sampai 30 hanya untuk ikon keadaan kosong, satu ketebalan |

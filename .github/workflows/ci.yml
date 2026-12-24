@@ -173,6 +173,11 @@ jobs:
           if ! timeout 240 python -m playwright install-deps chromium; then
             echo "::warning::Paket sistem/font tambahan untuk browser tidak terpasang (mirror Ubuntu tidak terjangkau). Tes dijalankan dengan paket bawaan runner."
           fi
+          # MW-357a: font sistem di runner diarahkan ke Inter, sama seperti Firefox dan WebKit.
+          if ! timeout 120 sudo apt-get install -y --no-install-recommends fonts-inter; then
+            echo "::warning::Inter tidak terpasang (mirror Ubuntu tidak terjangkau). Font sistem runner dipakai apa adanya."
+          fi
+          bash .github/scripts/font-sistem-ci.sh
       - name: Pasang browser pengujian (Firefox, WebKit)
         if: matrix.browser != 'chromium'
         # Firefox dan WebKit butuh pustaka sistemnya; tanpa itu tes tidak bisa jalan sama sekali.
@@ -216,6 +221,7 @@ jobs:
             install_system 420
           fi
           fc-match Inter
+          bash .github/scripts/font-sistem-ci.sh
       - name: Uji build produksi dengan data sintetis
         env:
           UANGKU_TEST_URL: http://127.0.0.1:4173

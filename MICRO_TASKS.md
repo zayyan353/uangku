@@ -10056,3 +10056,18 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `qrTransfer.test.ts` (kode Biasa terbaca di gambar buram dan di gambar redup), `kerangka_browser.py`
   (perkiraan tiga ukuran tampil).
   *Belum terbukti:* kamera sungguhan.
+
+- [x] **MW-357a — Font sistem jadi font resmi (temuan impeccable)** (XS)
+  Pemolesan akhir dimulai dengan `impeccable detect` (paket npm `impeccable` 4.13.20, Apache-2.0, dijalankan di
+  komputer kerja saja, tidak masuk ke repo, tanpa kirim data pemakaian). Pemindaian kode di `src/` menemukan satu hal:
+  `font-family` di `dasar.css` menyebut Inter, font yang terlalu umum dan sebenarnya tidak pernah dimuat. Inter
+  dihapus dari daftar dan `system-ui` jadi nama pertama, sesuai usulan panduan desain bagian 4. Di iPhone, iPad dan
+  Windows tampilan tidak berubah, karena di sana Inter memang tidak terpasang. Pemindaian halaman yang sudah tampil
+  (kontras, ukuran tombol, teks terpotong) butuh Chrome di komputer kerja, jadi tidak dijalankan; cek anti-slop
+  terakhir melihat halaman yang tampil.
+  Tes browser di CI memasang Inter sebagai pengganti font sistem HP. Tanpa Inter di daftar, Firefox dan WebKit di
+  runner jatuh ke DejaVu Sans yang jauh lebih lebar, dan menu akun dengan huruf "Lebih besar" di layar 320 px melebar.
+  Itu bukan yang dilihat pemakai, jadi `.github/scripts/font-sistem-ci.sh` mengarahkan `system-ui` dan `sans-serif` ke Inter
+  di runner Chromium, Firefox, dan WebKit (di Chromium, font sistem runner sempat bikin geser kartu Rekap meleset).
+  *Tes:* `styles.test.ts` (daftar font sistem, tidak ada Inter, tidak ada berkas font), `theme_browser.py`
+  (huruf lebih besar di 320 px tanpa geser ke samping) di Firefox dan WebKit.
