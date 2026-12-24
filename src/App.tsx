@@ -7,7 +7,7 @@ import { findTransferPairs, pairKey, transferFromPair, type TransferPairSuggesti
 import TransactionModal, { type TxMode, type EntrySaveOptions } from './components/TransactionModal';
 import { Activity, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  ArrowLeftRight, ArrowRight, CheckCheck, CheckCircle2, ChevronLeft, ChevronRight, CircleHelp,
+  ArrowLeftRight, CheckCheck, CheckCircle2, ChevronLeft, ChevronRight, CircleHelp,
   AlertTriangle, Download, History, Info, Leaf, Plus,
   Tags, Wallet as WalletIcon, X,
 } from 'lucide-react';
@@ -1360,9 +1360,9 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   }
   // A ledger without a single entry gets a way in instead of panels of Rp 0.
   const startGuide = !data.demo && activeState.entries.length === 0 ? <section className="panel start-guide" data-testid="start-guide" aria-labelledby="start-guide-title"><div className="panel-header"><div><h2 id="start-guide-title">Mulai dari sini</h2><p>Hitungan saldo dan rincian arus muncul setelah ada catatan pertama.</p></div></div><ol className="start-steps">
-    <li><span className="start-step-text"><strong>Isi saldo awal dompet</strong><span>Tulis saldo yang ada sekarang supaya angka berikutnya berangkat dari titik yang benar.</span></span><button className="button secondary small" onClick={() => navigate('wallets')}>Buka Dompet <ArrowRight size={16} /></button></li>
+    <li><span className="start-step-text"><strong>Isi saldo awal dompet</strong><span>Tulis saldo yang ada sekarang supaya angka berikutnya berangkat dari titik yang benar.</span></span><button className="button secondary small" onClick={() => navigate('wallets')}>Buka Dompet</button></li>
     <li><span className="start-step-text"><strong>Catat transaksi pertama</strong><span>Satu catatan kecil sudah cukup untuk memulai.</span></span><button className="button secondary small" onClick={() => openTx('expense')}><Plus size={16} /> Catat sekarang</button></li>
-    <li><span className="start-step-text"><strong>Atau impor mutasi rekening</strong><span>Biar file dari bank yang mengisi catatannya.</span></span><button className="button secondary small" onClick={() => navigate('import')}>Buka Impor mutasi <ArrowRight size={16} /></button></li>
+    <li><span className="start-step-text"><strong>Atau impor mutasi rekening</strong><span>Biar file dari bank yang mengisi catatannya.</span></span><button className="button secondary small" onClick={() => navigate('import')}>Buka Impor mutasi</button></li>
   </ol><p className="field-help guide-hint">Mau tahu fitur lain? <button type="button" className="text-link" onClick={() => navigate('guide')}>Baca panduan</button></p></section> : undefined;
   /** From a category row on Ringkasan: the same wallet and period, searched by the category's name. */
   function openCategoryHistory(name: string) {
@@ -1372,8 +1372,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     if (categoryPreferences.settings.names.includes(name)) historyStore.setHistoryCategory(name); else historyStore.setQuery(name);
   }
   /** Review nudge and latest entries; on phones they follow the cashflow cards instead of closing the page. */
-  const overviewRecent = <>{pendingCount > 0 && <button className="pending-banner" onClick={() => openHistory('all', 'all', 'review')}><span className="pending-icon"><CircleHelp size={18} /></span><span className="pending-banner-copy"><strong>{pendingCount} catatan bisa dirapikan nanti</strong><span>{[pendingReview.type > 0 && `${pendingReview.type} jenis perlu dicek`, pendingReview.category > 0 && `${pendingReview.category} kategori belum diisi`].filter(Boolean).map(reason => `${reason}. `).join('').replace(/\. (?=\d)/g, ' · ')}Saldo sudah tercatat.</span></span><span className="pending-cta">Cek catatan <ArrowRight size={16} /></span></button>}
-    {!startGuide && <section className="panel transactions-panel"><div className="panel-header"><div><h2>Transaksi terbaru</h2><p>{dashboardWallet?.name ?? `Semua dompet ${currency}`} · {cashflowPeriod === 'all' ? 'Semua periode' : reportMonth}</p></div><button className="text-link" onClick={() => openHistory(cashflowScope, cashflowPeriod)}>Semua transaksi <ArrowRight size={16} /></button></div><TransactionTable entries={recentEntries.slice(0, 5)} state={state} data={data} onEdit={editEntry} onDetail={setAmountDetail} /></section>}</>;
+  const overviewRecent = <>{pendingCount > 0 && <button className="pending-banner" onClick={() => openHistory('all', 'all', 'review')}><span className="pending-icon"><CircleHelp size={18} /></span><span className="pending-banner-copy"><strong>{pendingCount} catatan bisa dirapikan nanti</strong><span>{[pendingReview.type > 0 && `${pendingReview.type} jenis perlu dicek`, pendingReview.category > 0 && `${pendingReview.category} kategori belum diisi`].filter(Boolean).map(reason => `${reason}. `).join('').replace(/\. (?=\d)/g, ' · ')}Saldo sudah tercatat.</span></span><span className="pending-cta">Cek catatan</span></button>}
+    {!startGuide && <section className="panel transactions-panel"><div className="panel-header"><div><h2>Transaksi terbaru</h2><p>{dashboardWallet?.name ?? `Semua dompet ${currency}`} · {cashflowPeriod === 'all' ? 'Semua periode' : reportMonth}</p></div><button className="text-link" onClick={() => openHistory(cashflowScope, cashflowPeriod)}>Semua transaksi</button></div><TransactionTable entries={recentEntries.slice(0, 5)} state={state} data={data} onEdit={editEntry} onDetail={setAmountDetail} /></section>}</>;
   // On a phone the Ringkasan reads top-down in the order things depend on each other:
   // currency, balance, scope and period, money in and out. Banners and the month field follow that order.
   // The untouched sample is not "unsaved work"; a demo the user has added to and stored keeps its real status.
@@ -1478,7 +1478,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           <div><span>Punya file cadangan?</span>{' '}<button type="button" className="text-link" onClick={() => restoreRef.current?.click()}>Pulihkan cadangan</button></div>
           {page !== 'guide' && <GuideIntro onOpenGuide={() => navigate('guide')} />}
         </div>
-        <button className="button ghost small" disabled={ledger.pending || ledger.dirty} onClick={startOwn}>Mulai pakai data sendiri <ArrowRight size={16} /></button>
+        <button className="button ghost small" disabled={ledger.pending || ledger.dirty} onClick={startOwn}>Mulai pakai data sendiri</button>
       </div>}
   </>;
   // MW-293: while "Transfer antar dompet" is open, its messages sit inside the dialog, so Urungkan is reachable by keyboard.
@@ -1683,7 +1683,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
               <button
                 className="text-link"
                 onClick={() => navigate('wallets')}
-              >Lihat semua <ArrowRight size={16} />
+              >Lihat semua
               </button>
             </div>
             <div className="wallet-list">{overviewWallets.map(w => {
@@ -1720,7 +1720,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
               className="text-link wallet-panel-more"
               data-testid="overview-more-wallets"
               onClick={() => navigate('wallets')}
-            >+{availableCurrencyWallets.length - overviewWallets.length} dompet lainnya <ArrowRight size={16} />
+            >+{availableCurrencyWallets.length - overviewWallets.length} dompet lainnya
             </button>}{availableCurrencyWallets.length > 0 &&
             <button
               className="wallet-panel-add"

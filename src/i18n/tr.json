@@ -311,6 +311,8 @@
 "Belum ada dompet aktif {0}.": "Henüz etkin {0} cüzdan yok.",
 "Belum ada dompet aktif": "Henüz etkin cüzdan yok",
 "dompet lainnya": "diğer cüzdan",
+"+{0} dompet lainnya": "+{0} diğer cüzdan",
+"Buka {0}": "{0} bölümünü aç",
 "Kategori pengeluaran terkonfirmasi": "Onaylı harcama kategorileri",
 "{0} · cakupan rekening yang dipilih.": "{0} · seçilen hesaplar.",
 "Seluruh catatan hingga hari ini": "Bugüne kadarki tüm kayıtlar",

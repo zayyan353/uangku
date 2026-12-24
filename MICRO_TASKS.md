@@ -10083,3 +10083,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   Keduanya ada di daftar pola slop panduan desain bagian 15. Spanduk sekarang memakai ikon info, dan template memakai
   ikon penanda (bookmark), sama dengan tombol simpan template di formulir yang sama.
   *Tes:* `styles.test.ts` (tidak ada ikon Sparkles, Zap, atau Bot di App dan formulir transaksi).
+
+- [x] **MW-358c — Tombol tanpa panah di ujung (temuan anti-slop)** (XS)
+  Sepuluh tombol dan tautan, misalnya "Lihat semua", "Semua transaksi", "Cek catatan", "+5 dompet lainnya", dan
+  "Mulai pakai data sendiri", diakhiri ikon panah. Panduan desain bagian 15 menyebut panah di setiap tombol sebagai
+  pola slop; teks tombolnya sudah bilang ke mana. Panahnya dihapus. Panah yang menunjukkan arah uang di pencari
+  pasangan transfer tetap ada.
+  *Tes:* `styles.test.ts` (tidak ada tombol yang diakhiri ikon panah); `kamus.test.ts` (dua teks tombol yang sekarang utuh punya terjemahan Inggris dan Turki).

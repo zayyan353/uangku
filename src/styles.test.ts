@@ -264,3 +264,13 @@ describe('anti-slop icons (MW-358b)', () => {
     expect(sources).not.toMatch(/\b(Sparkles?|Zap|WandSparkles|Bot)\b/);
   });
 });
+
+describe('anti-slop arrows (MW-358c)', () => {
+  it('puts no arrow icon at the end of buttons and links', () => {
+    // MW-358c: panduan-desain bagian 15, panah di setiap tombol. Arrows stay only where they show a direction.
+    const files = readdirSync('src/components').filter(name => name.endsWith('.tsx') && !name.includes('.test.'))
+      .map(name => `src/components/${name}`).concat('src/App.tsx');
+    const ending = files.filter(path => /<ArrowRight size=\{\d+\} *\/>\s*<\/button>|<ArrowRight size=\{\d+\} *\/>\s*\n\s*<\/button>/.test(readFileSync(path, 'utf8')));
+    expect(ending).toEqual([]);
+  });
+});
