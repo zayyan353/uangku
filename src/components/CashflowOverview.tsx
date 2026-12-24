@@ -71,7 +71,6 @@ export function CashflowBalance({ report, currency, month, period, scope, mobile
     <div className="balance-number"><span data-testid="cashflow-closing" data-amount={hidden ? undefined : closing ?? undefined}>{closing == null ? mobile ? 'Belum tersedia' : '—' : <PrivateAmount value={closing} currency={currency} />}</span></div>
     <div className="balance-meta"><WalletIcon size={16} /><span>{scope}</span></div>
     {mobile && <p className="balance-period">{periodCaption(report, month, period)}</p>}
-    <span className="balance-orbit orbit-one" /><span className="balance-orbit orbit-two" />
     {report && report.allRecordsBalance !== closing && <div className="balance-bottom"><span>Seluruh catatan: {<PrivateAmount value={report.allRecordsBalance} currency={currency} />} · termasuk tanggal masa depan</span></div>}
   </section>;
 }
