@@ -2586,6 +2586,22 @@ def check_overview_columns(page, case):
     return layout
 
 
+STRETCH_JS = """() => [...document.querySelectorAll('.overview-cards > *, .dashboard-columns > *')]
+  .filter(card => card.offsetParent !== null && card.children.length).map(card => {
+    const r = card.getBoundingClientRect(), content = Math.max(...[...card.children].filter(child => child.offsetParent !== null || getComputedStyle(child).position === 'fixed')
+      .map(child => child.getBoundingClientRect().bottom), r.top);
+    return { name: card.className, slack: Math.round(r.bottom - content - parseFloat(getComputedStyle(card).paddingBottom)) };
+  })"""
+
+
+def check_no_stretched_cards(page, where):
+    """MW-354a: no Ringkasan card is stretched more than 96px past its own content, open or closed."""
+    cards = page.evaluate(STRETCH_JS)
+    assert cards, where
+    stretched = [card for card in cards if card['slack'] > 104]
+    assert not stretched, (where, stretched)
+
+
 def overview_two_columns(case):
     """MW-222a/T14/MW-328c: above 1000px the Ringkasan cards sit in two columns with no hole beside or under a short
     card; wide charts span both; a card without a partner is wide; at 1000px and below one column."""
@@ -2600,12 +2616,23 @@ def overview_two_columns(case):
         expect(grid).to_have_class(re.compile(r'\bis-masonry\b'))
     page.wait_for_timeout(200)
     check_overview_columns(page, case)
+    check_no_stretched_cards(page, 'open')
+    # MW-354a: closing the category card beside Dompetmu leaves neither card stretched into an empty box.
+    category = page.locator('.category-panel .fold-header button[aria-expanded]').first
+    if category.count():
+        category.click()
+        page.wait_for_timeout(200)
+        check_no_stretched_cards(page, 'category closed')
+        category.click()
+        page.wait_for_timeout(200)
+        check_no_stretched_cards(page, 'category open')
     # Opening and closing cards changes their heights; the columns follow.
     toggles = grid.locator(':scope > .panel button[aria-expanded]')
     if toggles.count():
         toggles.first.click()
         page.wait_for_timeout(200)
         check_overview_columns(page, case)
+        check_no_stretched_cards(page, 'first card toggled')
         toggles.first.click()
         page.wait_for_timeout(200)
         check_overview_columns(page, case)

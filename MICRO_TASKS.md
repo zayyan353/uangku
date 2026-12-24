@@ -9996,3 +9996,14 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `receiptPhotoStore.test.ts`, `profileSwitch.test.ts` (id profil yang terbuka, dan profil pertama kalau
   daftar tidak terbaca), `cashflow_browser.py` (foto dan cadangan di profil pertama tetap sama).
   *Belum terbukti:* foto di profil kedua di browser sungguhan dan di Safari iPhone.
+- [x] **MW-354a — Kartu Ringkasan tidak melar jadi kotak kosong** (S)
+  Di laptop dan iPad mendatar, kartu yang pendek tidak lagi ditarik setinggi kartu panjang di sebelahnya. Kartu paling
+  banyak ditarik 96px; kalau dua kolom berakhir lebih jauh dari itu, kartu terakhir sebelum ujung yang tidak rata
+  tampil selebar halaman. Dompetmu dan Kategori pengeluaran ditumpuk kalau tingginya beda lebih dari 96px, baik saat
+  kartu kategori dibuka maupun ditutup. Tinggi kartu selalu diukur dalam posisi setengah lebar di frame yang sama,
+  jadi tata letaknya tidak bolak-balik. Nama toko dari baris kartu bank juga dirapikan: awalan pemroses pembayaran
+  ("PY/"), cabang sesudah garis miring, dan akhiran badan usaha ("A.S", "LTD STI") tidak ditampilkan.
+  *Tes:* `useMasonry.test.ts` (batas tarikan, pasangan ditumpuk, kartu terakhir dilebarkan, pairGrid),
+  `merchantKey.test.ts`, `cashflow_browser.py` (tidak ada kartu Ringkasan yang melar lebih dari 96px, kategori dibuka
+  dan ditutup).
+  *Belum terbukti:* di iPad dan Safari sungguhan; nama toko yang terpotong dari bank ("... KONT") tetap seperti aslinya.
