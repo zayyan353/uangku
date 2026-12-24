@@ -10071,3 +10071,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   di runner Chromium, Firefox, dan WebKit (di Chromium, font sistem runner sempat bikin geser kartu Rekap meleset).
   *Tes:* `styles.test.ts` (daftar font sistem, tidak ada Inter, tidak ada berkas font), `theme_browser.py`
   (huruf lebih besar di 320 px tanpa geser ke samping) di Firefox dan WebKit.
+
+- [x] **MW-358a — Kartu saldo tanpa lingkaran hiasan (temuan anti-slop)** (XS)
+  Cek anti-slop terakhir melihat situs live dengan data contoh di layar 1440 px dan 500 px, tema gelap. Kartu saldo
+  di Ringkasan punya dua lingkaran tipis di pojok kanan bawah yang tidak menjelaskan apa pun, pola "bercak di belakang
+  konten" di panduan desain bagian 15. Lingkarannya dihapus; warna kartu, isi, dan ukurannya tetap.
+  *Tes:* `styles.test.ts` (tidak ada `balance-orbit` di CSS maupun komponen).

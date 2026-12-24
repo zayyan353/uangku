@@ -36,8 +36,6 @@
 .balance-meta { color: #b9cdb7; display: flex; align-items: center; gap: 6px; position: relative; z-index: 1; font-size: var(--text-sm); }
 .balance-bottom { position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; padding-top: 12px; margin-top: 16px; border-top: 1px solid #b8cdba1c; color: #9fb8a1; font-size: var(--text-xs); }
 .balance-bottom svg { width: var(--icon-sm); height: var(--icon-sm); }
-.balance-orbit.orbit-one { right: -82px; bottom: -80px; }
-.balance-orbit.orbit-two { width: 280px; height: 280px; right: -126px; bottom: -124px; opacity: .35; }
 .stat-label { color: var(--text-muted); margin: 0 0 8px; display: block; font-size: var(--text-base); }
 .stat-foot { color: var(--text-muted); margin: 0; display: block; font-size: var(--text-sm); line-height: 1.6; }
 .stat-icon { border-radius: var(--radius-lg); display: grid; place-items: center; background: var(--icon-surface, #f0f5e8); color: var(--text-muted); width: 38px; height: 38px; margin-bottom: 16px; }

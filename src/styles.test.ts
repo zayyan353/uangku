@@ -248,3 +248,11 @@ describe('one block per breakpoint in each file (MW-64c)', () => {
     expect(repeated).toEqual(KEPT_APART);
   });
 });
+
+describe('anti-slop check (MW-358)', () => {
+  it('draws no decorative rings behind the balance', () => {
+    // MW-358a: the rings behind the balance said nothing (panduan-desain bagian 15, bercak di belakang konten).
+    expect(css).not.toContain('balance-orbit');
+    expect(readFileSync('src/components/CashflowOverview.tsx', 'utf8')).not.toContain('balance-orbit');
+  });
+});

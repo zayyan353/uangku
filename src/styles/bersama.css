@@ -470,7 +470,6 @@ fieldset.fieldset-contents { display: contents; }
   /* Kartu saldo berlatar gelap di layar; tanpa latar di kertas, teksnya dibuat gelap dan diberi garis. */
   .balance-card { background: none; border: 1px solid var(--line); }
   .balance-card, .balance-card :is(.balance-label, .balance-meta, .balance-bottom, .balance-period, .balance-number) { color: var(--text); }
-  .balance-orbit { display: none; }
 }
 
 /* MW-82: mode warna paksa (mis. Kontras Tinggi Windows). Latar diganti warna sistem, jadi keadaan
@@ -482,7 +481,6 @@ fieldset.fieldset-contents { display: contents; }
     outline: 2px solid Highlight; outline-offset: -2px;
   }
   .category-dot, .category-fill, .trend-bar, .value-history-bar, .spending-day { forced-color-adjust: none; }
-  .balance-orbit { display: none; }
 }
 
 /* MW-82: pengguna yang meminta kontras lebih: teks pendamping memakai warna teks utama. */
