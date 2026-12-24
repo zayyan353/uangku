@@ -248,3 +248,11 @@ describe('one block per breakpoint in each file (MW-64c)', () => {
     expect(repeated).toEqual(KEPT_APART);
   });
 });
+
+describe('anti-slop layout (MW-358e)', () => {
+  it('lets the upcoming items grow into the free room instead of a fixed narrow width', () => {
+    // MW-358e: di laptop satu-dua tagihan dulu kejepit 168 px di panel lebar, dan "Terlambat · Kemarin" turun baris.
+    expect(css).toMatch(/\.upcoming-item \{ flex: 1 0 168px; max-width: 280px;/);
+    expect(css).toMatch(/@media \(min-width: 761px\) \{ \.upcoming-item \{ flex-basis: 216px; \} \}/);
+  });
+});

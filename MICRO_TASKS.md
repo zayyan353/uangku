@@ -10071,3 +10071,11 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   di runner Chromium, Firefox, dan WebKit (di Chromium, font sistem runner sempat bikin geser kartu Rekap meleset).
   *Tes:* `styles.test.ts` (daftar font sistem, tidak ada Inter, tidak ada berkas font), `theme_browser.py`
   (huruf lebih besar di 320 px tanpa geser ke samping) di Firefox dan WebKit.
+
+- [x] **MW-358e — "Akan datang" melebar di tablet dan laptop (temuan anti-slop)** (XS)
+  Di layar 1440 px tiap tagihan di "Akan datang" tetap selebar 168 px di panel yang lebar, jadi satu-dua tagihan
+  kejepit di kiri dengan ruang kosong di kanan, dan "Terlambat · Kemarin" turun baris. Sekarang tiap tagihan mulai dari
+  168 px di HP dan 216 px mulai 761 px, lalu melebar mengisi ruang kosong sampai 280 px. Kalau tagihannya banyak,
+  daftarnya tetap digeser ke samping seperti sebelumnya.
+  *Tes:* `styles.test.ts` (aturan lebarnya); `cashflow_browser.py` upcoming (mulai 761 px tiap tagihan minimal 216 px
+  dan "Terlambat · 3 hari lalu" muat satu baris).

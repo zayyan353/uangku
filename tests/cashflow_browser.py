@@ -2861,6 +2861,13 @@ def upcoming(case):
     assert 'Pinjaman jauh' not in strip.inner_text()
     area = strip.bounding_box()
     assert area and area['x'] >= -1 and area['x'] + area['width'] <= case.width + 1, area
+    # MW-358e: on a tablet or laptop the items widen into the free room, so "Terlambat · 3 hari lalu" stays on one line.
+    if case.width >= 761:
+        boxes = [items.nth(index).bounding_box() for index in range(2)]
+        assert all(box and box['width'] >= 215 for box in boxes), boxes
+        when = items.nth(0).locator('.upcoming-when')
+        line = when.evaluate('el => parseFloat(getComputedStyle(el).lineHeight)')
+        assert when.bounding_box()['height'] <= line * 1.5, when.bounding_box()
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
     result = page.evaluate(TEXT_CONTRAST_JS)
     result['kind'] = 'upcoming'

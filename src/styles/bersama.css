@@ -542,7 +542,7 @@ fieldset.fieldset-contents { display: contents; }
 /* MW-194a: "Akan datang", a strip that scrolls sideways on a phone. */
 .upcoming-strip { min-width: 0; }
 .upcoming-list { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; list-style: none; margin: 8px 0 0; padding: 0 0 6px; overscroll-behavior-x: contain; }
-.upcoming-item { flex: 0 0 auto; width: 168px; scroll-snap-align: start; display: grid; gap: 2px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); min-width: 0; }
+.upcoming-item { flex: 1 0 168px; max-width: 280px; scroll-snap-align: start; display: grid; gap: 2px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); min-width: 0; }
 .upcoming-item.overdue { border-color: var(--readable-negative); }
 .upcoming-when { font-size: var(--text-sm); color: var(--text-muted); }
 .upcoming-item.overdue .upcoming-when { color: var(--readable-negative); font-weight: 600; }
@@ -550,6 +550,7 @@ fieldset.fieldset-contents { display: contents; }
 .upcoming-amount { font-weight: 600; }
 .upcoming-kind { font-size: var(--text-sm); color: var(--text-muted); }
 .upcoming-action { justify-self: start; margin-top: 6px; }
+@media (min-width: 761px) { .upcoming-item { flex-basis: 216px; } }
 
 /* MW-195a: pantau tempat belanja */
 .merchant-list > li { flex-wrap: wrap; }
