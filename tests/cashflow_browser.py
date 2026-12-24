@@ -2581,6 +2581,22 @@ def overview_two_columns(case):
         toggles.first.click()
         page.wait_for_timeout(200)
         check_overview_columns(page, case)
+    # MW-354r: turning a loaded page from landscape to portrait (and back) lays the cards out again: one full-width
+    # column with no card narrower than the grid or lying over another, then two columns again.
+    if case.width > 1000:
+        start = page.viewport_size
+        page.set_viewport_size({'width': 820, 'height': 1180})
+        page.wait_for_timeout(300)
+        layout = page.evaluate(OVERVIEW_LAYOUT)
+        assert not layout['masonry'], layout
+        cards = sorted(layout['cards'], key=lambda card: card['top'])
+        for card in cards:
+            assert card['left'] == 0 and abs(card['width'] - layout['width']) < 2, (card, layout)
+        for upper, lower in zip(cards, cards[1:]):
+            assert lower['top'] >= upper['bottom'] - 1, (upper, lower)
+        page.set_viewport_size(start)
+        page.wait_for_timeout(300)
+        check_overview_columns(page, case)
     # MW-328c: the full side menu fits a short screen (iPad mendatar as an installed app, and in Safari with its bars)
     # without scrolling on its own; the encouragement card is left out there.
     if case.width > 1000:
