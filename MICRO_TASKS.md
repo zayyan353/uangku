@@ -10104,3 +10104,13 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   daftarnya tetap digeser ke samping seperti sebelumnya.
   *Tes:* `styles.test.ts` (aturan lebarnya); `cashflow_browser.py` upcoming (mulai 761 px tiap tagihan minimal 216 px
   dan "Terlambat · 3 hari lalu" muat satu baris).
+
+- [x] **MW-359a — Kode QR tidak lagi ketiban teks di iPhone** (XS)
+  Di iPhone asli, di "Kirim ke perangkat lain", baris "Kode 9 dari 736", "Hanya kode yang belum terbaca", kolom
+  nomor, dan tombol "Tampilkan nomor ini" tergambar di atas kode QR, di ketiga ukuran. Safari di iPhone memberi SVG
+  kodenya tinggi nol di grid dialog, jadi semua yang di bawahnya naik ke atas kode. Sekarang kodenya ada di kotak
+  persegi yang tingginya diambil dari lebarnya sendiri, dan SVG mengisi kotak itu. Tes browser sebelumnya hanya
+  memeriksa lebar kode, dan mesin WebKit di tes tidak menunjukkan masalah ini.
+  *Tes:* `styles.test.ts` (kotak persegi dari padding, SVG mengisi kotaknya, tidak ada `height: auto` di SVG);
+  `kerangka_browser.py` qr-transfer (kode persegi minimal 200 px dan tidak ada bagian dialog kirim maupun terima yang
+  menumpuk, di HP, iPad tegak, iPad miring, laptop, dan di ukuran "Kamera jelek").

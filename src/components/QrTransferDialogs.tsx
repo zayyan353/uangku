@@ -29,10 +29,14 @@ const quiet = 4;
 function QrFrame({ frame, label }: { frame: string; label: string }) {
   const { size, path } = useMemo(() => qrFramePath(frame), [frame]);
   const side = size + quiet * 2;
-  return <svg className="qr-code" viewBox={`${-quiet} ${-quiet} ${side} ${side}`} role="img" aria-label={label} shapeRendering="crispEdges">
-    <rect x={-quiet} y={-quiet} width={side} height={side} className="qr-code-field" />
-    <path d={path} className="qr-code-dark" />
-  </svg>;
+  // MW-359a: the square box gets its height from its own width, not from the SVG. Safari on iPhone gave the SVG no
+  // height in the dialog's grid, so the text and buttons below were drawn over the code.
+  return <div className="qr-code-box" data-testid="qr-code-box">
+    <svg className="qr-code" width="100%" height="100%" viewBox={`${-quiet} ${-quiet} ${side} ${side}`} role="img" aria-label={label} shapeRendering="crispEdges">
+      <rect x={-quiet} y={-quiet} width={side} height={side} className="qr-code-field" />
+      <path d={path} className="qr-code-dark" />
+    </svg>
+  </div>;
 }
 
 /**
