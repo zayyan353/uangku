@@ -10077,3 +10077,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   di Ringkasan punya dua lingkaran tipis di pojok kanan bawah yang tidak menjelaskan apa pun, pola "bercak di belakang
   konten" di panduan desain bagian 15. Lingkarannya dihapus; warna kartu, isi, dan ukurannya tetap.
   *Tes:* `styles.test.ts` (tidak ada `balance-orbit` di CSS maupun komponen).
+
+- [x] **MW-358b — Ikon kilau dan petir diganti (temuan anti-slop)** (XS)
+  Spanduk data contoh memakai ikon kilau, dan "Isi cepat dari template" di formulir transaksi memakai ikon petir.
+  Keduanya ada di daftar pola slop panduan desain bagian 15. Spanduk sekarang memakai ikon info, dan template memakai
+  ikon penanda (bookmark), sama dengan tombol simpan template di formulir yang sama.
+  *Tes:* `styles.test.ts` (tidak ada ikon Sparkles, Zap, atau Bot di App dan formulir transaksi).

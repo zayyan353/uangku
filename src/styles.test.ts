@@ -256,3 +256,11 @@ describe('anti-slop check (MW-358)', () => {
     expect(readFileSync('src/components/CashflowOverview.tsx', 'utf8')).not.toContain('balance-orbit');
   });
 });
+
+describe('anti-slop icons (MW-358b)', () => {
+  it('uses no sparkle or lightning icons for features', () => {
+    // MW-358b: panduan-desain bagian 15, ikon kilau dan petir diganti ikon yang menjelaskan isinya.
+    const sources = ['src/App.tsx', 'src/components/TransactionModal.tsx'].map(path => readFileSync(path, 'utf8')).join('\n');
+    expect(sources).not.toMatch(/\b(Sparkles?|Zap|WandSparkles|Bot)\b/);
+  });
+});
