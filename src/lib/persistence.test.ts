@@ -46,6 +46,7 @@ import { CUSTOM_REPORTS_KEY } from './customReports';
 import { SCOPE_BUDGETS_KEY } from './scopeBudgets';
 import { MONTH_LOCKS_KEY } from './monthLocks';
 import { WEEK_START_KEY } from './weekStart';
+import { ENTRY_PLACES_KEY } from './entryPlaces';
 import { VALUE_HISTORY_KEY } from './valueHistory';
 import { parseRestoreFile } from './fullBackup';
 import { TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
@@ -1116,6 +1117,8 @@ describe('coordinated full restore', () => {
     { key: SCOPE_BUDGETS_KEY, section: { scopeBudgets: [{ id: 'tag-contoh', kind: 'tag' as const, target: 'liburan', currency: 'IDR' as const, limit: 50_000_000 }] }, replacement: { scopeBudgets: [] } },
     { key: MONTH_LOCKS_KEY, section: { monthLocks: [{ id: 'kunci-contoh', walletId: 'bank-contoh', month: '2026-10', lockedOn: '2026-11-03', closing: 125_000_000 }] }, replacement: { monthLocks: [] } },
     { key: WEEK_START_KEY, section: { weekStart: { first: 'sabtu' as const } }, replacement: { weekStart: { first: 'minggu' as const } } },
+    // MW-348a: and the transaction places.
+    { key: ENTRY_PLACES_KEY, section: { places: [{ entryId: 'kept', lat: -7.25, lon: 112.75, accuracy: 15 }] }, replacement: { places: [] } },
     // MW-184b: and the value history.
     { key: VALUE_HISTORY_KEY, section: { valueHistory: [{ currency: 'IDR' as const, month: '2026-12', date: '2026-12-22', investments: 2000000, assets: 500000, portfolio: 120000, portfolioCost: 100000, debts: 300000 }] }, replacement: { valueHistory: [] } },
   ])('MW-164c: stale $key after a restore changed that section alone', ({ key, section, replacement }) => {
@@ -1995,5 +1998,21 @@ describe('MW-345a: photos in the full backup export', () => {
     const backup = JSON.parse(await reader.controller.exportFullBackup(null, [photo('ada', 'kopi'), photo('yatim', 'dihapus')]));
     expect(backup.photos.map((row: { id: string }) => row.id)).toEqual(['ada']);
     expect(Object.hasOwn(JSON.parse(await reader.controller.exportFullBackup(null)), 'photos')).toBe(false);
+  });
+});
+
+describe('MW-348a: transaction places in Cadangkan semuanya', () => {
+  const after = JSON.stringify({ version: 1, names: ['Belum dikategorikan'], rules: [], keywordPackVersion: 7 });
+  it('backs up only the points of transactions that still exist', async () => {
+    const kept = { entryId: 'kept', lat: -7.25, lon: 112.75, accuracy: 15 }, gone = { entryId: 'gone', lat: -7.2501, lon: 112.75 };
+    const origin = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after, [ENTRY_PLACES_KEY]: JSON.stringify([kept, gone]) });
+    const file = await origin.tab('source').controller.exportFullBackup(after);
+    expect(JSON.parse(file).places).toEqual([kept]);
+    expect(origin.durable.get(ENTRY_PLACES_KEY)).toBe(JSON.stringify([kept, gone]));
+  });
+
+  it('refuses the backup, in words, when the stored places are unreadable', async () => {
+    const origin = new Origin(text(['kept']), { [CATEGORY_SETTINGS_KEY]: after, [ENTRY_PLACES_KEY]: '{' });
+    await expect(origin.tab('source').controller.exportFullBackup(after)).rejects.toThrow('Lokasi transaksi tersimpan tidak dapat dibaca.');
   });
 });
