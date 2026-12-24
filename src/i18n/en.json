@@ -5533,5 +5533,19 @@
 "Saran kategori dari tempat ini": "Category suggestion from this place",
 "Saran dari tempat ini:": "Suggestion from this place:",
 "Lokasi transaksi tersimpan tidak dapat dibaca. Daftar tempat tidak ditampilkan, dan lokasi baru tidak disimpan agar isi lama tidak tertimpa.": "The saved transaction places can't be read. The list of places isn't shown, and new locations aren't saved so the old ones aren't overwritten.",
-"Lokasi transaksi berubah di tab lain. Muat ulang halaman sebelum menyimpan.": "Transaction places changed in another tab. Reload the page before saving."
+"Lokasi transaksi berubah di tab lain. Muat ulang halaman sebelum menyimpan.": "Transaction places changed in another tab. Reload the page before saving.",
+"Belum ada tempat dengan 3 transaksi atau lebih. Tempat muncul di sini setelah 3 transaksi dicatat dalam jarak 100 m.": "No place has 3 or more transactions yet. A place shows up here once 3 transactions are recorded within 100 m.",
+"Belum ada lokasi tersimpan. Saat mencatat pengeluaran atau pemasukan, tekan “Simpan lokasi sekarang” di bagian Lokasi.": "No location saved yet. When you record an expense or income, press “Save location now” in the Location section.",
+"{0} transaksi · paling sering {1} ({2} dari {3}) · terakhir {4}": "{0} transactions · mostly {1} ({2} of {3}) · last {4}",
+"Tempat yang sering didatangi": "Places you visit often",
+"Dari lokasi yang kamu simpan di transaksi · tanpa peta": "From the locations you saved with transactions · no map",
+"Lokasi transaksi": "Transaction locations",
+"Simpan tempat kamu mencatat, lalu lihat tempat yang paling sering kamu datangi.": "Save where you record a transaction, then see the places you visit most.",
+"Saat mencatat pengeluaran atau pemasukan, tekan “Simpan lokasi sekarang” di bagian “Lokasi”. Browser minta izin dulu; lokasinya ikut tersimpan saat kamu menekan “Simpan transaksi”.": "When you record an expense or income, press “Save location now” in the “Location” section. The browser asks for permission first; the location is saved when you press “Save transaction”.",
+"Di Ringkasan, buka “Tempat yang sering didatangi”. Transaksi yang dicatat dalam jarak 100 m dihitung satu tempat, dan tempat muncul setelah ada 3 transaksi.": "In Overview, open “Places you visit often”. Transactions recorded within 100 m count as one place, and a place shows up after 3 transactions.",
+"Kalau tempat itu sudah punya minimal 3 transaksi dengan kategori sama, form menampilkan “Saran dari tempat ini”. Ketuk kategorinya untuk memakainya.": "When that place already has at least 3 transactions with the same category, the form shows “Suggestion from this place”. Tap the category to use it.",
+"Lokasi hanya dibaca saat kamu menekan tombolnya, tidak pernah di latar belakang. Titiknya disimpan persis seperti yang diberi browser, tanpa peta dan tanpa dikirim ke mana pun.": "The location is read only when you press the button, never in the background. The point is kept exactly as the browser gives it, with no map and without being sent anywhere.",
+"Lokasi ikut file “Cadangkan semuanya”. Siapa pun yang membuka file itu bisa melihat titiknya, jadi simpan filenya di tempat yang aman.": "Locations go into the “Back up everything” file. Anyone who opens that file can see the points, so keep the file somewhere safe.",
+"Hapus lokasi sebuah transaksi lewat tombol “Hapus lokasi” di formnya. Kalau izin lokasi ditolak, izinkan lagi di pengaturan situs browser.": "Remove a transaction's location with the “Remove location” button in its form. If location access was refused, allow it again in the browser's site settings.",
+"Saat mode privasi menyala, nama tempat dan akurasinya tidak ditampilkan.": "While privacy mode is on, place names and accuracy are not shown."
 }

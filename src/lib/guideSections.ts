@@ -248,6 +248,23 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     ],
   },
   {
+    id: 'lokasi-transaksi',
+    title: 'Lokasi transaksi',
+    summary: 'Simpan tempat kamu mencatat, lalu lihat tempat yang paling sering kamu datangi.',
+    open: 'transactions',
+    steps: [
+      'Saat mencatat pengeluaran atau pemasukan, tekan “Simpan lokasi sekarang” di bagian “Lokasi”. Browser minta izin dulu; lokasinya ikut tersimpan saat kamu menekan “Simpan transaksi”.',
+      'Di Ringkasan, buka “Tempat yang sering didatangi”. Transaksi yang dicatat dalam jarak 100 m dihitung satu tempat, dan tempat muncul setelah ada 3 transaksi.',
+      'Kalau tempat itu sudah punya minimal 3 transaksi dengan kategori sama, form menampilkan “Saran dari tempat ini”. Ketuk kategorinya untuk memakainya.',
+    ],
+    notes: [
+      'Lokasi hanya dibaca saat kamu menekan tombolnya, tidak pernah di latar belakang. Titiknya disimpan persis seperti yang diberi browser, tanpa peta dan tanpa dikirim ke mana pun.',
+      'Lokasi ikut file “Cadangkan semuanya”. Siapa pun yang membuka file itu bisa melihat titiknya, jadi simpan filenya di tempat yang aman.',
+      'Hapus lokasi sebuah transaksi lewat tombol “Hapus lokasi” di formnya. Kalau izin lokasi ditolak, izinkan lagi di pengaturan situs browser.',
+      'Saat mode privasi menyala, nama tempat dan akurasinya tidak ditampilkan.',
+    ],
+  },
+  {
     id: 'kecualikan-laporan',
     title: 'Kecualikan dari laporan',
     summary: 'Transaksi yang jarang terjadi, misalnya beli laptop, tiket pulang, atau uang titipan, tidak mengacaukan kategori, anggaran, dan tren.',
