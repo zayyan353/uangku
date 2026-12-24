@@ -136,7 +136,13 @@ export function masonryGrid(grid: HTMLElement | null): (() => void) | undefined 
   };
   const schedule = () => { if (!frame) frame = requestAnimationFrame(layout); };
   const sizes = new ResizeObserver(schedule);
-  const watch = () => { sizes.disconnect(); sizes.observe(grid); for (const card of grid.children) sizes.observe(card); schedule(); };
+  // A filled card keeps its height whatever its content does, so its content is watched too: text or a picture that
+  // grows or shrinks after the layout (a font, a list that fills in) lays the grid out again.
+  const watch = () => {
+    sizes.disconnect(); sizes.observe(grid);
+    for (const card of grid.children) { sizes.observe(card); for (const part of card.children) sizes.observe(part); }
+    schedule();
+  };
   const children = new MutationObserver(watch);
   children.observe(grid, { childList: true });
   watch();
