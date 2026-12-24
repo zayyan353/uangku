@@ -10114,3 +10114,12 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `styles.test.ts` (kotak persegi dari padding, SVG mengisi kotaknya, tidak ada `height: auto` di SVG);
   `kerangka_browser.py` qr-transfer (kode persegi minimal 200 px dan tidak ada bagian dialog kirim maupun terima yang
   menumpuk, di HP, iPad tegak, iPad miring, laptop, dan di ukuran "Kamera jelek").
+
+- [x] **MW-359b — Waktu "Kamera jelek" dan teksnya cocok** (XS)
+  Di daftar waktu satu putaran, ukuran yang tidak dipilih dihitung dengan kecepatan bawaannya, tapi kecepatannya tidak
+  disebut. Jadi "Kamera jelek" tertulis 18 menit 24 detik saat ukuran lain dipilih, lalu 12 menit 16 detik setelah
+  dipilih di "Sedang (1 detik)", sementara teksnya tetap bilang kodenya berganti lebih pelan. Sekarang tiap waktu
+  diikuti nama kecepatannya, misalnya "Kamera jelek: 18 menit 24 detik · Pelan (1,5 detik)", dan teks "Kamera jelek"
+  bilang kecepatannya mulai dari "Pelan (1,5 detik)" dan bisa diubah.
+  *Tes:* `kerangka_browser.py` qr-transfer (ukuran yang dipilih memakai kecepatan yang dipilih dan waktunya sama dengan
+  satu putaran di bawah kode; ukuran lain menyebut kecepatan bawaannya); `kamus.test.ts` (teks baru punya terjemahan).
