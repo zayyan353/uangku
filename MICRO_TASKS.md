@@ -10067,6 +10067,7 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   terakhir melihat halaman yang tampil.
   Tes browser di CI memasang Inter sebagai pengganti font sistem HP. Tanpa Inter di daftar, Firefox dan WebKit di
   runner jatuh ke DejaVu Sans yang jauh lebih lebar, dan menu akun dengan huruf "Lebih besar" di layar 320 px melebar.
-  Itu bukan yang dilihat pemakai, jadi fontconfig di runner sekarang mengarahkan `system-ui` dan `sans-serif` ke Inter.
+  Itu bukan yang dilihat pemakai, jadi `.github/scripts/font-sistem-ci.sh` mengarahkan `system-ui` dan `sans-serif` ke Inter
+  di runner Chromium, Firefox, dan WebKit (di Chromium, font sistem runner sempat bikin geser kartu Rekap meleset).
   *Tes:* `styles.test.ts` (daftar font sistem, tidak ada Inter, tidak ada berkas font), `theme_browser.py`
   (huruf lebih besar di 320 px tanpa geser ke samping) di Firefox dan WebKit.
