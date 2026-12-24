@@ -5,7 +5,7 @@ import { budgetProgress, categoryBudgetRows } from './budgets';
 import { buildCashflowReport } from './cashflowReport';
 import { needsEntryReview } from './reviewStatus';
 import { formatDate, type Currency } from './finance';
-import { monthLabel } from './historyView';
+import { monthLabel, previousMonth } from './historyView';
 import { merchantKey } from './merchantKey';
 import { formatMinorMoney } from './moneyFormatting';
 import type { ReceiptSplits } from './receiptSplits';
@@ -57,6 +57,20 @@ function merchantOf(description: string, amount: number): string {
   return merchantKey(description);
 }
 
+/** MW-352a (idea 122): the numbers are Uangku's; the AI only explains them. */
+const AI_NOTE = 'Catatan untuk AI: semua angka di atas dihitung Uangku. Jelaskan dari angka ini saja. Jangan menghitung ulang atau menebak angka yang tidak ada di sini; kalau datanya tidak cukup, bilang saja.';
+export const AI_QUESTION_MAX = 500;
+
+/**
+ * MW-352a: the owner's own question above the summary, as plain text of at most AI_QUESTION_MAX characters.
+ * Without a question the summary is copied as it is.
+ */
+export function aiQuestionText(summary: string, question: string): string {
+  const clean = question.replace(/\r\n?/gu, '\n').replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, character => character === '\n' ? '\n' : ' ')
+    .replace(/[ \t]+/gu, ' ').replace(/\n{3,}/gu, '\n\n').trim().slice(0, AI_QUESTION_MAX).trim();
+  return clean ? `Pertanyaan saya: ${clean}\n\n${summary}` : summary;
+}
+
 /**
  * A short plain-text summary of one month in one currency, for the owner to paste
  * into an AI chat. Same scope as the budgets: every non-cash wallet of the currency,
@@ -84,6 +98,14 @@ export function aiSummaryText(data: SourceDocument, query: AiSummaryQuery): stri
     `Selisih: ${signed(report.incomeTotal - report.categoryExpenseTotal, currency)}`,
     '',
   ];
+  // MW-352a (idea 122): last month's totals, counted the same way, so a question about a change needs no guess.
+  const before = previousMonth(month);
+  if (before) {
+    const last = buildCashflowReport(data, { currency, month: before, today, period: 'month', splits, excluded });
+    const empty = !last.incomeTotal && !last.categoryExpenseTotal;
+    lines.splice(lines.length - 1, 0, `Bulan lalu (${monthLabel(before)}): ${empty ? 'belum ada pemasukan atau pengeluaran tercatat.'
+      : `pemasukan ${money(last.incomeTotal, currency)} · pengeluaran ${money(last.categoryExpenseTotal, currency)}`}`);
+  }
   if (report.excludedExpense > 0 || report.excludedIncome > 0) {
     const parts = [report.excludedExpense > 0 ? `pengeluaran ${money(report.excludedExpense, currency)}` : '',
       report.excludedIncome > 0 ? `pemasukan ${money(report.excludedIncome, currency)}` : ''].filter(Boolean);
@@ -127,6 +149,7 @@ export function aiSummaryText(data: SourceDocument, query: AiSummaryQuery): stri
   lines.push('', 'Merchant teratas (dari keterangan bank):');
   if (!top.length) lines.push('- belum ada');
   top.forEach(([name, total], index) => lines.push(`${index + 1}. ${label(name)}: ${money(total, currency)}`));
+  lines.push('', AI_NOTE);
   lines.push('', `Privasi: tanpa nomor rekening, nomor kartu, catatan pribadi, atau nama orang. Transfer ke atau dari orang lain ditulis "${OTHER_PERSON}".`);
   return lines.join('\n');
 }
