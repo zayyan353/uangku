@@ -216,6 +216,16 @@ jobs:
             install_system 420
           fi
           fc-match Inter
+          # MW-357a: aplikasi memakai font sistem (system-ui). Di runner Linux nama itu jatuh ke DejaVu Sans,
+          # jadi fontconfig diarahkan ke Inter, yang lebarnya mirip font sistem HP (SF, Roboto).
+          mkdir -p ~/.config/fontconfig
+          printf '%s\n' '<?xml version="1.0"?>' '<!DOCTYPE fontconfig SYSTEM "fonts.dtd">' '<fontconfig>' \
+            '<alias><family>system-ui</family><prefer><family>Inter</family></prefer></alias>' \
+            '<alias><family>sans-serif</family><prefer><family>Inter</family></prefer></alias>' \
+            '<alias><family>Sans</family><prefer><family>Inter</family></prefer></alias>' \
+            '</fontconfig>' > ~/.config/fontconfig/fonts.conf
+          fc-cache -f > /dev/null
+          fc-match system-ui; fc-match sans-serif
       - name: Uji build produksi dengan data sintetis
         env:
           UANGKU_TEST_URL: http://127.0.0.1:4173
