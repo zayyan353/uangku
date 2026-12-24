@@ -10072,6 +10072,18 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `styles.test.ts` (daftar font sistem, tidak ada Inter, tidak ada berkas font), `theme_browser.py`
   (huruf lebih besar di 320 px tanpa geser ke samping) di Firefox dan WebKit.
 
+- [x] **MW-358a — Kartu saldo tanpa lingkaran hiasan (temuan anti-slop)** (XS)
+  Cek anti-slop terakhir melihat situs live dengan data contoh di layar 1440 px dan 500 px, tema gelap. Kartu saldo
+  di Ringkasan punya dua lingkaran tipis di pojok kanan bawah yang tidak menjelaskan apa pun, pola "bercak di belakang
+  konten" di panduan desain bagian 15. Lingkarannya dihapus; warna kartu, isi, dan ukurannya tetap.
+  *Tes:* `styles.test.ts` (tidak ada `balance-orbit` di CSS maupun komponen).
+
+- [x] **MW-358b — Ikon kilau dan petir diganti (temuan anti-slop)** (XS)
+  Spanduk data contoh memakai ikon kilau, dan "Isi cepat dari template" di formulir transaksi memakai ikon petir.
+  Keduanya ada di daftar pola slop panduan desain bagian 15. Spanduk sekarang memakai ikon info, dan template memakai
+  ikon penanda (bookmark), sama dengan tombol simpan template di formulir yang sama.
+  *Tes:* `styles.test.ts` (tidak ada ikon Sparkles, Zap, atau Bot di App dan formulir transaksi).
+
 - [x] **MW-358c — Tombol tanpa panah di ujung (temuan anti-slop)** (XS)
   Sepuluh tombol dan tautan, misalnya "Lihat semua", "Semua transaksi", "Cek catatan", "+5 dompet lainnya", dan
   "Mulai pakai data sendiri", diakhiri ikon panah. Panduan desain bagian 15 menyebut panah di setiap tombol sebagai

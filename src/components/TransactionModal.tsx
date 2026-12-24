@@ -1,7 +1,7 @@
 import EntryPlaceField from './EntryPlaceField';
 import { placeCategorySuggestion, type EntryPlace } from '../lib/entryPlaces';
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowLeftRight, BookmarkPlus, Check, ChevronLeft, ChevronRight, Hash, Lightbulb, Pencil, Trash2, Zap } from 'lucide-react';
+import { ArrowLeftRight, Bookmark, BookmarkPlus, Check, ChevronLeft, ChevronRight, Hash, Lightbulb, Pencil, Trash2 } from 'lucide-react';
 import { entryFormSubtitle, entryNotePlaceholder, typeHints } from '../lib/entryTypeLabels';
 import { entrySignedAmount, formatDate, formatMoney, isValidDate, makeId, parseMoney, subcategoriesOf, validateEntry, walletBalanceAt, type Currency, type Entry, type State } from '../lib/finance';
 import { moneyInputProblem } from '../lib/moneyInputProblem';
@@ -571,7 +571,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
       {bankHint && bankHint.kind !== 'none' && <div className={`notice ${bankHint.pending ? 'warning' : ''} bank-operation-hint`} data-bank-operation={bankHint.kind}><strong>{bankHint.label}.</strong> {bankHint.warning}</div>}
       {(type === 'transfer' ? sourceDate > today() || destinationDate > today() : date > today()) && <div className="notice warning" role="note">Tanggal masa depan: catatan ini belum masuk saldo aktual sampai tanggal posting masing-masing tiba.</div>}
       {showTemplates && <div className="template-quick" role="group" aria-label="Template transaksi">
-        <div className="template-quick-head"><span className="field-label"><Zap size={16} /> Isi cepat dari template</span>{canManageTemplates && <button type="button" className="text-link" aria-pressed={manageTemplates} onClick={() => { setManageTemplates(open => !open); setTemplateEdit(null); setTemplateManageError(''); }}>{manageTemplates ? 'Selesai' : 'Kelola template'}</button>}</div>
+        <div className="template-quick-head"><span className="field-label"><Bookmark size={16} /> Isi cepat dari template</span>{canManageTemplates && <button type="button" className="text-link" aria-pressed={manageTemplates} onClick={() => { setManageTemplates(open => !open); setTemplateEdit(null); setTemplateManageError(''); }}>{manageTemplates ? 'Selesai' : 'Kelola template'}</button>}</div>
         {templatesError ? <p className="notice warning">{templatesError}</p> : manageTemplates && canManageTemplates ? <ul className="template-manage-list" aria-busy={templateBusy}>{templates.map((template, index) => {
           const label = hidden ? String(index + 1) : template.name;
           return <li key={template.id}>{templateEdit?.id === template.id
