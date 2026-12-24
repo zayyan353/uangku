@@ -1,4 +1,4 @@
-import { ArrowRight, CircleHelp, History, Landmark, Plus, Settings2, Wallet as WalletIcon } from 'lucide-react';
+import { CircleHelp, History, Landmark, Plus, Settings2, Wallet as WalletIcon } from 'lucide-react';
 import { formatDate, type Currency, type Wallet } from '../lib/finance';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import type { WalletFreshness } from '../lib/walletFreshness';
@@ -87,7 +87,7 @@ export default function WalletsPage({
               {freshness ? freshnessText(row, clockDay) : 'Tanggal catatan dan mutasi belum dapat dipastikan.'}
             </p>
             {checked && <p className="wallet-card-fresh wallet-card-checked" data-testid="wallet-balance-checked" data-checked-on={checked}>{balanceCheckText(checked, clockDay)}</p>}
-            <div className="wallet-card-footer"><div className="wallet-card-actions">{walletView === 'active' ? <><button className="text-link" onClick={() => onRecord(w.id)}><Plus size={16} /> Catat</button><button className="text-link" aria-label={`Riwayat ${w.name}`} onClick={() => onShowHistory(w)}><History size={16} /> Riwayat</button><button className="text-link" onClick={() => onCheckBalance(w.id)}>Cek saldo <ArrowRight size={16} /></button></> : <><button className="text-link" aria-label={`Lihat histori ${w.name}`} onClick={() => onShowHistory(w)}>Lihat histori</button><button className="text-link" aria-label={`Pulihkan dompet ${w.name}`} onClick={() => onRestore(w)}>Pulihkan dompet</button></>}</div></div></section>;
+            <div className="wallet-card-footer"><div className="wallet-card-actions">{walletView === 'active' ? <><button className="text-link" onClick={() => onRecord(w.id)}><Plus size={16} /> Catat</button><button className="text-link" aria-label={`Riwayat ${w.name}`} onClick={() => onShowHistory(w)}><History size={16} /> Riwayat</button><button className="text-link" onClick={() => onCheckBalance(w.id)}>Cek saldo</button></> : <><button className="text-link" aria-label={`Lihat histori ${w.name}`} onClick={() => onShowHistory(w)}>Lihat histori</button><button className="text-link" aria-label={`Pulihkan dompet ${w.name}`} onClick={() => onRestore(w)}>Pulihkan dompet</button></>}</div></div></section>;
         });
   const addCard = walletView === 'active' ? <button className="wallet-card add-wallet-card" onClick={() => onOpenWallet('new')}><span className="add-wallet-icon"><Plus size={18} /></span><strong>Tambah dompet</strong><span>Rekening bank atau e-wallet baru.</span></button> : null;
   return <>

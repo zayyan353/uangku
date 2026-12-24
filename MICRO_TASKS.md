@@ -10072,6 +10072,31 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `styles.test.ts` (daftar font sistem, tidak ada Inter, tidak ada berkas font), `theme_browser.py`
   (huruf lebih besar di 320 px tanpa geser ke samping) di Firefox dan WebKit.
 
+- [x] **MW-358a — Kartu saldo tanpa lingkaran hiasan (temuan anti-slop)** (XS)
+  Cek anti-slop terakhir melihat situs live dengan data contoh di layar 1440 px dan 500 px, tema gelap. Kartu saldo
+  di Ringkasan punya dua lingkaran tipis di pojok kanan bawah yang tidak menjelaskan apa pun, pola "bercak di belakang
+  konten" di panduan desain bagian 15. Lingkarannya dihapus; warna kartu, isi, dan ukurannya tetap.
+  *Tes:* `styles.test.ts` (tidak ada `balance-orbit` di CSS maupun komponen).
+
+- [x] **MW-358b — Ikon kilau dan petir diganti (temuan anti-slop)** (XS)
+  Spanduk data contoh memakai ikon kilau, dan "Isi cepat dari template" di formulir transaksi memakai ikon petir.
+  Keduanya ada di daftar pola slop panduan desain bagian 15. Spanduk sekarang memakai ikon info, dan template memakai
+  ikon penanda (bookmark), sama dengan tombol simpan template di formulir yang sama.
+  *Tes:* `styles.test.ts` (tidak ada ikon Sparkles, Zap, atau Bot di App dan formulir transaksi).
+
+- [x] **MW-358c — Tombol tanpa panah di ujung (temuan anti-slop)** (XS)
+  Sepuluh tombol dan tautan, misalnya "Lihat semua", "Semua transaksi", "Cek catatan", "+5 dompet lainnya", dan
+  "Mulai pakai data sendiri", diakhiri ikon panah. Panduan desain bagian 15 menyebut panah di setiap tombol sebagai
+  pola slop; teks tombolnya sudah bilang ke mana. Panahnya dihapus. Panah yang menunjukkan arah uang di pencari
+  pasangan transfer tetap ada.
+  *Tes:* `styles.test.ts` (tidak ada tombol yang diakhiri ikon panah); `kamus.test.ts` (dua teks tombol yang sekarang utuh punya terjemahan Inggris dan Turki).
+
+- [x] **MW-358d — Menu bawah HP padat, tidak tembus pandang (temuan anti-slop)** (XS)
+  Menu bawah di HP memakai latar setengah tembus pandang dengan efek kaca buram, pola "kaca buram di elemen biasa" di
+  panduan desain bagian 15. Latarnya sekarang padat dengan warna yang sama di tema terang dan gelap, tanpa blur.
+  Blur tinggal di latar belakang jendela dialog, tempat yang memang perlu memisahkan dialog dari halaman.
+  *Tes:* `styles.test.ts` (hanya `.modal-backdrop` yang memakai `backdrop-filter`; warna menu HP padat).
+
 - [x] **MW-358e — "Akan datang" melebar di tablet dan laptop (temuan anti-slop)** (XS)
   Di layar 1440 px tiap tagihan di "Akan datang" tetap selebar 168 px di panel yang lebar, jadi satu-dua tagihan
   kejepit di kiri dengan ruang kosong di kanan, dan "Terlambat · Kemarin" turun baris. Sekarang tiap tagihan mulai dari

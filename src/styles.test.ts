@@ -249,6 +249,42 @@ describe('one block per breakpoint in each file (MW-64c)', () => {
   });
 });
 
+describe('anti-slop check (MW-358)', () => {
+  it('draws no decorative rings behind the balance', () => {
+    // MW-358a: the rings behind the balance said nothing (panduan-desain bagian 15, bercak di belakang konten).
+    expect(css).not.toContain('balance-orbit');
+    expect(readFileSync('src/components/CashflowOverview.tsx', 'utf8')).not.toContain('balance-orbit');
+  });
+});
+
+describe('anti-slop icons (MW-358b)', () => {
+  it('uses no sparkle or lightning icons for features', () => {
+    // MW-358b: panduan-desain bagian 15, ikon kilau dan petir diganti ikon yang menjelaskan isinya.
+    const sources = ['src/App.tsx', 'src/components/TransactionModal.tsx'].map(path => readFileSync(path, 'utf8')).join('\n');
+    expect(sources).not.toMatch(/\b(Sparkles?|Zap|WandSparkles|Bot)\b/);
+  });
+});
+
+describe('anti-slop arrows (MW-358c)', () => {
+  it('puts no arrow icon at the end of buttons and links', () => {
+    // MW-358c: panduan-desain bagian 15, panah di setiap tombol. Arrows stay only where they show a direction.
+    const files = readdirSync('src/components').filter(name => name.endsWith('.tsx') && !name.includes('.test.'))
+      .map(name => `src/components/${name}`).concat('src/App.tsx');
+    const ending = files.filter(path => /<ArrowRight size=\{\d+\} *\/>\s*<\/button>|<ArrowRight size=\{\d+\} *\/>\s*\n\s*<\/button>/.test(readFileSync(path, 'utf8')));
+    expect(ending).toEqual([]);
+  });
+});
+
+describe('anti-slop surfaces (MW-358d)', () => {
+  it('keeps the phone menu solid, with blur only behind dialogs', () => {
+    // MW-358d: panduan-desain bagian 15, kaca buram di elemen biasa. Menu bawah HP memakai permukaan padat.
+    const blurred = [...css.matchAll(/([^{}]+)\{[^{}]*backdrop-filter[^{}]*\}/g)].map(match => match[1].trim());
+    expect(blurred).toEqual(['.modal-backdrop']);
+    expect(css).toMatch(/--nav-surface: #18271f;/);
+    expect(css).toMatch(/\.mobile-nav \{[^}]*var\(--nav-surface, #fcfff8\)/);
+  });
+});
+
 describe('anti-slop layout (MW-358e)', () => {
   it('lets the upcoming items grow into the free room instead of a fixed narrow width', () => {
     // MW-358e: di laptop satu-dua tagihan dulu kejepit 168 px di panel lebar, dan "Terlambat · Kemarin" turun baris.
