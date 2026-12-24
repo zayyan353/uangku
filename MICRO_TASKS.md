@@ -10016,3 +10016,11 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   menyimpannya di server mereka. Fitur bagikan dan unduh yang sudah ada (MW-105c) dipakai ulang.
   *Tes:* `kerangka_browser.py` (blok file tampil, tombol mengunduh cadangan lengkap, tombol file di penerima).
   *Belum terbukti:* AirDrop dari laptop Windows tidak ada; di iPad dan iPhone menu bagikan sungguhan.
+- [x] **MW-354b — Batang laporan buatan sendiri tampil lagi** (XS)
+  Bentuk "Batang" di Laporan buatan sendiri hanya menampilkan nama dan jumlah: warna batangnya hanya ditetapkan di
+  dalam Kalender pengeluaran, jadi di luar kalender batang tidak punya warna dan tidak terlihat, di tema terang dan
+  gelap, di semua browser. Skala hijaunya sekarang juga berlaku untuk daftar batang laporan. Saat jumlah
+  disembunyikan, batangnya ikut disembunyikan, sama seperti Pola pengeluaran, karena panjang batang menunjukkan
+  perbandingan jumlahnya. Tes unit menambah kasus kartu pendek di samping tumpukan dua kartu (sudah ditangani
+  MW-354a: kartu terakhir tumpukan tampil selebar halaman). Tes browser memastikan batang dan isinya berwarna dan
+  batang terbesar terisi penuh, di tema terang dan gelap.
