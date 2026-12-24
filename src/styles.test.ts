@@ -248,3 +248,13 @@ describe('one block per breakpoint in each file (MW-64c)', () => {
     expect(repeated).toEqual(KEPT_APART);
   });
 });
+
+describe('anti-slop surfaces (MW-358d)', () => {
+  it('keeps the phone menu solid, with blur only behind dialogs', () => {
+    // MW-358d: panduan-desain bagian 15, kaca buram di elemen biasa. Menu bawah HP memakai permukaan padat.
+    const blurred = [...css.matchAll(/([^{}]+)\{[^{}]*backdrop-filter[^{}]*\}/g)].map(match => match[1].trim());
+    expect(blurred).toEqual(['.modal-backdrop']);
+    expect(css).toMatch(/--nav-surface: #18271f;/);
+    expect(css).toMatch(/\.mobile-nav \{[^}]*var\(--nav-surface, #fcfff8\)/);
+  });
+});

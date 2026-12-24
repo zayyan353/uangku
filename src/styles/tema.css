@@ -94,7 +94,7 @@ html[data-theme="dark"] {
   --backdrop: #060d0bbf;
   --shadow-sm: 0 4px 12px #0009;
   --shadow-lg: 0 16px 48px #000a;
-  --nav-surface: #18271ff5;
+  --nav-surface: #18271f;
   --nav-border: var(--control-border);
   --import-row-surface: transparent;
   /* MW-63b: teks. Judul dan angka memakai --text, teks pendamping --text-muted. Di tema terang --text-emphasis tidak diisi,

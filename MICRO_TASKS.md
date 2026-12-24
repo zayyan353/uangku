@@ -10071,3 +10071,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   di runner Chromium, Firefox, dan WebKit (di Chromium, font sistem runner sempat bikin geser kartu Rekap meleset).
   *Tes:* `styles.test.ts` (daftar font sistem, tidak ada Inter, tidak ada berkas font), `theme_browser.py`
   (huruf lebih besar di 320 px tanpa geser ke samping) di Firefox dan WebKit.
+
+- [x] **MW-358d — Menu bawah HP padat, tidak tembus pandang (temuan anti-slop)** (XS)
+  Menu bawah di HP memakai latar setengah tembus pandang dengan efek kaca buram, pola "kaca buram di elemen biasa" di
+  panduan desain bagian 15. Latarnya sekarang padat dengan warna yang sama di tema terang dan gelap, tanpa blur.
+  Blur tinggal di latar belakang jendela dialog, tempat yang memang perlu memisahkan dialog dari halaman.
+  *Tes:* `styles.test.ts` (hanya `.modal-backdrop` yang memakai `backdrop-filter`; warna menu HP padat).
