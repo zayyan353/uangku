@@ -3764,6 +3764,52 @@ def low_point(case):
     case.assert_unchanged()
 
 
+PHOTO_IDB_JS = """async ({ mode, rows }) => {
+  const db = await new Promise((resolve, reject) => {
+    const request = indexedDB.open('uangku-foto', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('foto');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  const tx = db.transaction('foto', mode === 'read' ? 'readonly' : 'readwrite');
+  const store = tx.objectStore('foto');
+  let result = null;
+  if (mode === 'read') { const request = store.getAll(); request.onsuccess = () => { result = request.result; }; }
+  else for (const row of rows) store.put(row, `profil-1/${row.id}`);
+  await new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); });
+  db.close();
+  return result;
+}"""
+
+
+def photo_backup(case):
+    """MW-345b: receipt photos kept in IndexedDB ride along in "Cadangkan semuanya" and come back with its restore."""
+    page = case.page
+    # Synthetic pictures only: a JPEG start and filler bytes.
+    kept = {'id': 'foto-lama', 'entryId': 'photo-coffee', 'type': 'image/jpeg', 'data': '/9j/AAAAAAAA', 'width': 90, 'height': 120, 'addedOn': '2026-12-20'}
+    orphan = dict(kept, id='foto-yatim', entryId='sudah-dihapus')
+    page.evaluate(PHOTO_IDB_JS, {'mode': 'write', 'rows': [kept, orphan]})
+    with page.expect_download() as pending:
+        backup_action(page, 'Cadangkan semuanya').click()
+    full = json.loads(Path(pending.value.path()).read_text(encoding='utf-8'))
+    # The photo of a deleted transaction is left out; the section comes last.
+    assert full['photos'] == [kept], full.get('photos')
+    assert list(full)[-1] == 'photos', list(full)
+    case.assert_unchanged()
+    fresh = dict(kept, id='foto-baru', data='/9j/BBBBBBBB')
+    full['photos'] = [fresh]
+    restore = backup_action(page, 'Pulihkan cadangan')
+    with page.expect_file_chooser() as chooser:
+        restore.click()
+    chooser.value.set_files({'name': 'synthetic-photos.json', 'mimeType': 'application/json', 'buffer': json.dumps(full).encode()})
+    dialog = page.get_by_role('dialog', name='Pulihkan cadangan lengkap?', exact=True)
+    expect(dialog).to_contain_text('Foto bukti dari file')
+    dialog.get_by_role('button', name='Pulihkan semuanya', exact=True).click()
+    expect(page.locator('.toast')).to_contain_text('Cadangan lengkap dipulihkan.')
+    rows = page.evaluate(PHOTO_IDB_JS, {'mode': 'read', 'rows': []})
+    assert rows == [fresh], rows
+
+
 def month_locks(case):
     """MW-343c (idea 114): lock a month whose closing balance matched the bank; its amounts then refuse to change."""
     page = case.page
@@ -5662,6 +5708,9 @@ def cases():
     ], [wallet(opening=1_000_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'month-locks-{width}-{theme}', {'width': width, 'theme': theme, 'data': lock_data}, month_locks))
+    photo_data = document([entry('photo-coffee', 30_000, 'expense', date='2026-12-10', category='Makan', note='Kopi foto sintetis')], [wallet(opening=500_000)])
+    for width, theme in [(1440, 'light'), (390, 'dark')]:
+        result.append((f'photo-backup-{width}-{theme}', {'width': width, 'theme': theme, 'data': photo_data}, photo_backup))
     low_data = document([], [wallet(opening=1_000_000)])
     for width, theme in [(1440, 'light'), (390, 'dark'), (320, 'light')]:
         result.append((f'low-point-{width}-{theme}', {'width': width, 'theme': theme, 'data': low_data}, low_point))
