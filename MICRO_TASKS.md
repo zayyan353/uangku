@@ -10096,3 +10096,11 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   panduan desain bagian 15. Latarnya sekarang padat dengan warna yang sama di tema terang dan gelap, tanpa blur.
   Blur tinggal di latar belakang jendela dialog, tempat yang memang perlu memisahkan dialog dari halaman.
   *Tes:* `styles.test.ts` (hanya `.modal-backdrop` yang memakai `backdrop-filter`; warna menu HP padat).
+
+- [x] **MW-358e — "Akan datang" melebar di tablet dan laptop (temuan anti-slop)** (XS)
+  Di layar 1440 px tiap tagihan di "Akan datang" tetap selebar 168 px di panel yang lebar, jadi satu-dua tagihan
+  kejepit di kiri dengan ruang kosong di kanan, dan "Terlambat · Kemarin" turun baris. Sekarang tiap tagihan mulai dari
+  168 px di HP dan 216 px mulai 761 px, lalu melebar mengisi ruang kosong sampai 280 px. Kalau tagihannya banyak,
+  daftarnya tetap digeser ke samping seperti sebelumnya.
+  *Tes:* `styles.test.ts` (aturan lebarnya); `cashflow_browser.py` upcoming (mulai 761 px tiap tagihan minimal 216 px
+  dan "Terlambat · 3 hari lalu" muat satu baris).
