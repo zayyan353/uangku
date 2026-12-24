@@ -153,9 +153,6 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .balance-label { display: flex; align-items: center; gap: 8px; color: #b8cdba; font-size: var(--text-md); font-weight: 500; margin: 0 0 16px; position: relative; z-index: 1; }
 .balance-label svg { width: var(--icon-sm); height: var(--icon-sm); }
 .balance-meta svg { width: var(--icon-sm); height: var(--icon-sm); color: var(--lime); }
-.balance-orbit { width: 190px; height: 190px; border: 1px solid #a7c87527; border-radius: 50%; position: absolute; right: -72px; bottom: -52px; z-index: 0; }
-.balance-orbit::before, .balance-orbit::after { content: ""; position: absolute; border: 1px solid #a7c87520; border-radius: 50%; inset: -27px; }
-.balance-orbit::after { inset: 27px; background: #d5ee9605; }
 .stats-stack { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 16px; }
 .stat-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 20px; position: relative; }
 .stat-icon.income { background: var(--success-tint, #eff5e6); color: var(--entry-income-text); }
