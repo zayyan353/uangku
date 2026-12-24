@@ -8,8 +8,8 @@ import TransactionModal, { type TxMode, type EntrySaveOptions } from './componen
 import { Activity, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowLeftRight, ArrowRight, CheckCheck, CheckCircle2, ChevronLeft, ChevronRight, CircleHelp,
-  AlertTriangle, Download, History, Leaf, Plus,
-  Sparkles, Tags, Wallet as WalletIcon, X,
+  AlertTriangle, Download, History, Info, Leaf, Plus,
+  Tags, Wallet as WalletIcon, X,
 } from 'lucide-react';
 import {
   formatDate, formatMoney, makeId,
@@ -1470,7 +1470,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         <button className="button ghost small" onClick={closeReminder}>Nanti saja</button>
       </div>}
       {data.demo && <div className="demo-banner">
-        <span className="demo-banner-icon"><Sparkles size={18} /></span>
+        <span className="demo-banner-icon"><Info size={18} /></span>
         <div className="demo-banner-copy">
           <strong>Kenalan dulu pakai data contoh.</strong>
           <span className={blocked ? 'demo-banner-alert' : page === 'import' ? 'demo-banner-import' : 'demo-banner-detail'}>{blocked ? 'Penyimpanan perlu dipulihkan. Yang tampil adalah contoh sementara.' : page === 'import' ? 'Mulai dengan data sendiri sebelum mengimpor mutasi asli.' : 'Transaksi yang kamu tambahkan di sini bisa dibawa saat mulai memakai data sendiri.'}</span>

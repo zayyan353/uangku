@@ -10071,3 +10071,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   di runner Chromium, Firefox, dan WebKit (di Chromium, font sistem runner sempat bikin geser kartu Rekap meleset).
   *Tes:* `styles.test.ts` (daftar font sistem, tidak ada Inter, tidak ada berkas font), `theme_browser.py`
   (huruf lebih besar di 320 px tanpa geser ke samping) di Firefox dan WebKit.
+
+- [x] **MW-358b — Ikon kilau dan petir diganti (temuan anti-slop)** (XS)
+  Spanduk data contoh memakai ikon kilau, dan "Isi cepat dari template" di formulir transaksi memakai ikon petir.
+  Keduanya ada di daftar pola slop panduan desain bagian 15. Spanduk sekarang memakai ikon info, dan template memakai
+  ikon penanda (bookmark), sama dengan tombol simpan template di formulir yang sama.
+  *Tes:* `styles.test.ts` (tidak ada ikon Sparkles, Zap, atau Bot di App dan formulir transaksi).
