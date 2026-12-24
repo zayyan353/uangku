@@ -3,8 +3,12 @@ import jsQR from 'jsqr';
 import Modal from './Modal';
 import { createQrReceiver, encodeQrTransfer, formatCodeList, parseCodeList, qrCodeCount, qrFramePath, type QrDensity, type QrFrameSet } from '../lib/qrTransfer';
 
-/** MW-356a: how long each code stays on screen. One second is the default; a poor camera gets more time. */
-const SPEEDS = [{ ms: 600, label: 'Cepat (0,6 detik)' }, { ms: 1000, label: 'Sedang (1 detik)' }, { ms: 1500, label: 'Pelan (1,5 detik)' }, { ms: 2000, label: 'Sangat pelan (2 detik)' }];
+/**
+ * MW-356a: how long each code stays on screen. One second is the default; a poor camera gets more time.
+ * MW-360: 0.4 and 0.2 seconds for a sharp camera. Nothing under 0.17: more than six changes a second is more than
+ * three flashes a second, which can set off a seizure (WCAG 2.3.1).
+ */
+const SPEEDS = [{ ms: 200, label: 'Kilat (0,2 detik)' }, { ms: 400, label: 'Sangat cepat (0,4 detik)' }, { ms: 600, label: 'Cepat (0,6 detik)' }, { ms: 1000, label: 'Sedang (1 detik)' }, { ms: 1500, label: 'Pelan (1,5 detik)' }, { ms: 2000, label: 'Sangat pelan (2 detik)' }];
 const DEFAULT_MS: Record<QrDensity, number> = { padat: 1000, biasa: 1000, besar: 1500 };
 /** MW-356a: what each code size is for, measured with made-up blurred and dim camera pictures (see MICRO_TASKS). */
 const DENSITY_HELP: Record<QrDensity, string> = {

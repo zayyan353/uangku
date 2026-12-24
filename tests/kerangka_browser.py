@@ -583,6 +583,20 @@ def run_qr_transfer(browser, args, output, mobile):
         # the pace; a typed list of missing codes cycles only those.
         speed = dialog.get_by_role('combobox', name='Kecepatan')
         expect(speed).to_have_value('1000')
+        # MW-360: from 0.2 to 2 seconds; at 0.2 the codes really change faster than one a second.
+        speeds = speed.locator('option').evaluate_all('options => options.map(option => option.value)')
+        assert speeds == ['200', '400', '600', '1000', '1500', '2000'], speeds
+        if total > 1:
+            speed.select_option('200')
+            dialog.get_by_role('button', name='Lanjutkan', exact=True).click()
+            elapsed = count.evaluate("""el => new Promise(done => {
+              const began = performance.now(); let changes = 0;
+              const watch = new MutationObserver(() => { if (++changes === 3) { watch.disconnect(); done(performance.now() - began); } });
+              watch.observe(el, { attributes: true, attributeFilter: ['data-index'] });
+            })""")
+            assert elapsed < 2500, f'three codes took {elapsed} ms at 0.2 s a code'
+            dialog.get_by_role('button', name='Jeda', exact=True).click()
+            speed.select_option('1000')
         # MW-356b: the time one round takes is shown for every size before anything is scanned.
         estimates = dialog.get_by_test_id('qr-send-estimates')
         expect(estimates.locator('li')).to_have_count(3)
