@@ -10123,3 +10123,21 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   bilang kecepatannya mulai dari "Pelan (1,5 detik)" dan bisa diubah.
   *Tes:* `kerangka_browser.py` qr-transfer (ukuran yang dipilih memakai kecepatan yang dipilih dan waktunya sama dengan
   satu putaran di bawah kode; ukuran lain menyebut kecepatan bawaannya); `kamus.test.ts` (teks baru punya terjemahan).
+
+- [x] **MW-360 — Kode QR bisa berganti tiap 0,4 atau 0,2 detik** (XS)
+  Permintaan pemilik 24 Desember 2026, setelah mencoba QR yang sudah diperbaiki di perangkatnya. "Kecepatan" di "Kirim
+  ke perangkat lain" mendapat dua pilihan baru: "Sangat cepat (0,4 detik)" dan "Kilat (0,2 detik)". Bawaannya tetap
+  1 detik (Kamera jelek 1,5 detik). Batas bawahnya 0,2 detik: di bawah 0,17 detik kodenya berkedip lebih dari tiga kali
+  sedetik, batas aman kedipan di WCAG 2.3.1. Panduan menyebut kecepatannya bisa dipilih.
+  *Ukuran:* 41 kode Padat dari pembuat kode Uangku dijadikan video kamera tiruan 30 fps di Chromium, sedikit buram dan
+  berbintik, satu putaran 0,2 detik per kode. Kamera 640x480 (yang diberikan Chromium kalau aplikasi tidak meminta
+  ukuran): 41 dari 41 kode terbaca; dengan prosesor diperlambat 3 kali 35 sampai 37. Kamera 1280x720: 40 sampai 41,
+  dan 22 sampai 26 dengan prosesor diperlambat 3 kali. Kode yang terlewat dibaca di putaran berikutnya.
+  Jendela "Terima dari perangkat lain" sendiri, dengan kamera 640x480, selesai membaca ke-41 kode dalam 7,9 detik
+  (0,2 detik per kode) dan 16 detik (0,4 detik per kode).
+  *Dicoba, tidak dipakai:* penerima yang melihat kamera lebih sering dan bertahan di bagian gambar yang terbaca. Di
+  simulasi hasilnya lebih baik, tapi di browser tidak konsisten: kadang lebih banyak, kadang lebih sedikit kode terbaca,
+  karena membaca kotak tengah di kamera 1280x720 makan sekitar 100 ms. Penerimanya jadi tidak diubah.
+  *Tes:* `kerangka_browser.py` qr-transfer (daftar kecepatan, dan tiga kode berganti dalam 2,5 detik di 0,2 detik);
+  `kamus.test.ts` (teks baru punya terjemahan).
+  *Belum terbukti:* kecepatan 0,4 dan 0,2 detik dengan kamera sungguhan.

@@ -1008,6 +1008,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     notes: [
       'Isinya sama dengan “Cadangkan semuanya”. Kodenya dibaca langsung oleh kamera, tidak lewat internet atau server mana pun.',
       'Siapa pun yang bisa memotret layar pengirim bisa membaca isinya, jadi tunjukkan hanya ke perangkatmu sendiri.',
+      'Kecepatan ganti kode bisa dipilih di pengirim, dari 0,2 sampai 2 detik. Kalau banyak yang terlewat, pilih yang lebih pelan atau “Kamera jelek”.',
       'Catatan yang banyak butuh lebih banyak kode. Kalau terlalu lama, pakai file cadangan saja.',
     ],
   },
