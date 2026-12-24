@@ -1,13 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import jsQR from 'jsqr';
 import Modal from './Modal';
-import { createQrReceiver, encodeQrTransfer, qrFramePath, type QrFrameSet } from '../lib/qrTransfer';
+import { createQrReceiver, encodeQrTransfer, formatCodeList, parseCodeList, qrFramePath, type QrDensity, type QrFrameSet } from '../lib/qrTransfer';
 
-/** How long each code stays on screen. A phone camera reads one in well under this. */
-const FRAME_MS = 450;
-/** The camera picture is read at most this wide, which is enough for a code that fills a third of it. */
+/** MW-356a: how long each code stays on screen. One second is the default; a poor camera gets more time. */
+const SPEEDS = [{ ms: 600, label: 'Cepat (0,6 detik)' }, { ms: 1000, label: 'Sedang (1 detik)' }, { ms: 1500, label: 'Pelan (1,5 detik)' }, { ms: 2000, label: 'Sangat pelan (2 detik)' }];
+const DEFAULT_MS: Record<QrDensity, number> = { padat: 1000, biasa: 1000, besar: 1500 };
+/** MW-356a: what each code size is for, measured with made-up blurred and dim camera pictures (see MICRO_TASKS). */
+const DENSITY_HELP: Record<QrDensity, string> = {
+  padat: 'Kode paling sedikit, untuk kamera yang tajam dan ruangan terang. Kalau banyak yang terlewat, pilih “Biasa” atau “Kamera jelek”.',
+  biasa: 'Kode yang terlewat muncul lagi di putaran berikutnya. Kalau kamera penerima susah membaca, pilih “Kamera jelek”: kodenya lebih besar dan lebih jarang, jumlahnya lebih banyak.',
+  besar: 'Kode lebih besar dan berganti lebih pelan, untuk kamera yang buram atau ruangan yang redup. Kode yang sudah terbaca di penerima tetap tersimpan.',
+};
+/** The camera picture is read at most this wide. The centre of the picture is read at full sharpness on every other look. */
 const SCAN_WIDTH = 720;
 const SCAN_EVERY_MS = 120;
+/** The share of the shorter side read at full sharpness: the square drawn over the camera picture. */
+const CENTRE = 0.8;
+/** The missing code numbers are listed once this few are left; a longer list would not help anyone type it. */
+const MISSING_SHOWN = 40;
 
 const quiet = 4;
 
@@ -42,10 +53,23 @@ function SendAsFile({ onSendFile, many }: { onSendFile: () => void; many: boolea
   </section>;
 }
 
+/** "1 menit 30 detik" or "45 detik", for how long one round of codes takes. */
+function duration(ms: number): string {
+  const seconds = Math.max(1, Math.round(ms / 1000));
+  if (seconds < 60) return `${seconds} detik`;
+  const minutes = Math.floor(seconds / 60), rest = seconds % 60;
+  return rest ? `${minutes} menit ${rest} detik` : `${minutes} menit`;
+}
+
 export function QrSendDialog({ load, onClose, onSendFile }: { load: () => Promise<string>; onClose: () => void; /** MW-355a: shares or downloads the full backup file. */ onSendFile?: () => void }) {
   const [set, setSet] = useState<QrFrameSet | null>(null);
   const [error, setError] = useState('');
-  const [index, setIndex] = useState(0);
+  const [density, setDensity] = useState<QrDensity>('biasa');
+  const [speed, setSpeed] = useState(DEFAULT_MS.biasa);
+  // MW-356a: the codes the receiver still misses, as typed by the owner; empty means every code.
+  const [only, setOnly] = useState<number[]>([]);
+  const [onlyText, setOnlyText] = useState('');
+  const [position, setPosition] = useState(0);
   const [paused, setPaused] = useState(false);
   // The backup is read once, when the dialog opens; a later save does not change the codes on screen.
   const first = useRef(load);
@@ -55,13 +79,25 @@ export function QrSendDialog({ load, onClose, onSendFile }: { load: () => Promis
       (reason: unknown) => { if (live) setError(reason instanceof Error ? reason.message : 'Kode QR belum dapat dibuat.'); });
     return () => { live = false; };
   }, []);
-  const count = set?.frames.length ?? 0;
+  const frames = useMemo(() => set?.frames(density) ?? [], [set, density]);
+  const count = frames.length;
+  const shown = only.length ? only : null;
+  const length = shown?.length ?? count;
   useEffect(() => {
-    if (paused || count < 2) return;
-    const timer = window.setInterval(() => setIndex(current => (current + 1) % count), FRAME_MS);
+    if (paused || length < 2) return;
+    const timer = window.setInterval(() => setPosition(current => (current + 1) % length), speed);
     return () => window.clearInterval(timer);
-  }, [paused, count]);
-  const seconds = Math.ceil(count * FRAME_MS / 1000);
+  }, [paused, length, speed]);
+  const index = shown ? shown[position % shown.length] : position % Math.max(1, count);
+  function chooseDensity(next: QrDensity) {
+    if (next === density) return;
+    // The numbers change with the size, so a typed list of missing codes no longer fits.
+    setDensity(next); setSpeed(DEFAULT_MS[next]); setOnly([]); setOnlyText(''); setPosition(0);
+  }
+  function showOnly() {
+    const list = parseCodeList(onlyText, count);
+    setOnly(list); setPosition(0);
+  }
   return <Modal title="Kirim ke perangkat lain" onClose={onClose}>
     <div className="modal-body qr-transfer" data-testid="qr-send">
       <p className="confirm-copy">Di perangkat lain, buka Uangku, pilih “Terima dari perangkat lain”, lalu arahkan kameranya ke kode di bawah sampai semuanya terbaca.</p>
@@ -72,15 +108,40 @@ export function QrSendDialog({ load, onClose, onSendFile }: { load: () => Promis
       {error && <p className="notice error" role="alert" data-testid="qr-send-error"><span>{error}</span></p>}
       {!set && !error && <p className="field-help" role="status">Menyiapkan kode QR…</p>}
       {set && <>
-        <QrFrame frame={set.frames[index]} label={`Kode QR ${index + 1} dari ${count}`} />
-        <p className="field-help qr-transfer-count" data-testid="qr-send-count" data-index={index + 1} data-count={count}>
-          Kode {index + 1} dari {count}{count > 1 ? ` · satu putaran sekitar ${seconds} detik. Kode yang terlewat muncul lagi di putaran berikutnya.` : ''}
+        <div className="qr-transfer-options">
+          <div className="segmented-control compact" role="group" aria-label="Ukuran kode">
+            <button type="button" aria-pressed={density === 'padat'} className={density === 'padat' ? 'active' : ''} onClick={() => chooseDensity('padat')}>Padat</button>
+            <button type="button" aria-pressed={density === 'biasa'} className={density === 'biasa' ? 'active' : ''} onClick={() => chooseDensity('biasa')}>Biasa</button>
+            <button type="button" aria-pressed={density === 'besar'} className={density === 'besar' ? 'active' : ''} onClick={() => chooseDensity('besar')}>Kamera jelek</button>
+          </div>
+          <label className="qr-transfer-speed">
+            <span className="field-label">Kecepatan</span>
+            <select className="select-input" value={speed} onChange={event => setSpeed(Number(event.target.value))}>
+              {SPEEDS.map(option => <option key={option.ms} value={option.ms}>{option.label}</option>)}
+            </select>
+          </label>
+        </div>
+        <p className="field-help" data-testid="qr-send-density">{DENSITY_HELP[density]}</p>
+        <QrFrame frame={frames[index]} label={`Kode QR ${index + 1} dari ${count}`} />
+        <p className="field-help qr-transfer-count" data-testid="qr-send-count" data-index={index + 1} data-count={count} data-shown={length}>
+          Kode {index + 1} dari {count}{length > 1 ? ` · satu putaran sekitar ${duration(length * speed)}` : ''}{shown ? ` · hanya ${length} kode yang belum terbaca` : ''}
         </p>
+        {count > 1 && <form className="qr-transfer-only" onSubmit={event => { event.preventDefault(); showOnly(); }}>
+          <label>
+            <span className="field-label">Hanya kode yang belum terbaca</span>
+            <span className="field-help">Ketik nomor yang ditampilkan penerima, misalnya 3, 7, 12–15.</span>
+            <input className="field-input" type="text" inputMode="numeric" value={onlyText} onChange={event => setOnlyText(event.target.value)} placeholder="3, 7, 12–15" />
+          </label>
+          <div className="qr-transfer-only-actions">
+            <button type="submit" className="button secondary">Tampilkan nomor ini</button>
+            {shown && <button type="button" className="button secondary" onClick={() => { setOnly([]); setOnlyText(''); setPosition(0); }}>Semua kode</button>}
+          </div>
+        </form>}
       </>}
     </div>
     <div className="modal-footer">
-      {count > 1 && <button type="button" className="button secondary" aria-pressed={paused} onClick={() => setPaused(value => !value)}>{paused ? 'Lanjutkan' : 'Jeda'}</button>}
-      {count > 1 && paused && <button type="button" className="button secondary" onClick={() => setIndex(current => (current + 1) % count)}>Kode berikutnya</button>}
+      {length > 1 && <button type="button" className="button secondary" aria-pressed={paused} onClick={() => setPaused(value => !value)}>{paused ? 'Lanjutkan' : 'Jeda'}</button>}
+      {length > 1 && paused && <button type="button" className="button secondary" onClick={() => setPosition(current => (current + 1) % length)}>Kode berikutnya</button>}
       <button type="button" className="button primary" onClick={onClose}>Selesai</button>
     </div>
   </Modal>;
@@ -101,7 +162,9 @@ function cameraProblem(reason: unknown): string {
 export function QrReceiveDialog({ onText, onClose, onPickFile }: { onText: (text: string) => void; onClose: () => void; /** MW-355a: opens the usual restore from a backup file. */ onPickFile?: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const [state, setState] = useState<'idle' | 'starting' | 'scanning'>('idle');
-  const [progress, setProgress] = useState<{ got: number; total: number } | null>(null);
+  const [progress, setProgress] = useState<{ got: number; total: number; missing: number[] } | null>(null);
+  // MW-356a: what has been read stays for as long as the dialog is open, also when the camera is opened again.
+  const receiver = useRef(createQrReceiver());
   const [error, setError] = useState('');
   const stream = useRef<MediaStream | null>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -112,7 +175,7 @@ export function QrReceiveDialog({ onText, onClose, onPickFile }: { onText: (text
   useEffect(() => stop, []);
 
   async function start() {
-    setError(''); setProgress(null); setState('starting');
+    setError(''); setState('starting');
     if (!navigator.mediaDevices?.getUserMedia) { setError('Browser ini tidak bisa memakai kamera untuk Uangku.'); setState('idle'); return; }
     try {
       stream.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
@@ -121,22 +184,30 @@ export function QrReceiveDialog({ onText, onClose, onPickFile }: { onText: (text
     element.srcObject = stream.current;
     await element.play().catch(() => undefined);
     setState('scanning');
-    const receiver = createQrReceiver();
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d', { willReadFrequently: true });
-    let busy = false;
+    let busy = false, centre = false;
     timer.current = window.setInterval(async () => {
       if (busy || !stream.current || !context || element.videoWidth === 0) return;
       busy = true;
       try {
-        const scale = Math.min(1, SCAN_WIDTH / element.videoWidth);
-        canvas.width = Math.round(element.videoWidth * scale); canvas.height = Math.round(element.videoHeight * scale);
-        context.drawImage(element, 0, 0, canvas.width, canvas.height);
+        // Every other look reads the square in the middle at full sharpness, so a small or blurred code still has
+        // enough pixels per module; the other looks read the whole picture, for a code held off centre.
+        const width = element.videoWidth, height = element.videoHeight;
+        centre = !centre;
+        const side = Math.round(Math.min(width, height) * CENTRE);
+        const [sx, sy, sw, sh] = centre ? [(width - side) / 2, (height - side) / 2, side, side] : [0, 0, width, height];
+        const scale = Math.min(1, SCAN_WIDTH / sw);
+        canvas.width = Math.round(sw * scale); canvas.height = Math.round(sh * scale);
+        context.drawImage(element, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
         const found = jsQR(context.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height, { inversionAttempts: 'dontInvert' });
         if (!found) return;
-        const result = await receiver.add(found.binaryData);
-        if (result.state === 'progress' || result.state === 'repeat') setProgress({ got: result.got, total: result.total });
-        else if (result.state === 'failed') { stop(); setError(result.message); setState('idle'); }
+        const result = await receiver.current.add(found.binaryData);
+        if (result.state === 'progress' || result.state === 'repeat') setProgress({ got: result.got, total: result.total, missing: result.missing });
+        else if (result.state === 'failed') {
+          stop(); setError(result.message); setState('idle');
+          if (result.restart) { receiver.current = createQrReceiver(); setProgress(null); }
+        }
         else if (result.state === 'done') { stop(); onText(result.text); }
       } finally { busy = false; }
     }, SCAN_EVERY_MS);
@@ -145,11 +216,17 @@ export function QrReceiveDialog({ onText, onClose, onPickFile }: { onText: (text
   return <Modal title="Terima dari perangkat lain" onClose={() => { stop(); onClose(); }}>
     <div className="modal-body qr-transfer" data-testid="qr-receive" data-state={state}>
       <p className="confirm-copy">Di perangkat pengirim, buka menu akun lalu pilih “Kirim ke perangkat lain”. Arahkan kamera ke kodenya sampai semuanya terbaca. Sebelum ada yang diganti, Uangku menanyakannya dulu seperti saat memulihkan file cadangan.</p>
-      <video ref={video} className="qr-video" hidden={state !== 'scanning'} muted playsInline aria-label="Gambar kamera" />
+      <div className="qr-video-frame" hidden={state !== 'scanning'}>
+        <video ref={video} className="qr-video" muted playsInline aria-label="Gambar kamera" />
+      </div>
       {progress && <div className="qr-transfer-progress" role="status" data-testid="qr-receive-progress" data-got={progress.got} data-total={progress.total}>
         <progress max={progress.total} value={progress.got} aria-label="Kode yang sudah terbaca" />
-        <span className="field-help">{progress.got} dari {progress.total} kode terbaca</span>
+        <span className="field-help">{progress.got} dari {progress.total} kode terbaca. Yang sudah terbaca tetap tersimpan, jadi kode yang terlewat cukup ditunggu sampai muncul lagi.</span>
+        {progress.missing.length > 0 && progress.missing.length <= MISSING_SHOWN && progress.got > 0 && <span className="field-help qr-transfer-missing" data-testid="qr-receive-missing">
+          Belum terbaca: {formatCodeList(progress.missing)}. Ketik nomor ini di pengirim, di “Hanya kode yang belum terbaca”.
+        </span>}
       </div>}
+      {state === 'scanning' && <p className="field-help">Taruh kodenya di dalam kotak. Kalau banyak yang terlewat, pilih “Kamera jelek” atau kecepatan yang lebih pelan di perangkat pengirim.</p>}
       {state === 'scanning' && !progress && <p className="field-help" role="status">Mencari kode QR Uangku…</p>}
       {error && <p className="notice error" role="alert" data-testid="qr-receive-error"><span>{error}</span></p>}
       {onPickFile && state !== 'scanning' && <p className="field-help" data-testid="qr-receive-file">Dapat file cadangan dari perangkat lain, misalnya lewat AirDrop? Pilih “Pakai file cadangan”.</p>}
