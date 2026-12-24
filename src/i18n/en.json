@@ -5597,7 +5597,6 @@
 "Ukuran kode": "Code size",
 "Kamera jelek": "Poor camera",
 "Kecepatan": "Speed",
-"Kode yang terlewat muncul lagi di putaran berikutnya. Kalau kamera penerima susah membaca, pilih “Kamera jelek”: kodenya lebih besar dan lebih jarang, jumlahnya lebih banyak.": "Codes that are missed come back in the next round. If the receiving camera struggles, choose “Poor camera”: the codes are bigger and sparser, and there are more of them.",
 "Kode lebih besar dan berganti lebih pelan, untuk kamera yang buram atau ruangan yang redup. Kode yang sudah terbaca di penerima tetap tersimpan.": "Bigger codes that change more slowly, for a blurry camera or a dim room. Codes the receiver has already read are kept.",
 "Kode {0} dari {1}{2}{3}": "Code {0} of {1}{2}{3}",
 "· satu putaran sekitar {0}": "· one round takes about {0}",
@@ -5614,5 +5613,8 @@
 "Taruh kodenya di dalam kotak. Kalau banyak yang terlewat, pilih “Kamera jelek” atau kecepatan yang lebih pelan di perangkat pengirim.": "Keep the code inside the square. If many are missed, choose “Poor camera” or a slower speed on the sending device.",
 "Ada kode QR dari pengiriman lain. Tutup salah satu layar pengirim, lalu pindai lagi. Kode yang sudah terbaca tetap tersimpan.": "There are QR codes from another transfer. Close one of the sending screens, then scan again. Codes already read are kept.",
 "Kode paling sedikit, untuk kamera yang tajam dan ruangan terang. Kalau banyak yang terlewat, pilih “Biasa” atau “Kamera jelek”.": "The fewest codes, for a sharp camera and a bright room. If many are missed, choose “Normal” or “Poor camera”.",
-"Padat": "Dense"
+"Padat": "Dense",
+"Untuk kamera biasa, juga kalau gambarnya agak buram atau ruangannya redup. Kode yang terlewat muncul lagi di putaran berikutnya. Kalau masih susah terbaca, pilih “Kamera jelek”.": "For an ordinary camera, also when the picture is a little blurred or the room is dim. Codes that are missed come back in the next round. If they are still hard to read, choose “Poor camera”.",
+"Satu putaran tanpa ada yang terlewat:": "One round with nothing missed:",
+"Kalau terasa terlalu lama, kirim sebagai file di atas.": "If that feels too long, send it as a file above."
 }

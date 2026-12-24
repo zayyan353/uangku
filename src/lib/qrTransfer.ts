@@ -16,12 +16,12 @@ const HEADER = 2 + 1 + 8 + 2 + 2 + 1 + 1;
 /** Raw bytes per piece: one piece makes a version 7 code (45 modules), still read off a blurred, dim camera picture. */
 export const QR_PIECE_BYTES = 120;
 /**
- * "padat": 6 pieces, a version 18 code like MW-325a's, fewest codes for a sharp camera; "biasa": 3 pieces, a version
- * 13 code; "besar" (Kamera jelek): 1 piece, a version 7 code, read off a blurred and dim camera picture where the
- * other two are not.
+ * "padat": 6 pieces, a version 18 code like MW-325a's, fewest codes for a sharp camera; "biasa": 2 pieces, a version
+ * 10 code, still read off a camera picture that is blurred or dim (MW-356b: 3 pieces, version 13, was read off
+ * neither); "besar" (Kamera jelek): 1 piece, a version 7 code, read off a picture that is blurred and dim at once.
  */
 export type QrDensity = 'padat' | 'biasa' | 'besar';
-export const QR_PIECES_PER_CODE: Record<QrDensity, number> = { padat: 6, biasa: 3, besar: 1 };
+export const QR_PIECES_PER_CODE: Record<QrDensity, number> = { padat: 6, biasa: 2, besar: 1 };
 /** 12000 pieces × 120 bytes ≈ 1.4 MiB compressed, far above a real ledger; a larger set is refused, not cut. */
 const QR_MAX_PIECES = 12000;
 /** The text a restore accepts, so a receiver never inflates more than the file picker would read. */

@@ -10044,3 +10044,15 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   perbandingan jumlahnya. Tes unit menambah kasus kartu pendek di samping tumpukan dua kartu (sudah ditangani
   MW-354a: kartu terakhir tumpukan tampil selebar halaman). Tes browser memastikan batang dan isinya berwarna dan
   batang terbesar terisi penuh, di tema terang dan gelap.
+- [x] **MW-356b — Ukuran kode "Biasa" lebih tahan kamera buram, perkiraan waktu tiap ukuran** (S)
+  "Biasa" sekarang membawa 2 keping per kode (versi 10, 57 modul), bukan 3 (versi 13). Di gambar kamera buatan yang
+  sama dengan MW-356a (576 px, kode selebar 290 px, 16 percobaan): buram 94% (dulu 0%), redup 100% (dulu 75%),
+  buram dan redup sekaligus 12% (Kamera jelek 69%). Jadi Biasa cukup untuk kamera yang agak buram atau ruangan redup,
+  dan Kamera jelek tetap untuk keduanya sekaligus. Data contoh yang sama (90 KB setelah dikompres, 754 keping) jadi
+  Padat 126 kode (sekitar 2 menit), Biasa 377 (sekitar 6 menit), Kamera jelek 754 (sekitar 19 menit pada 1,5 detik).
+  Jendela kirim menampilkan perkiraan satu putaran untuk ketiga ukuran sebelum memindai, dan kalau putaran yang
+  dipilih lebih dari 3 menit, menunjuk ke "Kirim sebagai file". Data cadangan sudah dikompres (deflate) sebelum
+  dipotong; membuang data yang bisa dihitung ulang akan mengubah format cadangan, jadi tidak dilakukan di sini.
+  *Tes:* `qrTransfer.test.ts` (kode Biasa terbaca di gambar buram dan di gambar redup), `kerangka_browser.py`
+  (perkiraan tiga ukuran tampil).
+  *Belum terbukti:* kamera sungguhan.

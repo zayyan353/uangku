@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import jsQR from 'jsqr';
 import Modal from './Modal';
-import { createQrReceiver, encodeQrTransfer, formatCodeList, parseCodeList, qrFramePath, type QrDensity, type QrFrameSet } from '../lib/qrTransfer';
+import { createQrReceiver, encodeQrTransfer, formatCodeList, parseCodeList, qrCodeCount, qrFramePath, type QrDensity, type QrFrameSet } from '../lib/qrTransfer';
 
 /** MW-356a: how long each code stays on screen. One second is the default; a poor camera gets more time. */
 const SPEEDS = [{ ms: 600, label: 'Cepat (0,6 detik)' }, { ms: 1000, label: 'Sedang (1 detik)' }, { ms: 1500, label: 'Pelan (1,5 detik)' }, { ms: 2000, label: 'Sangat pelan (2 detik)' }];
@@ -9,7 +9,7 @@ const DEFAULT_MS: Record<QrDensity, number> = { padat: 1000, biasa: 1000, besar:
 /** MW-356a: what each code size is for, measured with made-up blurred and dim camera pictures (see MICRO_TASKS). */
 const DENSITY_HELP: Record<QrDensity, string> = {
   padat: 'Kode paling sedikit, untuk kamera yang tajam dan ruangan terang. Kalau banyak yang terlewat, pilih “Biasa” atau “Kamera jelek”.',
-  biasa: 'Kode yang terlewat muncul lagi di putaran berikutnya. Kalau kamera penerima susah membaca, pilih “Kamera jelek”: kodenya lebih besar dan lebih jarang, jumlahnya lebih banyak.',
+  biasa: 'Untuk kamera biasa, juga kalau gambarnya agak buram atau ruangannya redup. Kode yang terlewat muncul lagi di putaran berikutnya. Kalau masih susah terbaca, pilih “Kamera jelek”.',
   besar: 'Kode lebih besar dan berganti lebih pelan, untuk kamera yang buram atau ruangan yang redup. Kode yang sudah terbaca di penerima tetap tersimpan.',
 };
 /** The camera picture is read at most this wide. The centre of the picture is read at full sharpness on every other look. */
@@ -17,6 +17,9 @@ const SCAN_WIDTH = 720;
 const SCAN_EVERY_MS = 120;
 /** The share of the shorter side read at full sharpness: the square drawn over the camera picture. */
 const CENTRE = 0.8;
+/** MW-356b: past this, one round of codes is called long and the single file is pointed to. */
+const LONG_ROUND_MS = 3 * 60_000;
+const DENSITIES: [QrDensity, string][] = [['padat', 'Padat'], ['biasa', 'Biasa'], ['besar', 'Kamera jelek']];
 /** The missing code numbers are listed once this few are left; a longer list would not help anyone type it. */
 const MISSING_SHOWN = 40;
 
@@ -110,9 +113,7 @@ export function QrSendDialog({ load, onClose, onSendFile }: { load: () => Promis
       {set && <>
         <div className="qr-transfer-options">
           <div className="segmented-control compact" role="group" aria-label="Ukuran kode">
-            <button type="button" aria-pressed={density === 'padat'} className={density === 'padat' ? 'active' : ''} onClick={() => chooseDensity('padat')}>Padat</button>
-            <button type="button" aria-pressed={density === 'biasa'} className={density === 'biasa' ? 'active' : ''} onClick={() => chooseDensity('biasa')}>Biasa</button>
-            <button type="button" aria-pressed={density === 'besar'} className={density === 'besar' ? 'active' : ''} onClick={() => chooseDensity('besar')}>Kamera jelek</button>
+            {DENSITIES.map(([value, label]) => <button key={value} type="button" aria-pressed={density === value} className={density === value ? 'active' : ''} onClick={() => chooseDensity(value)}>{label}</button>)}
           </div>
           <label className="qr-transfer-speed">
             <span className="field-label">Kecepatan</span>
@@ -122,6 +123,14 @@ export function QrSendDialog({ load, onClose, onSendFile }: { load: () => Promis
           </label>
         </div>
         <p className="field-help" data-testid="qr-send-density">{DENSITY_HELP[density]}</p>
+        {/* MW-356b: how long one round takes at each size before anything is scanned, at each size's own speed. */}
+        <div className="qr-transfer-estimates" data-testid="qr-send-estimates">
+          <p className="field-help">Satu putaran tanpa ada yang terlewat:</p>
+          <ul>{DENSITIES.map(([value, label]) => <li key={value} className={value === density ? 'active' : undefined}>
+            <span>{label}</span>: <span>{duration(qrCodeCount(set.pieces, value) * (value === density ? speed : DEFAULT_MS[value]))}</span>
+          </li>)}</ul>
+          {onSendFile && length * speed > LONG_ROUND_MS && <p className="field-help">Kalau terasa terlalu lama, kirim sebagai file di atas.</p>}
+        </div>
         <QrFrame frame={frames[index]} label={`Kode QR ${index + 1} dari ${count}`} />
         <p className="field-help qr-transfer-count" data-testid="qr-send-count" data-index={index + 1} data-count={count} data-shown={length}>
           Kode {index + 1} dari {count}{length > 1 ? ` · satu putaran sekitar ${duration(length * speed)}` : ''}{shown ? ` · hanya ${length} kode yang belum terbaca` : ''}
