@@ -44,6 +44,7 @@ import { CUSTOM_REPORTS_KEY, parseStoredCustomReports, serializeCustomReports } 
 import { SCOPE_BUDGETS_KEY, parseStoredScopeBudgets, serializeScopeBudgets } from './scopeBudgets';
 import { MONTH_LOCKS_KEY, parseStoredMonthLocks, serializeMonthLocks } from './monthLocks';
 import { WEEK_START_KEY, parseStoredWeekStart, serializeWeekStart } from './weekStart';
+import { photosOfEntries, type ReceiptPhoto } from './receiptPhotos';
 import { parseStoredTemplates, serializeTemplates, TEMPLATES_KEY, type TransactionTemplate } from './transactionTemplates';
 import { BASE_CLAIM_MS, LEDGER_LOCK, CATEGORY_LOCK, RESTORE_JOURNAL, baseClaimName, recoverProfile, restorePending, withProfileLocks, writeRestoredProfile } from './fullRestoreStorage';
 import { recordBackup } from './backupReminder';
@@ -593,7 +594,8 @@ export class LedgerPersistenceController {
     }
   }
 
-  exportFullBackup = async (expectedCategoryRaw: string | null): Promise<string> => {
+  /** `photos` (MW-345a) are read from IndexedDB by the caller; the ones of deleted transactions are left out here. */
+  exportFullBackup = async (expectedCategoryRaw: string | null, photos: readonly ReceiptPhoto[] = []): Promise<string> => {
     const storage = this.ports.storage(), locks = this.ports.locks();
     if (!storage || (this.snapshot.blocked && this.blockedRaw === null)) throw new Error(unreadableBackupMessage);
     const ledger = this.snapshot.data, token = this.baseToken;
@@ -656,7 +658,8 @@ export class LedgerPersistenceController {
             customReports: parseStoredCustomReports(customReports),
             scopeBudgets: parseStoredScopeBudgets(scopeBudgets),
             monthLocks: parseStoredMonthLocks(monthLocks),
-            ...(parseStoredWeekStart(weekStartRaw) ? { weekStart: parseStoredWeekStart(weekStartRaw)! } : {}) };
+            ...(parseStoredWeekStart(weekStartRaw) ? { weekStart: parseStoredWeekStart(weekStartRaw)! } : {}),
+            ...(photos.length ? { photos: photosOfEntries(photos, new Set(ledger.state.entries.map(entry => entry.id))) } : {}) };
         } catch (error) {
           throw new Error(`Cadangan lengkap belum dapat dibuat. ${error instanceof Error ? error.message : 'Isian tersimpan tidak dapat dibaca.'} Nilai itu tidak ditimpa. Sementara itu, “Cadangkan transaksi saja” tetap bisa dipakai.`);
         }

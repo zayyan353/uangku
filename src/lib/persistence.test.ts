@@ -1986,3 +1986,14 @@ describe('MW-120c: a new entry is applied again to the latest ledger after a con
     expect(notes(b.recoveryText())).toEqual(['peer2', 'b']);
   });
 });
+
+describe('MW-345a: photos in the full backup export', () => {
+  it('writes the photos of existing transactions and leaves out a deleted one', async () => {
+    const origin = new Origin(text(['kopi']));
+    const reader = origin.tab('reader');
+    const photo = (id: string, entryId: string) => ({ id, entryId, type: 'image/jpeg' as const, data: '/9j/AAAAAAAA', width: 10, height: 10, addedOn: '2026-12-20' });
+    const backup = JSON.parse(await reader.controller.exportFullBackup(null, [photo('ada', 'kopi'), photo('yatim', 'dihapus')]));
+    expect(backup.photos.map((row: { id: string }) => row.id)).toEqual(['ada']);
+    expect(Object.hasOwn(JSON.parse(await reader.controller.exportFullBackup(null)), 'photos')).toBe(false);
+  });
+});
