@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, Search } from 'lucide-react';
+import { BookOpen, Search } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { filterGuideSections, QUICK_START, type GuideTarget } from '../lib/guideSections';
 import QuickEntryCopy from './QuickEntryCopy';
@@ -56,7 +56,7 @@ export default function GuidePage({ onOpen, jumpTo }: { onOpen: (target: GuideTa
       <ol className="guide-steps">{section.steps.map(step => <li key={step}>{step}</li>)}</ol>
       {section.id === 'catat-cepat' && <QuickEntryCopy />}
       {section.notes && section.notes.length > 0 && <ul className="guide-notes">{section.notes.map(note => <li key={note}>{note}</li>)}</ul>}
-      {section.open && <button type="button" className="button secondary small" onClick={() => onOpen(section.open!)}>Buka {TARGET_LABELS[section.open]} <ArrowRight size={16} /></button>}
+      {section.open && <button type="button" className="button secondary small" onClick={() => onOpen(section.open!)}>Buka {TARGET_LABELS[section.open]}</button>}
     </section>)}
   </div>;
 }

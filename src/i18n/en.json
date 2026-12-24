@@ -311,6 +311,8 @@
 "Belum ada dompet aktif {0}.": "No active {0} wallet yet.",
 "Belum ada dompet aktif": "No active wallet yet",
 "dompet lainnya": "other wallets",
+"+{0} dompet lainnya": "+{0} other wallets",
+"Buka {0}": "Open {0}",
 "Kategori pengeluaran terkonfirmasi": "Confirmed spending categories",
 "{0} · cakupan rekening yang dipilih.": "{0} · the chosen accounts.",
 "Seluruh catatan hingga hari ini": "All records up to today",
