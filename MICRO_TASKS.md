@@ -10090,3 +10090,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   pola slop; teks tombolnya sudah bilang ke mana. Panahnya dihapus. Panah yang menunjukkan arah uang di pencari
   pasangan transfer tetap ada.
   *Tes:* `styles.test.ts` (tidak ada tombol yang diakhiri ikon panah); `kamus.test.ts` (dua teks tombol yang sekarang utuh punya terjemahan Inggris dan Turki).
+
+- [x] **MW-358d — Menu bawah HP padat, tidak tembus pandang (temuan anti-slop)** (XS)
+  Menu bawah di HP memakai latar setengah tembus pandang dengan efek kaca buram, pola "kaca buram di elemen biasa" di
+  panduan desain bagian 15. Latarnya sekarang padat dengan warna yang sama di tema terang dan gelap, tanpa blur.
+  Blur tinggal di latar belakang jendela dialog, tempat yang memang perlu memisahkan dialog dari halaman.
+  *Tes:* `styles.test.ts` (hanya `.modal-backdrop` yang memakai `backdrop-filter`; warna menu HP padat).

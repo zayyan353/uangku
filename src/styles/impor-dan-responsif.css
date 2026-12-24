@@ -122,7 +122,7 @@ th input.selection-checkbox { vertical-align: middle; margin-right: 8px; }
   .import-summary strong { font-size: var(--text-lg); }
   .import-summary > * { flex: 1 1 40%; }
   .pending-banner .text-link, .pending-banner .button { margin-left: 28px; }
-  .mobile-nav { position: fixed; z-index: var(--z-nav); left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--nav-surface, #fcfff8f5); border-top: 1px solid var(--nav-border, #e1e8d6); backdrop-filter: blur(15px); padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
+  .mobile-nav { position: fixed; z-index: var(--z-nav); left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--nav-surface, #fcfff8); border-top: 1px solid var(--nav-border, #e1e8d6); padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
   .mobile-nav button { display: flex; align-items: center; flex-direction: column; justify-content: center; gap: 4px; border: none; background: transparent; padding: 4px; color: var(--text-muted); font-size: var(--text-xs); border-radius: var(--radius-md); transition: transform var(--motion-quick) var(--ease); }
   .mobile-nav button svg { width: var(--icon-md); height: var(--icon-md); }
   .mobile-nav button.active { color: var(--control-selected-text, #496c34); background: var(--nav-active-surface, #edf4e1); font-weight: 600; }
