@@ -55,6 +55,9 @@ describe('MW-339b: CustomReportsCard', () => {
     const html = render();
     expect(html).not.toContain('50000');
     expect(html).not.toContain('data-amount');
+    // MW-354b: the bars would show how the amounts compare, so they go too.
+    expect(html).not.toContain('spending-pattern-bar');
     privacy.hidden = false;
+    expect(render()).toContain('spending-pattern-bar');
   });
 });

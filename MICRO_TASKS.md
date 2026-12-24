@@ -10036,3 +10036,11 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `qrTransfer.test.ts` (ganti ukuran di tengah, daftar nomor yang belum, panjang keping, gambar buram dan redup
   buatan), `kerangka_browser.py` (ukuran, kecepatan, daftar nomor).
   *Belum terbukti:* kamera sungguhan di laptop, iPad dan iPhone.
+- [x] **MW-354b — Batang laporan buatan sendiri tampil lagi** (XS)
+  Bentuk "Batang" di Laporan buatan sendiri hanya menampilkan nama dan jumlah: warna batangnya hanya ditetapkan di
+  dalam Kalender pengeluaran, jadi di luar kalender batang tidak punya warna dan tidak terlihat, di tema terang dan
+  gelap, di semua browser. Skala hijaunya sekarang juga berlaku untuk daftar batang laporan. Saat jumlah
+  disembunyikan, batangnya ikut disembunyikan, sama seperti Pola pengeluaran, karena panjang batang menunjukkan
+  perbandingan jumlahnya. Tes unit menambah kasus kartu pendek di samping tumpukan dua kartu (sudah ditangani
+  MW-354a: kartu terakhir tumpukan tampil selebar halaman). Tes browser memastikan batang dan isinya berwarna dan
+  batang terbesar terisi penuh, di tema terang dan gelap.

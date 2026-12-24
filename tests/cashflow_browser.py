@@ -4211,6 +4211,13 @@ def custom_reports(case):
     expect(card.get_by_test_id('custom-report-total')).to_have_attribute('data-amount', '50000')
     expect(rows).to_have_count(2)
     expect(rows.nth(0)).to_have_attribute('data-key', 'Makan')
+    # MW-354b: the bars are drawn, in both themes: the track and its fill have a colour, and the biggest row fills it.
+    bar = rows.nth(0).locator('.spending-pattern-bar')
+    drawn = bar.evaluate('''(track) => { const fill = track.firstElementChild, box = fill.getBoundingClientRect();
+      const paint = (node) => getComputedStyle(node).backgroundColor;
+      return { track: paint(track), fill: paint(fill), width: box.width, height: box.height, full: track.getBoundingClientRect().width }; }''')
+    assert drawn['track'] not in ('rgba(0, 0, 0, 0)', 'transparent') and drawn['fill'] not in ('rgba(0, 0, 0, 0)', 'transparent'), drawn
+    assert drawn['height'] >= 6 and drawn['width'] > 0 and abs(drawn['width'] - drawn['full']) <= 1, drawn
     pick('Dikelompokkan per', 'Tag')
     expect(rows).to_have_count(2)
     expect(rows.nth(0)).to_have_attribute('data-key', 'kampus')
