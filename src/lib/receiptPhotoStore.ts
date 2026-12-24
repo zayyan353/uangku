@@ -2,8 +2,8 @@
  * MW-345b (idea 112): where the receipt photos live in this browser.
  *
  * Photos are kept in their own IndexedDB database, outside the 8 MiB storage of the ledger, one record per
- * photo under `scope/id`. The scope keeps each profile's photos apart (MW-329 opens other profiles); until
- * then every photo is in the first profile's scope. One record per photo means two tabs adding photos at the
+ * photo under `scope/id`. The scope is the open profile's id (MW-353a), so each profile keeps its own photos and a
+ * full backup holds only the open profile's photos, as it holds only that profile's records. One record per photo means two tabs adding photos at the
  * same time cannot overwrite each other's work, and a restore replaces a scope in one transaction, so it is
  * all or nothing.
  */
@@ -17,7 +17,6 @@ export interface PhotoStore {
   replaceAll(scope: string, rows: readonly ReceiptPhoto[]): Promise<void>;
 }
 
-export const PHOTO_SCOPE = 'profil-1';
 const PHOTO_DB = 'uangku-foto';
 const PHOTO_STORE = 'foto';
 const unsupported = 'Browser ini belum bisa menyimpan foto bukti. Coba Chrome atau Safari terbaru.';
