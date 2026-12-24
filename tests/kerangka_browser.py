@@ -513,6 +513,28 @@ def run_language_picker(browser, args, output, mobile):
         context.close()
 
 
+def assert_qr_layout(page, dialog, where):
+    """MW-359a: nothing in a QR dialog is drawn over anything else, and the code is a square that takes its own room.
+
+    On a real iPhone the code had no height in the layout, so the lines and buttons below it were drawn on top of it."""
+    box = dialog.locator('[data-testid="qr-code-box"]')
+    if box.count():
+        rect = box.bounding_box()
+        svg = dialog.locator('svg.qr-code').bounding_box()
+        assert rect and svg and rect['height'] >= 200, f'{where}: QR box {rect}'
+        assert abs(rect['height'] - rect['width']) <= 1 and abs(svg['height'] - rect['height']) <= 1, f'{where}: QR {rect} drawn as {svg}'
+    clashes = dialog.locator('.qr-transfer').evaluate("""body => {
+        const parts = [...body.children].filter(el => el.getClientRects().length && getComputedStyle(el).position !== 'absolute');
+        const out = [];
+        for (let i = 1; i < parts.length; i++) {
+            const above = parts[i - 1].getBoundingClientRect(), below = parts[i].getBoundingClientRect();
+            if (below.top < above.bottom - 0.5) out.push(`${parts[i - 1].className || parts[i - 1].tagName} ends at ${above.bottom}, ${parts[i].className || parts[i].tagName} starts at ${below.top}`);
+        }
+        return out;
+    }""")
+    assert not clashes, f'{where}: {clashes}'
+
+
 def run_qr_transfer(browser, args, output, mobile):
     """MW-325a (idea 39): the account menu shows the full backup as QR codes and opens the camera receiver.
 
@@ -545,6 +567,13 @@ def run_qr_transfer(browser, args, output, mobile):
         expect(file_route.get_by_role('button', name='Kirim sebagai file', exact=True)).to_be_visible()
         expect(file_route).to_contain_text('AirDrop')
         page.screenshot(path=str(output / f'{label}-qr-send.png'), full_page=False)
+        assert_qr_layout(page, dialog, f'{label} send')
+        if mobile:
+            # iPad upright and on its side, then back to the phone.
+            for width, height in ((820, 1180), (1180, 820), (390, 844)):
+                page.set_viewport_size({'width': width, 'height': height})
+                settle(page)
+                assert_qr_layout(page, dialog, f'send at {width}x{height}')
         if total > 1:
             dialog.get_by_role('button', name='Jeda', exact=True).click()
             before = int(count.get_attribute('data-index'))
@@ -574,6 +603,7 @@ def run_qr_transfer(browser, args, output, mobile):
             dialog.get_by_role('button', name='Semua kode', exact=True).click()
             expect(count).to_have_attribute('data-shown', str(big_total))
         page.screenshot(path=str(output / f'{label}-qr-send-besar.png'), full_page=False)
+        assert_qr_layout(page, dialog, f'{label} send, Kamera jelek')
         dialog.get_by_role('button', name='Selesai', exact=True).click()
         expect(dialog).to_have_count(0)
         # "Kirim sebagai file" closes the codes and hands over the same full backup (here a download, since the test
@@ -590,6 +620,7 @@ def run_qr_transfer(browser, args, output, mobile):
         expect(receive.get_by_role('button', name='Buka kamera', exact=True)).to_be_visible()
         expect(receive.get_by_test_id('qr-receive')).to_have_attribute('data-state', 'idle')
         expect(receive.get_by_role('button', name='Pakai file cadangan', exact=True)).to_be_visible()
+        assert_qr_layout(page, receive, f'{label} receive')
         receive.get_by_role('button', name='Batal', exact=True).click()
         expect(receive).to_have_count(0)
         assert not errors, errors
