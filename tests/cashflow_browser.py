@@ -2866,8 +2866,9 @@ def upcoming(case):
         boxes = [items.nth(index).bounding_box() for index in range(2)]
         assert all(box and box['width'] >= 215 for box in boxes), boxes
         when = items.nth(0).locator('.upcoming-when')
-        line = when.evaluate('el => parseFloat(getComputedStyle(el).lineHeight)')
-        assert when.bounding_box()['height'] <= line * 1.5, when.bounding_box()
+        # line-height is "normal" here, so measure against the font size: two lines would be well over 2x.
+        font = when.evaluate('el => parseFloat(getComputedStyle(el).fontSize)')
+        assert when.bounding_box()['height'] < font * 2, (when.bounding_box(), font)
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
     result = page.evaluate(TEXT_CONTRAST_JS)
     result['kind'] = 'upcoming'
