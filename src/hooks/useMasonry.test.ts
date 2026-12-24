@@ -7,6 +7,7 @@ class FakeCard {
   wide = false;
   style = { setProperty: (key: string, value: string) => this.props.set(key, value), removeProperty: (key: string) => this.props.delete(key) };
   offsetParent: object | null = {};
+  children = [{ part: true }];
   constructor(public height: number) {}
   getBoundingClientRect() { return { height: this.height }; }
 }
@@ -18,7 +19,7 @@ function fakeGrid(columns: string, heights: number[], styleColumns = String(colu
     getPropertyValue: (name: string) => name === '--masonry-columns' ? ` ${styleColumns}` : element instanceof FakeCard && element.wide ? ' 1' : '' }));
   vi.stubGlobal('requestAnimationFrame', (run: () => void) => { run(); return 1; });
   vi.stubGlobal('cancelAnimationFrame', () => {});
-  const observers: { disconnect: ReturnType<typeof vi.fn> }[] = [];
+  const observers: { disconnect: ReturnType<typeof vi.fn>; observe: ReturnType<typeof vi.fn> }[] = [];
   class Observer { disconnect = vi.fn(); observe = vi.fn(); constructor() { observers.push(this); } }
   vi.stubGlobal('ResizeObserver', Observer);
   vi.stubGlobal('MutationObserver', Observer);
@@ -42,6 +43,8 @@ describe('T14 masonry card grid', () => {
     expect(classes.has('is-masonry')).toBe(true);
     expect(children[0].props.get('--masonry-rows')).toBe('54');
     expect(children[1].props.has('--masonry-rows')).toBe(false);
+    // MW-354a: a card's content is watched too, since a filled card keeps its height when its content shrinks.
+    expect(observers[0].observe).toHaveBeenCalledWith(children[0].children[0]);
     cleanup();
     expect(classes.has('is-masonry')).toBe(false);
     expect(children[0].props.size).toBe(0);
