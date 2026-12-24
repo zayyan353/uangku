@@ -5,11 +5,13 @@ import type { SourceDocument } from '../lib/sourceModel';
 import { setWeeklyBudget, weekStatus, weeklyBudgetInput, type WeekStatus } from '../lib/weeklyBudget';
 import { useWeeklyBudget } from '../hooks/useWeeklyBudget';
 import { useReportExclusions } from '../hooks/useReportExclusions';
+import { useWeekStart } from '../hooks/useWeekStart';
+import { firstWeekday, weekdayNames, type FirstWeekday } from '../lib/weekStart';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; today: string }
 
-/** MW-213a "Anggaran mingguan": one spending limit per week, Monday to Sunday, apart from the monthly budgets. */
+/** MW-213a "Anggaran mingguan": one spending limit per week, Monday to Sunday unless MW-344b picks another first day, apart from the monthly budgets. */
 export default function WeeklyBudgetCard({ demo, ...props }: Props) {
   return <section className="panel weekly-budget-card" aria-labelledby="weekly-budget-title" data-testid="weekly-budget">
     <h2 className="stat-label" id="weekly-budget-title">Anggaran mingguan</h2>
@@ -35,6 +37,10 @@ function WeeklyBody({ data, currency, today }: Omit<Props, 'demo'>) {
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const limit = store.budgets[currency];
+  const week = useWeekStart();
+  const first = firstWeekday(week.setting);
+  const names = weekdayNames(first);
+  const [weekPending, setWeekPending] = useState(false);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -52,9 +58,21 @@ function WeeklyBody({ data, currency, today }: Omit<Props, 'demo'>) {
     } finally { setPending(false); }
   }
 
+  async function changeFirst(next: FirstWeekday) {
+    if (weekPending || next === first) return;
+    setWeekPending(true);
+    try {
+      await week.save({ first: next });
+      const shownNames = weekdayNames(next);
+      setMessage({ text: `Minggu sekarang dihitung ${shownNames[0]} sampai ${shownNames[6]}, juga di “Rekap mingguan”.`, ok: true });
+    } catch (error) {
+      setMessage({ text: error instanceof Error ? error.message : 'Hari awal minggu belum tersimpan.', ok: false });
+    } finally { setWeekPending(false); }
+  }
+
   let status: WeekStatus | null = null, problem = '';
   if (limit) {
-    try { status = weekStatus(data, currency, today, limit, excluded); }
+    try { status = weekStatus(data, currency, today, limit, excluded, first); }
     catch (error) { problem = error instanceof Error ? error.message : 'Minggu ini belum dapat dihitung.'; }
   }
   const shown = (value: number) => hidden ? undefined : value;
@@ -62,7 +80,7 @@ function WeeklyBody({ data, currency, today }: Omit<Props, 'demo'>) {
 
   return <div className="weekly-budget-body">
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
-    {!limit && form === null && <p className="stat-foot">Kalau batas sebulan terasa terlalu jauh, pasang batas belanja per minggu. Minggunya Senin sampai Minggu, dari rekening dan e-wallet {currency}.</p>}
+    {!limit && form === null && <p className="stat-foot">Kalau batas sebulan terasa terlalu jauh, pasang batas belanja per minggu. Minggunya {names[0]} sampai {names[6]}, dari rekening dan e-wallet {currency}.</p>}
     {status && <>
       <p className="pay-period-range" data-testid="weekly-budget-range">{formatDate(status.start)} sampai {formatDate(status.end)}</p>
       <div className="weekly-budget-bar" role="progressbar" aria-label="Pemakaian anggaran minggu ini" aria-valuemin={0} aria-valuemax={100} aria-valuenow={used}
@@ -86,6 +104,14 @@ function WeeklyBody({ data, currency, today }: Omit<Props, 'demo'>) {
       </div>
     </form> : !store.error && <button type="button" className="button secondary small" disabled={pending}
       onClick={() => { setForm(limit ? formatMoneyInput(limit, currency) : ''); setMessage(null); }}>{limit ? 'Ubah batas mingguan' : 'Atur batas mingguan'}</button>}
+    {week.error ? <p className="notice warning" role="alert">{week.error}</p> : <label className="field weekly-start-field"><span className="field-label">Minggu mulai hari</span>
+      <select className="field-input" aria-label="Minggu mulai hari" value={first} disabled={weekPending || pending} data-testid="week-start"
+        onChange={event => void changeFirst(event.target.value as FirstWeekday)}>
+        <option value="senin">Senin</option>
+        <option value="sabtu">Sabtu</option>
+        <option value="minggu">Minggu</option>
+      </select>
+      <span className="field-help">Dipakai juga oleh “Rekap mingguan”. Ikut file “Cadangkan semuanya”.</span></label>}
     {message && <p className={`notice ${message.ok ? 'success' : 'warning'}`} role={message.ok ? 'status' : 'alert'} data-testid="weekly-budget-message">{message.text}</p>}
   </div>;
 }

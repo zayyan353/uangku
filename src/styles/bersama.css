@@ -218,6 +218,7 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 .event-entries .checkbox-row { margin: 0; line-height: 1.6; }
 .event-entry-amount { margin-left: auto; white-space: nowrap; }
 .pay-period-range { margin: 4px 0 0; font-weight: 600; }
+.weekly-budget-body > .weekly-start-field { margin-top: 12px; max-width: 18rem; }
 .weekly-budget-bar { height: 8px; margin: 8px 0 4px; border-radius: var(--radius-2xs); background: var(--track, #f0f3e9); overflow: hidden; }
 .weekly-budget-fill { display: block; height: 100%; min-width: 3px; border-radius: var(--radius-2xs); background: #89a85a; forced-color-adjust: none; }
 .weekly-budget-bar[data-over="true"] .weekly-budget-fill { background: #b4583f; }

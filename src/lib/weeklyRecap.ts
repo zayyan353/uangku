@@ -1,4 +1,5 @@
 import { UNCATEGORIZED } from './categorySettings';
+import { dayOfWeek, type FirstWeekday } from './weekStart';
 import { isValidDate, type Currency } from './finance';
 import { merchantKey, merchantName } from './merchantKey';
 import { activeReceiptSplit, type ReceiptLine, type ReceiptSplits } from './receiptSplits';
@@ -7,7 +8,7 @@ import { createPostingDateIndex, entryPostings, isExpensePosting, type PostingCo
 import { isExcludedFromReport, type ReportExclusions } from './reportExclusions';
 
 /**
- * MW-204a “Rekap mingguan”: spending per week, Monday to Sunday, for the last 12 weeks including the current one.
+ * MW-204a “Rekap mingguan”: spending per week, Monday to Sunday (or from the first weekday MW-344b sets), for the last 12 weeks including the current one.
  * It counts what the spending calendar counts: expenses and transfer fees of the bank and e-wallet accounts in one
  * currency, on the day each posting lands. Cash stays out, as everywhere in Uangku.
  *
@@ -43,10 +44,9 @@ export interface RecapWeek {
 
 const isoDay = (time: number) => new Date(time).toISOString().slice(0, 10);
 const addDays = (date: string, days: number) => isoDay(Date.parse(date) + days * DAY_MS);
-/** Monday of the week holding `date`. */
-export function weekStart(date: string): string {
-  const weekday = (new Date(Date.parse(date)).getUTCDay() + 6) % 7;
-  return addDays(date, -weekday);
+/** The first day of the week holding `date`: Monday unless MW-344b's setting picks Saturday or Sunday. */
+export function weekStart(date: string, first: FirstWeekday = 'senin'): string {
+  return addDays(date, -dayOfWeek(date, first));
 }
 
 function add(total: number, amount: number): number {
@@ -56,10 +56,10 @@ function add(total: number, amount: number): number {
 
 /** Twelve weeks, oldest first, the last one holding `today`. Throws on an invalid date. */
 export function weeklyRecap(data: SourceDocument, currency: Currency, today: string, context?: PostingContext, splits?: ReceiptSplits,
-  excluded?: ReportExclusions): RecapWeek[] {
+  excluded?: ReportExclusions, first: FirstWeekday = 'senin'): RecapWeek[] {
   if (!isValidDate(today)) throw new RangeError('Tanggal rekap mingguan tidak valid.');
   // One week more than shown, so the first shown week has its week before too.
-  const firstStart = addDays(weekStart(today), -7 * RECAP_WEEKS);
+  const firstStart = addDays(weekStart(today, first), -7 * RECAP_WEEKS);
   const wallets = new Set(data.state.wallets.filter(wallet => wallet.kind !== 'cash' && wallet.currency === currency).map(wallet => wallet.id));
   const index = createPostingDateIndex(context ?? data.metadata);
   // Item per transaction per day: an expense and its fee on the same day are one purchase.
@@ -83,7 +83,7 @@ export function weeklyRecap(data: SourceDocument, currency: Currency, today: str
   }
   const byWeek = new Map<string, RecapItem[]>();
   for (const item of items.values()) {
-    const start = weekStart(item.date);
+    const start = weekStart(item.date, first);
     byWeek.set(start, [...(byWeek.get(start) ?? []), item]);
   }
   const daysOf = (start: string) => {
@@ -95,7 +95,7 @@ export function weeklyRecap(data: SourceDocument, currency: Currency, today: str
     return days;
   };
   const sum = (days: readonly number[], count = 7) => days.slice(0, count).reduce((total, day) => add(total, day), 0);
-  const currentStart = weekStart(today);
+  const currentStart = weekStart(today, first);
   const weeks: RecapWeek[] = [];
   for (let i = 0; i < RECAP_WEEKS; i += 1) {
     const start = addDays(firstStart, 7 * (i + 1));

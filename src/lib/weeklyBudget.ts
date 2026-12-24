@@ -1,4 +1,5 @@
 import { currencyScale, isCurrencyCode } from './currencyCatalog';
+import { dayOfWeek, type FirstWeekday } from './weekStart';
 import { isValidDate, parseMoney, type Currency } from './finance';
 import { dailySpending } from './spendingCalendar';
 import type { ReportExclusions } from './reportExclusions';
@@ -75,17 +76,17 @@ export interface WeekStatus {
   limit: number;
   /** `limit - spent`: negative when the week went over. */
   left: number;
-  /** Days from `today` to Sunday, `today` included. */
+  /** Days from `today` to the last day of the week, `today` included. */
   daysLeft: number;
   /** What is left per remaining day, rounded down to whole units (MW-307: no sen); 0 once the week went over. */
   perDay: number;
 }
 
-/** Monday to Sunday around `today`, with the spending so far measured against the weekly limit. Read-only. */
-export function weekStatus(data: SourceDocument, currency: Currency, today: string, limit: number, excluded?: ReportExclusions): WeekStatus {
+/** Monday to Sunday (or from the first weekday MW-344b sets) around `today`, with the spending so far measured against the weekly limit. Read-only. */
+export function weekStatus(data: SourceDocument, currency: Currency, today: string, limit: number, excluded?: ReportExclusions, first: FirstWeekday = 'senin'): WeekStatus {
   if (!isValidDate(today)) throw new RangeError('Tanggal acuan anggaran mingguan tidak valid.');
   if (!Number.isSafeInteger(limit) || limit <= 0) throw new RangeError('Batas mingguan tidak valid.');
-  const weekday = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7; // Monday 0 … Sunday 6
+  const weekday = dayOfWeek(today, first); // the first day 0 … the last 6
   const start = shift(today, -weekday), end = shift(start, 6);
   let spent = 0;
   for (const day of dailySpending(data, currency, start, today, excluded).values()) spent += day.total;
