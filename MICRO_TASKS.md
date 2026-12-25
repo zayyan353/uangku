@@ -10315,3 +10315,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   nabung, dan tantangan 52 minggu. Beberapa target atau utang dalam satu mata uang dijumlahkan jadi satu bilah. Hitungannya
   sama dengan kartunya.
   *Tes:* `run_plan` di `kerangka_browser.py`, dengan isi dari tiap penyimpanan.
+
+- [x] **MW-375 — Angka di Rencana, bagian "Laporan" dan "Dompet dan kategori"** (S)
+  Uang masuk dan keluar (sisa bulan ini), rekap bulanan dan mingguan, rasio tabungan, perkiraan saldo dan pemasukan, umur
+  uang, biaya hidup per hari, pengeluaran gak biasa, inflasi pribadi, harga per pakai, harga dalam jam kerja, dan laporan
+  buatan sendiri. Di kelompok dompet: kekayaan bersih, portofolio, bunga, saldo minimum, kunci bulan, dan ikon kategori.
+  Hitungannya sama dengan kartunya; baris yang isinya grafik atau daftar tetap tanpa angka.
+  *Tes:* `run_plan` di `kerangka_browser.py` mencocokkan nominal di tujuh baris dengan nominal di halamannya.
