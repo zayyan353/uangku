@@ -489,6 +489,62 @@ def run_press_hold(browser, args, output, mobile):
         context.close()
 
 
+def run_press_target(browser, args, output, mobile):
+    """MW-386: right after the cards are laid out again, a press reaches the button that is drawn under the pointer.
+    WebKit 27.2 sent about half of these presses to the box behind the button while it was anchoring the scroll."""
+    context, page, raw = open_context(browser, mobile, main_fixture())
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    try:
+        page.goto(args.url, wait_until='networkidle')
+        card = page.get_by_test_id('no-spend')
+        opener = card.get_by_role('button', name='Pilih yang dihitung jajan', exact=True)
+        opener.scroll_into_view_if_needed()
+        page.wait_for_timeout(300)
+        rect = opener.bounding_box()
+        x, y = rect['x'] + rect['width'] / 2, rect['y'] + rect['height'] / 2
+        # Presses are only watched, so the card stays as this test puts it.
+        page.evaluate("""() => {
+          const log = window.__presses = { all: 0, wrong: [] };
+          const button = name => [...document.querySelectorAll('[data-testid=no-spend] button')].find(item => item.textContent.trim() === name);
+          window.__toggle = name => button(name).click();
+          const name = node => node ? node.tagName + '.' + String(node.className) : 'none';
+          for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) addEventListener(type, event => {
+            if (!event.isTrusted) return;
+            if (type === 'pointerdown') {
+              const drawn = document.elementFromPoint(event.clientX, event.clientY);
+              log.all += 1;
+              if (drawn !== event.target) log.wrong.push(name(event.target) + ' instead of ' + name(drawn));
+            }
+            event.stopImmediatePropagation(); event.preventDefault();
+          }, true);
+        }""")
+        for _ in range(12):
+            opener.wait_for()
+            page.evaluate("() => window.__toggle('Pilih yang dihitung jajan')")
+            card.get_by_role('button', name='Simpan pilihan jajan', exact=True).wait_for()
+            page.wait_for_timeout(80)
+            page.mouse.move(x + 30, y + 200)
+            page.evaluate("() => window.__toggle('Simpan pilihan jajan')")
+            for _ in range(5):
+                page.wait_for_timeout(40)
+                page.mouse.move(x, y)
+                page.mouse.down()
+                page.mouse.up()
+                page.mouse.move(x + 30, y + 200)
+        presses = page.evaluate('() => window.__presses')
+        assert presses['all'] >= 50, presses
+        assert not presses['wrong'], (len(presses['wrong']), presses['all'], presses['wrong'][:3])
+        assert not errors, errors
+        return {'name': 'desktop-press-target', 'status': 'passed', 'presses': presses['all'],
+                'checks': ['MW-386 presses right after a new card layout reach the button under the pointer']}
+    except Exception:
+        page.screenshot(path=str(output / 'desktop-press-target-failure.png'), full_page=False)
+        raise
+    finally:
+        context.close()
+
+
 def run_new_look(browser, args, output, mobile):
     """MW-364: the account menu switches this device to the new look and back; the ledger never changes."""
     label = 'mobile' if mobile else 'desktop'
@@ -634,7 +690,7 @@ def main():
         try:
             for mobile in [False, True]:
                 # One column keeps the cards as the stylesheet lays them out, so the press case is for wide screens.
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, *([] if mobile else [run_press_hold]), run_language, run_language_picker]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, *([] if mobile else [run_press_hold, run_press_target]), run_language, run_language_picker]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:

@@ -10213,3 +10213,17 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   nominalnya, atau dari kategori dan keterangannya kalau nominalnya berubah.
   *Tes:* `todayFigure.test.ts` (8 kasus), `kerangka_browser.py` new-look (tanggal jadi judul, angka ada di layar pertama).
   *Belum terbukti:* di iPhone sungguhan. Cicilan yang ditandai dibayar hari ini masih dihitung sebagai belanja hari ini.
+
+- [x] **MW-386 — Klik salah sasaran di WebKit sesudah kartu disusun ulang** (S)
+  Koreksi untuk MW-383: publikasi 25 Desember 2026 yang sudah memuat perbaikan itu tetap gagal di WebKit 1440px, karena
+  satu klik di "Refleksi bulanan" tidak berpengaruh.
+  Penyebab: WebKit 27.2 menahan posisi gulir saat isi halaman berubah tinggi (scroll anchoring). Sesudah kartu dua kolom
+  disusun ulang, sampai koreksi gulir itu selesai, tekanan mouse dikirim ke wadah di belakang tombol, padahal
+  `elementFromPoint` di titik yang sama menunjuk tombolnya. Kartu tidak bergeser. Direkam di "Hari tanpa jajan"; kegagalan
+  "Refleksi bulanan" dan "Patungan" bergejala sama tetapi tidak direkam.
+  Perbaikan: `overflow-anchor: none` pada kartu dua kolom. Akibatnya Chrome di layar lebar juga tidak lagi menahan posisi
+  gulir di antara kartu itu. Layar di bawah 1000px tidak berubah.
+  *Tes:* `run_press_target` di `kerangka_browser.py`. Di WebKit 27.2 dengan build lama 36 dari 240 tekanan salah sasaran,
+  dengan perbaikan 0 dari 240. Lebar 390 dan 820 dengan build lama: 0 dari 326 dan 0 dari 150.
+  Skenario `cashflow_browser.py` yang gagal sekarang ikut mencetak 60 kejadian terakhir di halaman.
+  *Belum terbukti:* Safari di perangkat asli.
