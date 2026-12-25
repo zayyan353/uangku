@@ -5567,5 +5567,16 @@
 "belum ada pemasukan atau pengeluaran tercatat.": "henüz kayıtlı gelir veya harcama yok.",
 "pemasukan {0} · pengeluaran {1}": "gelir {0} · harcama {1}",
 "Mau tanya sesuatu? Tulis di “Pertanyaanmu (boleh kosong)” atau pilih salah satu contoh pertanyaan. Pertanyaannya ikut di baris pertama teks yang disalin.": "Bir sorun mu var? “Sorun (boş bırakılabilir)” alanına yaz ya da örnek sorulardan birini seç. Soru, kopyalanan metnin ilk satırına girer.",
-"Ringkasan untuk AI menyebut berapa catatan bulan itu yang masih “Perlu dicek”, supaya AI tahu angkanya bisa bertambah. Teksnya juga menyebut pemasukan dan pengeluaran bulan lalu, dan meminta AI menjelaskan dari angka Uangku saja, tanpa menghitung ulang atau menebak. Kalau bulan itu belum ada pemasukan atau pengeluaran terkonfirmasi, pratinjau SankeyMATIC bilang diagramnya masih kosong.": "Yapay zekâ için özet o ayın kayıtlarından kaçının hâlâ “Kontrol gerekli” olduğunu söyler, böylece yapay zekâ rakamların artabileceğini bilir. Metin geçen ayın gelir ve harcamasını da verir ve yapay zekâdan yalnızca Uangku rakamlarıyla, yeniden hesaplamadan veya tahmin etmeden açıklamasını ister. O ay henüz onaylı gelir veya harcama yoksa SankeyMATIC önizlemesi şemanın hâlâ boş olduğunu söyler."
+"Ringkasan untuk AI menyebut berapa catatan bulan itu yang masih “Perlu dicek”, supaya AI tahu angkanya bisa bertambah. Teksnya juga menyebut pemasukan dan pengeluaran bulan lalu, dan meminta AI menjelaskan dari angka Uangku saja, tanpa menghitung ulang atau menebak. Kalau bulan itu belum ada pemasukan atau pengeluaran terkonfirmasi, pratinjau SankeyMATIC bilang diagramnya masih kosong.": "Yapay zekâ için özet o ayın kayıtlarından kaçının hâlâ “Kontrol gerekli” olduğunu söyler, böylece yapay zekâ rakamların artabileceğini bilir. Metin geçen ayın gelir ve harcamasını da verir ve yapay zekâdan yalnızca Uangku rakamlarıyla, yeniden hesaplamadan veya tahmin etmeden açıklamasını ister. O ay henüz onaylı gelir veya harcama yoksa SankeyMATIC önizlemesi şemanın hâlâ boş olduğunu söyler.",
+"di bawah jatah": "payın altında",
+"lewat jatah": "pay aşıldı",
+"belum dinilai": "henüz değerlendirilmedi",
+"Kalender bulan ini": "Bu ayın takvimi",
+"Kalender bulan ini belum dapat dihitung.": "Bu ayın takvimi henüz hesaplanamıyor.",
+"Stabilo muncul kalau ada anggaran atau catatan bulan lalu.": "Vurgular bir bütçe ya da geçen aydan kayıt olunca görünür.",
+"{0} dari {1} hari di bawah jatah": "{1} günün {0} tanesi payın altında",
+"Hari ini dinilai besok.": "Bugün yarın değerlendirilir.",
+"Jatah rata-rata sehari": "Günlük ortalama pay",
+"Di luar jatah": "Pay dışında",
+"belum ada catatan": "henüz kayıt yok"
 }
