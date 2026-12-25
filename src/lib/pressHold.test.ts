@@ -6,7 +6,7 @@ function setup() {
   const hold = createPressHold(target, (run, ms) => timers.push({ run, ms }));
   /** Runs the timers set so far that last at most `ms`. */
   const pass = (ms: number) => { for (const timer of timers.splice(0)) if (timer.ms <= ms) timer.run(); else timers.push(timer); };
-  return { hold, pass, send: (type: string) => target.dispatchEvent(new Event(type)) };
+  return { hold, pass, send: (type: string, pointerType = 'touch') => target.dispatchEvent(Object.assign(new Event(type), { pointerType })) };
 }
 
 describe('MW-383: work that moves the page waits for the end of a press', () => {
@@ -27,6 +27,14 @@ describe('MW-383: work that moves the page waits for the end of a press', () => 
     pass(60);
     expect(run).toHaveBeenCalledTimes(1);
     expect(hold.postpone(run)).toBe(false);
+  });
+
+  it('ends right after the click of a mouse, so the cards settle as soon as they did before', () => {
+    const { hold, pass, send } = setup(), run = vi.fn();
+    send('pointerdown', 'mouse'); hold.postpone(run); send('pointerup', 'mouse');
+    expect(run).not.toHaveBeenCalled();
+    pass(0);
+    expect(run).toHaveBeenCalledTimes(1);
   });
 
   it('ends when the page scrolls instead, and after a second when the release is never seen', () => {

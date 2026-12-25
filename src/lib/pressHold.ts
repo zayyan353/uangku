@@ -3,8 +3,8 @@
  * is pressed and released on the same element, so a card that moved in between swallowed it: the button did nothing.
  */
 
-/** Phones send the click a moment after the finger lifts. */
-const AFTER_RELEASE_MS = 60;
+/** Phones send the click a moment after the finger lifts; a mouse sends it at once, so nothing waits longer for it. */
+const AFTER_TOUCH_MS = 60;
 /** A press that never ends (the release was lost outside the window) stops holding things back. */
 const LONGEST_HOLD_MS = 1_000;
 
@@ -27,9 +27,9 @@ export function createPressHold(target: Target, later: (run: () => void, ms: num
     const now = ++press;
     later(() => release(now), LONGEST_HOLD_MS);
   }, listen);
-  for (const end of ['pointerup', 'pointercancel']) target.addEventListener(end, () => {
+  for (const end of ['pointerup', 'pointercancel']) target.addEventListener(end, event => {
     const now = press;
-    later(() => release(now), AFTER_RELEASE_MS);
+    later(() => release(now), (event as PointerEvent).pointerType === 'mouse' ? 0 : AFTER_TOUCH_MS);
   }, listen);
   return {
     /** True while a press is on: `run` is then called once after it, however often it is asked for. */
