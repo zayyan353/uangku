@@ -10286,3 +10286,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   Keputusan agen, mudah diubah: kategori teratas sudah terpilih; rupiah memakai tombol 000, mata uang lain koma; catatan
   tanpa keterangan tampil dengan nama kategorinya di Hari ini; di layar lebar tetap formulir lengkap.
   *Tes:* `quickSheet.test.ts`, `run_quick_sheet` di `kerangka_browser.py` (HP).
+
+- [x] **MW-371 — Pindah uang, template, dan impor dari tombol +** (S)
+  Lembar "Catat" punya satu baris di bawah Simpan yang bisa digeser ke samping: "Pindah uang" (kalau ada dua dompet),
+  "Impor mutasi", lalu template yang tersimpan. Template membuka formulir yang sudah terisi, seperti sebelumnya; tidak ada
+  yang langsung tercatat. "Lengkapi" sudah ada sejak MW-370. Impor mutasi juga tetap ada di menu akun dan sidebar.
+  *Tes:* `run_quick_sheet` di `kerangka_browser.py`.

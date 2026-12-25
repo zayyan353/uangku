@@ -968,8 +968,28 @@ def run_quick_sheet(browser, args, output, mobile):
         dialog = page.get_by_role('dialog')
         expect(dialog.get_by_label('Nominal', exact=True)).to_have_value('85,50')
         expect(dialog.get_by_label('Dompet', exact=True)).to_have_value('lira')
+        # MW-371: moving money, a template and importing start from the same button.
+        template = {'id': 't1', 'name': 'Synthetic coffee', 'type': 'expense', 'walletId': 'bank-a', 'currency': 'IDR', 'category': 'Makan & minum', 'amount': 20_000_00, 'note': 'Synthetic coffee'}
+        page.evaluate("template => localStorage.setItem('uangku:templates:v1', template)", json.dumps([template], separators=(',', ':')))
+        page.reload(wait_until='networkidle')
+        plus.click()
+        more = sheet.get_by_role('group', name='Lainnya')
+        assert more.get_by_role('button').all_inner_texts() == ['Pindah uang', 'Impor mutasi', 'Synthetic coffee']
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+        more.get_by_role('button', name='Isi dari template Synthetic coffee', exact=True).click()
+        expect(sheet).to_have_count(0)
+        expect(dialog.get_by_label('Nominal', exact=True)).to_have_value('20000')
+        page.reload(wait_until='networkidle')
+        plus.click()
+        more.get_by_role('button', name='Pindah uang', exact=True).click()
+        expect(page.get_by_role('dialog', name='Pindah uang')).to_be_visible()
+        page.reload(wait_until='networkidle')
+        plus.click()
+        more.get_by_role('button', name='Impor mutasi', exact=True).click()
+        expect(title(page)).to_have_text('Impor mutasi')
+        assert entries() == json.loads(raw)['state']['entries']
         assert not errors, errors
-        return {'name': f'{label}-quick-sheet', 'status': 'passed', 'checks': ['MW-370 three presses', 'a refused save keeps the amount', 'the figure answers', 'Urungkan', 'Lengkapi']}
+        return {'name': f'{label}-quick-sheet', 'status': 'passed', 'checks': ['MW-370 three presses', 'a refused save keeps the amount', 'the figure answers', 'Urungkan', 'Lengkapi', 'MW-371 transfer, template and import']}
     except Exception:
         page.screenshot(path=str(output / f'{label}-quick-sheet-failure.png'), full_page=False)
         raise
