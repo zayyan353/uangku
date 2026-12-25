@@ -68,8 +68,8 @@ rancangan ini yang berlaku untuk tampilan baru. Aturan lain di panduan itu tetap
 ### Tahap 6: merapikan
 
 - [x] **MW-380** Tema gelap, kontras tinggi, huruf besar, layar 320px, dan mode privasi.
-- [ ] **MW-381** Panduan mengikuti tampilan baru dan tidak lagi terbuka semua sekaligus
-  (sekarang sekitar 58 layar di iPhone).
+- [x] **MW-381** Panduan mengikuti tampilan baru dan tidak lagi terbuka semua sekaligus
+  (dulu sekitar 58 layar di iPhone, sekarang sekitar 5).
 - [ ] **MW-382** Perbaikan kartu yang ikut dipakai: batang Rekap mingguan tidak sejajar
   (batang dengan nama bulan naik 14px) dan angka Rekap bulanan tidak rata kanan.
 - [x] **MW-383** Klik yang hilang di layar lebar kalau kartu disusun ulang selagi tombol ditekan.
@@ -159,6 +159,10 @@ Pilihan "Sederhana" dan "Lengkap" tidak dipakai di tampilan baru. Di tampilan la
   kode, layar Hari ini adalah halaman `today`, sedangkan Rencana adalah halaman lama `overview`
   dengan nama dan alamat baru (`#/rencana`), jadi semua hitungan Ringkasan tetap jalan. Impor
   mutasi sementara ada di menu akun dan sidebar.
+- MW-381: isi Panduan tetap satu daftar di `guideSections.ts`. Bagian dengan `look: 'old'` atau `'new'`
+  hanya tampil di tampilan itu; yang lain berlaku di keduanya, jadi kalimatnya jangan menyebut Ringkasan.
+  `plan` menunjuk halaman yang dibuka tombolnya. Fitur baru di Rencana perlu bagian di sini, dan
+  `GuidePage.test.tsx` mengingatkannya. Di MW-385: hapus `GuidePage` lama dan bagian `look: 'old'`.
 - MW-380: `run_readable` di `kerangka_browser.py` membuka keempat layar dan lembar catat dalam enam
   keadaan (gelap, 375px, huruf besar, 320px, kontras tinggi, warna sistem) dan memeriksa kontras, lebar,
   dan kata yang terpotong. Layar baru cukup ditambahkan ke daftar alamatnya. Mode warna paksa menghapus

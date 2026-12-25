@@ -2,7 +2,7 @@ import { BookOpen, Search } from 'lucide-react';
 import { useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Modal from './Modal';
-import { rankGuideSections } from '../lib/guideSections';
+import { guideSectionsFor, rankGuideSections } from '../lib/guideSections';
 
 const SHOWN = 8;
 
@@ -10,22 +10,22 @@ const SHOWN = 8;
  * MW-231a: search the Panduan from any page. Picking a topic opens the Panduan at that section; the full page
  * holds the rest. Text only: nothing here reads or changes saved data.
  */
-export function GuideSearchButton({ onOpenSection, onOpenGuide }: { onOpenSection: (id: string) => void; onOpenGuide: () => void }) {
+export function GuideSearchButton({ newLook, onOpenSection, onOpenGuide }: { newLook: boolean; onOpenSection: (id: string) => void; onOpenGuide: () => void }) {
   const [open, setOpen] = useState(false);
   return <>
     <button type="button" className="icon-button guide-search-button" aria-label="Cari di panduan" title="Cari di panduan" data-testid="guide-search-open" onClick={() => setOpen(true)}>
       <Search size={18} aria-hidden="true" /></button>
     {/* MW-328b: the button lives in the top bar, whose narrow-screen rules hide icon buttons; the dialog sits outside it. */}
-    {open && createPortal(<GuideSearchDialog onClose={() => setOpen(false)}
+    {open && createPortal(<GuideSearchDialog newLook={newLook} onClose={() => setOpen(false)}
       onOpenSection={id => { setOpen(false); onOpenSection(id); }} onOpenGuide={() => { setOpen(false); onOpenGuide(); }} />, document.body)}
   </>;
 }
 
-function GuideSearchDialog({ onClose, onOpenSection, onOpenGuide }: { onClose: () => void; onOpenSection: (id: string) => void; onOpenGuide: () => void }) {
+function GuideSearchDialog({ newLook, onClose, onOpenSection, onOpenGuide }: { newLook: boolean; onClose: () => void; onOpenSection: (id: string) => void; onOpenGuide: () => void }) {
   const [query, setQuery] = useState('');
   const inputId = useId();
   const typed = query.trim().length > 0;
-  const found = typed ? rankGuideSections(query) : [];
+  const found = typed ? rankGuideSections(query, guideSectionsFor(newLook)) : [];
   return <Modal title="Cari di panduan" subtitle="Ketik topik atau nama tombol yang kamu lihat." onClose={onClose}>
     <div className="modal-body guide-search-dialog">
       <label className="search-input guide-search" htmlFor={inputId}><Search size={16} aria-hidden="true" />

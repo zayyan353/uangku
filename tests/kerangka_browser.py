@@ -1407,6 +1407,74 @@ def run_wide(browser, args, output, mobile):
         context.close()
 
 
+def run_guide_topics(browser, args, output, mobile):
+    """MW-381: Panduan in the new look is a list of closed topics; one opens in place, search opens what it finds, and the
+    button of a topic leads to the page it is about."""
+    label = 'mobile' if mobile else 'desktop'
+    context, page, raw = open_context(browser, mobile, main_fixture())
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    guide = page.get_by_test_id('guide-page')
+    topic = lambda name: guide.locator(f'[data-guide="{name}"]')
+
+    def reopen():
+        # The hash alone: see `open_address` in run_plan.
+        page.evaluate("() => { location.hash = '#/panduan'; }")
+        page.reload(wait_until='networkidle')
+        expect(guide).to_be_visible()
+
+    try:
+        page.goto(args.url, wait_until='networkidle')
+        page.evaluate("() => localStorage.setItem('uangku:new-look:v1', 'on')")
+        reopen()
+        expect(title(page)).to_have_text('Panduan')
+        topics = guide.locator('.guide-topic')
+        total = topics.count()
+        assert total > 60 and guide.locator('.guide-topic[open]').count() == 0, total
+        assert guide.get_by_test_id('guide-group').evaluate_all('items => items.map(item => item.getAttribute("aria-label"))') == \
+            ['Mulai dari sini', 'Transaksi', 'Dompet', 'Bulan ini', 'Jangka panjang', 'Laporan', 'Data dan tampilan']
+        screens = page.evaluate('document.documentElement.scrollHeight / innerHeight')
+        assert screens < 8, screens
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Horizontal page overflow on Panduan'
+        page.screenshot(path=str(output / f'{label}-guide-topics.png'), full_page=False)
+        # A topic opens in place and leads to its own page; Back returns to the guide.
+        topic('utang').locator('summary').click()
+        expect(topic('utang').locator('.guide-steps')).to_be_visible()
+        topic('utang').get_by_role('button', name='Buka Utang dan cicilan', exact=True).click()
+        expect(title(page)).to_have_text('Utang dan cicilan')
+        assert page.evaluate('location.hash') == '#/rencana/utang'
+        page.go_back()
+        expect(guide).to_be_visible()
+        # Search leaves what matches, already open when it is only one or two, and closes it again afterwards.
+        search = guide.get_by_label('Cari di panduan', exact=True)
+        search.fill('frasa sandi')
+        expect(topics).to_have_count(1)
+        expect(topic('cadangan').locator('.guide-steps')).to_be_visible()
+        search.fill('tidak-ada-kata-ini')
+        expect(topics).to_have_count(0)
+        expect(guide.get_by_role('status')).to_have_text('Tidak ada topik yang cocok. Coba kata lain.')
+        search.fill('')
+        expect(topics).to_have_count(total)
+        expect(guide.locator('.guide-topic[open]')).to_have_count(0)
+        # A topic about the first page opens Hari ini, and a pick in the search of another page opens its topic here.
+        topic('hari-ini').locator('summary').click()
+        topic('hari-ini').get_by_role('button', name='Buka Hari ini', exact=True).click()
+        expect(page.get_by_test_id('today-hero')).to_be_visible()
+        page.get_by_test_id('guide-search-open').click()
+        page.get_by_label('Kata yang dicari', exact=True).fill('patungan')
+        page.locator('[data-testid="guide-search-result"][data-guide="patungan"]').click()
+        expect(topic('patungan').locator('.guide-steps')).to_be_visible()
+        expect(topic('patungan').locator('summary')).to_be_focused()
+        assert page.evaluate('() => localStorage.getItem("uangku:v1")') == raw
+        assert not errors, errors
+        return {'name': f'{label}-guide-topics', 'status': 'passed', 'checks': [f'MW-381 {total} closed topics', 'topic to its page', 'search', 'pick from another page']}
+    except Exception:
+        page.screenshot(path=str(output / f'{label}-guide-topics-failure.png'), full_page=False)
+        raise
+    finally:
+        context.close()
+
+
 # A name on one of these is ours and has to stay whole; a word that needs a second line was cut in the middle.
 CUT_WORDS_JS = """() => [...document.querySelectorAll('.quick-categories button span, .plan-row strong, .today-section h2, .mobile-nav button span')].flatMap(item => {
   const walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT), cut = [];
@@ -1557,7 +1625,7 @@ def main():
         try:
             for mobile in [False, True]:
                 # One column keeps the cards as the stylesheet lays them out, so the press case is for wide screens.
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_money, run_history, *([run_quick_sheet, run_readable] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_money, run_history, run_guide_topics, *([run_quick_sheet, run_readable] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:
