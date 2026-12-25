@@ -40,7 +40,7 @@ rancangan ini yang berlaku untuk tampilan baru. Aturan lain di panduan itu tetap
 - [x] **MW-365** Tanggal dan satu angka besar "Aman dipakai hari ini".
 - [x] **MW-366** Kalender stabilo.
 - [x] **MW-367** Tagihan berikutnya dan transaksi hari ini.
-- [ ] **MW-368** Rekap mingguan yang dibuka seperti story.
+- [x] **MW-368** Rekap mingguan yang dibuka seperti story.
 - [ ] **MW-369** Peringatan (saldo minimum, pengeluaran gak biasa, anggaran hampir habis)
   yang muncul hanya kalau terjadi.
 
@@ -157,6 +157,8 @@ Pilihan "Sederhana" dan "Lengkap" tidak dipakai di tampilan baru. Di tampilan la
   kode, layar Hari ini adalah halaman `today`, sedangkan Rencana adalah halaman lama `overview`
   dengan nama dan alamat baru (`#/rencana`), jadi semua hitungan Ringkasan tetap jalan. Impor
   mutasi sementara ada di menu akun dan sidebar.
+- MW-368: story memakai `Modal` biasa; warnanya dari `.modal:has(> .week-story)`. Tidak ada tanda "sudah
+  dibuka" yang disimpan: tombol besarnya tampil tiga hari pertama tiap minggu, sesudahnya satu baris.
 - MW-367: `useUpcoming.ts` dan `entryIcon.ts` dipakai bersama tampilan lama; jangan ikut terhapus di
   MW-385. Lebar daftar di layar besar (640px) masih sementara sampai MW-379.
 - MW-363: menghitung satu bulan dari 10.000 catatan makan sekitar 0,2 detik di mesin kerja,

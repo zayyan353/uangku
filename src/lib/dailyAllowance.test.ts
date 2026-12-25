@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dailyAllowance, plainMonth, strokeJoins, type DailyAllowanceQuery } from './dailyAllowance';
+import { allowanceBetween, dailyAllowance, plainMonth, strokeJoins, type DailyAllowanceQuery } from './dailyAllowance';
 import type { SourceDocument } from './sourceModel';
 
 // Sample data only.
@@ -100,6 +100,13 @@ describe('MW-366: the highlighted calendar', () => {
     expect(text(strokeJoins(days, 'senin'))).toBe('|> <> <| || || || ||');
     expect(text(strokeJoins(days, 'minggu'))).toBe('|> <| |> <| || || ||');
     expect(text(strokeJoins(days, 'sabtu'))).toBe('|| |> <> <| || || ||');
+  });
+
+  it('MW-368: counts the days of one week, also across two months', () => {
+    const data = doc([['2026-11-30', 30_000_00], ['2026-12-01', 4_000_00], ['2026-12-06', 50_000_00], ['2026-12-07', 99_000_00]]);
+    // 310.000 is 10.333 a day in November and 10.000 in December: Monday 30 November and Sunday 6 December are over.
+    expect(allowanceBetween(data, { currency: 'IDR', today: '2026-12-10', totalLimit: 310_000_00 }, '2026-11-30', '2026-12-06')).toEqual({ within: 5, judged: 7 });
+    expect(allowanceBetween(doc([['2026-12-01', 1_00]]), { currency: 'IDR', today: '2026-12-10' }, '2026-11-30', '2026-12-06')).toEqual({ within: 0, judged: 0 });
   });
 
   it('shows the dates of the month before the ledger is read', () => {

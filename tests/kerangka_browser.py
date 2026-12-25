@@ -747,6 +747,79 @@ def run_today_lists(browser, args, output, mobile):
         context.close()
 
 
+def run_week_story(browser, args, output, mobile):
+    """MW-368: last week opens as a story of one figure per page, by button, arrow keys or a swipe; later in the week the
+    way in is one line, and without spending last week there is none. Hidden amounts stay hidden."""
+    label = 'mobile' if mobile else 'desktop'
+    wallet = WALLETS[0]
+    spent = lambda number, date, amount, note: {'id': f'week-{number}', 'date': date, 'type': 'expense', 'walletId': wallet[0], 'amount': amount,
+                                               'category': 'Makan & minum', 'note': note}
+    context, page, raw = open_context(browser, mobile, ledger(
+        [spent(1, '2026-12-02', 50_000, 'Synthetic shop'), spent(2, '2026-12-07', 6_000, 'Synthetic cafe'), spent(3, '2026-12-09', 8_000, 'Synthetic cafe'),
+         spent(4, '2026-12-13', 26_000, 'Synthetic market')], [wallet]))
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    opener, story = page.get_by_test_id('week-story-open'), page.get_by_test_id('week-story')
+    big = page.get_by_test_id('week-story-big')
+    try:
+        # Tuesday 15 December; last week is Monday 7 to Sunday 13, and 3.100,00 over 31 days is 100,00 a day.
+        page.clock.set_fixed_time('2026-12-15T09:00:00Z')
+        page.goto(args.url, wait_until='networkidle')
+        page.evaluate("""() => { localStorage.setItem('uangku:new-look:v1', 'on'); localStorage.setItem('uangku:budget-total:v1', '{"IDR":310000}'); }""")
+        page.reload(wait_until='networkidle')
+        expect(opener).to_have_text('Minggu lalu sudah bisa dibukaBuka')
+        opener.click()
+        expect(page.get_by_role('dialog', name='Rekap minggu lalu')).to_contain_text('7–13 Des 2026')
+        expect(story).to_have_attribute('data-pages', '3')
+        expect(big).to_contain_text('400')
+        expect(page.get_by_test_id('week-story-end')).to_contain_text('Lebih hemat dari minggu sebelumnya:')
+        page.screenshot(path=str(output / f'{label}-week-story.png'), full_page=False)
+        if mobile:
+            area = page.get_by_role('dialog').bounding_box()
+            assert area['height'] >= 843 and area['width'] >= 389, area
+        page.keyboard.press('Enter')
+        expect(big).to_have_text('Synthetic cafe')
+        expect(page.get_by_test_id('week-story-end')).to_contain_text('2 kali, rata-rata')
+        page.keyboard.press('ArrowRight')
+        expect(big).to_have_text('6 hari')
+        expect(page.get_by_test_id('week-story-end')).to_have_text('Dari 7 hari minggu lalu.')
+        # A swipe to the right goes back a page.
+        area = story.bounding_box()
+        page.mouse.move(area['x'] + 60, area['y'] + 120)
+        page.mouse.down()
+        page.mouse.move(area['x'] + 200, area['y'] + 124, steps=4)
+        page.mouse.up()
+        expect(big).to_have_text('Synthetic cafe')
+        story.get_by_role('button', name='Lanjut', exact=True).click()
+        story.get_by_role('button', name='Selesai', exact=True).click()
+        expect(story).to_have_count(0)
+        expect(opener).to_be_focused()
+        # From Thursday on it is one line, and names are hidden with the amounts.
+        page.clock.set_fixed_time('2026-12-17T09:00:00Z')
+        page.evaluate("() => localStorage.setItem('uangku:privacy:v1', 'on')")
+        page.reload(wait_until='networkidle')
+        expect(opener).to_have_text('Lihat rekap minggu lalu')
+        opener.click()
+        assert '400' not in story.inner_text(), story.inner_text()
+        page.keyboard.press('Enter')
+        expect(big).to_have_text('Satu tempat')
+        page.keyboard.press('Escape')
+        expect(story).to_have_count(0)
+        # A week without spending has no story.
+        page.clock.set_fixed_time('2026-12-22T09:00:00Z')
+        page.reload(wait_until='networkidle')
+        expect(page.get_by_test_id('today-calendar')).to_have_attribute('data-ready', 'true')
+        expect(opener).to_have_count(0)
+        assert page.evaluate('() => localStorage.getItem("uangku:v1")') == raw
+        assert not errors, errors
+        return {'name': f'{label}-week-story', 'status': 'passed', 'checks': ['MW-368 three pages', 'button, keys and swipe', 'one line later in the week', 'hidden amounts']}
+    except Exception:
+        page.screenshot(path=str(output / f'{label}-week-story-failure.png'), full_page=False)
+        raise
+    finally:
+        context.close()
+
+
 def run_language(browser, args, output, mobile):
     """MW-326a (idea 49): with English chosen on this device, the shell shows its English text, follows React as
     the page changes, and goes back to Indonesian when the choice is cleared. The picker comes with the last part."""
@@ -829,7 +902,7 @@ def main():
         try:
             for mobile in [False, True]:
                 # One column keeps the cards as the stylesheet lays them out, so the press case is for wide screens.
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, *([] if mobile else [run_press_hold, run_press_target]), run_language, run_language_picker]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, *([] if mobile else [run_press_hold, run_press_target]), run_language, run_language_picker]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:
