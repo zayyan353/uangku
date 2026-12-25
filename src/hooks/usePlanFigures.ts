@@ -22,6 +22,7 @@ import { percentText, personalInflation } from '../lib/personalInflation';
 import type { PlanId } from '../lib/planRows';
 import type { ReceiptSplits } from '../lib/receiptSplits';
 import type { ReportExclusions } from '../lib/reportExclusions';
+import { estimateReferenceTotal } from '../lib/referenceRates';
 import { safeToSpend } from '../lib/safeToSpend';
 import { ruleProgress } from '../lib/saveRules';
 import { savingsRates } from '../lib/savingsRate';
@@ -57,6 +58,7 @@ import { useNeedsWants } from './useNeedsWants';
 import { useNoSpend } from './useNoSpend';
 import { usePayPeriod } from './usePayPeriod';
 import { usePortfolio } from './usePortfolio';
+import { useReferenceRates } from './useReferenceRates';
 import { useSaveRules } from './useSaveRules';
 import { useSavingsGoals } from './useSavingsGoals';
 import { useSavingTargets } from './useSavingTargets';
@@ -75,7 +77,11 @@ export interface PlanSource {
   splits?: ReceiptSplits; excluded?: ReportExclusions;
 }
 /** The one figure of a row: a word, an amount, or both; `used` from 0 to 1 and beyond gives it a bar. */
-export interface PlanFigure { text?: string; amount?: number; used?: number }
+export interface PlanFigure {
+  text?: string; amount?: number; used?: number;
+  /** Of the amount, when it is not the currency picked on screen. */
+  currency?: Currency;
+}
 
 /** A row whose figure cannot be worked out stays a plain row; its page says what is wrong. */
 function useFigure(read: () => PlanFigure | null, inputs: readonly unknown[]): PlanFigure | null {
@@ -322,6 +328,13 @@ export const PLAN_FIGURES: Partial<Record<PlanId, (source: PlanSource) => PlanFi
   'laporan-sendiri': function useOwnReports() {
     const count = useCustomReports().rows.length;
     return count ? { text: `${count} laporan` } : null;
+  },
+  'semua-mata-uang': function useAllCurrencies({ data, today, postings }) {
+    const { settings } = useReferenceRates();
+    return useFigure(() => {
+      const estimate = settings && estimateReferenceTotal(currentCurrencyBalances(data.state, today, postings), settings);
+      return estimate?.kind === 'ok' ? { text: '≈', amount: estimate.total, currency: settings!.base } : null;
+    }, [data, today, postings, settings]);
   },
   kekayaan: function useWorth({ data, currency, today, postings }) {
     const { assets } = useAssets(), { values } = useInvestmentValues(), { debts } = useDebts(), { holdings } = usePortfolio();

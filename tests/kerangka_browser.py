@@ -583,7 +583,7 @@ def run_new_look(browser, args, output, mobile):
         rows = page.get_by_test_id('plan-row')
         count = rows.count()
         others = int(page.get_by_test_id('plan-more').inner_text().split()[0])
-        assert count + others > 40, (count, others)
+        assert count + others == 42, (count, others)
         page.reload(wait_until='networkidle')
         expect(title(page)).to_have_text('Rencana')
         expect(rows).to_have_count(count)
@@ -1022,9 +1022,9 @@ def run_plan(browser, args, output, mobile):
         expect(title(page)).to_have_text('Rencana')
         # MW-376: nothing is set up in this fixture, so only what works by itself has a row; the rest waits by name.
         more = page.get_by_test_id('plan-more')
-        assert page.get_by_test_id('plan-group').evaluate_all('items => items.map(item => item.dataset.group)') == ['bulan', 'laporan', 'dompet']
-        expect(page.get_by_test_id('plan-row')).to_have_count(13)
-        expect(more).to_have_text('35 fitur lain')
+        assert page.get_by_test_id('plan-group').evaluate_all('items => items.map(item => item.dataset.group)') == ['bulan', 'laporan']
+        expect(page.get_by_test_id('plan-row')).to_have_count(12)
+        expect(more).to_have_text('30 fitur lain')
         page.screenshot(path=str(output / f'{label}-plan-list.png'), full_page=False)
         page.evaluate("() => addEventListener('pointerdown', event => { if (event.target.closest('[data-plan]')) window.__pressedAt = scrollY; }, true)")
         rows = page.get_by_test_id('plan-row')
@@ -1032,7 +1032,7 @@ def run_plan(browser, args, output, mobile):
         expect(more).to_have_attribute('aria-expanded', 'true')
         page.screenshot(path=str(output / f'{label}-plan-more.png'), full_page=True)
         plans = listing.locator('[data-plan]').evaluate_all('items => items.map(item => [item.dataset.plan, (item.querySelector("strong") ?? item).innerText.trim()])')
-        assert len(plans) == 48, len(plans)
+        assert len(plans) == 42, len(plans)
         for plan, name in plans:
             row = listing.locator(f'[data-plan="{plan}"]')
             row.click()
@@ -1078,7 +1078,7 @@ def run_plan(browser, args, output, mobile):
         assert abs(page.locator('[data-plan="anggaran"] .plan-bar').evaluate('bar => bar.value') - 0.625) < 0.001
         expect(figure('anggaran-mingguan')).to_contain_text('Lewat')
         # Set up now, so it left the button and joined its group.
-        expect(more).to_have_text('34 fitur lain')
+        expect(more).to_have_text('29 fitur lain')
         expect(page.locator('[data-group="bulan"] [data-plan="anggaran-mingguan"]')).to_have_count(1)
         expect(page.locator('[data-plan="anggaran-mingguan"] .plan-bar')).to_have_class('plan-bar is-over')
         page.screenshot(path=str(output / f'{label}-plan-figures.png'), full_page=False)
@@ -1100,7 +1100,7 @@ def run_plan(browser, args, output, mobile):
         expect(figure('utang')).to_have_attribute('data-amount', '150000')
         expect(figure('patungan')).to_have_attribute('data-amount', '45000')
         # MW-375: the amount in the row is the one its own page shows.
-        for plan in ['aman', 'utang', 'arus', 'rekap-mingguan', 'perkiraan-saldo', 'biaya-harian', 'kekayaan']:
+        for plan in ['aman', 'utang', 'arus', 'rekap-mingguan', 'perkiraan-saldo', 'biaya-harian']:
             amount = figure(plan).inner_text().split('Rp')[-1].strip()
             page.locator(f'[data-plan="{plan}"]').click()
             expect(detail).to_contain_text(amount)
@@ -1118,6 +1118,130 @@ def run_plan(browser, args, output, mobile):
         return {'name': f'{label}-plan', 'status': 'passed', 'checks': [f'MW-372 {len(plans)} rows open their card', 'address and Back', 'same place in the list', 'MW-373 to MW-375 figures and bars', 'the same amount in the row and on its page', 'MW-376 other features']}
     except Exception:
         page.screenshot(path=str(output / f'{label}-plan-failure.png'), full_page=False)
+        raise
+    finally:
+        context.close()
+
+
+def run_money(browser, args, output, mobile):
+    """MW-377: Dompet in the new look has every currency at once: one total with its line, then a row per wallet whose
+    sheet leads to its history, a new record, the balance check and its settings. Net worth and the rest are rows below."""
+    label = 'mobile' if mobile else 'desktop'
+    wallets = [*WALLETS[:3], ('lira', 'Synthetic lira')]
+    spent = lambda number, date, wallet, amount: {'id': f'money-{number}', 'date': date, 'type': 'expense', 'walletId': wallet, 'amount': amount,
+                                                  'category': 'Makan & minum', 'note': 'Synthetic row'}
+    fixture = ledger([spent(1, '2026-08-10', 'bank-a', 100_000), spent(2, '2026-10-03', 'bank-b', 50_000), spent(3, '2026-10-20', 'lira', 25_000)], wallets)
+    fixture['state']['wallets'][3]['currency'] = 'TRY'
+    context, page, raw = open_context(browser, mobile, fixture)
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    money, sheet = page.get_by_test_id('money-page'), page.get_by_test_id('money-sheet')
+    nav = page.locator('.mobile-nav' if mobile else '.sidebar nav')
+    row = lambda wallet: page.locator(f'[data-testid="money-row"][data-wallet-id="{wallet}"]')
+    total = lambda currency: page.locator(f'[data-testid="money-block"][data-currency="{currency}"] [data-testid="money-total"]')
+
+    def reopen():
+        # The hash alone: see `open_address` in run_plan.
+        page.evaluate("() => { location.hash = '#/dompet'; }")
+        page.reload(wait_until='networkidle')
+        expect(money).to_be_visible()
+
+    try:
+        page.clock.set_fixed_time('2026-10-25T09:00:00Z')
+        page.goto(args.url, wait_until='networkidle')
+        page.evaluate("() => localStorage.setItem('uangku:new-look:v1', 'on')")
+        reopen()
+        expect(title(page)).to_have_text('Dompet')
+        # Each currency has its own total, never one sum over both.
+        assert page.get_by_test_id('money-block').evaluate_all('items => items.map(item => item.dataset.currency)') == ['IDR', 'TRY']
+        expect(total('IDR')).to_have_attribute('data-amount', '2850000')
+        expect(total('TRY')).to_have_attribute('data-amount', '975000')
+        expect(page.get_by_test_id('money-row')).to_have_count(4)
+        expect(row('bank-b')).to_contain_text('9.500')
+        # Five month ends and today. IDR went down in August and in October, so the line has three levels.
+        points = page.locator('[data-currency="IDR"] [data-testid="money-line"] polyline').evaluate('line => line.getAttribute("points").split(" ").map(point => Number(point.split(",")[1]))')
+        assert len(points) == 6 and len(set(points)) == 3 and points == sorted(points), points
+        expect(page.locator('.currency-toolbar, .month-stepper')).to_have_count(0)
+        expect(page.get_by_role('button', name='Tambah dompet')).to_have_count(1)
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow on Dompet'
+        page.screenshot(path=str(output / f'{label}-money.png'), full_page=False)
+        # A row opens the sheet of that wallet, and each action on it reaches that wallet.
+        row('lira').click()
+        expect(sheet).to_contain_text('9.750')
+        expect(sheet).to_contain_text('Catatan terakhir 20 Okt')
+        page.screenshot(path=str(output / f'{label}-money-sheet.png'), full_page=False)
+        sheet.get_by_role('button', name='Riwayat', exact=True).click()
+        expect(page.get_by_label('Dompet riwayat', exact=True)).to_have_value('lira')
+        nav.get_by_role('button', name='Dompet', exact=True).click()
+        for action, heading in [('Catat di dompet ini', 'Catat transaksi'), ('Cek saldo', None), ('Atur dompet', None)]:
+            row('bank-b').click()
+            sheet.get_by_role('button', name=action, exact=True).click()
+            expect(sheet).to_have_count(0)
+            dialog = page.get_by_role('dialog')
+            expect(dialog).to_have_count(1)
+            if action == 'Atur dompet':
+                expect(dialog.locator('input').first).to_have_value('Bank B')
+            else:
+                assert 'bank-b' in dialog.locator('select').evaluate_all('items => items.map(item => item.value)'), action
+            page.keyboard.press('Escape')
+            expect(dialog).to_have_count(0)
+        # The rows below open their page; the menu stays on Dompet and the link above leads back to the same place.
+        listed = page.get_by_test_id('plan-list')
+        page.get_by_test_id('plan-more').click()
+        plans = listed.locator('[data-plan]').evaluate_all('items => items.map(item => [item.dataset.plan, (item.querySelector("strong") ?? item).innerText.trim()])')
+        assert len(plans) == 8, plans
+        page.evaluate("() => addEventListener('pointerdown', event => { if (event.target.closest('[data-plan]')) window.__pressedAt = scrollY; }, true)")
+        for plan, name in plans:
+            listed.locator(f'[data-plan="{plan}"]').click()
+            expect(title(page)).to_have_text(name)
+            assert page.evaluate('() => [location.hash, scrollY]') == [f'#/rencana/{plan}', 0], plan
+            assert len(page.get_by_test_id('plan-detail').inner_text().strip()) > 20, plan
+            expect(nav.locator('[aria-current="page"]')).to_have_text('Dompet')
+            back = page.get_by_test_id('plan-back')
+            expect(back).to_have_text('Dompet')
+            back.click()
+            expect(money).to_be_visible()
+            settle(page)
+            assert page.evaluate('() => Math.abs(scrollY - window.__pressedAt)') <= 2, plan
+        nav.get_by_role('button', name='Rencana', exact=True).click()
+        expect(page.locator('[data-plan="kekayaan"], [data-plan="grafik-saldo"]')).to_have_count(0)
+        nav.get_by_role('button', name='Dompet', exact=True).click()
+        # An archived wallet leaves the list and the total, and waits behind one link; the menu leads back.
+        assert page.evaluate('() => localStorage.getItem("uangku:v1")') == raw
+        row('bank-c').click()
+        sheet.get_by_role('button', name='Atur dompet', exact=True).click()
+        page.get_by_role('dialog').get_by_role('button', name=re.compile('^Arsipkan')).click()
+        confirm = page.get_by_role('dialog').last
+        confirm.get_by_role('button', name=re.compile('^Arsipkan')).last.click()
+        expect(row('bank-c')).to_have_count(0)
+        expect(total('IDR')).to_have_attribute('data-amount', '1850000')
+        archive = page.get_by_test_id('money-archive')
+        expect(archive).to_have_text('Dompet arsip (1)')
+        # `lira` was the last wallet looked at: the archive opens on the currency that has something in it.
+        for leave in [page.get_by_test_id('plan-back'), nav.get_by_role('button', name='Dompet', exact=True)]:
+            archive.click()
+            expect(page.locator('.wallet-card[data-wallet-id="bank-c"]')).to_be_visible()
+            leave.click()
+            expect(money).to_be_visible()
+        # The estimate over all currencies has its own row, in the currency of the owner's rates.
+        page.evaluate("""() => localStorage.setItem('uangku:reference-rates:v1', '{"base":"TRY","rates":{"IDR":"0.0025"}}')""")
+        reopen()
+        every = page.locator('[data-plan="semua-mata-uang"]')
+        expect(every.get_by_test_id('plan-figure')).to_have_attribute('data-amount', re.compile(r'^\d+$'))
+        shown = every.get_by_test_id('plan-figure').inner_text()
+        assert shown.startswith('≈ ₺'), shown
+        every.click()
+        expect(page.get_by_test_id('reference-estimate')).to_contain_text(shown.split('₺')[1])
+        page.get_by_test_id('plan-back').click()
+        # Privacy mode: no amount and no line, which would show how it moved.
+        page.evaluate("() => localStorage.setItem('uangku:privacy:v1', 'on')")
+        reopen()
+        assert not re.search(r'\d[.,]\d', money.inner_text()), money.inner_text()
+        expect(page.get_by_test_id('money-line')).to_have_count(0)
+        assert not errors, errors
+        return {'name': f'{label}-money', 'status': 'passed', 'checks': ['MW-377 totals and lines per currency', 'wallet sheet', f'{len(plans)} rows below', 'archive', 'privacy']}
+    except Exception:
+        page.screenshot(path=str(output / f'{label}-money-failure.png'), full_page=False)
         raise
     finally:
         context.close()
@@ -1205,7 +1329,7 @@ def main():
         try:
             for mobile in [False, True]:
                 # One column keeps the cards as the stylesheet lays them out, so the press case is for wide screens.
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, *([run_quick_sheet] if mobile else [run_press_hold, run_press_target]), run_language, run_language_picker]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_money, *([run_quick_sheet] if mobile else [run_press_hold, run_press_target]), run_language, run_language_picker]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:

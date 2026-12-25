@@ -10329,3 +10329,12 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   tampil hanya 13 baris yang jalan tanpa diatur, antara lain Anggaran, Tagihan rutin, Uang masuk dan keluar, dan rekap.
   Keputusan agen, mudah diubah: ke-13 baris itu dipilih agen. Pemakaian tidak dicatat, karena itu berarti data baru.
   *Tes:* `run_plan` di `kerangka_browser.py`.
+
+- [x] **MW-377 — Layar Dompet di tampilan baru** (M)
+  Semua mata uang tampil sekaligus: satu total per mata uang dengan garis saldo enam bulan terakhir, lalu satu baris per
+  dompet. Tekan barisnya untuk Riwayat, Catat di dompet ini, Cek saldo, dan Atur dompet. Di bawahnya Kekayaan bersih,
+  Grafik saldo per dompet, dan Semua mata uang (berikut perkiraan total dengan kurs acuan), masing-masing di halamannya
+  sendiri. Kelompok dompet, kelola mata uang, dan dompet arsip tetap ada. Tampilan lama tidak berubah.
+  Keputusan agen, mudah diubah: total tidak memasukkan dompet arsip, sama seperti halaman Dompet lama; sesudah
+  mengarsipkan, layarnya tetap di dompet aktif; di mode privasi garisnya tidak tampil.
+  *Tes:* `run_money` di `kerangka_browser.py`.

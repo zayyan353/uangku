@@ -5611,7 +5611,6 @@
 "Browser belum bisa menyimpannya. Catatan ini masih dijaga selama halaman ini terbuka.": "The browser could not save it yet. This record is kept as long as this page stays open.",
 "Belum ada isinya untuk bulan ini.": "Nothing here for this month yet.",
 "Jangka panjang": "Long term",
-"Dompet dan kategori": "Wallets and categories",
 "Aman dibelanjakan": "Safe to spend",
 "Tagihan rutin": "Recurring bills",
 "Kebutuhan dan keinginan": "Needs and wants",
@@ -5645,5 +5644,9 @@
 "Aman": "All fine",
 "{0} ikon": "{0} icons",
 "Fitur lain": "Other features",
-"{0} fitur lain": "{0} other features"
+"{0} fitur lain": "{0} other features",
+"Belum ada dompet aktif.": "No active wallets yet.",
+"Dompet arsip ({0})": "Archived wallets ({0})",
+"Saldo enam bulan terakhir: dari {0} ke {1}": "Balance over the last six months: from {0} to {1}",
+"Catat di dompet ini": "Record in this wallet"
 }

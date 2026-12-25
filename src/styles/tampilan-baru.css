@@ -122,6 +122,18 @@ html[data-theme="dark"] .quick-save { background: var(--lime); color: #173b31; }
 .plan-more { width: 100%; min-height: 52px; border: 1px solid var(--control-border, var(--line)); border-radius: var(--radius-xl); background: transparent; color: var(--text); font: inherit; font-size: var(--text-xl); font-weight: 600; }
 .plan-others { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
 .plan-others button { min-height: 44px; padding: 8px 12px; border: 0; border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--text); font: inherit; font-size: var(--text-base); text-align: left; }
+/* MW-377: Dompet, satu total dan garis enam bulan per mata uang, lalu satu baris per dompet. */
+.money-block { max-width: 640px; margin-bottom: 32px; }
+.money-total { margin: 0; color: var(--text-emphasis, var(--text)); font-size: 36px; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.money-line { display: block; width: 100%; max-width: 420px; aspect-ratio: 342 / 64; margin: 8px 0; overflow: visible; }
+.money-line polyline { fill: none; stroke: var(--text-emphasis, var(--text)); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.money-line circle { fill: var(--stabilo); stroke: var(--text-emphasis, var(--text)); stroke-width: 2.5; }
+.money-row { min-height: 52px; }
+.money-group { display: flex; justify-content: space-between; gap: 12px; margin: 16px 0 0; color: var(--text-muted); font-size: var(--text-base); font-weight: 600; font-variant-numeric: tabular-nums; }
+.money-add { display: flex; align-items: center; gap: 4px; min-height: 44px; margin: -12px 0 32px; padding: 0; font-size: var(--text-base); }
+.money-more { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.money-more .text-link { min-height: 44px; padding: 0; font-size: var(--text-base); }
+.money-sheet .field-help { margin: 4px 0 12px; }
 .plan-detail { display: flex; flex-direction: column; gap: 16px; max-width: 760px; }
 .plan-detail > * { margin: 0; min-width: 0; }
 .plan-back { display: flex; align-items: center; gap: 4px; min-height: 44px; margin: -12px 0 0 -4px; padding: 0; font-size: var(--text-base); }

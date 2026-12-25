@@ -14,9 +14,9 @@ function RowFigure({ read, source }: { read: (source: PlanSource) => PlanFigure 
   const { hidden } = usePrivacyAmounts();
   const figure = read(source);
   if (!figure) return null;
-  const { text, amount, used } = figure;
+  const { text, amount, used, currency = source.currency } = figure;
   return <>
-    <span className="plan-row-figure" data-testid="plan-figure" data-amount={hidden ? undefined : amount}>{text}{amount !== undefined && <>{text && ' '}<PrivateAmount value={amount} currency={source.currency} /></>}</span>
+    <span className="plan-row-figure" data-testid="plan-figure" data-amount={hidden ? undefined : amount}>{text}{amount !== undefined && <>{text && ' '}<PrivateAmount value={amount} currency={currency} /></>}</span>
     {used !== undefined && !hidden && <progress className={used > 1 ? 'plan-bar is-over' : 'plan-bar'} value={Math.min(1, used)} max={1} aria-hidden="true" />}
   </>;
 }
