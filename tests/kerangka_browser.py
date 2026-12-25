@@ -954,6 +954,8 @@ def run_quick_sheet(browser, args, output, mobile):
         receipt.get_by_role('button', name='Urungkan', exact=True).click()
         expect(receipt).to_have_count(0)
         expect(figure).to_have_attribute('data-amount', str(before))
+        # The screen follows at once; the message comes when the removal is stored.
+        expect(page.locator('.toast')).to_contain_text('Catatan dibatalkan.')
         assert entries() == json.loads(raw)['state']['entries']
         # Lira has a comma, a keyboard works too, and the full form takes over what was typed.
         plus.click()
