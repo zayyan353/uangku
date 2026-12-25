@@ -4310,6 +4310,7 @@
 "Data ini dibuat oleh Uangku versi lebih baru. Muat ulang halaman.": "Bu veri daha yeni bir Uangku sürümüyle oluşturuldu. Sayfayı yeniden yükle.",
 "Halo, {0}.": "Merhaba, {0}.",
 "Halo.": "Merhaba.",
+"Bulan jatah harian tidak valid.": "Günlük pay ayı geçerli değil.",
 "Bulan hari tanpa jajan tidak valid.": "Geçersiz harcamasız gün ayı.",
 "Hari tanpa jajan melewati batas 8 KiB.": "Harcamasız günler 8 KiB sınırını aşıyor.",
 "Hari tanpa jajan: format tidak valid.": "Harcamasız günler: geçersiz biçim.",

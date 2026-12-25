@@ -29,7 +29,7 @@ rancangan ini yang berlaku untuk tampilan baru. Aturan lain di panduan itu tetap
 ### Tahap 1: fondasi
 
 - [x] **MW-362** Daftar kerja ini.
-- [ ] **MW-363** Hitungan jatah harian: hari mana yang dapat stabilo. Hanya hitungan dan
+- [x] **MW-363** Hitungan jatah harian: hari mana yang dapat stabilo. Hanya hitungan dan
   tes, belum ada tampilan.
 - [ ] **MW-364** Pilihan "Tampilan baru" di menu akun, mati secara bawaan, dan menu bawah
   baru: Hari ini, Dompet, +, Transaksi, Rencana. Selama belum selesai, Rencana berisi
@@ -115,6 +115,10 @@ menyalahkan.
   dihitung.
 - Tiap mata uang dihitung sendiri. Hari ini baru dinilai sesudah harinya selesai.
 - Tanpa anggaran dan tanpa cukup riwayat, tidak ada hari yang dinilai.
+- Rincian dari MW-363 (`src/lib/dailyAllowance.ts`), keputusan agen yang mudah diubah: tagihan
+  rutin adalah pola bulanan yang sudah berulang tiga kali; kalau jatahnya dari batas per
+  kategori, hanya belanja di kategori itu yang dihitung; riwayat kurang dari 14 hari tidak
+  dipakai; bulan pertama dihitung sejak catatan pertama.
 
 Angka besar "Aman dipakai hari ini" tetap memakai hitungan "Aman dibelanjakan" yang sudah
 ada (saldo dikurangi yang sudah disisihkan, dibagi sisa hari).
@@ -136,4 +140,6 @@ Pilihan "Sederhana" dan "Lengkap" tidak dipakai di tampilan baru. Di tampilan la
 
 ## Catatan terakhir
 
-Belum ada yang menggantung.
+- MW-363: menghitung satu bulan dari 10.000 catatan makan sekitar 0,2 detik di mesin kerja,
+  hampir semuanya untuk mencari tagihan rutin (`detectRecurring`). Di MW-366, hitung sesudah
+  angka besar tampil supaya layar Hari ini tetap langsung terbuka.
