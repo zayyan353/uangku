@@ -202,11 +202,9 @@ jaringan tidak terjangkau, dan footer lalu menulis "Offline · versi `<commit>`"
   browser tujuan akan diganti bersama; isian lain yang ada di file ikut
   mengganti isian di browser tujuan, sedangkan isian yang tidak ada di file
   (misalnya pada cadangan lama) dibiarkan.
-- **Kirim ke perangkat lain** di menu akun menampilkan cadangan lengkap yang
-  sama sebagai rangkaian kode QR. Di perangkat lain, **Terima dari perangkat
-  lain** membacanya dengan kamera lalu menampilkan kotak pemulihan yang sama.
-  Kodenya dibaca kamera langsung, tanpa internet atau server. Siapa pun yang
-  bisa memotret layar pengirim bisa membaca isinya.
+- Untuk pindah dari iPhone ke iPad atau Mac, pilih **Bagikan / simpan ke
+  Files** di menu akun, lalu AirDrop. Di perangkat tujuan, buka filenya lewat
+  **Pulihkan cadangan**.
 - **Profil** di menu akun memisahkan catatan, misalnya Pribadi dan Usaha, di
   browser yang sama. Membuka profil lain memuat ulang halaman; profil yang tadi
   terbuka disimpan persis seperti adanya. **Cadangkan semuanya** hanya berisi
@@ -328,8 +326,7 @@ atau publikasi sudah berhasil. Data pribadi tetap berada di browser pengguna.
 
 ## Pustaka pihak ketiga
 
-Berkas aplikasi memuat React, React DOM, lucide-react, fflate, fast-xml-parser,
-qrcode-generator (MIT, untuk membuat kode QR), dan jsQR (Apache-2.0, untuk
-membaca kode QR dari kamera). Lisensi aslinya ada di
+Berkas aplikasi memuat React, React DOM, lucide-react, fflate, dan
+fast-xml-parser. Lisensi aslinya ada di
 `public/lisensi-pihak-ketiga.txt`, yang ikut terbit sebagai
 `lisensi-pihak-ketiga.txt`.

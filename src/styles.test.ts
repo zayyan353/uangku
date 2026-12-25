@@ -187,15 +187,6 @@ describe('styles.css', () => {
     expect(rules.filter(rule => rule.selectors.some(selector => /\.stat-card$/.test(selector)) && /min-height:\s*[1-9]/.test(rule.body)).map(rule => rule.selectors.join(', '))).toEqual([]);
   });
 
-  it('keeps the QR code square from its box, not from the SVG, so nothing is drawn over it on iPhone Safari (MW-359a)', () => {
-    expect(css).toMatch(/\.qr-code-box::before \{[^}]*padding-top: 100%/);
-    expect(css).toMatch(/\.qr-code \{[^}]*position: absolute;[^}]*inset: 0;/);
-    // The old rule sized the SVG by itself with height: auto, which Safari collapsed to nothing inside the grid.
-    expect(css).not.toMatch(/\.qr-code \{[^}]*height: auto/);
-    const component = readFileSync('src/components/QrTransferDialogs.tsx', 'utf8');
-    expect(component).toMatch(/className="qr-code-box"[\s\S]{0,120}<svg className="qr-code"/);
-  });
-
   it('makes the phone theme button a 44px square like the search and privacy buttons beside it (MW-305)', () => {
     const rule = css.match(/\.topbar \.theme-picker \{([^}]*)\}/g)?.find(text => text.includes('width'));
     expect(rule).toContain('width: 44px');
