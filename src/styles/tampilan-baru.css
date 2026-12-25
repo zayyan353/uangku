@@ -106,6 +106,13 @@
 .quick-more button { flex: none; max-width: 200px; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--text-muted); font: inherit; font-size: var(--text-base); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html[data-theme="dark"] .quick-save { background: var(--lime); color: #173b31; }
 :is(.quick-categories, .quick-keys) svg { width: var(--icon-md); height: var(--icon-md); }
+/* MW-372: Rencana, satu baris per bagian, dan halaman isinya. */
+.plan-row { min-height: 56px; color: var(--text-muted); }
+.plan-row strong { color: var(--text); }
+.plan-row svg { flex: none; width: var(--icon-md); height: var(--icon-md); }
+.plan-detail { display: flex; flex-direction: column; gap: 16px; max-width: 760px; }
+.plan-detail > * { margin: 0; min-width: 0; }
+.plan-back { display: flex; align-items: center; gap: 4px; min-height: 44px; margin: -12px 0 0 -4px; padding: 0; font-size: var(--text-base); }
 @keyframes stabilo { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 @media (max-width: 640px) {
@@ -115,7 +122,7 @@ html[data-theme="dark"] .quick-save { background: var(--lime); color: #173b31; }
 }
 @media (max-width: 760px) {
   /* Tombol + di menu bawah sudah mencatat, jadi tombol yang sama di atas tidak diulang. */
-  .today-header .page-actions, .today-header .currency-flag { display: none; }
+  .today-header .page-actions, .plan-header .page-actions, .today-header .currency-flag { display: none; }
 }
 @media (max-width: 370px) {
   .today-figure { font-size: 56px; }

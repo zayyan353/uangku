@@ -7,6 +7,7 @@ import { readTrendRange, trendRangeLabel, trendRangeSpan, TREND_RANGES, trendSto
 import type { SourceDocument } from '../lib/sourceModel';
 import { useReportExclusions } from '../hooks/useReportExclusions';
 import { dateLocale } from '../lib/language';
+import { useFold } from '../hooks/useFold';
 
 interface Props { data: SourceDocument; currency: Currency; today: string }
 const monthName = new Intl.DateTimeFormat(dateLocale(), { month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -124,7 +125,7 @@ function TrendBody({ data, currency, today, range, onRange }: Props & { range: T
 
 /** Folded until asked for: the monthly totals are only worked out while the panel is open. MW-201a: the range is remembered on this device. */
 export default function MonthlyTrendPanel(props: Props) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useFold();
   const [range, setRange] = useState<TrendRange>(() => readTrendRange(trendStorage()));
   const controls = useId();
   const pick = (next: TrendRange) => {

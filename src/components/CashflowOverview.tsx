@@ -1,5 +1,6 @@
 import { ArrowDownLeft, ArrowUpRight, ChevronDown, Wallet as WalletIcon } from 'lucide-react';
-import { useId, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useContext, useId, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { OwnPageContext } from '../hooks/useFold';
 import { formatDate, formatMoney, type Currency, type Wallet } from '../lib/finance';
 import { monthLabel, spendingChangeText } from '../lib/historyView';
 import type { CashflowReport } from '../lib/cashflowReport';
@@ -92,7 +93,8 @@ export default function CashflowOverview({ report, error, currency, month, perio
   const mobile = useMobileOverview();
   const [folds, setFoldState] = useState<Folds>(rememberedFolds);
   const setFolds = (update: (current: Folds) => Folds) => setFoldState(current => rememberedFolds = update(current));
-  const reconciliationOpen = folds.reconciliation ?? !mobile, breakdownOpen = folds.breakdown ?? !mobile;
+  const ownPage = useContext(OwnPageContext);
+  const reconciliationOpen = folds.reconciliation ?? (ownPage || !mobile), breakdownOpen = folds.breakdown ?? (ownPage || !mobile);
   const reconciliationId = useId(), breakdownId = useId();
   const matched = !!report?.isComplete && report.difference === 0;
   const breakdownCount = report?.breakdown.length ?? 0;
