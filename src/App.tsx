@@ -80,6 +80,7 @@ import TodayAlerts from './components/TodayAlerts';
 import TodayBills from './components/TodayBills';
 import TodayCalendar from './components/TodayCalendar';
 import TodayEntries from './components/TodayEntries';
+import QuickSheet from './components/QuickSheet';
 import TodayHero from './components/TodayHero';
 import PaySplitCard from './components/PaySplitCard';
 import UpcomingStrip from './components/UpcomingStrip';
@@ -309,6 +310,9 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const [walletView, setWalletView] = useState<'active' | 'archive'>('active');
   const walletEditorBase = useRef<{ data: StoredData; token: string | null; editingId?: string } | null>(null);
   const [txModal, setTxModal] = useState<{ type: TxMode; walletId?: string; existing?: Entry; template?: TransactionTemplate; repeat?: Entry; quick?: QuickEntry } | null>(null);
+  // MW-370: “Catat” in the new look, and the record it stored last, which “Hari ini” answers for.
+  const [quickSheet, setQuickSheet] = useState<{ walletId?: string } | null>(null);
+  const [quickReceipt, setQuickReceipt] = useState<{ entry: Entry; currency: Currency } | null>(null);
   const [confirm, setConfirm] = useState<{ title: string; text: string; detail?: ReactNode; label: string; danger?: boolean; requireReason?: boolean; allowBankAnnotations?: boolean; extra?: { label: string; primary?: boolean; run: () => void }; action: (reason?: string, useBankAnnotations?: boolean) => void | Promise<void> } | null>(null);
   const [confirmReason, setConfirmReason] = useState('');
   const [confirmBankAnnotations, setConfirmBankAnnotations] = useState(false);
@@ -370,7 +374,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   async function retryDraft() {
     if (mutationInFlight.current) return;
     mutationInFlight.current = true;
-    try { if (await ledger.retry()) { setTxModal(null); setWalletModal(null); setCategoryAutomation(null); notify('Pekerjaan berhasil tersimpan.'); } }
+    try { if (await ledger.retry()) { setTxModal(null); setQuickSheet(null); setWalletModal(null); setCategoryAutomation(null); notify('Pekerjaan berhasil tersimpan.'); } }
     finally { mutationInFlight.current = false; }
   }
   const update = async (next: State, expectedToken = ledger.revisionToken): Promise<boolean> => {
@@ -923,6 +927,40 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
    * expense or income form filled from it. The address is put back to the page first, so a reload or Back
    * does not open the form again; nothing is recorded until the user presses Simpan.
    */
+  /** MW-370: + in the new look. Refuses what the full form refuses, and leaves the first wallet to it. */
+  function openQuickSheet() {
+    if (mutationInFlight.current) return;
+    if (!availableWallets.length) { openTx('expense'); return; }
+    editorBaseToken.current = ledger.revisionToken;
+    setQuickReceipt(null);
+    setQuickSheet({ walletId: activityWalletId && !isWalletArchived(data, activityWalletId) ? activityWalletId : preferredWallet(availableWallets, currency, preferences) });
+  }
+  /** The record is stored: the sheet closes, and the figure on “Hari ini” shows what is left. */
+  function answerQuickRecord(entry: Entry, shown: Currency) {
+    setQuickSheet(null);
+    setQuickReceipt({ entry, currency: shown });
+    if (page === 'today') window.scrollTo({ top: 0 }); else showPage('today');
+  }
+  /** Stores the work the browser refused before, which already holds this record. */
+  async function retryQuickRecord(entry: Entry) {
+    if (mutationInFlight.current) return;
+    mutationInFlight.current = true;
+    let done = false;
+    try { done = await ledger.retry(); } finally { mutationInFlight.current = false; }
+    if (!done) { notifyError('Perubahan belum tersimpan. Periksa pemberitahuan penyimpanan untuk melindungi pekerjaan lokal.'); return; }
+    const used = state.wallets.find(wallet => wallet.id === entry.walletId)?.currency ?? currency;
+    dismissToast();
+    setCurrency(used);
+    answerQuickRecord(entry, used);
+  }
+  /** Takes back the record “Catat” just stored, from the ledger as it is now, so later records stay. */
+  async function undoQuickRecord(entry: Entry) {
+    if (mutationInFlight.current) return;
+    const kept = data.state.entries.find(item => item.id === entry.id);
+    setQuickReceipt(null);
+    if (!kept) return;
+    if (await saveDocument(deleteSourcedEntry(data, entry.id, { reason: 'Pengguna mengurungkan catatan.', at: new Date().toISOString() }))) notify('Catatan dibatalkan.');
+  }
   function openQuickEntry(): boolean {
     if (!isQuickEntryHash(window.location.hash)) return false;
     const hash = window.location.hash;
@@ -1037,6 +1075,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         shownCurrency = usedWallet.currency;
       }
     }
+    if (options?.quick) { answerQuickRecord(entry, shownCurrency); return true; }
     // A transaction dated outside the month on screen is saved but not in the list: the toast says where it went.
     const shownMonth = (page === 'transactions' ? historyPeriod === 'month' && !isReviewQueue : page === 'overview' && cashflowPeriod === 'month') ? month : null;
     const saved = shownMonth ? next.state.entries.find(item => item.id === entry.id) : undefined;
@@ -1302,6 +1341,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   }
   /** Changes the page; the address follows in the effect below. */
   function showPage(next: Page) {
+    if (next !== 'today') setQuickReceipt(null);
     if (page === 'transactions') {
       setLastHistoryScope({ currency, month });
       historyScrollY.current = window.scrollY;
@@ -1675,7 +1715,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       {page !== 'import' && page !== 'guide' && page !== 'today' && !isReviewQueue && <div className="currency-toolbar">{currencyTabs}{!phoneOverview && currencyManageButton}{!phoneOverview && monthControl}</div>}
       {phoneOverview && balanceCard}
       {page === 'today' && <>
-        <TodayHero demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} postings={postingContext} excluded={reportExcluded} />
+        <TodayHero receipt={quickReceipt && quickReceipt.currency === currency ? { id: quickReceipt.entry.id, amount: quickReceipt.entry.amount, undo: () => void undoQuickRecord(quickReceipt.entry) } : null} demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} postings={postingContext} excluded={reportExcluded} />
         {!data.demo && <TodayAlerts data={data} currency={currency} today={clockDay} postings={postingContext} limits={monthlyBudgets} totalLimit={totalLimit} payDay={payStartDay} rollover={rolloverOn} splits={reportSplits} excluded={reportExcluded} onWallets={() => navigate('wallets')} onBudgets={() => navigate('overview')} onEntry={setAmountDetail} />}
         <TodayCalendar data={data} currency={currency} today={clockDay} totalLimit={data.demo ? undefined : totalLimit} categoryLimits={data.demo ? undefined : monthlyBudgets} splits={reportSplits} excluded={reportExcluded} />
         <WeekStory data={data} currency={currency} today={clockDay} postings={postingContext} totalLimit={data.demo ? undefined : totalLimit} categoryLimits={data.demo ? undefined : monthlyBudgets} splits={reportSplits} excluded={reportExcluded} />
@@ -1869,7 +1909,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       <MobileFooter onBackupAll={data.demo || blocked ? undefined : () => void backupAll()} />
       </div>
     </main>
-    <MobileNav page={page} newLook={newLook} pendingCount={pendingCount} onNavigate={navigate} onRecord={() => openTx('expense')} />
+    <MobileNav page={page} newLook={newLook} pendingCount={pendingCount} onNavigate={navigate} onRecord={newLook ? openQuickSheet : () => openTx('expense')} />
     <input ref={restoreRef} type="file" accept=".json,application/json" aria-label="File cadangan Uangku" hidden onChange={e => void restore(e.target.files?.[0])} />
     <input ref={checkBackupRef} type="file" accept=".json,application/json" aria-label="File cadangan yang diuji" hidden onChange={e => void checkBackup(e.target.files?.[0])} />
     <ModalConflictContext.Provider value={conflictInForm ? saveProblem : null}>
@@ -1889,6 +1929,10 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       onManageCurrencies={walletModal === 'new' ? () => { if (mutationInFlight.current) return; resumeWalletForm.current = true; setWalletModal(null); openCurrencyManager(); } : undefined}
       onDelete={walletModal === 'new' ? undefined : () => requestWalletAction(walletModal, 'delete', walletEditorBase.current!)}
     />}
+    {quickSheet && availableWallets.length > 0 && <QuickSheet state={state} wallets={availableWallets} initialWallet={quickSheet.walletId} disabled={ledger.pending} unsaved={ledger.dirty} onRetry={retryQuickRecord}
+      onSave={entry => saveEntry(entry, [], false, { quick: true, reason: '', sourceDate: null, destinationDate: null })}
+      onMore={(walletId, quick) => { setQuickSheet(null); openTx('expense', walletId, undefined, undefined, quick); }}
+      onClose={() => { if (!mutationInFlight.current) setQuickSheet(null); }} />}
     {txModal &&
     <TransactionModal
       receipt={toast?.inTransactionForm ? notification : null}

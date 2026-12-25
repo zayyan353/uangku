@@ -40,7 +40,7 @@ export default function TodayEntries({ entries, data, today, onDetail, onAll }: 
       const review = entryReviewStatus(entry);
       return <li key={entry.id}><button type="button" className="today-row" data-entry-id={entry.id} onClick={() => onDetail(entry)}>
         <span className="today-row-icon" aria-hidden="true">{emoji ? <span className="transaction-emoji">{emoji}</span> : <Icon size={18} />}</span>
-        <span className="today-row-name"><strong>{hidden ? bank.kind === 'none' ? typeLabels[entry.type] : bank.label : title}</strong>
+        <span className="today-row-name"><strong>{hidden ? bank.kind === 'none' ? typeLabels[entry.type] : bank.label : !entry.note && entry.category ? entry.category : title}</strong>
           {(review.type || review.category) && <span>Perlu dicek</span>}</span>
         <span className="today-row-amount"><PrivateValue text={`${incoming ? '+' : ''}${formatMoney(Math.abs(entry.amount), wallet.currency)}`} currency={wallet.currency} /></span>
       </button></li>;

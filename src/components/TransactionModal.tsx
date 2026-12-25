@@ -47,7 +47,7 @@ const moneyInput = formatMoneyInput;
 const editableRate = new Intl.NumberFormat('id-ID', { useGrouping: false, maximumSignificantDigits: 17 });
 const typeLabels = { expense: 'Pengeluaran', income: 'Pemasukan', transfer: 'Transfer', movement: 'Perpindahan dana', adjustment: 'Penyesuaian', unreviewed: 'Perlu dicek' };
 const DUE_DAYS = Array.from({ length: 31 }, (_, index) => index + 1);
-export interface EntrySaveOptions { reason: string; sourceDate: string | null; destinationDate: string | null; declareDates?: true;
+export interface EntrySaveOptions { /** MW-370: from “Catat”, which has its own answer on “Hari ini”. */ quick?: true; reason: string; sourceDate: string | null; destinationDate: string | null; declareDates?: true;
   /** MW-181: the entry is a new balance check's difference, computed from the balance the form saw. */
   balanceCheck?: true;
   /** MW-293: two plain rows joined from "Transfer antar dompet"; the join can be taken back from its message. */

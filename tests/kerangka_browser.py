@@ -885,6 +885,98 @@ def run_today_alerts(browser, args, output, mobile):
         context.close()
 
 
+def run_quick_sheet(browser, args, output, mobile):
+    """MW-370 (phones): + opens the amount keys; one record of today is stored with the picked category and wallet, the
+    figure answers for it, and Urungkan takes back only that record. A refused save keeps what was typed, and
+    "Lengkapi" carries it into the full form."""
+    label = 'mobile'
+    wallets = [WALLETS[0], ('lira', 'Bank Lira')]
+    fixture = ledger([{'id': f'usual-{number}', 'date': '2026-12-0' + str(number + 1), 'type': 'expense', 'walletId': 'bank-a', 'amount': 1_000_00,
+                       'category': ['Transportasi', 'Transportasi', 'Belanja'][number], 'note': f'Synthetic {number}'} for number in range(3)], wallets)
+    fixture['state']['wallets'][1]['currency'] = 'TRY'
+    fixture['state']['wallets'][0]['openingBalance'] = 100_000_000
+    context, page, raw = open_context(browser, mobile, fixture)
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    stored = lambda: page.evaluate('() => localStorage.getItem("uangku:v1")')
+    entries = lambda: json.loads(stored())['state']['entries']
+    plus = page.get_by_role('button', name='Catat cepat', exact=True)
+    sheet, typed = page.get_by_test_id('quick-sheet'), page.get_by_test_id('quick-amount')
+    press = lambda *keys: [sheet.get_by_role('button', name=key, exact=True).click() for key in keys]
+    figure = page.get_by_test_id('today-figure')
+    try:
+        page.clock.set_fixed_time('2026-12-10T09:00:00Z')
+        page.goto(args.url, wait_until='networkidle')
+        page.evaluate("() => localStorage.setItem('uangku:new-look:v1', 'on')")
+        page.reload(wait_until='networkidle')
+        before = int(figure.get_attribute('data-amount'))
+        # From another page; the most used category is already picked.
+        page.locator('.mobile-nav').get_by_role('button', name='Dompet', exact=True).click()
+        plus.click()
+        expect(sheet.get_by_role('group', name='Kategori').locator('[aria-pressed="true"]')).to_have_text('Transportasi')
+        save = sheet.get_by_role('button', name='Simpan', exact=True)
+        expect(save).to_be_disabled()
+        press('2', '5', '000')
+        expect(typed).to_have_attribute('data-amount', '2500000')
+        for control in sheet.get_by_role('button').all():
+            area = control.bounding_box()
+            assert area['height'] >= 44 and area['y'] + area['height'] <= 844, area
+        press('Belanja')
+        page.screenshot(path=str(output / f'{label}-quick-sheet.png'), full_page=False)
+        # Storage refuses once: nothing is recorded and the sheet keeps the amount.
+        page.evaluate("""() => { const real = Storage.prototype.setItem; window.__restore = () => { Storage.prototype.setItem = real; };
+          Storage.prototype.setItem = function (key, value) { if (key.startsWith('uangku:v1')) throw new DOMException('full', 'QuotaExceededError'); return real.call(this, key, value); }; }""")
+        save.click()
+        expect(page.locator('.toast.error')).to_be_visible()
+        expect(typed).to_have_attribute('data-amount', '2500000')
+        assert stored() == raw
+        expect(sheet.get_by_role('alert')).to_contain_text('masih dijaga')
+        again = sheet.get_by_role('button', name='Coba simpan lagi', exact=True)
+        refusal = page.locator('.toast.error')
+        refusal.get_by_role('button').last.click()
+        expect(refusal).to_have_count(0)
+        again.click()
+        expect(refusal).to_be_visible()
+        assert stored() == raw
+        page.evaluate('() => window.__restore()')
+        # The same record is tried again, so there is one, not two.
+        again.click()
+        expect(sheet).to_have_count(0)
+        # The figure on Hari ini answers.
+        receipt = page.get_by_test_id('today-receipt')
+        expect(receipt).to_contain_text('25.000')
+        added = [entry for entry in entries() if not entry['id'].startswith('usual-')]
+        assert [(entry['type'], entry['walletId'], entry['amount'], entry['date'], entry['category'], entry['note']) for entry in added] == [
+            ('expense', 'bank-a', 2_500_000, '2026-12-10', 'Belanja', '')], added
+        expect(figure).to_have_attribute('data-amount', str(before - 2_500_000))
+        expect(page.get_by_test_id('today-entries').locator('.today-row').first).to_contain_text('Belanja')
+        page.screenshot(path=str(output / f'{label}-quick-receipt.png'), full_page=False)
+        receipt.get_by_role('button', name='Urungkan', exact=True).click()
+        expect(receipt).to_have_count(0)
+        expect(figure).to_have_attribute('data-amount', str(before))
+        # The screen follows at once; the message comes when the removal is stored.
+        expect(page.locator('.toast')).to_contain_text('Catatan dibatalkan.')
+        assert entries() == json.loads(raw)['state']['entries']
+        # Lira has a comma, a keyboard works too, and the full form takes over what was typed.
+        plus.click()
+        sheet.get_by_label('Dari dompet').select_option('lira')
+        typed.focus()
+        page.keyboard.type('85.5')
+        expect(typed).to_have_attribute('data-amount', '8550')
+        expect(typed).to_contain_text('85,5')
+        press('Lengkapi')
+        dialog = page.get_by_role('dialog')
+        expect(dialog.get_by_label('Nominal', exact=True)).to_have_value('85,50')
+        expect(dialog.get_by_label('Dompet', exact=True)).to_have_value('lira')
+        assert not errors, errors
+        return {'name': f'{label}-quick-sheet', 'status': 'passed', 'checks': ['MW-370 three presses', 'a refused save keeps the amount', 'the figure answers', 'Urungkan', 'Lengkapi']}
+    except Exception:
+        page.screenshot(path=str(output / f'{label}-quick-sheet-failure.png'), full_page=False)
+        raise
+    finally:
+        context.close()
+
+
 def run_language(browser, args, output, mobile):
     """MW-326a (idea 49): with English chosen on this device, the shell shows its English text, follows React as
     the page changes, and goes back to Indonesian when the choice is cleared. The picker comes with the last part."""
@@ -967,7 +1059,7 @@ def main():
         try:
             for mobile in [False, True]:
                 # One column keeps the cards as the stylesheet lays them out, so the press case is for wide screens.
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, *([] if mobile else [run_press_hold, run_press_target]), run_language, run_language_picker]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, *([run_quick_sheet] if mobile else [run_press_hold, run_press_target]), run_language, run_language_picker]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:

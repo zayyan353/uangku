@@ -84,6 +84,25 @@
 .week-story-big::before { content: ''; position: absolute; z-index: 0; inset: 0; background: var(--lime); border-radius: var(--radius-sm) var(--radius-xl) var(--radius-md) var(--radius-xl); transform-origin: left; animation: stabilo var(--motion-mark) var(--ease) backwards; }
 .week-story-big > span { position: relative; z-index: 1; }
 .week-story-next { min-height: 56px; border: 0; border-radius: var(--radius-xl); background: var(--lime); color: #173b31; font: inherit; font-size: 17px; font-weight: 600; }
+/* MW-370: lembar Catat. Angka besar, empat kategori, papan angka, Simpan; semua di satu layar HP. */
+.today-receipt { display: flex; align-items: center; gap: 16px; margin: 0; font-size: var(--text-xl); font-weight: 600; }
+.today-receipt .text-link { min-height: 44px; padding: 0; font-size: var(--text-xl); }
+.modal:has(> .quick-sheet) .modal-header { padding: 12px 20px 0; border-bottom: 0; }
+.quick-sheet { display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 0 20px 20px; overflow-y: auto; }
+.quick-sheet-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.quick-sheet-top .text-link { flex: none; min-height: 44px; padding: 0; font-size: var(--text-base); }
+.quick-wallet { display: flex; align-items: center; gap: 4px; min-width: 0; color: var(--text-muted); }
+.quick-wallet select { min-width: 0; min-height: 44px; border: 0; background: transparent; color: var(--text); font: inherit; font-size: var(--text-xl); font-weight: 600; text-overflow: ellipsis; }
+.quick-amount { display: block; color: var(--text-emphasis, var(--text)); font-size: 56px; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; text-align: center; overflow-wrap: anywhere; outline: none; }
+.quick-categories { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.quick-categories button { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 4px; min-height: 68px; padding: 6px 4px; border: 0; border-radius: var(--radius-xl); background: var(--surface-raised); color: var(--text); font: inherit; font-size: var(--text-sm); font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.quick-categories button[aria-pressed="true"] { background: var(--stabilo); }
+.quick-keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.quick-keys button { display: grid; place-items: center; min-height: 52px; padding: 0; border: 0; border-radius: var(--radius-xl); background: var(--surface-raised); color: var(--text); font: inherit; font-size: 24px; font-weight: 500; touch-action: manipulation; }
+.quick-save { min-height: 56px; border: 0; border-radius: var(--radius-xl); background: var(--forest); color: #f7f8f3; font: inherit; font-size: 17px; font-weight: 600; }
+.quick-save:disabled { opacity: .45; }
+html[data-theme="dark"] .quick-save { background: var(--lime); color: #173b31; }
+:is(.quick-categories, .quick-keys) svg { width: var(--icon-md); height: var(--icon-md); }
 @keyframes stabilo { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 @media (max-width: 640px) {
@@ -100,4 +119,8 @@
   .today-figure[data-size="medium"] { font-size: 46px; }
   .today-figure[data-size="long"] { font-size: 36px; }
   .today-figure[data-size="huge"] { font-size: 28px; }
+  .quick-sheet { gap: 8px; padding-bottom: 12px; }
+  .quick-amount { font-size: 44px; }
+  .quick-categories button { min-height: 60px; }
+  .quick-keys button { min-height: 48px; }
 }
