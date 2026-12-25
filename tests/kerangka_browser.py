@@ -414,8 +414,7 @@ def run_about(browser, args, output, mobile):
         link = page.locator('.bottom-note').get_by_role('link', name='Tentang Uangku', exact=True)
         link.scroll_into_view_if_needed()
         link.click()
-        page.wait_for_load_state('networkidle')
-        assert page.url.endswith('/tentang.html'), page.url
+        page.wait_for_url('**/tentang.html')
         expect(page.get_by_role('heading', level=1)).to_have_text('Catat uangmu tanpa bikin akun.')
         checks = []
         for width in ([360, 390] if mobile else [820, 1440]):
@@ -430,7 +429,6 @@ def run_about(browser, args, output, mobile):
         page.get_by_role('link', name='Cara mulai', exact=True).click()
         assert page.evaluate('location.hash') == '#cara-mulai'
         page.locator('.closing').get_by_role('link', name='Buka Uangku', exact=True).click()
-        page.wait_for_load_state('networkidle')
         expect(title(page)).to_be_visible()
         # WebKit reports the <style> Playwright itself inserts for clicks and screenshots; it has no source
         # file (same rule as check_csp in browser_smoke.py). The page has no inline style: aboutPage.test.ts.
@@ -1406,8 +1404,8 @@ def run_language_picker(browser, args, output, mobile):
         expect(picker).to_have_value('id')
         with page.expect_navigation():
             picker.select_option('tr')
-        page.wait_for_load_state('networkidle')
-        assert page.evaluate('document.documentElement.lang') == 'tr'
+        # Not `networkidle`: in Firefox Playwright sometimes misses it although every request has ended (MW-388).
+        expect(page.locator('html')).to_have_attribute('lang', 'tr')
         nav = page.locator('.mobile-nav' if mobile else '.sidebar')
         expect(nav.get_by_role('button', name=re.compile('^Özet'))).to_be_visible()
         page.get_by_role('button', name='Hesap menüsü', exact=True).click()
@@ -1416,8 +1414,7 @@ def run_language_picker(browser, args, output, mobile):
         page.screenshot(path=str(output / f'{label}-language-picker-tr.png'), full_page=False)
         with page.expect_navigation():
             picker.select_option('id')
-        page.wait_for_load_state('networkidle')
-        assert page.evaluate('document.documentElement.lang') == 'id'
+        expect(page.locator('html')).to_have_attribute('lang', 'id')
         expect(nav.get_by_role('button', name=re.compile('^Ringkasan'))).to_be_visible()
         assert not errors, errors
         return {'name': f'{label}-language-picker', 'status': 'passed', 'checks': ['MW-326c picker reloads in Turkish', 'names stay untranslated', 'back to Indonesian']}

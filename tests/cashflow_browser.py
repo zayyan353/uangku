@@ -2168,7 +2168,8 @@ def profiles(case):
     box.screenshot(path=str(case.args.output / f'{case.name}.png'))
     with page.expect_navigation():
         box.get_by_role('button', name='Buka profil Usaha contoh', exact=True).click()
-    page.wait_for_load_state('networkidle')
+    # The page that came back, not `networkidle`: see run_language_picker in kerangka_browser.py (MW-388).
+    expect(page.get_by_role('button', name='Menu akun', exact=True)).to_be_visible()
     assert stored(FINANCE) is None
     assert json.loads(stored('uangku:profile:profil-1:v1'))['keys'][FINANCE] == case.raw
     expect(page.locator('html')).to_have_attribute('data-theme', case.name.rsplit('-', 1)[1])
@@ -2178,7 +2179,7 @@ def profiles(case):
     box = dialog()
     with page.expect_navigation():
         box.get_by_role('button', name='Buka profil Profil 1', exact=True).click()
-    page.wait_for_load_state('networkidle')
+    expect(page.get_by_role('button', name='Menu akun', exact=True)).to_be_visible()
     case.assert_unchanged()
     assert stored('uangku:profile:profil-1:v1') is None
     assert stored('uangku:profile:profil-2:v1') is not None

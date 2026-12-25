@@ -10347,3 +10347,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   Keputusan agen, mudah diubah: nama dompet tidak ditulis di tiap baris, tapi ada di rinciannya; jumlah per hari dihitung
   dari semua catatan yang cocok, bukan hanya yang tampil di halaman itu.
   *Tes:* `run_history` di `kerangka_browser.py`.
+
+- [x] **MW-388 — Tes pilihan bahasa kadang macet di Firefox** (S)
+  `run_language_picker` menunggu `networkidle` sesudah halaman dimuat ulang. Di Firefox keadaan itu kadang tidak pernah
+  dilaporkan Playwright, padahal semua permintaan sudah selesai dan halamannya sudah tampil: 4 dari 50 ulangan di mesin
+  kerja. Tesnya sekarang menunggu bahasa halamannya berubah, dan lulus 72 dari 72 ulangan. Empat tempat lain yang menunggu
+  dengan cara sama (halaman Tentang dan ganti profil) ikut menunggu isi halamannya. Aplikasinya tidak diubah.
+  *Tes:* `run_language_picker` dan `run_about` di `kerangka_browser.py`, skenario `profiles` di `cashflow_browser.py`.
