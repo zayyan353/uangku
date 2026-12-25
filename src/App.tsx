@@ -76,6 +76,7 @@ import EmergencyFundCard from './components/EmergencyFundCard';
 import type { CardTransfer } from './lib/cardTransfer';
 import DebtsCard from './components/DebtsCard';
 import SafeToSpendCard from './components/SafeToSpendCard';
+import TodayAlerts from './components/TodayAlerts';
 import TodayBills from './components/TodayBills';
 import TodayCalendar from './components/TodayCalendar';
 import TodayEntries from './components/TodayEntries';
@@ -813,7 +814,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   // Import can hold a file preview. Leave reloading to a deliberate action on another page.
   const showBuildUpdate = buildUpdate && page !== 'import' && !blocked && !ledger.dirty && !ledger.pending
     && !storageError && !storageWarning && !reminderReason && staleWallets.length === 0;
-  const canShowBudgetWarning = canShowOverviewReminder && staleWallets.length === 0 && !showBuildUpdate;
+  // MW-369: “Hari ini” has a row of its own for this, about today's budget whatever month Rencana shows.
+  const canShowBudgetWarning = page !== 'today' && canShowOverviewReminder && staleWallets.length === 0 && !showBuildUpdate;
   const budgetWarning = useMemo(() => {
     if (!canShowBudgetWarning || (!monthlyBudgets && totalLimit === undefined)) return null;
     try {
@@ -1674,6 +1676,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       {phoneOverview && balanceCard}
       {page === 'today' && <>
         <TodayHero demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} postings={postingContext} excluded={reportExcluded} />
+        {!data.demo && <TodayAlerts data={data} currency={currency} today={clockDay} postings={postingContext} limits={monthlyBudgets} totalLimit={totalLimit} payDay={payStartDay} rollover={rolloverOn} splits={reportSplits} excluded={reportExcluded} onWallets={() => navigate('wallets')} onBudgets={() => navigate('overview')} onEntry={setAmountDetail} />}
         <TodayCalendar data={data} currency={currency} today={clockDay} totalLimit={data.demo ? undefined : totalLimit} categoryLimits={data.demo ? undefined : monthlyBudgets} splits={reportSplits} excluded={reportExcluded} />
         <WeekStory data={data} currency={currency} today={clockDay} postings={postingContext} totalLimit={data.demo ? undefined : totalLimit} categoryLimits={data.demo ? undefined : monthlyBudgets} splits={reportSplits} excluded={reportExcluded} />
         {banners}

@@ -820,6 +820,71 @@ def run_week_story(browser, args, output, mobile):
         context.close()
 
 
+def run_today_alerts(browser, args, output, mobile):
+    """MW-369: nothing shows while all is well; a wallet near its minimum, the budget and an unusual expense get one row
+    each, which opens the place to act on it. An unusual expense leaves after three days."""
+    label = 'mobile' if mobile else 'desktop'
+    wallet = WALLETS[0]
+    spent = lambda number, date, amount, category: {'id': f'alert-{number}', 'date': date, 'type': 'expense', 'walletId': wallet[0], 'amount': amount,
+                                                   'category': category, 'note': f'Synthetic {number}'}
+    # Six ordinary taxi rides, then one of ten times that on 9 December: 2.900,00 is left of the 10.000,00 at the start.
+    entries = [spent(number, f'2026-1{number % 2}-{10 + number}', 10_000, 'Transportasi') for number in range(6)]
+    entries += [spent(7, '2026-12-09', 100_000, 'Transportasi'), spent(8, '2026-12-02', 550_000, 'Makan & minum')]
+    context, page, raw = open_context(browser, mobile, ledger(entries, [wallet]))
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    alerts = page.get_by_test_id('today-alerts')
+    rows = alerts.get_by_test_id('today-alert')
+
+    def settings(minimum, food):
+        page.evaluate("""([minimum, budgets]) => { localStorage.setItem('uangku:new-look:v1', 'on');
+          localStorage.setItem('uangku:wallet-minimum:v1', minimum); localStorage.setItem('uangku:budgets:v1', budgets); }""",
+                      [json.dumps([{'walletId': wallet[0], 'minimum': minimum}], separators=(',', ':')), json.dumps({'IDR': {'Makan & minum': food}}, separators=(',', ':'))])
+        page.reload(wait_until='networkidle')
+        expect(page.get_by_test_id('today-calendar')).to_have_attribute('data-ready', 'true')
+
+    try:
+        page.clock.set_fixed_time('2026-12-10T09:00:00Z')
+        page.goto(args.url, wait_until='networkidle')
+        settings(280_000, 600_000)
+        assert rows.evaluate_all('items => items.map(item => [item.dataset.kind, item.dataset.amount])') == [
+            ['wallet', '10000'], ['budget', '50000'], ['unusual', '100000']]
+        expect(rows.nth(0)).to_contain_text('Sisa di atas saldo minimum')
+        expect(rows.nth(1)).to_contain_text('Anggaran Makan & minum')
+        expect(rows.nth(1)).to_contain_text('Sisa anggaran')
+        expect(rows.nth(2)).to_contain_text('Sekitar 10× biasanya')
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+        page.screenshot(path=str(output / f'{label}-today-alerts.png'), full_page=False)
+        rows.nth(2).click()
+        expect(page.get_by_role('dialog')).to_contain_text('Synthetic 7')
+        page.keyboard.press('Escape')
+        rows.nth(1).click()
+        expect(title(page)).to_have_text('Rencana')
+        page.go_back()
+        rows.nth(0).click()
+        expect(title(page)).not_to_have_text('Rencana')
+        page.go_back()
+        # Under the minimum and over the budget, with the amounts hidden.
+        page.evaluate("() => localStorage.setItem('uangku:privacy:v1', 'on')")
+        settings(300_000, 500_000)
+        expect(rows.nth(0)).to_contain_text('Kurang dari saldo minimum')
+        expect(rows.nth(1)).to_contain_text('Lewat dari anggaran')
+        assert 'Synthetic' not in alerts.inner_text() and '1.000' not in alerts.inner_text(), alerts.inner_text()
+        assert rows.evaluate_all('items => items.map(item => item.dataset.amount)') == [None, None, None]
+        # All is well again, and the expense of the 9th is no longer news on the 12th.
+        page.clock.set_fixed_time('2026-12-12T09:00:00Z')
+        settings(100_000, 5_000_000)
+        expect(alerts).to_have_count(0)
+        assert page.evaluate('() => localStorage.getItem("uangku:v1")') == raw
+        assert not errors, errors
+        return {'name': f'{label}-today-alerts', 'status': 'passed', 'checks': ['MW-369 one row each', 'rows open their place', 'hidden amounts', 'nothing when all is well']}
+    except Exception:
+        page.screenshot(path=str(output / f'{label}-today-alerts-failure.png'), full_page=False)
+        raise
+    finally:
+        context.close()
+
+
 def run_language(browser, args, output, mobile):
     """MW-326a (idea 49): with English chosen on this device, the shell shows its English text, follows React as
     the page changes, and goes back to Indonesian when the choice is cleared. The picker comes with the last part."""
@@ -902,7 +967,7 @@ def main():
         try:
             for mobile in [False, True]:
                 # One column keeps the cards as the stylesheet lays them out, so the press case is for wide screens.
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, *([] if mobile else [run_press_hold, run_press_target]), run_language, run_language_picker]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, *([] if mobile else [run_press_hold, run_press_target]), run_language, run_language_picker]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:

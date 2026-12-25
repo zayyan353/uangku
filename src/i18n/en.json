@@ -5592,5 +5592,11 @@
 "kali, rata-rata": "times, average",
 "Di bawah jatah": "Within share",
 "Dari {0} hari minggu lalu.": "Out of {0} days last week.",
-"Lanjut": "Next"
+"Lanjut": "Next",
+"Kurang dari saldo minimum": "Below the minimum balance by",
+"Sisa di atas saldo minimum": "Left above the minimum balance",
+"Lewat dari anggaran": "Over the budget by",
+"Sisa anggaran": "Budget left",
+"Sekitar {0}× biasanya": "About {0}× the usual",
+"Perlu dilihat": "Needs a look"
 }

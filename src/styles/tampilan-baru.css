@@ -61,6 +61,7 @@
 .today-row-name > span { display: block; color: var(--text-muted); font-size: var(--text-base); }
 .today-row-amount { flex: none; max-width: 50%; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
 .today-row-amount.is-note { color: var(--text-muted); font-size: var(--text-base); font-weight: 400; }
+.today-alerts .today-row-icon { color: var(--warning-text); }
 .today-empty { margin: 0; color: var(--text-muted); }
 /* MW-368: rekap minggu lalu, dibuka seperti story. Hijau tua di kedua tema, satu angka per halaman. */
 .week-story-open { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; max-width: 640px; min-height: 84px; margin-bottom: 32px; padding: 20px; border: 0; border-radius: var(--radius-xl); background: #173b31; color: #f7f8f3; font: inherit; font-size: 19px; font-weight: 600; line-height: 1.25; text-align: left; }
