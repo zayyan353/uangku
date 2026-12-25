@@ -57,7 +57,7 @@ rancangan ini yang berlaku untuk tampilan baru. Aturan lain di panduan itu tetap
 - [x] **MW-373** Angka dan bilah untuk "Bulan ini".
 - [x] **MW-374** Angka dan bilah untuk "Jangka panjang".
 - [x] **MW-375** Angka untuk "Laporan" dan "Dompet dan kategori".
-- [ ] **MW-376** Tombol "fitur lain" untuk yang belum dipakai.
+- [x] **MW-376** Tombol "fitur lain" untuk yang belum dipakai.
 
 ### Tahap 5: halaman lain
 
@@ -157,6 +157,10 @@ Pilihan "Sederhana" dan "Lengkap" tidak dipakai di tampilan baru. Di tampilan la
   kode, layar Hari ini adalah halaman `today`, sedangkan Rencana adalah halaman lama `overview`
   dengan nama dan alamat baru (`#/rencana`), jadi semua hitungan Ringkasan tetap jalan. Impor
   mutasi sementara ada di menu akun dan sidebar.
+- MW-376: baris bertanda `always` di `planRows.ts` selalu tampil. Sisanya tampil kalau penyimpanannya
+  berisi (`useUsedPlans.ts`), atau menunggu di balik tombol "fitur lain". Tidak ada catatan pemakaian
+  yang disimpan, jadi laporan yang jalan sendiri tapi tidak bertanda (misalnya Umur uang) tetap di sana
+  walaupun sering dibuka.
 - MW-373: angka tiap baris dari `PLAN_FIGURES` di `src/hooks/usePlanFigures.ts`, satu fungsi per baris,
   memakai hitungan yang sama dengan kartunya. Angkanya mengisi tombol yang sudah ada, bukan mengganti
   tombolnya, supaya tekanan tidak hilang. Baris tanpa angka: Jatuh tempo ke kalender, Pembagi gaji,

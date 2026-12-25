@@ -118,6 +118,10 @@ html[data-theme="dark"] .quick-save { background: var(--lime); color: #173b31; }
 .plan-bar.is-over::-moz-progress-bar { background: var(--text-muted); }
 .plan-row strong { color: var(--text); }
 .plan-row svg { flex: none; width: var(--icon-md); height: var(--icon-md); }
+/* MW-376: yang belum pernah diatur, di balik satu tombol. */
+.plan-more { width: 100%; min-height: 52px; border: 1px solid var(--control-border, var(--line)); border-radius: var(--radius-xl); background: transparent; color: var(--text); font: inherit; font-size: var(--text-xl); font-weight: 600; }
+.plan-others { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.plan-others button { min-height: 44px; padding: 8px 12px; border: 0; border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--text); font: inherit; font-size: var(--text-base); text-align: left; }
 .plan-detail { display: flex; flex-direction: column; gap: 16px; max-width: 760px; }
 .plan-detail > * { margin: 0; min-width: 0; }
 .plan-back { display: flex; align-items: center; gap: 4px; min-height: 44px; margin: -12px 0 0 -4px; padding: 0; font-size: var(--text-base); }

@@ -12,9 +12,9 @@ export const PLAN_GROUPS: readonly { id: PlanGroup; label: string }[] = [
 ];
 
 const ROWS = [
-  { id: 'anggaran', group: 'bulan', label: 'Anggaran', month: true },
-  { id: 'aman', group: 'bulan', label: 'Aman dibelanjakan' },
-  { id: 'rutin', group: 'bulan', label: 'Tagihan rutin' },
+  { id: 'anggaran', group: 'bulan', label: 'Anggaran', month: true, always: true },
+  { id: 'aman', group: 'bulan', label: 'Aman dibelanjakan', always: true },
+  { id: 'rutin', group: 'bulan', label: 'Tagihan rutin', always: true },
   { id: 'anggaran-mingguan', group: 'bulan', label: 'Anggaran mingguan', own: true },
   { id: 'anggaran-tag', group: 'bulan', label: 'Anggaran per tag atau dompet', own: true },
   { id: 'kebutuhan', group: 'bulan', label: 'Kebutuhan dan keinginan', month: true },
@@ -35,33 +35,33 @@ const ROWS = [
   { id: 'aturan-nabung', group: 'panjang', label: 'Aturan nabung', own: true },
   { id: 'tantangan-52', group: 'panjang', label: 'Tantangan 52 minggu', own: true },
   { id: 'pembulatan', group: 'panjang', label: 'Nabung dari pembulatan' },
-  { id: 'arus', group: 'laporan', label: 'Uang masuk dan keluar', month: true },
-  { id: 'rekap-bulanan', group: 'laporan', label: 'Rekap bulanan' },
-  { id: 'rekap-mingguan', group: 'laporan', label: 'Rekap mingguan' },
+  { id: 'arus', group: 'laporan', label: 'Uang masuk dan keluar', month: true, always: true },
+  { id: 'rekap-bulanan', group: 'laporan', label: 'Rekap bulanan', always: true },
+  { id: 'rekap-mingguan', group: 'laporan', label: 'Rekap mingguan', always: true },
   { id: 'rekap-tahunan', group: 'laporan', label: 'Rekap tahunan' },
-  { id: 'tren', group: 'laporan', label: 'Tren per bulan' },
-  { id: 'kalender', group: 'laporan', label: 'Kalender setahun' },
-  { id: 'rasio-tabungan', group: 'laporan', label: 'Rasio tabungan' },
+  { id: 'tren', group: 'laporan', label: 'Tren per bulan', always: true },
+  { id: 'kalender', group: 'laporan', label: 'Kalender setahun', always: true },
+  { id: 'rasio-tabungan', group: 'laporan', label: 'Rasio tabungan', always: true },
   { id: 'tempat-teratas', group: 'laporan', label: 'Tempat belanja teratas' },
   { id: 'tempat-sering', group: 'laporan', label: 'Tempat yang sering didatangi', own: true },
   { id: 'pemasukan', group: 'laporan', label: 'Pemasukan per sumber' },
-  { id: 'perkiraan-saldo', group: 'laporan', label: 'Perkiraan saldo akhir bulan' },
+  { id: 'perkiraan-saldo', group: 'laporan', label: 'Perkiraan saldo akhir bulan', always: true },
   { id: 'perkiraan-pemasukan', group: 'laporan', label: 'Perkiraan pemasukan' },
   { id: 'umur-uang', group: 'laporan', label: 'Umur uang' },
-  { id: 'biaya-harian', group: 'laporan', label: 'Biaya hidup per hari' },
-  { id: 'gak-biasa', group: 'laporan', label: 'Pengeluaran gak biasa' },
+  { id: 'biaya-harian', group: 'laporan', label: 'Biaya hidup per hari', always: true },
+  { id: 'gak-biasa', group: 'laporan', label: 'Pengeluaran gak biasa', always: true },
   { id: 'inflasi', group: 'laporan', label: 'Inflasi pribadi', own: true },
   { id: 'refleksi', group: 'laporan', label: 'Refleksi bulanan', month: true, own: true },
   { id: 'harga-per-pakai', group: 'laporan', label: 'Harga per pakai', own: true },
   { id: 'jam-kerja', group: 'laporan', label: 'Harga dalam jam kerja', own: true },
   { id: 'laporan-sendiri', group: 'laporan', label: 'Laporan buatan sendiri', own: true },
-  { id: 'kekayaan', group: 'dompet', label: 'Kekayaan bersih', own: true },
+  { id: 'kekayaan', group: 'dompet', label: 'Kekayaan bersih', own: true, always: true },
   { id: 'portofolio', group: 'dompet', label: 'Portofolio', own: true },
   { id: 'bunga', group: 'dompet', label: 'Bunga dan deposito', own: true },
   { id: 'saldo-minimum', group: 'dompet', label: 'Saldo minimum dompet', own: true },
   { id: 'kunci-bulan', group: 'dompet', label: 'Kunci bulan', own: true },
   { id: 'ikon-kategori', group: 'dompet', label: 'Ikon kategori' },
-] as const satisfies readonly { id: string; group: PlanGroup; label: string; month?: boolean; own?: boolean }[];
+] as const satisfies readonly { id: string; group: PlanGroup; label: string; month?: boolean; own?: boolean; always?: boolean }[];
 
 export type PlanId = typeof ROWS[number]['id'];
 export interface PlanRow {
@@ -70,6 +70,8 @@ export interface PlanRow {
   month?: boolean;
   /** Needs the owner's own data, so it is left out while the sample is shown. */
   own?: boolean;
+  /** MW-376: works without being set up and is of use to everyone, so it is never moved to “fitur lain”. */
+  always?: boolean;
 }
 export const PLAN_ROWS: readonly PlanRow[] = ROWS;
 

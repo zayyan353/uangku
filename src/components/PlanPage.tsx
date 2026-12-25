@@ -2,6 +2,7 @@ import { useDeferredValue, type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { OwnPageContext } from '../hooks/useFold';
 import { PLAN_FIGURES, type PlanFigure, type PlanSource } from '../hooks/usePlanFigures';
+import { useUsedPlans } from '../hooks/useUsedPlans';
 import { PLAN_GROUPS, type PlanId, type PlanRow } from '../lib/planRows';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 
@@ -23,8 +24,14 @@ function RowFigure({ read, source }: { read: (source: PlanSource) => PlanFigure 
 /**
  * MW-372 “Rencana”: one row per part instead of a scroll of cards. Pressing a row opens that part on its own page.
  * MW-373: a row says its one figure. The names are painted first, since reading a long ledger takes a moment.
+ * MW-376: what the owner never set up waits under one button at the end, by name. `more` lives with the caller, so the
+ * button is still open on the way back from a page.
  */
-export function PlanList({ rows, source: wanted, onOpen, children }: { rows: readonly PlanRow[]; source: PlanSource; onOpen: (id: PlanId) => void; children?: ReactNode }) {
+export function PlanList({ rows: all, source: wanted, more, onMore, onOpen, children }: {
+  rows: readonly PlanRow[]; source: PlanSource; more: boolean; onMore: (open: boolean) => void; onOpen: (id: PlanId) => void; children?: ReactNode;
+}) {
+  const used = useUsedPlans();
+  const rows = all.filter(row => row.always || used.has(row.id)), others = all.filter(row => !row.always && !used.has(row.id));
   const source = useDeferredValue(wanted, null);
   return <div className="plan-list" data-testid="plan-list" data-ready={source ? 'true' : undefined}>
     {PLAN_GROUPS.map(group => {
@@ -41,6 +48,11 @@ export function PlanList({ rows, source: wanted, onOpen, children }: { rows: rea
         })}</ul>
       </section>;
     })}
+    {others.length > 0 && <section className="today-section" aria-label="Fitur lain">
+      <button type="button" className="plan-more" data-testid="plan-more" aria-expanded={more} aria-controls="plan-others" onClick={() => onMore(!more)}>{more ? 'Tutup' : `${others.length} fitur lain`}</button>
+      {more && <ul className="plan-others" id="plan-others">{others.map(row => <li key={row.id}>
+        <button type="button" data-testid="plan-other" data-plan={row.id} onClick={() => onOpen(row.id)}>{row.label}</button></li>)}</ul>}
+    </section>}
     {children}
   </div>;
 }
