@@ -74,7 +74,7 @@ rancangan ini yang berlaku untuk tampilan baru. Aturan lain di panduan itu tetap
 - [x] **MW-383** Klik yang hilang di layar lebar kalau kartu disusun ulang selagi tombol ditekan.
 - [x] **MW-386** Klik yang salah sasaran di WebKit layar lebar sesudah kartu disusun ulang, yang
   membuat tes kadang gagal dan menahan publikasi. MW-383 tidak menutupnya.
-- [ ] **MW-387** Sesudah klik mouse, kartu disusun tanpa menunggu 60 milidetik; jeda itu hanya
+- [x] **MW-387** Sesudah klik mouse, kartu disusun tanpa menunggu 60 milidetik; jeda itu hanya
   perlu untuk sentuhan.
 
 ### Tahap 7: ganti

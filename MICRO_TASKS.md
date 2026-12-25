@@ -10270,3 +10270,8 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   kotak di bawah kalender.
   *Tes:* `currentBudget.test.ts` (bulan berjalan, periode gajian, sisa bulan lalu), `run_today_alerts` di
   `kerangka_browser.py`.
+
+- [x] **MW-387 — Kartu disusun langsung sesudah klik mouse** (XS)
+  MW-383 menahan penyusunan kartu selama tombol ditekan dan 60 milidetik sesudahnya. Jeda itu hanya perlu untuk sentuhan,
+  karena HP mengirim klik sedikit sesudah jari diangkat; mouse mengirimnya saat itu juga. Untuk mouse jedanya sekarang nol.
+  *Tes:* `pressHold.test.ts` (kasus mouse), `run_press_hold` dan `run_press_target` di `kerangka_browser.py`.
