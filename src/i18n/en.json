@@ -5626,5 +5626,14 @@
 "{0} lewat batas": "{0} over the limit",
 "{0} anggaran": "{0} budgets",
 "Keinginan {0}%": "Wants {0}%",
-"{0} target": "{0} targets"
+"{0} target": "{0} targets",
+"{0} dari {1} bulan": "{0} of {1} months",
+"Impas": "Settled",
+"Akan diterima": "To receive",
+"Harus dibayar": "To pay",
+"Sedang berlangsung": "Happening now",
+"{0} acara": "{0} events",
+"Siap ditabung": "Ready to save",
+"{0} aturan": "{0} rules",
+"{0} dari {1} minggu": "{0} of {1} weeks"
 }
