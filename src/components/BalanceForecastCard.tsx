@@ -14,6 +14,7 @@ import { currencyScale } from '../lib/currencyCatalog';
 import { estimatedPay, formatWork, monthMinutes, type WorkHours } from '../lib/workHours';
 import { useWorkHours } from '../hooks/useWorkHours';
 import LowBalanceView from './LowBalanceView';
+import { useFold } from '../hooks/useFold';
 
 interface Props { data: SourceDocument; currency: Currency; today: string; postings?: PostingContext; routines?: readonly MonthlyRoutine[] }
 
@@ -155,7 +156,7 @@ function ForecastBody({ data, currency, today, postings, routines }: Props) {
 
 /** Folded until asked for: the history is only searched while the card is open. */
 export default function BalanceForecastCard(props: Props) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useFold();
   const controls = useId();
   return <section className="panel forecast-panel">
     <FoldHeader mark="forecast" title="Perkiraan saldo akhir bulan" description={`Saldo hari ini ditambah rutin, cicilan, dan pola rutin yang belum lewat, plus proyeksi akhir tahun dan titik saldo terendah · semua rekening ${props.currency}`}

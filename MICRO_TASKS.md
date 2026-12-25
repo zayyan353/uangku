@@ -10292,3 +10292,12 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   "Impor mutasi", lalu template yang tersimpan. Template membuka formulir yang sudah terisi, seperti sebelumnya; tidak ada
   yang langsung tercatat. "Lengkapi" sudah ada sejak MW-370. Impor mutasi juga tetap ada di menu akun dan sidebar.
   *Tes:* `run_quick_sheet` di `kerangka_browser.py`.
+
+- [x] **MW-372 — Rencana jadi daftar, satu baris per bagian** (L)
+  Di tampilan baru, gulungan 40-an kartu di Rencana diganti daftar: Bulan ini, Jangka panjang, Laporan, dan sementara
+  Dompet dan kategori. Tiap baris membuka kartunya di halaman sendiri (`#/rencana/<nama>`), sudah terbuka lipatannya,
+  dengan tautan kembali ke tempat semula di daftar. Pilihan bulan hanya tampil di halaman yang memakainya.
+  Kartunya sama dengan Ringkasan lama dan ditulis sekali di `planCards`, jadi tidak ada fitur yang hilang atau berbeda.
+  Ikut diperbaiki: panduan mulai untuk pembukuan kosong tampil di Hari ini, dan baris anggaran di peringatan langsung
+  membuka halaman Anggaran.
+  *Tes:* `pageRoute.test.ts`, `run_plan` di `kerangka_browser.py` membuka semua baris satu per satu.

@@ -2,6 +2,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { FoldHeader } from './CashflowOverview';
 import { categoryIconMap, setCategoryIcon, SUGGESTED_ICONS, type CategoryIcon } from '../lib/categoryIcons';
 import { useCategoryIcons } from '../hooks/useCategoryIcons';
+import { useFold } from '../hooks/useFold';
 
 const UNCATEGORIZED = 'Belum dikategorikan';
 
@@ -16,7 +17,7 @@ export default function CategoryIconsCard({ names }: { names: readonly string[] 
   const [text, setText] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useFold();
   const controls = useId();
   const selectId = useId();
   const icons = categoryIconMap(store.icons);

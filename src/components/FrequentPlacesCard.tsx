@@ -4,6 +4,7 @@ import { usePrivacyAmounts } from './PrivacyAmounts';
 import { formatDate } from '../lib/finance';
 import type { SourceDocument } from '../lib/sourceModel';
 import { frequentPlaces, type EntryPlace } from '../lib/entryPlaces';
+import { useFold } from '../hooks/useFold';
 
 interface Props { data: SourceDocument; rows: readonly EntryPlace[]; error: string }
 const STEP = 10;
@@ -29,7 +30,7 @@ export function FrequentPlacesBody({ data, rows, error }: Props) {
 
 /** MW-348c (idea 113): the places the owner records most often, from the locations saved with transactions. No map, no network. */
 export default function FrequentPlacesCard(props: Props) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useFold();
   const controls = useId();
   return <section className="panel frequent-places-card" data-testid="frequent-places">
     <FoldHeader mark="merchants" title="Tempat yang sering didatangi" description="Dari lokasi yang kamu simpan di transaksi · tanpa peta"

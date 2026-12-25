@@ -1,0 +1,78 @@
+/**
+ * MW-372: the rows of “Rencana” in the new look. Every card of the old Ringkasan that is not on “Hari ini” has one, and
+ * opens on a page of its own at `#/rencana/<id>`. The order is the order on screen. An id is part of an address people
+ * may have saved, so it is not renamed.
+ */
+export type PlanGroup = 'bulan' | 'panjang' | 'laporan' | 'dompet';
+
+export const PLAN_GROUPS: readonly { id: PlanGroup; label: string }[] = [
+  { id: 'bulan', label: 'Bulan ini' }, { id: 'panjang', label: 'Jangka panjang' }, { id: 'laporan', label: 'Laporan' },
+  // Until MW-377 and MW-378 give these a place on Dompet and Transaksi.
+  { id: 'dompet', label: 'Dompet dan kategori' },
+];
+
+const ROWS = [
+  { id: 'anggaran', group: 'bulan', label: 'Anggaran', month: true },
+  { id: 'aman', group: 'bulan', label: 'Aman dibelanjakan' },
+  { id: 'rutin', group: 'bulan', label: 'Tagihan rutin' },
+  { id: 'anggaran-mingguan', group: 'bulan', label: 'Anggaran mingguan', own: true },
+  { id: 'anggaran-tag', group: 'bulan', label: 'Anggaran per tag atau dompet', own: true },
+  { id: 'kebutuhan', group: 'bulan', label: 'Kebutuhan dan keinginan', month: true },
+  { id: 'target-hemat', group: 'bulan', label: 'Target hemat', own: true },
+  { id: 'pantau-tempat', group: 'bulan', label: 'Pantau tempat belanja', own: true },
+  { id: 'tanpa-jajan', group: 'bulan', label: 'Hari tanpa jajan', own: true },
+  { id: 'kartu-kredit', group: 'bulan', label: 'Kartu kredit', own: true },
+  { id: 'jatuh-tempo', group: 'bulan', label: 'Jatuh tempo ke kalender', own: true },
+  { id: 'gajian', group: 'bulan', label: 'Periode gajian', own: true },
+  { id: 'pembagi-gaji', group: 'bulan', label: 'Pembagi gaji' },
+  { id: 'tabungan', group: 'panjang', label: 'Target tabungan', own: true },
+  { id: 'dana-darurat', group: 'panjang', label: 'Dana darurat', own: true },
+  { id: 'utang', group: 'panjang', label: 'Utang dan cicilan', own: true },
+  { id: 'patungan', group: 'panjang', label: 'Patungan', own: true },
+  { id: 'semester', group: 'panjang', label: 'Biaya semester', own: true },
+  { id: 'acara', group: 'panjang', label: 'Acara dan trip', own: true },
+  { id: 'kebebasan', group: 'panjang', label: 'Kebebasan finansial' },
+  { id: 'aturan-nabung', group: 'panjang', label: 'Aturan nabung', own: true },
+  { id: 'tantangan-52', group: 'panjang', label: 'Tantangan 52 minggu', own: true },
+  { id: 'pembulatan', group: 'panjang', label: 'Nabung dari pembulatan' },
+  { id: 'arus', group: 'laporan', label: 'Uang masuk dan keluar', month: true },
+  { id: 'rekap-bulanan', group: 'laporan', label: 'Rekap bulanan' },
+  { id: 'rekap-mingguan', group: 'laporan', label: 'Rekap mingguan' },
+  { id: 'rekap-tahunan', group: 'laporan', label: 'Rekap tahunan' },
+  { id: 'tren', group: 'laporan', label: 'Tren per bulan' },
+  { id: 'kalender', group: 'laporan', label: 'Kalender setahun' },
+  { id: 'rasio-tabungan', group: 'laporan', label: 'Rasio tabungan' },
+  { id: 'tempat-teratas', group: 'laporan', label: 'Tempat belanja teratas' },
+  { id: 'tempat-sering', group: 'laporan', label: 'Tempat yang sering didatangi', own: true },
+  { id: 'pemasukan', group: 'laporan', label: 'Pemasukan per sumber' },
+  { id: 'perkiraan-saldo', group: 'laporan', label: 'Perkiraan saldo akhir bulan' },
+  { id: 'perkiraan-pemasukan', group: 'laporan', label: 'Perkiraan pemasukan' },
+  { id: 'umur-uang', group: 'laporan', label: 'Umur uang' },
+  { id: 'biaya-harian', group: 'laporan', label: 'Biaya hidup per hari' },
+  { id: 'gak-biasa', group: 'laporan', label: 'Pengeluaran gak biasa' },
+  { id: 'inflasi', group: 'laporan', label: 'Inflasi pribadi', own: true },
+  { id: 'refleksi', group: 'laporan', label: 'Refleksi bulanan', month: true, own: true },
+  { id: 'harga-per-pakai', group: 'laporan', label: 'Harga per pakai', own: true },
+  { id: 'jam-kerja', group: 'laporan', label: 'Harga dalam jam kerja', own: true },
+  { id: 'laporan-sendiri', group: 'laporan', label: 'Laporan buatan sendiri', own: true },
+  { id: 'kekayaan', group: 'dompet', label: 'Kekayaan bersih', own: true },
+  { id: 'portofolio', group: 'dompet', label: 'Portofolio', own: true },
+  { id: 'bunga', group: 'dompet', label: 'Bunga dan deposito', own: true },
+  { id: 'saldo-minimum', group: 'dompet', label: 'Saldo minimum dompet', own: true },
+  { id: 'kunci-bulan', group: 'dompet', label: 'Kunci bulan', own: true },
+  { id: 'ikon-kategori', group: 'dompet', label: 'Ikon kategori' },
+] as const satisfies readonly { id: string; group: PlanGroup; label: string; month?: boolean; own?: boolean }[];
+
+export type PlanId = typeof ROWS[number]['id'];
+export interface PlanRow {
+  id: PlanId; group: PlanGroup; label: string;
+  /** Reads the month picked on screen, so its page has the month control. */
+  month?: boolean;
+  /** Needs the owner's own data, so it is left out while the sample is shown. */
+  own?: boolean;
+}
+export const PLAN_ROWS: readonly PlanRow[] = ROWS;
+
+export function planRow(id: string): PlanRow | undefined {
+  return PLAN_ROWS.find(row => row.id === id);
+}

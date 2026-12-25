@@ -1,3 +1,5 @@
+import { planRow, type PlanId } from './planRows';
+
 /**
  * The page a URL names. Routes live in the hash so the single-file build needs no server rules,
  * and the first page keeps the plain address: Ringkasan, or “Hari ini” in the new look (MW-364), where the old
@@ -18,7 +20,7 @@ export function hashForPage(page: RoutePage, newLook = false): string {
  * of “Rencana” opens the same cards in the old look, where they are Ringkasan.
  */
 export function pageFromHash(hash: string, newLook = false): RoutePage {
-  if (hash === PLAN_HASH) return 'overview';
+  if (hash === PLAN_HASH || hash.startsWith(`${PLAN_HASH}/`)) return 'overview';
   const found = (Object.keys(HASHES) as RoutePage[]).find(page => HASHES[page] !== '' && HASHES[page] === hash);
   return found ?? (newLook ? 'today' : 'overview');
 }
@@ -27,8 +29,13 @@ export function pageFromHash(hash: string, newLook = false): RoutePage {
  * The current address with the hash of `page`. It is built from the whole address, not from the
  * path: a path that starts with two slashes would be read as another host and refused.
  */
-export function addressForPage(href: string, page: RoutePage, newLook = false): string {
+export function addressForPage(href: string, page: RoutePage, newLook = false, plan: PlanId | null = null): string {
   const url = new URL(href);
-  url.hash = hashForPage(page, newLook);
+  url.hash = `${hashForPage(page, newLook)}${newLook && page === 'overview' && plan ? `/${plan}` : ''}`;
   return url.href;
+}
+
+/** MW-372: the row of “Rencana” an address opens. An unknown one is the list itself. */
+export function planFromHash(hash: string): PlanId | null {
+  return hash.startsWith(`${PLAN_HASH}/`) ? planRow(hash.slice(PLAN_HASH.length + 1))?.id ?? null : null;
 }

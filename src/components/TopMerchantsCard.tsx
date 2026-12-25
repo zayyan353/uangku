@@ -5,6 +5,7 @@ import { formatDate, type Currency } from '../lib/finance';
 import type { SourceDocument } from '../lib/sourceModel';
 import { currencyScale } from '../lib/currencyCatalog';
 import { TOP_MERCHANT_RANGES, topMerchants, topMerchantsFrom, type TopMerchantsRange } from '../lib/topMerchants';
+import { useFold } from '../hooks/useFold';
 
 interface Props { data: SourceDocument; currency: Currency; today: string }
 const STEP = 10;
@@ -48,7 +49,7 @@ function Body({ data, currency, today }: Props) {
 
 /** MW-229a: the places with the most spending across every record, folded until opened so the work runs only when asked. */
 export default function TopMerchantsCard(props: Props) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useFold();
   const controls = useId();
   return <section className="panel top-merchants-card" data-testid="top-merchants">
     <FoldHeader mark="merchants" title="Tempat belanja teratas" description={`Tempat dengan pengeluaran terbesar · semua dompet ${props.currency}`}

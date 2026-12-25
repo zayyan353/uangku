@@ -580,12 +580,12 @@ def run_new_look(browser, args, output, mobile):
         nav.get_by_role('button', name='Rencana', exact=True).click()
         expect(title(page)).to_have_text('Rencana')
         assert page.evaluate('location.hash') == '#/rencana'
-        cards = page.get_by_test_id('overview-cards').locator(':scope > *')
-        count = cards.count()
+        rows = page.get_by_test_id('plan-row')
+        count = rows.count()
         assert count > 40, count
         page.reload(wait_until='networkidle')
         expect(title(page)).to_have_text('Rencana')
-        expect(cards).to_have_count(count)
+        expect(rows).to_have_count(count)
         # Importing has no tab here: the account menu on every screen, and the sidebar on a wide one.
         menu.click()
         page.locator('.account-panel').get_by_role('button', name='Impor mutasi', exact=True).click()
@@ -597,10 +597,10 @@ def run_new_look(browser, args, output, mobile):
         choose('lama')
         # The first page of the new look has no place in the old one: its first page opens instead.
         expect(nav.get_by_role('button', name='Ringkasan', exact=True)).to_have_attribute('aria-current', 'page')
-        expect(cards).to_have_count(count)
+        assert page.get_by_test_id('overview-cards').locator(':scope > *').count() > 40
         assert stored() == [None, raw]
         assert not errors, errors
-        return {'name': f'{label}-new-look', 'status': 'passed', 'checks': ['MW-364 switch', 'four places', f'{count} cards under Rencana', 'import from the account menu', 'back to the old look']}
+        return {'name': f'{label}-new-look', 'status': 'passed', 'checks': ['MW-364 switch', 'four places', f'{count} rows under Rencana', 'import from the account menu', 'back to the old look']}
     except Exception:
         page.screenshot(path=str(output / f'{label}-new-look-failure.png'), full_page=False)
         raise
@@ -858,8 +858,10 @@ def run_today_alerts(browser, args, output, mobile):
         rows.nth(2).click()
         expect(page.get_by_role('dialog')).to_contain_text('Synthetic 7')
         page.keyboard.press('Escape')
+        # The budget row opens the budgets themselves (MW-372), not the list they are in.
         rows.nth(1).click()
-        expect(title(page)).to_have_text('Rencana')
+        expect(title(page)).to_have_text('Anggaran')
+        assert page.evaluate('location.hash') == '#/rencana/anggaran'
         page.go_back()
         rows.nth(0).click()
         expect(title(page)).not_to_have_text('Rencana')
@@ -997,6 +999,72 @@ def run_quick_sheet(browser, args, output, mobile):
         context.close()
 
 
+def run_plan(browser, args, output, mobile):
+    """MW-372: every row of Rencana opens its card on a page of its own, with an address that survives a reload; Back and
+    the link above return to the same place in the list."""
+    label = 'mobile' if mobile else 'desktop'
+    context, page, raw = open_context(browser, mobile, main_fixture())
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    listing, detail = page.get_by_test_id('plan-list'), page.get_by_test_id('plan-detail')
+
+    def open_address(address):
+        # Not `goto`: when only the hash changes, Playwright sometimes misses in Firefox that the navigation has ended.
+        page.evaluate('address => { location.hash = address; }', address)
+        page.reload(wait_until='networkidle')
+
+    try:
+        page.clock.set_fixed_time('2026-10-25T09:00:00Z')
+        page.goto(args.url, wait_until='networkidle')
+        page.evaluate("() => localStorage.setItem('uangku:new-look:v1', 'on')")
+        open_address('#/rencana')
+        expect(title(page)).to_have_text('Rencana')
+        assert page.get_by_test_id('plan-group').evaluate_all('items => items.map(item => item.dataset.group)') == ['bulan', 'panjang', 'laporan', 'dompet']
+        page.screenshot(path=str(output / f'{label}-plan-list.png'), full_page=False)
+        page.evaluate("() => addEventListener('pointerdown', event => { if (event.target.closest('[data-testid=plan-row]')) window.__pressedAt = scrollY; }, true)")
+        rows = page.get_by_test_id('plan-row')
+        plans = rows.evaluate_all('items => items.map(item => [item.dataset.plan, item.innerText.trim()])')
+        for plan, name in plans:
+            row = page.locator(f'[data-plan="{plan}"][data-testid="plan-row"]')
+            row.click()
+            expect(title(page)).to_have_text(name)
+            expect(detail).to_have_attribute('data-plan', plan)
+            assert page.evaluate('() => [location.hash, scrollY]') == [f'#/rencana/{plan}', 0], plan
+            text = detail.inner_text().strip()
+            assert len(text) > 20, (plan, text)
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), f'Horizontal page overflow on {plan}'
+            assert detail.locator('.fold-toggle[aria-expanded="false"]').count() == 0, f'{plan} is still folded'
+            page.get_by_test_id('plan-back').click()
+            expect(listing).to_be_visible()
+            settle(page)
+            # Where the row was pressed, which Playwright may first have scrolled out from under the bottom menu.
+            assert page.evaluate('() => Math.abs(scrollY - window.__pressedAt)') <= 2, plan
+        # An address of its own, and the browser's Back.
+        open_address('#/rencana/anggaran')
+        expect(title(page)).to_have_text('Anggaran')
+        expect(detail.locator('.category-panel')).to_be_visible()
+        # Only a page that reads a month has the month control.
+        expect(page.locator('.month-stepper')).to_have_count(1)
+        page.screenshot(path=str(output / f'{label}-plan-detail.png'), full_page=False)
+        page.locator('.mobile-nav' if mobile else '.sidebar nav').get_by_role('button', name='Rencana', exact=True).click()
+        expect(listing).to_be_visible()
+        expect(page.locator('.month-stepper')).to_have_count(0)
+        rows.nth(3).click()
+        expect(detail).to_be_visible()
+        page.go_back()
+        expect(listing).to_be_visible()
+        page.go_back()
+        expect(title(page)).to_have_text('Anggaran')
+        assert page.evaluate('() => localStorage.getItem("uangku:v1")') == raw
+        assert not errors, errors
+        return {'name': f'{label}-plan', 'status': 'passed', 'checks': [f'MW-372 {len(plans)} rows open their card', 'address and Back', 'same place in the list']}
+    except Exception:
+        page.screenshot(path=str(output / f'{label}-plan-failure.png'), full_page=False)
+        raise
+    finally:
+        context.close()
+
+
 def run_language(browser, args, output, mobile):
     """MW-326a (idea 49): with English chosen on this device, the shell shows its English text, follows React as
     the page changes, and goes back to Indonesian when the choice is cleared. The picker comes with the last part."""
@@ -1079,7 +1147,7 @@ def main():
         try:
             for mobile in [False, True]:
                 # One column keeps the cards as the stylesheet lays them out, so the press case is for wide screens.
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, *([run_quick_sheet] if mobile else [run_press_hold, run_press_target]), run_language, run_language_picker]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, *([run_quick_sheet] if mobile else [run_press_hold, run_press_target]), run_language, run_language_picker]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:

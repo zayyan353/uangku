@@ -6,6 +6,7 @@ import { buildSpendingCalendar, spendingCalendarYears, spendingPattern, summariz
 import type { SourceDocument } from '../lib/sourceModel';
 import { useReportExclusions } from '../hooks/useReportExclusions';
 import { dateLocale } from '../lib/language';
+import { useFold } from '../hooks/useFold';
 
 interface Props { data: SourceDocument; currency: Currency; today: string; onOpenMonth: (month: string) => void }
 interface GridProps extends Props { year?: number }
@@ -129,7 +130,7 @@ function CalendarBody(props: Props) {
 }
 
 export default function SpendingCalendar(props: Props) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useFold();
   const controls = useId();
   return <section className="panel spending-calendar">
     <FoldHeader mark="calendar" title="Kalender pengeluaran" description={`53 minggu · semua rekening ${props.currency}`}
