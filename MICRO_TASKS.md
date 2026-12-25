@@ -10370,3 +10370,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   perlu diubah.
   Keputusan agen, mudah diubah: di 320px, atau di HP dengan huruf besar, empat kategori di lembar catat jadi dua kolom.
   *Tes:* `run_readable` di `kerangka_browser.py`; mode warna paksa hanya teruji di browser yang mendukungnya.
+
+- [x] **MW-381 — Panduan di tampilan baru** (M)
+  Panduan jadi daftar topik yang tertutup, menurut urutan menu, sekitar 5 layar iPhone dari sekitar 58. Tekan satu topik
+  untuk membacanya di tempat; tombolnya langsung membuka halaman yang dijelaskan, misalnya "Buka Utang dan cicilan".
+  Ditambah lima topik untuk layar baru: Hari ini, tombol +, Transaksi, Dompet, dan Rencana. Bagian yang hanya ada di
+  tampilan lama tidak tampil. Kalimat bersama tidak lagi menyebut Ringkasan, jadi berlaku di kedua tampilan.
+  *Tes:* `run_guide_topics` di `kerangka_browser.py` dan `GuidePage.test.tsx`.

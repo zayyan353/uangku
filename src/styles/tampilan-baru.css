@@ -153,6 +153,18 @@ html[data-theme="dark"] .quick-save { background: var(--lime); color: #173b31; }
 .history-sheet .today-row:disabled { opacity: .55; }
 .history-sheet-actions, .history-pick { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 16px; }
 .history-pick { margin: 0 0 12px; }
+/* MW-381: Panduan, topik yang tertutup menurut urutan menu. */
+.guide-topics { max-width: 760px; }
+.guide-topics .search-input { margin-bottom: 24px; }
+.guide-topics .search-input input { width: 100%; height: 48px; border-radius: var(--radius-xl); font-size: var(--text-xl); }
+.guide-topic { border-bottom: 1px solid var(--line); scroll-margin-top: 16px; }
+.guide-topic > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 0; font-size: var(--text-xl); font-weight: 600; cursor: pointer; list-style: none; }
+.guide-topic > summary::-webkit-details-marker { display: none; }
+.guide-topic > summary svg { flex: none; width: var(--icon-md); height: var(--icon-md); color: var(--text-muted); }
+.guide-topic[open] > summary svg { transform: rotate(180deg); }
+.guide-topic-text { padding: 0 0 20px; font-size: var(--text-xl); line-height: 1.55; overflow-wrap: anywhere; }
+.guide-topic-text > p { margin: 0 0 12px; color: var(--text-muted); }
+.guide-topic-text > :is(.guide-steps, .guide-notes) { font-size: inherit; }
 .plan-detail { display: flex; flex-direction: column; gap: 16px; max-width: 760px; }
 .plan-detail > * { margin: 0; min-width: 0; }
 .plan-back { display: flex; align-items: center; gap: 4px; min-height: 44px; margin: -12px 0 0 -4px; padding: 0; font-size: var(--text-base); }
