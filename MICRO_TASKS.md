@@ -10187,3 +10187,16 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `pressHold.test.ts`, `kerangka_browser.py` press-hold (laptop).
   *Belum terbukti:* kejadian aslinya di WebKit tidak bisa diulang di mesin kerja, jadi hubungannya disimpulkan dari gejala
   yang sama. Crash WebKit pada "Patungan" di publikasi 24 Desember pagi adalah hal lain dan belum dijelaskan.
+
+- [x] **MW-364 — Pilihan "Tampilan baru" dan menu barunya** (M)
+  Menu akun punya "Tampilan aplikasi": Lama (bawaan) atau Baru. Di tampilan baru, menu bawah dan sidebar berisi Hari
+  ini, Dompet, Transaksi, dan Rencana, dan judul halaman menyebut nama halamannya. Rencana (`#/rencana`) memuat semua
+  kartu Ringkasan lama, jadi tidak ada yang hilang. Hari ini masih sementara memuat kartu "Aman dibelanjakan", "Akan
+  datang", dan transaksi terbaru. Impor mutasi dibuka dari menu akun, dan dari sidebar di layar lebar. Pilihan Sederhana
+  atau Lengkap hanya ada di tampilan lama. Tampilan lama tidak berubah.
+  Pilihannya disimpan per perangkat di `uangku:new-look:v1`, tidak ikut cadangan dan sama untuk semua profil. Tab lain
+  yang sedang terbuka mengikuti pilihan ini sesudah dimuat ulang.
+  *Tes:* `newLook.test.ts`, `pageRoute.test.ts` (alamat di kedua tampilan), `kerangka_browser.py` new-look di HP dan
+  laptop (pindah dua arah, empat tempat, semua kartu di Rencana, muat ulang, tombol kembali, isi buku tidak berubah).
+  *Belum terbukti:* di iPhone sungguhan. Tombol "Buka Ringkasan" di Panduan membuka Rencana di tampilan baru; teksnya
+  menyusul di MW-381.

@@ -1060,6 +1060,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Untuk layar berbahasa Inggris atau Turki, pilih Bahasa di menu akun yang sama. Halaman dimuat ulang, lalu tanggal ikut bahasa itu. Angka dan nominal tetap berformat Indonesia.',
     ],
     notes: [
+      'Tampilan baru bisa dicoba di menu akun: di “Tampilan aplikasi”, pilih “Baru”. Menunya jadi Hari ini, Dompet, Transaksi, dan Rencana; kartu Ringkasan ada di Rencana, dan Impor mutasi ada di menu akun. Layarnya masih dikerjakan bertahap, dan pilihan “Lama” mengembalikannya.',
       'Tema, bahasa, nama panggilan, ukuran huruf, dan kontras hanya tersimpan di browser ini dan tidak ikut cadangan.',
       'Di HP dan iPad, status simpan tampil sebagai titik kecil di pojok tombol akun: hijau berarti tersimpan di browser ini, oranye berarti ada yang belum tersimpan. Di HP, logo Uangku di kiri atas membuka Ringkasan.',
       'Di iPad mendatar dan layar komputer, kartu di Ringkasan berjajar dua kolom; grafik, tren, dan kalender tetap selebar halaman. Di iPad tegak dan HP, kartu tersusun satu kolom.',
