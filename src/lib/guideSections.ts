@@ -242,7 +242,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     notes: [
       'Paling banyak 3 foto per transaksi. Tiap foto dikecilkan di browser ini sampai paling besar 200 KB, jadi tulisan di struk tetap terbaca tetapi ruangnya hemat. Lokasi dan data kamera di dalam foto ikut terbuang.',
       'Semua foto bersama paling besar 24 MiB, cukup untuk paling sedikit sekitar 90 foto. Foto struk biasa lebih kecil, jadi biasanya muat lebih banyak. Bagian “Foto bukti” menulis berapa yang sudah terpakai.',
-      'Foto disimpan di browser ini, terpisah dari catatan, dan ikut file “Cadangkan semuanya”. Memulihkan file yang berisi foto mengganti semua foto di browser ini dengan foto dari file. Kirim lewat kode QR tidak membawa foto.',
+      'Foto disimpan di browser ini, terpisah dari catatan, dan ikut file “Cadangkan semuanya”. Memulihkan file yang berisi foto mengganti semua foto di browser ini dengan foto dari file.',
       'Saat mode privasi menyala, fotonya tidak ditampilkan, hanya jumlahnya.',
       'Kalau sebuah foto ditolak karena formatnya, misalnya HEIC, simpan ulang sebagai JPEG lalu pilih lagi.',
     ],
@@ -971,6 +971,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '“Uji file cadangan” membaca file tanpa mengubah apa pun, untuk memastikan filenya bisa dipakai.',
     ],
     notes: [
+      'Dari iPhone ke iPad atau Mac, cara paling cepat: buka menu akun, pilih “Bagikan / simpan ke Files”, lalu AirDrop. Dekatkan kedua perangkat sampai filenya selesai terkirim. Foto bukti ikut.',
       'Cadangan lengkap berisi dompet, transaksi, kategori, aturan, anggaran, template, kurs acuan, nilai investasi, daftar utang, target tabungan, kartu kredit, aset lain, ikon kategori, acara, tanggal gajian, pengaturan anggaran berlanjut, pantauan tempat belanja, patungan, jam kerja, dana darurat, inflasi resmi, portofolio, refleksi bulanan, aturan nabung, tantangan 52 minggu, target hemat, anggaran mingguan, mode tampilan, harga per pakai, pecahan struk, pilihan hari tanpa jajan, pilihan kebutuhan/keinginan pembagian 50/30/20, saldo minimum dompet, tanggal cek saldo, tanda langganan, dan foto bukti transaksi.',
       'Sebelum memulihkan, kotaknya menyebut beberapa isian lain dari file dan menghitung sisanya. Daftar lengkapnya bisa dibuka di bawah kalimat itu.',
       '“Cadangkan dengan frasa sandi” mengunci file. Frasa sandi yang terlupa tidak bisa dipulihkan.',
@@ -993,23 +994,6 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       'Salinan ini disimpan di browser ini saja dan ikut hilang kalau data browser dihapus. Untuk cadangan rutin tetap pakai “Cadangkan semuanya”.',
       'Membalikin impor juga membuang catatan yang dibuat sesudah impor itu. Bedanya terlihat di kotak pemulihan sebelum kamu memilih.',
       'Kalau salinan belum bisa disimpan, pemulihan atau impor baru jalan setelah kamu memilih “Cadangkan semuanya”.',
-    ],
-  },
-  {
-    id: 'pindah-qr',
-    title: 'Pindah ke perangkat lain pakai kode QR',
-    summary: 'Bawa semua catatan ke HP atau iPad lain tanpa kirim file dan tanpa internet.',
-    steps: [
-      'Di perangkat lama, buka menu akun lalu pilih “Kirim ke perangkat lain”. Layarnya menampilkan kode QR yang berganti terus.',
-      'Di perangkat baru, buka menu akun, pilih “Terima dari perangkat lain”, lalu “Buka kamera” dan izinkan kamera.',
-      'Arahkan kamera ke kodenya sampai semua kode terbaca. Kode yang terlewat muncul lagi di putaran berikutnya.',
-      'Setelah semuanya terbaca, Uangku menampilkan kotak yang sama seperti saat memulihkan file. Periksa jumlahnya, lalu pilih “Pulihkan semuanya”.',
-    ],
-    notes: [
-      'Isinya sama dengan “Cadangkan semuanya”. Kodenya dibaca langsung oleh kamera, tidak lewat internet atau server mana pun.',
-      'Siapa pun yang bisa memotret layar pengirim bisa membaca isinya, jadi tunjukkan hanya ke perangkatmu sendiri.',
-      'Kecepatan ganti kode bisa dipilih di pengirim, dari 0,2 sampai 2 detik. Kalau banyak yang terlewat, pilih yang lebih pelan atau “Kamera jelek”.',
-      'Catatan yang banyak butuh lebih banyak kode. Kalau terlalu lama, pakai file cadangan saja.',
     ],
   },
   {

@@ -10141,3 +10141,17 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `kerangka_browser.py` qr-transfer (daftar kecepatan, dan tiga kode berganti dalam 2,5 detik di 0,2 detik);
   `kamus.test.ts` (teks baru punya terjemahan).
   *Belum terbukti:* kecepatan 0,4 dan 0,2 detik dengan kamera sungguhan.
+
+- [x] **MW-361 — Kode QR dihapus, pindah perangkat lewat file** (S)
+  Keputusan pemilik 25 Desember 2026: memindai kode QR tetap lama dan melelahkan, juga sesudah MW-360, jadi fiturnya
+  dihapus. Yang hilang: "Kirim ke perangkat lain" dan "Terima dari perangkat lain" di menu akun, jendela, encoder, dan
+  penerimanya, bagian Panduannya, serta pustaka `jsqr` dan `qrcode-generator` beserta lisensinya. Ini menggantikan
+  MW-325a, MW-356a, MW-356b, MW-359a, MW-359b, dan MW-360 (ide 39).
+  Yang tetap: "Bagikan / simpan ke Files" (MW-105c), yang mengirim cadangan lengkap yang sama lewat menu bagikan,
+  termasuk AirDrop dan foto bukti, "Cadangkan semuanya" untuk mengunduh, dan "Pulihkan cadangan" di perangkat tujuan.
+  Tombol "Kirim sebagai file" dari MW-355a menjalankan hal yang sama, jadi tidak ada cara kirim file yang hilang.
+  Panduan "Cadangan dan pindah perangkat" menyebut cara AirDrop. Format cadangan dan data tersimpan tidak berubah.
+  Mengembalikannya cukup dengan membatalkan commit ini.
+  *Tes:* `category_browser.py` full-backup (menu bagikan mengirim cadangan lengkap) tetap berlaku; kasus qr-transfer di
+  `kerangka_browser.py` dan `qrTransfer.test.ts` ikut dihapus karena fiturnya tidak ada lagi.
+  *Belum terbukti:* AirDrop dari iPhone dan iPad sungguhan.

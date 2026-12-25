@@ -152,7 +152,6 @@ import { LAST_BACKUP_KEY, REMINDER_DISMISSED_KEY, backupReminderReason, dismissR
 import { autoBackupNotice } from './lib/autoBackupFile';
 import { decryptBackup, encryptBackup, isEncryptedBackup, MAX_ENCRYPTED_BACKUP_BYTES, WRONG_PASSPHRASE } from './lib/backupPassphrase';
 import { PassphraseDialog } from './components/PassphraseDialog';
-import { QrReceiveDialog, QrSendDialog } from './components/QrTransferDialogs';
 import ProfilesDialog from './components/ProfilesDialog';
 import { useAutoBackupFile } from './hooks/useAutoBackupFile';
 import { useStepSnapshot } from './hooks/useStepSnapshot';
@@ -316,8 +315,6 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const checkBackupRef = useRef<HTMLInputElement>(null);
   const [backupCheck, setBackupCheck] = useState<{ name: string; check: BackupFileCheck } | null>(null);
   // MW-108: the passphrase is asked for to lock a new full backup, or to open a chosen file before it is restored or checked.
-  /** MW-325a: moving the full backup to another device with QR codes. */
-  const [qrDialog, setQrDialog] = useState<'send' | 'receive' | null>(null);
   const [passphrasePrompt, setPassphrasePrompt] = useState<{ mode: 'create' } | { mode: 'open'; name: string; text: string; then: 'restore' | 'check' } | null>(null);
   const [passphraseBusy, setPassphraseBusy] = useState(false);
   const [passphraseError, setPassphraseError] = useState<string | null>(null);
@@ -455,8 +452,6 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   }
   /** MW-345b: every full backup carries the receipt photos, read fresh from IndexedDB. */
   async function fullBackupText() { return ledger.exportFullBackup(categoryPreferences.raw, await receiptPhotos.forBackup()); }
-  /** MW-325a: the same full backup as "Cadangkan semuanya", for the QR codes, without the photos, which would need hundreds of codes. Showing codes does not count as a backup. */
-  function loadQrBackup() { return ledger.exportFullBackup(categoryPreferences.raw); }
   async function backupAll() {
     // A successful full export proves the stored ledger equals this token. If the
     // token is stale, the fingerprint just differs later and errs toward reminding.
@@ -1593,8 +1588,6 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             onBackupAll={() => void backupAll()}
             onShareBackup={canShareBackup ? () => void shareBackupAll() : undefined}
             onBackupLocked={data.demo || blocked ? undefined : () => { setPassphraseError(null); setPassphrasePrompt({ mode: 'create' }); }}
-            onQrSend={data.demo || blocked ? undefined : () => setQrDialog('send')}
-            onQrReceive={() => setQrDialog('receive')}
             onBackupCurrent={() => backupCurrent()}
             onRestore={() => restoreRef.current?.click()}
             undoStep={stepSnapshot.snapshot && !data.demo ? { reason: stepSnapshot.snapshot.reason, detail: snapshotDetail(stepSnapshot.snapshot), run: () => { const text = stepSnapshot.snapshot?.text; if (text) offerRestore(text, 'salinan sebelum langkah terakhir'); } } : undefined}
@@ -1984,8 +1977,6 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       onAdd={async name => setProfiles({ registry: await changeProfiles(localStorage, browserLocks(), { add: name }) })}
       onRename={async (id, name) => setProfiles({ registry: await changeProfiles(localStorage, browserLocks(), { rename: id, name }) })}
       onClose={() => setProfilesOpen(false)} />}
-    {qrDialog === 'send' && <QrSendDialog load={loadQrBackup} onClose={() => setQrDialog(null)} onSendFile={() => { setQrDialog(null); void (canShareBackup ? shareBackupAll() : backupAll()); }} />}
-    {qrDialog === 'receive' && <QrReceiveDialog onClose={() => setQrDialog(null)} onPickFile={() => { setQrDialog(null); restoreRef.current?.click(); }} onText={text => { setQrDialog(null); offerRestore(text, 'kode QR'); }} />}
     {passphrasePrompt &&
     <PassphraseDialog
       key={passphrasePrompt.mode === 'open' ? `open:${passphrasePrompt.name}` : 'create'}

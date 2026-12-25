@@ -513,150 +513,6 @@ def run_language_picker(browser, args, output, mobile):
         context.close()
 
 
-def assert_qr_layout(page, dialog, where):
-    """MW-359a: nothing in a QR dialog is drawn over anything else, and the code is a square that takes its own room.
-
-    On a real iPhone the code had no height in the layout, so the lines and buttons below it were drawn on top of it."""
-    box = dialog.locator('[data-testid="qr-code-box"]')
-    if box.count():
-        rect = box.bounding_box()
-        svg = dialog.locator('svg.qr-code').bounding_box()
-        assert rect and svg and rect['height'] >= 200, f'{where}: QR box {rect}'
-        assert abs(rect['height'] - rect['width']) <= 1 and abs(svg['height'] - rect['height']) <= 1, f'{where}: QR {rect} drawn as {svg}'
-    clashes = dialog.locator('.qr-transfer').evaluate("""body => {
-        const parts = [...body.children].filter(el => el.getClientRects().length && getComputedStyle(el).position !== 'absolute');
-        const out = [];
-        for (let i = 1; i < parts.length; i++) {
-            const above = parts[i - 1].getBoundingClientRect(), below = parts[i].getBoundingClientRect();
-            if (below.top < above.bottom - 0.5) out.push(`${parts[i - 1].className || parts[i - 1].tagName} ends at ${above.bottom}, ${parts[i].className || parts[i].tagName} starts at ${below.top}`);
-        }
-        return out;
-    }""")
-    assert not clashes, f'{where}: {clashes}'
-
-
-def run_qr_transfer(browser, args, output, mobile):
-    """MW-325a (idea 39): the account menu shows the full backup as QR codes and opens the camera receiver.
-
-    The camera itself is not run here; qrTransfer.test.ts reads a drawn code back with jsQR."""
-    label = 'mobile' if mobile else 'desktop'
-    context, page, _raw = open_context(browser, mobile, main_fixture())
-    errors = []
-    page.on('pageerror', lambda err: errors.append(str(err)))
-    try:
-        # Whatever browser runs this, "Kirim sebagai file" falls back to the download here.
-        page.add_init_script('delete Navigator.prototype.share; delete Navigator.prototype.canShare;')
-        page.goto(args.url, wait_until='networkidle')
-        expect(title(page)).to_be_visible()
-        page.get_by_role('button', name='Menu akun', exact=True).click()
-        page.get_by_role('button', name='Kirim ke perangkat lain', exact=True).click()
-        dialog = page.get_by_role('dialog', name='Kirim ke perangkat lain', exact=True)
-        count = dialog.get_by_test_id('qr-send-count')
-        expect(count).to_be_visible()
-        total = int(count.get_attribute('data-count'))
-        assert total >= 1, total
-        code = dialog.locator('svg.qr-code')
-        box = code.bounding_box()
-        assert box and box['width'] >= 200, f'QR code is {box} on {label}'
-        # Dark modules on a white field whatever the theme, so a camera can read it.
-        fill = dialog.locator('.qr-code-field').evaluate('el => getComputedStyle(el).fill')
-        assert fill in ('rgb(255, 255, 255)', '#fff', '#ffffff'), fill
-        # MW-355a: the single file (photos included) is offered beside the codes, first when there are many codes.
-        file_route = dialog.get_by_test_id('qr-send-file')
-        expect(file_route).to_be_visible()
-        expect(file_route.get_by_role('button', name='Kirim sebagai file', exact=True)).to_be_visible()
-        expect(file_route).to_contain_text('AirDrop')
-        page.screenshot(path=str(output / f'{label}-qr-send.png'), full_page=False)
-        assert_qr_layout(page, dialog, f'{label} send')
-        if mobile:
-            # iPad upright and on its side, then back to the phone.
-            for width, height in ((820, 1180), (1180, 820), (390, 844)):
-                page.set_viewport_size({'width': width, 'height': height})
-                settle(page)
-                assert_qr_layout(page, dialog, f'send at {width}x{height}')
-        if total > 1:
-            dialog.get_by_role('button', name='Jeda', exact=True).click()
-            before = int(count.get_attribute('data-index'))
-            dialog.get_by_role('button', name='Kode berikutnya', exact=True).click()
-            expect(count).to_have_attribute('data-index', str(before % total + 1))
-        # MW-356a: one code a second by default; "Kamera jelek" makes bigger, sparser codes (more of them) and slows
-        # the pace; a typed list of missing codes cycles only those.
-        speed = dialog.get_by_role('combobox', name='Kecepatan')
-        expect(speed).to_have_value('1000')
-        # MW-360: from 0.2 to 2 seconds; at 0.2 the codes really change faster than one a second.
-        speeds = speed.locator('option').evaluate_all('options => options.map(option => option.value)')
-        assert speeds == ['200', '400', '600', '1000', '1500', '2000'], speeds
-        if total > 1:
-            speed.select_option('200')
-            dialog.get_by_role('button', name='Lanjutkan', exact=True).click()
-            elapsed = count.evaluate("""el => new Promise(done => {
-              const began = performance.now(); let changes = 0;
-              const watch = new MutationObserver(() => { if (++changes === 3) { watch.disconnect(); done(performance.now() - began); } });
-              watch.observe(el, { attributes: true, attributeFilter: ['data-index'] });
-            })""")
-            assert elapsed < 2500, f'three codes took {elapsed} ms at 0.2 s a code'
-            dialog.get_by_role('button', name='Jeda', exact=True).click()
-            speed.select_option('1000')
-        # MW-356b: the time one round takes is shown for every size before anything is scanned.
-        estimates = dialog.get_by_test_id('qr-send-estimates')
-        expect(estimates.locator('li')).to_have_count(3)
-        for size in ('Padat: ', 'Biasa: ', 'Kamera jelek: '):
-            expect(estimates).to_contain_text(size)
-        dense_box = dialog.locator('svg.qr-code').get_attribute('viewBox')
-        dialog.get_by_role('button', name='Kamera jelek', exact=True).click()
-        expect(dialog.get_by_role('button', name='Kamera jelek', exact=True)).to_have_attribute('aria-pressed', 'true')
-        expect(speed).to_have_value('1500')
-        # MW-359b: each estimate names the speed it counts with, and the chosen size uses the chosen speed, so its
-        # time matches the round shown under the code.
-        active = estimates.locator('li.active')
-        expect(active).to_contain_text('Pelan (1,5 detik)')
-        speed.select_option('1000')
-        expect(active).to_contain_text('Sedang (1 detik)')
-        round_time = active.locator('span').nth(1).inner_text()
-        if int(count.get_attribute('data-count')) > 1:
-            expect(count).to_contain_text(f'satu putaran sekitar {round_time}')
-        for item in estimates.locator('li:not(.active)').all():
-            expect(item).to_contain_text('Sedang (1 detik)')
-        speed.select_option('1500')
-        big_total = int(count.get_attribute('data-count'))
-        assert big_total >= total, (big_total, total)
-        big_box = dialog.locator('svg.qr-code').get_attribute('viewBox')
-        assert int(big_box.split()[2]) < int(dense_box.split()[2]), (big_box, dense_box)
-        if big_total > 2:
-            dialog.get_by_role('textbox', name='Hanya kode yang belum terbaca').fill('1, 3')
-            dialog.get_by_role('button', name='Tampilkan nomor ini', exact=True).click()
-            expect(count).to_have_attribute('data-shown', '2')
-            dialog.get_by_role('button', name='Semua kode', exact=True).click()
-            expect(count).to_have_attribute('data-shown', str(big_total))
-        page.screenshot(path=str(output / f'{label}-qr-send-besar.png'), full_page=False)
-        assert_qr_layout(page, dialog, f'{label} send, Kamera jelek')
-        dialog.get_by_role('button', name='Selesai', exact=True).click()
-        expect(dialog).to_have_count(0)
-        # "Kirim sebagai file" closes the codes and hands over the same full backup (here a download, since the test
-        # browser has no share sheet for files).
-        page.get_by_role('button', name='Menu akun', exact=True).click()
-        page.get_by_role('button', name='Kirim ke perangkat lain', exact=True).click()
-        with page.expect_download() as download:
-            dialog.get_by_test_id('qr-send-file').get_by_role('button', name='Kirim sebagai file', exact=True).click()
-        assert download.value.suggested_filename.endswith('.json'), download.value.suggested_filename
-        expect(dialog).to_have_count(0)
-        page.get_by_role('button', name='Menu akun', exact=True).click()
-        page.get_by_role('button', name='Terima dari perangkat lain', exact=True).click()
-        receive = page.get_by_role('dialog', name='Terima dari perangkat lain', exact=True)
-        expect(receive.get_by_role('button', name='Buka kamera', exact=True)).to_be_visible()
-        expect(receive.get_by_test_id('qr-receive')).to_have_attribute('data-state', 'idle')
-        expect(receive.get_by_role('button', name='Pakai file cadangan', exact=True)).to_be_visible()
-        assert_qr_layout(page, receive, f'{label} receive')
-        receive.get_by_role('button', name='Batal', exact=True).click()
-        expect(receive).to_have_count(0)
-        assert not errors, errors
-        return {'name': f'{label}-qr-transfer', 'status': 'passed', 'checks': ['MW-325a send dialog', f'{total} codes', 'MW-355a file route', 'MW-356a code size, speed and missing list', 'receive dialog opens']}
-    except Exception:
-        page.screenshot(path=str(output / f'{label}-qr-transfer-failure.png'), full_page=True)
-        raise
-    finally:
-        context.close()
-
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output', type=Path, required=True)
@@ -671,7 +527,7 @@ def main():
         version = browser.version
         try:
             for mobile in [False, True]:
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_qr_transfer, run_language, run_language_picker]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_language, run_language_picker]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:
@@ -683,7 +539,7 @@ def main():
                     print(json.dumps(result, ensure_ascii=False), flush=True)
         finally:
             browser.close()
-    report = {'scope': 'docs/archive/KERANGKA_HALAMAN.md 1.1.1, 1.6.2, 1.7.2, 1.7.3, 1.10.2, 2.3.3, 3.4.7, 3.6.3; MW-230 Panduan; MW-321 about page; MW-325a QR transfer dialogs; MW-326a screen language; MW-326c language picker; '
+    report = {'scope': 'docs/archive/KERANGKA_HALAMAN.md 1.1.1, 1.6.2, 1.7.2, 1.7.3, 1.10.2, 2.3.3, 3.4.7, 3.6.3; MW-230 Panduan; MW-321 about page; MW-326a screen language; MW-326c language picker; '
                        'desktop and phone emulation, synthetic data only',
               'synthetic_only': True, 'browser_version': version, 'dist_sha256': dist_sha,
               'results': results, 'passed': all(r['status'] == 'passed' for r in results)}
