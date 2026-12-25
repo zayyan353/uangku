@@ -4310,6 +4310,7 @@
 "Data ini dibuat oleh Uangku versi lebih baru. Muat ulang halaman.": "This data was made by a newer Uangku. Reload the page.",
 "Halo, {0}.": "Hi, {0}.",
 "Halo.": "Hi.",
+"Bulan jatah harian tidak valid.": "The daily allowance month is not valid.",
 "Bulan hari tanpa jajan tidak valid.": "Invalid no-spend day month.",
 "Hari tanpa jajan melewati batas 8 KiB.": "No-spend days exceed the 8 KiB limit.",
 "Hari tanpa jajan: format tidak valid.": "No-spend days: invalid format.",

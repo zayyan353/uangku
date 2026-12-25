@@ -446,6 +446,49 @@ def run_about(browser, args, output, mobile):
 
 
 
+def run_press_hold(browser, args, output, mobile):
+    """MW-383: on two columns a card that grows during a press waits with moving the others, so the click still counts."""
+    context, page, raw = open_context(browser, mobile, main_fixture())
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    try:
+        page.goto(args.url, wait_until='networkidle')
+        card = page.get_by_test_id('no-spend')
+        card.get_by_role('button', name='Pilih yang dihitung jajan', exact=True).click()
+        box = card.get_by_label('Belanja', exact=True)
+        box.scroll_into_view_if_needed()
+        page.wait_for_timeout(300)
+        rect = box.bounding_box()
+        page.mouse.move(rect['x'] + rect['width'] / 2, rect['y'] + rect['height'] / 2)
+        page.mouse.down()
+        # The nearest card above it in the same column grows while the button is down.
+        page.evaluate("""() => {
+          const mine = document.querySelector('[data-testid=no-spend]'), column = getComputedStyle(mine).gridColumnStart;
+          const cards = [...mine.parentElement.children].filter(card => card.offsetParent);
+          const above = cards.slice(0, cards.indexOf(mine)).reverse().find(card => getComputedStyle(card).gridColumnStart === column);
+          const block = document.createElement('div');
+          block.style.height = '260px';
+          above.append(block);
+        }""")
+        page.wait_for_timeout(150)
+        assert abs(box.bounding_box()['y'] - rect['y']) <= 1, 'The card moved during the press'
+        page.mouse.up()
+        expect(box).to_be_checked()
+        # Afterwards the cards make room as usual.
+        for _ in range(20):
+            if abs(box.bounding_box()['y'] - rect['y']) > 50:
+                break
+            page.wait_for_timeout(50)
+        assert abs(box.bounding_box()['y'] - rect['y']) > 50, 'The cards never made room after the press'
+        assert not errors, errors
+        return {'name': 'desktop-press-hold', 'status': 'passed', 'checks': ['MW-383 a click survives a card that grows during the press']}
+    except Exception:
+        page.screenshot(path=str(output / 'desktop-press-hold-failure.png'), full_page=False)
+        raise
+    finally:
+        context.close()
+
+
 def run_language(browser, args, output, mobile):
     """MW-326a (idea 49): with English chosen on this device, the shell shows its English text, follows React as
     the page changes, and goes back to Indonesian when the choice is cleared. The picker comes with the last part."""
@@ -527,7 +570,8 @@ def main():
         version = browser.version
         try:
             for mobile in [False, True]:
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_language, run_language_picker]:
+                # One column keeps the cards as the stylesheet lays them out, so the press case is for wide screens.
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, *([] if mobile else [run_press_hold]), run_language, run_language_picker]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:
@@ -539,7 +583,7 @@ def main():
                     print(json.dumps(result, ensure_ascii=False), flush=True)
         finally:
             browser.close()
-    report = {'scope': 'docs/archive/KERANGKA_HALAMAN.md 1.1.1, 1.6.2, 1.7.2, 1.7.3, 1.10.2, 2.3.3, 3.4.7, 3.6.3; MW-230 Panduan; MW-321 about page; MW-326a screen language; MW-326c language picker; '
+    report = {'scope': 'docs/archive/KERANGKA_HALAMAN.md 1.1.1, 1.6.2, 1.7.2, 1.7.3, 1.10.2, 2.3.3, 3.4.7, 3.6.3; MW-230 Panduan; MW-321 about page; MW-383 press hold; MW-326a screen language; MW-326c language picker; '
                        'desktop and phone emulation, synthetic data only',
               'synthetic_only': True, 'browser_version': version, 'dist_sha256': dist_sha,
               'results': results, 'passed': all(r['status'] == 'passed' for r in results)}

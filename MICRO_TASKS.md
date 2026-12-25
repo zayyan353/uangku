@@ -10161,3 +10161,29 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   tanpa membuang fitur, dan dikerjakan dicicil. Daftar tugas (MW-363 sampai MW-385), keputusan, rancangan, aturan jatah
   harian, dan peta semua fitur ada di `docs/tampilan-baru.md`. Hasil tiap tugas tetap dicatat di file ini.
   *Tes:* tidak ada kode yang berubah.
+
+- [x] **MW-363 — Hitungan jatah harian untuk kalender stabilo** (S)
+  `src/lib/dailyAllowance.ts` menilai tiap hari yang sudah selesai: di bawah jatah atau lewat. Jatahnya dari batas
+  seluruh pengeluaran, lalu jumlah batas per kategori, lalu rata-rata tiga bulan sebelumnya, sesuai aturan pemilik
+  25 Desember 2026 di `docs/tampilan-baru.md`. Tagihan bulanan yang sudah berulang tiga kali tidak dihitung di belanja
+  maupun di jatah. Pindah uang antar dompet sendiri, cash, mata uang lain, dan transaksi yang dikecualikan tidak ikut.
+  Hari ini, hari yang belum datang, dan hari sebelum catatan pertama tidak dinilai. Belum ada tampilan yang memakainya,
+  dan tidak ada data yang disimpan.
+  *Keputusan agen (mudah dibatalkan):* jatah dari batas per kategori hanya dibandingkan dengan belanja di kategori itu;
+  batas yang habis untuk tagihan rutin dianggap tidak ada, jadi riwayat yang dipakai; riwayat di bawah 14 hari tidak dipakai.
+  *Tes:* `dailyAllowance.test.ts` (8 kasus, data palsu).
+  *Belum terbukti:* tagihan yang belum tiga kali berulang masih dihitung sebagai belanja biasa, jadi hari itu bisa lewat
+  jatah. 10.000 catatan makan sekitar 0,2 detik di mesin kerja.
+
+- [x] **MW-383 — Klik tidak hilang saat kartu Ringkasan disusun ulang** (S)
+  Tes WebKit di layar 1440 px kadang gagal karena satu klik tidak berpengaruh: "Ubah patungan" di publikasi 24 Desember
+  2026 dan kotak "Belanja" di "Hari tanpa jajan" di CI PR #517. Penyebabnya: di dua kolom, kartu yang berubah tinggi
+  membuat kartu lain dipindah pada gambar berikutnya. Kalau itu terjadi di antara tombol ditekan dan dilepas, keduanya
+  jatuh di elemen berbeda dan browser tidak mengirim klik. Pemakai laptop dan iPad mendatar bisa mengalami hal yang sama.
+  Sekarang penyusunan kartu menunggu sampai tekanan selesai (`src/lib/pressHold.ts`), paling lama satu detik.
+  *Bukti:* di Chromium, kartu di atasnya ditinggikan 260 px selagi mouse ditekan. Sebelumnya kotaknya bergeser dan tidak
+  tercentang; sekarang tercentang, lalu kartunya baru bergeser sesudah dilepas.
+  Dikerjakan di PR yang sama dengan MW-363 karena CI PR itu tidak bisa hijau tanpa perbaikan ini.
+  *Tes:* `pressHold.test.ts`, `kerangka_browser.py` press-hold (laptop).
+  *Belum terbukti:* kejadian aslinya di WebKit tidak bisa diulang di mesin kerja, jadi hubungannya disimpulkan dari gejala
+  yang sama. Crash WebKit pada "Patungan" di publikasi 24 Desember pagi adalah hal lain dan belum dijelaskan.
