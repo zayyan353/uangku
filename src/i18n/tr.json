@@ -5626,5 +5626,14 @@
 "{0} lewat batas": "{0} tanesi sınırı aştı",
 "{0} anggaran": "{0} bütçe",
 "Keinginan {0}%": "İstekler %{0}",
-"{0} target": "{0} hedef"
+"{0} target": "{0} hedef",
+"{0} dari {1} bulan": "{1} ayın {0} ayı",
+"Impas": "Hesap kapandı",
+"Akan diterima": "Alınacak",
+"Harus dibayar": "Ödenecek",
+"Sedang berlangsung": "Devam ediyor",
+"{0} acara": "{0} etkinlik",
+"Siap ditabung": "Biriktirmeye hazır",
+"{0} aturan": "{0} kural",
+"{0} dari {1} minggu": "{1} haftanın {0} haftası"
 }
