@@ -5642,11 +5642,21 @@
 "{0} laporan": "{0} reports",
 "{0} di bawah minimum": "{0} below the minimum",
 "Aman": "All fine",
-"{0} ikon": "{0} icons",
 "Fitur lain": "Other features",
 "{0} fitur lain": "{0} other features",
 "Belum ada dompet aktif.": "No active wallets yet.",
 "Dompet arsip ({0})": "Archived wallets ({0})",
 "Saldo enam bulan terakhir: dari {0} ke {1}": "Balance over the last six months: from {0} to {1}",
-"Catat di dompet ini": "Record in this wallet"
+"Catat di dompet ini": "Record in this wallet",
+"Dipecah": "Split",
+"Tidak masuk laporan": "Not in reports",
+"Pilih beberapa": "Select several",
+"Cari": "Search",
+"Saring": "Filter",
+"Masuk": "In",
+"Filter aktif": "Active filters",
+"Hapus filter": "Remove filter",
+"Masuk {0}": "In {0}",
+"Keluar {0}": "Out {0}",
+"Lihat {0} transaksi": "Show {0} transactions"
 }

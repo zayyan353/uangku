@@ -737,7 +737,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     } catch (error) { notifyError(error instanceof Error ? error.message : 'Kategori belum tersimpan.'); return false; }
   }
   const openCategoryAutomation = () => { if (!mutationInFlight.current) setCategoryAutomation({ data, token: ledger.revisionToken }); };
-  const categoryTools = <div className="category-toolbar"><button className="button secondary small" disabled={categoryPreferences.recovering} onClick={openCategoryManager}><Tags size={16} /> Kelola kategori</button><button className="button secondary small" aria-describedby="category-automation-help" disabled={ledger.pending || ledger.dirty || !ledger.supported || blocked || categoryPreferences.recovering} onClick={openCategoryAutomation}><CheckCheck size={16} /> Isi kategori otomatis</button><span className="field-help" id="category-automation-help">Kategori kosong & konfirmasi mutasi bank · semua periode</span>{categoryPreferences.error && <p className="notice warning">{categoryPreferences.error}</p>}</div>;
+  const automationOff = ledger.pending || ledger.dirty || !ledger.supported || blocked || categoryPreferences.recovering;
+  const categoryTools = <div className="category-toolbar"><button className="button secondary small" disabled={categoryPreferences.recovering} onClick={openCategoryManager}><Tags size={16} /> Kelola kategori</button><button className="button secondary small" aria-describedby="category-automation-help" disabled={automationOff} onClick={openCategoryAutomation}><CheckCheck size={16} /> Isi kategori otomatis</button><span className="field-help" id="category-automation-help">Kategori kosong & konfirmasi mutasi bank · semua periode</span>{categoryPreferences.error && <p className="notice warning">{categoryPreferences.error}</p>}</div>;
   // MW-189b: with a payday set, budgets count the pay period named after the shown month, or for the current
   // month the pay period today is in, as on the "Periode gajian" card. Without one, the calendar month.
   const payStartDay = usePayPeriod().setting?.startDay ?? 1;
@@ -1363,7 +1364,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   }
   /** Changes the page; the address follows in the effect below. */
   function showPage(next: Page, nextPlan: PlanId | null = null) {
-    if (next !== 'overview' && !(next === 'wallets' && shownPlan?.group === 'dompet')) listScrollY.current = {};
+    if (next !== 'overview' && next !== navPage) listScrollY.current = {};
     setPlan(nextPlan);
     if (next !== 'today') setQuickReceipt(null);
     if (page === 'transactions') {
@@ -1465,7 +1466,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const categoryIncomeOnly = useMemo(() => categoryManager ? incomeOnlyCategories(data.state.entries) : [], [categoryManager, data]);
   /** MW-377: the wallets of every currency at once; the archive keeps its own page, one currency at a time. */
   const moneyPage = newLook && page === 'wallets' && walletView === 'active';
-  const navPage: Page = shownPlan?.group === 'dompet' ? 'wallets' : page;
+  const navPage: Page = shownPlan?.group === 'dompet' ? 'wallets' : shownPlan?.group === 'transaksi' ? 'transactions' : page;
   const phoneOverview = mobileOverview && page === 'overview' && !newLook;
   const currencyTabs = <div className="currency-tabs tab-group" role="group" aria-label="Mata uang">{shownCurrencyTabs.map(c => <button key={c.code} className={`currency-tab ${currency === c.code ? 'active' : ''}`} onClick={() => setCurrency(c.code)} aria-label={`${c.code === 'TRY' ? 'TL' : c.code} ${currencyName(c.code)}`} aria-pressed={currency === c.code}>{currencyFlag(c.code) && <span className="currency-flag" aria-hidden="true">{currencyFlag(c.code)}</span>}<span className="currency-code">{c.code === 'TRY' ? 'TL' : c.code}</span><span className="currency-label">{currencyName(c.code)}{!visibleCurrencies.includes(c.code) ? ' · riwayat' : ''}</span></button>)}</div>;
   const currencyManageButton = <button className="button secondary small currency-manage-button" onClick={openCurrencyManager}>Kelola mata uang</button>;
@@ -1792,10 +1793,10 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           className="notice warning"
           role="alert"
         >{categoryPreferences.error}</p>}
-        <div className={page === 'today' ? 'page-header today-header' : newLook && page === 'overview' || moneyPage ? 'page-header plan-header' : 'page-header'}>
+        <div className={page === 'today' ? 'page-header today-header' : newLook && (page === 'overview' || page === 'transactions') || moneyPage ? 'page-header plan-header' : 'page-header'}>
           <div>{page === 'overview' && !newLook &&
             <div className="eyebrow">Sedikit dicatat, banyak terbantu</div>}
-            {shownPlan && <button type="button" className="text-link plan-back" data-testid="plan-back" onClick={() => navigate(shownPlan.group === 'dompet' ? 'wallets' : 'overview')}><ChevronLeft size={18} aria-hidden="true" /> {shownPlan.group === 'dompet' ? 'Dompet' : 'Rencana'}</button>}
+            {shownPlan && <button type="button" className="text-link plan-back" data-testid="plan-back" onClick={() => navigate(navPage)}><ChevronLeft size={18} aria-hidden="true" /> {titles[navPage][0]}</button>}
             {newLook && page === 'wallets' && walletView === 'archive' && <button type="button" className="text-link plan-back" data-testid="plan-back" onClick={() => setWalletView('active')}><ChevronLeft size={18} aria-hidden="true" /> Dompet</button>}
             <h1 className="page-title">{shownPlan?.label ?? titles[page][0]}</h1>
             {titles[page][1] && <p className="page-subtitle">{titles[page][1]}</p>}
@@ -1836,7 +1837,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       {!conflictInForm && saveProblem}
       {journalSetAside}
       {!phoneOverview && page !== 'today' && !(newLook && page === 'overview') && banners}
-      {page !== 'import' && page !== 'guide' && page !== 'today' && !moneyPage && !isReviewQueue && <div className="currency-toolbar">{currencyTabs}{!phoneOverview && !(newLook && page === 'overview') && currencyManageButton}{!phoneOverview && (!(newLook && page === 'overview') || shownPlan?.month) && monthControl}</div>}
+      {page !== 'import' && page !== 'guide' && page !== 'today' && !moneyPage && !isReviewQueue && <div className="currency-toolbar">{currencyTabs}{!phoneOverview && !newLook && currencyManageButton}{!phoneOverview && (!(newLook && page === 'overview') || shownPlan?.month) && monthControl}</div>}
       {phoneOverview && balanceCard}
       {page === 'today' && <>
         <TodayHero receipt={quickReceipt && quickReceipt.currency === currency ? { id: quickReceipt.entry.id, amount: quickReceipt.entry.amount, undo: () => void undoQuickRecord(quickReceipt.entry) } : null} demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} postings={postingContext} excluded={reportExcluded} />
@@ -1851,7 +1852,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       </>}
       {page === 'overview' && newLook && (shownPlan
         ? <PlanDetail row={shownPlan}>{planCards[shownPlan.id]() || <p className="today-empty">Belum ada isinya untuk bulan ini.</p>}</PlanDetail>
-        : <PlanList rows={PLAN_ROWS.filter(row => row.group !== 'dompet' && !(data.demo && row.own) && (row.id !== 'rekap-tahunan' || isYearRecapVisible(clockDay)))} source={planSource} more={planMore} onMore={setPlanMore} onOpen={openPlan}>{data.demo && <OwnDataFeaturesCard />}</PlanList>)}
+        : <PlanList rows={PLAN_ROWS.filter(row => row.group !== 'dompet' && row.group !== 'transaksi' && !(data.demo && row.own) && (row.id !== 'rekap-tahunan' || isYearRecapVisible(clockDay)))} source={planSource} more={planMore} onMore={setPlanMore} onOpen={openPlan}>{data.demo && <OwnDataFeaturesCard />}</PlanList>)}
       {page === 'overview' && !newLook && <>
         <CashflowOverview {...cashflowResult} previous={previousFlow} lastYear={lastYearFlow} startGuide={startGuide} monthControl={phoneOverview ? <>{currencyManageButton}{monthControl}</> : undefined} afterCards={<>{phoneOverview && banners}{currencyBalances}</>} balanceCard={!mobileOverview && balanceCard} currency={currency} month={month} period={cashflowPeriod} walletId={cashflowScope} wallets={currencyWallets} archivedWalletIds={new Set(archivedCurrencyWallets.map(wallet => wallet.id))} onWalletChange={setCashflowWallet} exportActions={<AiSummaryExport data={data} currency={currency} month={month} today={clockDay} budgets={rolledBudgets && budgetMonth === month ? rolledBudgets.limits : monthlyBudgets} />} />
         <UpcomingStrip demo={data.demo} data={data} currency={currency} today={clockDay} templates={transactionTemplates.templates} postings={postingContext} onRecord={template => openTx(template.type, undefined, template)} />
@@ -2003,6 +2004,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         onCurrencyChange={setCurrency}
         onRecord={() => openTx('expense')}
         onImport={() => navigate('import')}
+        newLook={newLook}
+        actions={{ onCategories: categoryPreferences.recovering ? undefined : openCategoryManager, onCategoryIcons: () => openPlan('ikon-kategori'), onAutomation: automationOff ? undefined : openCategoryAutomation }}
       />}
       {page === 'import' && <>{categoryPreferences.error && <p className="notice warning">{categoryPreferences.error}</p>}<RecoveryImportView data={data} key={data.demo ? 'demo' : 'own'} state={state} demo={data.demo} onStart={startOwn} onImport={importState} onBackup={lastBackup?.fingerprint === currentFingerprint ? undefined : backupAll} notify={notify} disabled={ledger.pending || ledger.dirty || !ledger.supported || blocked} preferredCurrency={currency} onAddWallet={(requested) => { if (requested) setCurrency(requested); openWallet('new'); }} onOpenReview={() => openHistory('all', 'all', 'review')} onOpenCategoryAutomation={categoryPreferences.recovering ? undefined : openCategoryAutomation} onOpenHistory={walletId => { const target = state.wallets.find(item => item.id === walletId); if (target) setCurrency(target.currency); openHistory(target ? walletId : 'all', 'all'); }} /><StatementReview data={data} onCommit={saveDocument} disabled={ledger.pending || ledger.dirty || !ledger.supported || blocked} /></>}
       {page === 'guide' && <GuidePage onOpen={navigate} jumpTo={guideJump} />}

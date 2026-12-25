@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { parseMoney, type Currency, type State } from '../lib/finance';
 import type { StoredData } from '../lib/storage';
-import { queryHistory, otherCurrencyMatches, paginateHistory, pageOfEntry, type HistoryIndex, type HistoryPeriod, type HistoryQuery } from '../lib/historyView';
+import { moneyFlow, queryHistory, otherCurrencyMatches, paginateHistory, pageOfEntry, type HistoryIndex, type HistoryPeriod, type HistoryQuery } from '../lib/historyView';
 import { createBankEntryTitleLookup } from '../lib/bankEntryHints';
 import { isWalletArchived } from '../lib/walletLifecycle';
 import { isCashLinkedEntry } from '../lib/cashScope';
@@ -90,7 +90,7 @@ export function useHistoryView({
     const wanted = pageOfEntry(orderedTransactions, entryToShow.id);
     if (historySlice.page !== wanted) { setHistoryPage(wanted); return; }
     setEntryToShow(null);
-    const rows = document.querySelectorAll<HTMLTableRowElement>('.transactions-panel tr[data-entry-id]');
+    const rows = document.querySelectorAll<HTMLElement>('.transactions-panel tr[data-entry-id], .history-list [data-entry-id]');
     Array.from(rows).find(row => row.dataset.entryId === entryToShow.id)?.scrollIntoView({ block: 'center' });
   }, [entryToShow, historySlice.page, orderedTransactions]);
   // Rows exist but the filters hide them all, as opposed to a ledger with nothing in this currency yet.
@@ -106,10 +106,9 @@ export function useHistoryView({
     // The stored amounts are exact minor units. Their sum can exceed the safe Number range.
     let inflow = 0n, outflow = 0n;
     for (const entry of allTransactions) {
-      if (entry.type === 'transfer' || entry.type === 'adjustment') continue;
-      const amount = BigInt(Math.abs(entry.amount));
-      if (entry.type === 'income' || entry.type !== 'expense' && entry.amount > 0) inflow += amount;
-      else outflow += amount;
+      const flow = moneyFlow(entry);
+      if (flow === 'in') inflow += BigInt(Math.abs(entry.amount));
+      else if (flow === 'out') outflow += BigInt(Math.abs(entry.amount));
     }
     return { inflow, outflow };
   }, [allTransactions, isReviewQueue]);
