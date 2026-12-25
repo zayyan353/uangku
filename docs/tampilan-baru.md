@@ -41,7 +41,7 @@ rancangan ini yang berlaku untuk tampilan baru. Aturan lain di panduan itu tetap
 - [x] **MW-366** Kalender stabilo.
 - [x] **MW-367** Tagihan berikutnya dan transaksi hari ini.
 - [x] **MW-368** Rekap mingguan yang dibuka seperti story.
-- [ ] **MW-369** Peringatan (saldo minimum, pengeluaran gak biasa, anggaran hampir habis)
+- [x] **MW-369** Peringatan (saldo minimum, pengeluaran gak biasa, anggaran hampir habis)
   yang muncul hanya kalau terjadi.
 
 ### Tahap 3: mencatat
@@ -157,6 +157,9 @@ Pilihan "Sederhana" dan "Lengkap" tidak dipakai di tampilan baru. Di tampilan la
   kode, layar Hari ini adalah halaman `today`, sedangkan Rencana adalah halaman lama `overview`
   dengan nama dan alamat baru (`#/rencana`), jadi semua hitungan Ringkasan tetap jalan. Impor
   mutasi sementara ada di menu akun dan sidebar.
+- MW-369: peringatan anggaran di Hari ini dihitung sendiri oleh `currentBudget.ts` untuk bulan (atau
+  periode gajian) yang berjalan, karena laporan di `App.tsx` hanya dihitung di halaman `overview` dan
+  mengikuti bulan yang dipilih di sana.
 - MW-368: story memakai `Modal` biasa; warnanya dari `.modal:has(> .week-story)`. Tidak ada tanda "sudah
   dibuka" yang disimpan: tombol besarnya tampil tiga hari pertama tiap minggu, sesudahnya satu baris.
 - MW-367: `useUpcoming.ts` dan `entryIcon.ts` dipakai bersama tampilan lama; jangan ikut terhapus di

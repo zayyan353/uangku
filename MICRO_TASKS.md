@@ -10260,3 +10260,13 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   jadi satu baris; halaman yang tidak punya isi dilewati, termasuk hari di bawah jatah kalau jumlahnya nol; minggu tanpa
   pengeluaran tidak punya story. Tidak ada yang disimpan.
   *Tes:* `dailyAllowance.test.ts` (satu minggu di dua bulan), `run_week_story` di `kerangka_browser.py`.
+
+- [x] **MW-369 — Peringatan di Hari ini yang muncul hanya kalau terjadi** (M)
+  Di tampilan baru, di antara angka besar dan kalender: satu baris untuk tiap dompet di bawah atau hampir menyentuh saldo
+  minimum (paling banyak dua), satu untuk anggaran yang hampir habis atau lewat, dan satu untuk pengeluaran yang jauh di
+  atas biasanya. Menekan barisnya membuka Dompet, Rencana, atau rincian transaksinya. Kalau tidak ada apa-apa, bagian ini
+  tidak tampil. Hitungannya sama dengan kartu lama; tidak ada yang disimpan.
+  Keputusan agen, mudah diubah: pengeluaran gak biasa tampil tiga hari saja; pengingat cadangan dan mutasi tetap berupa
+  kotak di bawah kalender.
+  *Tes:* `currentBudget.test.ts` (bulan berjalan, periode gajian, sisa bulan lalu), `run_today_alerts` di
+  `kerangka_browser.py`.
