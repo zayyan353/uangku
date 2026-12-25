@@ -6,6 +6,7 @@ import { recurringOverview, type RecurringOverviewRow } from '../lib/recurringOv
 import { isSubscription, toggleSubscriptionMark, type SubscriptionMark } from '../lib/subscriptionMarks';
 import { useSubscriptionMarks } from '../hooks/useSubscriptionMarks';
 import type { SourceDocument } from '../lib/sourceModel';
+import { useFold } from '../hooks/useFold';
 
 interface Props { data: SourceDocument; currency: Currency; today: string; demo?: boolean }
 
@@ -93,7 +94,7 @@ function RecurringBody({ data, currency, today, demo }: Props) {
 
 /** Folded until asked for: the history is only searched while the panel is open. */
 export default function RecurringPanel(props: Props) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useFold();
   const controls = useId();
   return <section className="panel recurring-panel">
     <FoldHeader mark="recurring" title="Kelihatannya rutin" description={`Tagihan dan pemasukan yang berulang · semua rekening ${props.currency}`}

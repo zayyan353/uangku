@@ -5608,5 +5608,19 @@
 "Koma": "Comma",
 "Simpan": "Save",
 "Tercatat": "Recorded",
-"Browser belum bisa menyimpannya. Catatan ini masih dijaga selama halaman ini terbuka.": "The browser could not save it yet. This record is kept as long as this page stays open."
+"Browser belum bisa menyimpannya. Catatan ini masih dijaga selama halaman ini terbuka.": "The browser could not save it yet. This record is kept as long as this page stays open.",
+"Belum ada isinya untuk bulan ini.": "Nothing here for this month yet.",
+"Jangka panjang": "Long term",
+"Dompet dan kategori": "Wallets and categories",
+"Aman dibelanjakan": "Safe to spend",
+"Tagihan rutin": "Recurring bills",
+"Kebutuhan dan keinginan": "Needs and wants",
+"Biaya semester": "Semester costs",
+"Kebebasan finansial": "Financial independence",
+"Aturan nabung": "Saving rules",
+"Nabung dari pembulatan": "Saving by rounding up",
+"Uang masuk dan keluar": "Money in and out",
+"Tren per bulan": "Monthly trend",
+"Kalender setahun": "Year calendar",
+"Perkiraan pemasukan": "Income forecast"
 }

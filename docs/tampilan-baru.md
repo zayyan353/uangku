@@ -52,7 +52,8 @@ rancangan ini yang berlaku untuk tampilan baru. Aturan lain di panduan itu tetap
 
 ### Tahap 4: Rencana
 
-- [ ] **MW-372** Daftar satu baris satu angka, dan halaman isi untuk tiap baris.
+- [x] **MW-372** Daftar satu baris per bagian, dan halaman isi untuk tiap baris. Angka dan bilahnya
+  menyusul di MW-373 sampai MW-375.
 - [ ] **MW-373** Isi "Bulan ini".
 - [ ] **MW-374** Isi "Jangka panjang".
 - [ ] **MW-375** Isi "Laporan".
@@ -156,6 +157,11 @@ Pilihan "Sederhana" dan "Lengkap" tidak dipakai di tampilan baru. Di tampilan la
   kode, layar Hari ini adalah halaman `today`, sedangkan Rencana adalah halaman lama `overview`
   dengan nama dan alamat baru (`#/rencana`), jadi semua hitungan Ringkasan tetap jalan. Impor
   mutasi sementara ada di menu akun dan sidebar.
+- MW-372: daftar barisnya di `src/lib/planRows.ts`, alamatnya `#/rencana/<id>`. Isi tiap baris adalah
+  kartu lama dari `planCards` di `App.tsx`, yang juga dipakai Ringkasan lama. Kelompok "Dompet dan
+  kategori" sementara, sampai MW-377 dan MW-378. Nama barisnya di properti `label`, karena teks di
+  `name` tidak dibaca `scripts/teks-layar.mjs`. `cashflowResult` dan kawan-kawan masih dihitung juga
+  saat yang tampil hanya daftarnya.
 - MW-370: tombol + di HP membuka `QuickSheet`; "Lengkapi" membuka `TransactionModal` lewat
   `QuickEntry`. Tombol "Catat transaksi" di layar lebar tetap membuka formulir lengkap. Kalau browser
   menolak menyimpan, catatannya sudah ada di pekerjaan yang belum tersimpan (`ledger.dirty`), jadi

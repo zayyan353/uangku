@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addressForPage, hashForPage, pageFromHash, type RoutePage } from './pageRoute';
+import { addressForPage, hashForPage, pageFromHash, planFromHash, type RoutePage } from './pageRoute';
+import { PLAN_GROUPS, PLAN_ROWS } from './planRows';
 
 describe('MW-113a page routes', () => {
   it('gives each page its own address and Ringkasan the plain one', () => {
@@ -20,6 +21,24 @@ describe('MW-113a page routes', () => {
     expect(pageFromHash('#/rencana')).toBe('overview');
     expect(addressForPage('https://contoh.invalid/uangku/#/dompet', 'overview', true)).toBe('https://contoh.invalid/uangku/#/rencana');
     expect(addressForPage('https://contoh.invalid/uangku/#/dompet', 'today', true)).toBe('https://contoh.invalid/uangku/');
+  });
+  it('MW-372: gives every row of “Rencana” an address of its own', () => {
+    const home = 'https://contoh.invalid/uangku/';
+    for (const { id } of PLAN_ROWS) {
+      const { hash } = new URL(addressForPage(home, 'overview', true, id));
+      expect(hash).toBe(`#/rencana/${id}`);
+      expect([pageFromHash(hash, true), planFromHash(hash)]).toEqual(['overview', id]);
+      // The old look has the same cards on one page.
+      expect(pageFromHash(hash)).toBe('overview');
+      expect(addressForPage(home, 'overview', false, id)).toBe(home);
+    }
+    for (const hash of ['#/rencana', '#/rencana/', '#/rencana/tidak-ada', '#/dompet', '#/rencana/anggaran/x', '#/rencana/constructor']) expect(planFromHash(hash), hash).toBeNull();
+    expect(addressForPage(home, 'wallets', true, 'anggaran')).toBe(`${home}#/dompet`);
+  });
+  it('MW-372: has no two rows alike, and no group without rows', () => {
+    expect(new Set(PLAN_ROWS.map(row => row.id)).size).toBe(PLAN_ROWS.length);
+    expect(new Set(PLAN_ROWS.map(row => row.label)).size).toBe(PLAN_ROWS.length);
+    for (const group of PLAN_GROUPS) expect(PLAN_ROWS.some(row => row.group === group.id), group.id).toBe(true);
   });
   it('writes the page into the address it is given, whatever the path looks like', () => {
     expect(addressForPage('https://zayyan353.github.io/uangku/', 'wallets')).toBe('https://zayyan353.github.io/uangku/#/dompet');
