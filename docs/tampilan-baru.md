@@ -77,6 +77,8 @@ rancangan ini yang berlaku untuk tampilan baru. Aturan lain di panduan itu tetap
   membuat tes kadang gagal dan menahan publikasi. MW-383 tidak menutupnya.
 - [x] **MW-387** Sesudah klik mouse, kartu disusun tanpa menunggu 60 milidetik; jeda itu hanya
   perlu untuk sentuhan.
+- [x] **MW-388** Tes pilihan bahasa tidak lagi menunggu jaringan sepi, yang kadang tidak terdeteksi di
+  Firefox.
 
 ### Tahap 7: ganti
 
