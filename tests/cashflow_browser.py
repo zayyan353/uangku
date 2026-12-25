@@ -19,7 +19,7 @@ import traceback
 from urllib.parse import urlsplit
 
 from browser_support import (backup_action, assert_production_url, install_playwright_path,
-                             launch_browser, new_page, read_document,
+                             launch_browser, new_page, read_document, recent_events,
                              stored_document)
 install_playwright_path()
 from playwright.sync_api import sync_playwright, expect
@@ -6322,6 +6322,8 @@ def main():
                     result['status'] = 'passed'
                 except Exception as error:
                     result.update(error=str(error), traceback=traceback.format_exc())
+                    if case:
+                        result['events'] = recent_events(case.page)
                     if case:
                         try:
                             case.page.screenshot(path=str(args.output / f'{name}-failure.png'), full_page=True)

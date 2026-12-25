@@ -94,9 +94,33 @@ def _record_csp(message):
         CSP_VIOLATIONS.append(message.text[len(_CSP_MARK):])
 
 
+# MW-383: the last presses and card moves of the page, printed when a scenario fails. A click that has no effect leaves
+# no other trace: Playwright reports it as done even when the page never received it.
+_EVENT_RECORDER = """(() => {
+  const log = window.__uangkuEvents = [], keep = row => { log.push([Math.round(document.timeline.currentTime || 0), ...row]); if (log.length > 60) log.shift(); };
+  const name = node => { const part = node.closest?.('button, label, input, select, a') ?? node; return (part.getAttribute?.('aria-label') || part.textContent || part.tagName || '').trim().slice(0, 32); };
+  for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'pointercancel', 'click'])
+    addEventListener(type, event => keep([type, name(event.target), Math.round(event.clientX), Math.round(event.clientY), 'scroll ' + Math.round(scrollY)]), true);
+  addEventListener('scroll', () => keep(['scroll', Math.round(scrollY)]), true);
+  new MutationObserver(changes => {
+    const moved = changes.filter(change => change.target.parentElement?.classList.contains('is-masonry')).length;
+    if (moved) keep(['cards laid out', moved]);
+  }).observe(document, { subtree: true, attributes: true, attributeFilter: ['style'] });
+})()"""
+
+
+def recent_events(page):
+    """What the page received last, for a failure report; empty when the page is gone."""
+    try:
+        return page.evaluate('() => window.__uangkuEvents ?? []')
+    except Exception:
+        return []
+
+
 def new_page(context):
     page = context.new_page()
     page.add_init_script(_CSP_LISTENER)
+    page.add_init_script(_EVENT_RECORDER)
     page.on('console', _record_csp)
     page.clock.install(time=FIXED_TIME)
     return page

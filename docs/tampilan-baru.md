@@ -71,8 +71,11 @@ rancangan ini yang berlaku untuk tampilan baru. Aturan lain di panduan itu tetap
   (sekarang sekitar 58 layar di iPhone).
 - [ ] **MW-382** Perbaikan kartu yang ikut dipakai: batang Rekap mingguan tidak sejajar
   (batang dengan nama bulan naik 14px) dan angka Rekap bulanan tidak rata kanan.
-- [x] **MW-383** Klik yang hilang di layar lebar, yang membuat tes "Patungan" dan "Hari tanpa
-  jajan" kadang gagal di WebKit. Dikerjakan lebih dulu karena menahan merge dan publikasi.
+- [x] **MW-383** Klik yang hilang di layar lebar kalau kartu disusun ulang selagi tombol ditekan.
+- [x] **MW-386** Klik yang salah sasaran di WebKit layar lebar sesudah kartu disusun ulang, yang
+  membuat tes kadang gagal dan menahan publikasi. MW-383 tidak menutupnya.
+- [ ] **MW-387** Sesudah klik mouse, kartu disusun tanpa menunggu 60 milidetik; jeda itu hanya
+  perlu untuk sentuhan.
 
 ### Tahap 7: ganti
 
@@ -142,6 +145,11 @@ Pilihan "Sederhana" dan "Lengkap" tidak dipakai di tampilan baru. Di tampilan la
 
 ## Catatan terakhir
 
+- Kartu dua kolom memakai `overflow-anchor: none` (MW-386). Halaman baru yang menyusun ulang kartu
+  di layar lebar perlu aturan yang sama; `run_press_target` di `kerangka_browser.py` mengujinya.
+- WebKit bisa dijalankan di mesin kerja dari image `mcr.microsoft.com/playwright/python` versi yang
+  sama dengan CI, dengan `UANGKU_BROWSER=webkit`. Skenario `cashflow_browser.py` yang gagal
+  mencetak `events`: klik dan perpindahan kartu terakhir.
 - MW-365: gaya khusus tampilan baru ada di `src/styles/tampilan-baru.css`, dan warna stabilo di
   token `--stabilo` (lime di tema terang, hijau redup di tema gelap). Angka yang turun perlahan
   sesudah mencatat menyusul di MW-370.

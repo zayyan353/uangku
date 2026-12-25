@@ -723,7 +723,9 @@ fieldset.fieldset-contents { display: contents; }
 /* T14/MW-328c: in two columns masonryGrid places each card on 4px rows (column, first row, rows spanned), so a short
    card leaves no gap; a lone half-width card is shown wide, and the last card of a shorter column is stretched to meet
    the other column, keeping the usual gap under it. */
-.overview-cards.is-masonry { grid-auto-rows: 4px; row-gap: 0; }
+/* MW-386: no scroll anchoring on these cards. WebKit 27.2 keeps the page in place by correcting the scroll after each new
+   layout, and until then a press goes to the box behind the button that is drawn under the pointer. */
+.overview-cards.is-masonry { grid-auto-rows: 4px; row-gap: 0; overflow-anchor: none; }
 .overview-cards.is-masonry > * { grid-column: var(--masonry-column, auto); grid-row: var(--masonry-row, auto) / span var(--masonry-rows, 1); }
 .overview-cards.is-masonry > [data-masonry-lone] { grid-column: 1 / -1; }
 .overview-cards.is-masonry > [data-masonry-fill] { min-height: var(--masonry-fill, auto); }
