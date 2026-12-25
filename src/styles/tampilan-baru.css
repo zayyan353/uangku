@@ -101,6 +101,9 @@
 .quick-keys button { display: grid; place-items: center; min-height: 52px; padding: 0; border: 0; border-radius: var(--radius-xl); background: var(--surface-raised); color: var(--text); font: inherit; font-size: 24px; font-weight: 500; touch-action: manipulation; }
 .quick-save { min-height: 56px; border: 0; border-radius: var(--radius-xl); background: var(--forest); color: #f7f8f3; font: inherit; font-size: 17px; font-weight: 600; }
 .quick-save:disabled { opacity: .45; }
+/* MW-371: sisanya di satu baris yang digeser ke samping, jadi tingginya sama berapa pun templatenya. */
+.quick-more { display: flex; flex: none; gap: 20px; margin: 0 -20px; padding: 0 20px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.quick-more button { flex: none; max-width: 200px; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--text-muted); font: inherit; font-size: var(--text-base); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html[data-theme="dark"] .quick-save { background: var(--lime); color: #173b31; }
 :is(.quick-categories, .quick-keys) svg { width: var(--icon-md); height: var(--icon-md); }
 @keyframes stabilo { from { transform: scaleX(0); } to { transform: scaleX(1); } }
