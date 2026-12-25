@@ -132,6 +132,7 @@ import WalletMinimumWarning from './components/WalletMinimumWarning';
 import SpendingCalendar from './components/SpendingCalendar';
 import TopMerchantsCard from './components/TopMerchantsCard';
 import WeeklyRecapCard from './components/WeeklyRecapCard';
+import WeekStory from './components/WeekStory';
 import MonthlyRecapCard from './components/MonthlyRecapCard';
 import { isYearRecapVisible } from './lib/yearRecap';
 import { buildCashflowReport, type CashflowReport } from './lib/cashflowReport';
@@ -1674,6 +1675,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       {page === 'today' && <>
         <TodayHero demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} postings={postingContext} excluded={reportExcluded} />
         <TodayCalendar data={data} currency={currency} today={clockDay} totalLimit={data.demo ? undefined : totalLimit} categoryLimits={data.demo ? undefined : monthlyBudgets} splits={reportSplits} excluded={reportExcluded} />
+        <WeekStory data={data} currency={currency} today={clockDay} postings={postingContext} totalLimit={data.demo ? undefined : totalLimit} categoryLimits={data.demo ? undefined : monthlyBudgets} splits={reportSplits} excluded={reportExcluded} />
         {banners}
         {!data.demo && <TodayBills data={data} currency={currency} today={clockDay} templates={transactionTemplates.templates} routines={routines} postings={postingContext} onRecord={template => openTx(template.type, undefined, template)} />}
         {pendingBanner}

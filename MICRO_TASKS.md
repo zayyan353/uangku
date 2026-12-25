@@ -10250,3 +10250,13 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   Kode yang dipakai bersama tampilan lama: `useUpcoming.ts` (dari `UpcomingStrip`) dan `entryIcon.ts` (dari
   `TransactionTable`).
   *Tes:* `run_today_lists` di `kerangka_browser.py`; tes kartu lama tidak berubah.
+
+- [x] **MW-368 — Rekap minggu lalu yang dibuka seperti story** (M)
+  Di layar Hari ini, minggu yang sudah selesai dibuka sebagai tiga halaman hijau tua, satu angka per halaman: yang keluar
+  dan bedanya dengan minggu sebelumnya, tempat yang paling sering didatangi (atau belanja paling besar), dan jumlah hari
+  di bawah jatah. Pindah halaman dengan tombol, panah, atau geser. Layar penuh di HP, kotak di layar lebar.
+  Rekap mingguan lengkap dengan batangnya tetap di Rencana.
+  Keputusan agen, mudah diubah: tombol besar "Minggu lalu sudah bisa dibuka" tampil tiga hari pertama tiap minggu, lalu
+  jadi satu baris; halaman yang tidak punya isi dilewati, termasuk hari di bawah jatah kalau jumlahnya nol; minggu tanpa
+  pengeluaran tidak punya story. Tidak ada yang disimpan.
+  *Tes:* `dailyAllowance.test.ts` (satu minggu di dua bulan), `run_week_story` di `kerangka_browser.py`.

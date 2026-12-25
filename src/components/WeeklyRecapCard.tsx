@@ -4,7 +4,7 @@ import { useReportExclusions } from '../hooks/useReportExclusions';
 import { formatDate, formatMoney, type Currency } from '../lib/finance';
 import type { SourceDocument } from '../lib/sourceModel';
 import type { PostingContext } from '../lib/transferPostings';
-import { weeklyRecap, type RecapWeek } from '../lib/weeklyRecap';
+import { weeklyRecap, weekRange, type RecapWeek } from '../lib/weeklyRecap';
 import { useReceiptSplits } from '../hooks/useReceiptSplits';
 import { useWeekStart } from '../hooks/useWeekStart';
 import { firstWeekday, weekdayNames } from '../lib/weekStart';
@@ -12,16 +12,7 @@ import { dateLocale } from '../lib/language';
 
 interface Props { data: SourceDocument; currency: Currency; today: string; postings?: PostingContext }
 
-const short = new Intl.DateTimeFormat(dateLocale(), { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const percent = new Intl.NumberFormat('id-ID', { style: 'percent', maximumFractionDigits: 0 });
-
-/** “7–13 Des 2026”, or “28 Des 2026–3 Jan 2027” across a year. */
-function weekRange(week: RecapWeek): string {
-  const end = formatDate(week.end);
-  if (week.start.slice(0, 4) !== week.end.slice(0, 4)) return `${formatDate(week.start)}–${end}`;
-  if (week.start.slice(0, 7) !== week.end.slice(0, 7)) return `${short.format(new Date(week.start))}–${end}`;
-  return `${Number(week.start.slice(8))}–${end}`;
-}
 
 const monthShort = new Intl.DateTimeFormat(dateLocale(), { month: 'short', timeZone: 'UTC' });
 

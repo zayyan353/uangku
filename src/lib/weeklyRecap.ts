@@ -1,6 +1,7 @@
 import { UNCATEGORIZED } from './categorySettings';
 import { dayOfWeek, type FirstWeekday } from './weekStart';
-import { isValidDate, type Currency } from './finance';
+import { formatDate, isValidDate, type Currency } from './finance';
+import { dateLocale } from './language';
 import { merchantKey, merchantName } from './merchantKey';
 import { activeReceiptSplit, type ReceiptLine, type ReceiptSplits } from './receiptSplits';
 import type { SourceDocument } from './sourceModel';
@@ -130,4 +131,14 @@ export function weeklyRecap(data: SourceDocument, currency: Currency, today: str
     });
   }
   return weeks;
+}
+
+const short = new Intl.DateTimeFormat(dateLocale(), { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+/** “7–13 Des 2026”, or “28 Des 2026–3 Jan 2027” across a year. */
+export function weekRange(week: Pick<RecapWeek, 'start' | 'end'>): string {
+  const end = formatDate(week.end);
+  if (week.start.slice(0, 4) !== week.end.slice(0, 4)) return `${formatDate(week.start)}–${end}`;
+  if (week.start.slice(0, 7) !== week.end.slice(0, 7)) return `${short.format(new Date(week.start))}–${end}`;
+  return `${Number(week.start.slice(8))}–${end}`;
 }

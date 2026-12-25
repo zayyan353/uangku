@@ -140,3 +140,11 @@ export function plainMonth(today: string): AllowanceDay[] {
     return { date, spent: 0, outside: 0, state: date > today ? 'ahead' : date === today ? 'today' : 'unjudged' };
   });
 }
+
+/** MW-368: how many finished days from `start` to `end` (at most a week, so at most two months) stayed within the allowance. */
+export function allowanceBetween(data: SourceDocument, query: Omit<DailyAllowanceQuery, 'month'>, start: string, end: string): { within: number; judged: number } {
+  const months = [...new Set([start.slice(0, 7), end.slice(0, 7)])];
+  const states = months.flatMap(month => dailyAllowance(data, { ...query, month }).days).filter(day => day.date >= start && day.date <= end).map(day => day.state);
+  const within = states.filter(state => state === 'within').length;
+  return { within, judged: within + states.filter(state => state === 'over').length };
+}
