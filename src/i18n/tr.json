@@ -5635,5 +5635,13 @@
 "{0} acara": "{0} etkinlik",
 "Siap ditabung": "Biriktirmeye hazır",
 "{0} aturan": "{0} kural",
-"{0} dari {1} minggu": "{1} haftanın {0} haftası"
+"{0} dari {1} minggu": "{1} haftanın {0} haftası",
+"Bulan depan": "Gelecek ay",
+"{0} bulan ini": "bu ay {0}",
+"{0} barang": "{0} eşya",
+"Per jam": "Saatlik",
+"{0} laporan": "{0} rapor",
+"{0} di bawah minimum": "{0} tanesi asgarinin altında",
+"Aman": "Sorun yok",
+"{0} ikon": "{0} simge"
 }
