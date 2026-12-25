@@ -10322,3 +10322,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   buatan sendiri. Di kelompok dompet: kekayaan bersih, portofolio, bunga, saldo minimum, kunci bulan, dan ikon kategori.
   Hitungannya sama dengan kartunya; baris yang isinya grafik atau daftar tetap tanpa angka.
   *Tes:* `run_plan` di `kerangka_browser.py` mencocokkan nominal di tujuh baris dengan nominal di halamannya.
+
+- [x] **MW-376 — Tombol "fitur lain" di Rencana** (S)
+  Baris yang belum pernah diatur tidak lagi memenuhi daftar: semuanya di balik satu tombol di akhir, misalnya "31 fitur
+  lain", dan tampil sebagai nama saja. Begitu ada isinya, barisnya pindah ke kelompoknya dengan angkanya. Yang selalu
+  tampil hanya 13 baris yang jalan tanpa diatur, antara lain Anggaran, Tagihan rutin, Uang masuk dan keluar, dan rekap.
+  Keputusan agen, mudah diubah: ke-13 baris itu dipilih agen. Pemakaian tidak dicatat, karena itu berarti data baru.
+  *Tes:* `run_plan` di `kerangka_browser.py`.

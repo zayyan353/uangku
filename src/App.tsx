@@ -272,6 +272,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const [plan, setPlan] = useState<PlanId | null>(() => newLook ? planFromHash(window.location.hash) : null);
   const shownPlan = newLook && page === 'overview' && plan ? planRow(plan) : undefined;
   const planScrollY = useRef(0);
+  const [planMore, setPlanMore] = useState(false);
   const [currency, setCurrency] = useState<Currency>(() => visibleCurrencies.includes(preferences.currency) ? preferences.currency : visibleCurrencies[0]);
   const shownCurrencyTabs = [...new Set([...visibleCurrencies, currency])].map(currencyInfo);
   const [month, setMonth] = useState(today().slice(0, 7));
@@ -1837,7 +1838,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       </>}
       {page === 'overview' && newLook && (shownPlan
         ? <PlanDetail row={shownPlan}>{planCards[shownPlan.id]() || <p className="today-empty">Belum ada isinya untuk bulan ini.</p>}</PlanDetail>
-        : <PlanList rows={PLAN_ROWS.filter(row => !(data.demo && row.own) && (row.id !== 'rekap-tahunan' || isYearRecapVisible(clockDay)))} source={planSource} onOpen={openPlan}>{data.demo && <OwnDataFeaturesCard />}</PlanList>)}
+        : <PlanList rows={PLAN_ROWS.filter(row => !(data.demo && row.own) && (row.id !== 'rekap-tahunan' || isYearRecapVisible(clockDay)))} source={planSource} more={planMore} onMore={setPlanMore} onOpen={openPlan}>{data.demo && <OwnDataFeaturesCard />}</PlanList>)}
       {page === 'overview' && !newLook && <>
         <CashflowOverview {...cashflowResult} previous={previousFlow} lastYear={lastYearFlow} startGuide={startGuide} monthControl={phoneOverview ? <>{currencyManageButton}{monthControl}</> : undefined} afterCards={<>{phoneOverview && banners}{currencyBalances}</>} balanceCard={!mobileOverview && balanceCard} currency={currency} month={month} period={cashflowPeriod} walletId={cashflowScope} wallets={currencyWallets} archivedWalletIds={new Set(archivedCurrencyWallets.map(wallet => wallet.id))} onWalletChange={setCashflowWallet} exportActions={<AiSummaryExport data={data} currency={currency} month={month} today={clockDay} budgets={rolledBudgets && budgetMonth === month ? rolledBudgets.limits : monthlyBudgets} />} />
         <UpcomingStrip demo={data.demo} data={data} currency={currency} today={clockDay} templates={transactionTemplates.templates} postings={postingContext} onRecord={template => openTx(template.type, undefined, template)} />
