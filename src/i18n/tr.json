@@ -5598,5 +5598,15 @@
 "Lewat dari anggaran": "Bütçeyi aşan",
 "Sisa anggaran": "Kalan bütçe",
 "Sekitar {0}× biasanya": "Her zamankinin yaklaşık {0} katı",
-"Perlu dilihat": "Göz atılacaklar"
+"Perlu dilihat": "Göz atılacaklar",
+"Pengguna mengurungkan catatan.": "Kullanıcı kaydı geri aldı.",
+"Catatan dibatalkan.": "Kayıt geri alındı.",
+"Isian dari Catat ikut pindah ke sini.": "Kaydet ekranında yazdıkların buraya taşındı.",
+"Lengkapi": "Ayrıntı ekle",
+"Angka": "Rakamlar",
+"Hapus angka terakhir": "Son rakamı sil",
+"Koma": "Virgül",
+"Simpan": "Kaydet",
+"Tercatat": "Kaydedildi",
+"Browser belum bisa menyimpannya. Catatan ini masih dijaga selama halaman ini terbuka.": "Tarayıcı henüz kaydedemedi. Bu kayıt, sayfa açık kaldıkça korunur."
 }

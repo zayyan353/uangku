@@ -10275,3 +10275,14 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   MW-383 menahan penyusunan kartu selama tombol ditekan dan 60 milidetik sesudahnya. Jeda itu hanya perlu untuk sentuhan,
   karena HP mengirim klik sedikit sesudah jari diangkat; mouse mengirimnya saat itu juga. Untuk mouse jedanya sekarang nol.
   *Tes:* `pressHold.test.ts` (kasus mouse), `run_press_hold` dan `run_press_target` di `kerangka_browser.py`.
+
+- [x] **MW-370 — Lembar catat cepat** (L)
+  Di tampilan baru, tombol + di HP membuka lembar "Catat": papan angka, empat kategori pengeluaran yang paling sering
+  dipakai 90 hari terakhir, lalu Simpan. Hasilnya satu pengeluaran hari ini dari dompet terakhir yang dipakai. Sesudah
+  tersimpan, layar Hari ini terbuka, angka besarnya turun, dan "Tercatat …" tampil 10 detik dengan "Urungkan" yang hanya
+  menghapus catatan itu. "Lengkapi" membuka formulir lengkap dengan isian yang ikut pindah (jenis lain, tanggal, catatan).
+  Penyimpanan tetap lewat jalur formulir lama. Kalau browser menolak, lembarnya tetap terbuka dan tombolnya menjadi "Coba
+  simpan lagi" untuk catatan yang sama, supaya tidak tercatat dua kali.
+  Keputusan agen, mudah diubah: kategori teratas sudah terpilih; rupiah memakai tombol 000, mata uang lain koma; catatan
+  tanpa keterangan tampil dengan nama kategorinya di Hari ini; di layar lebar tetap formulir lengkap.
+  *Tes:* `quickSheet.test.ts`, `run_quick_sheet` di `kerangka_browser.py` (HP).

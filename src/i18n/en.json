@@ -5598,5 +5598,15 @@
 "Lewat dari anggaran": "Over the budget by",
 "Sisa anggaran": "Budget left",
 "Sekitar {0}× biasanya": "About {0}× the usual",
-"Perlu dilihat": "Needs a look"
+"Perlu dilihat": "Needs a look",
+"Pengguna mengurungkan catatan.": "The user took the record back.",
+"Catatan dibatalkan.": "Record taken back.",
+"Isian dari Catat ikut pindah ke sini.": "What you typed in Record came along.",
+"Lengkapi": "More details",
+"Angka": "Digits",
+"Hapus angka terakhir": "Delete the last digit",
+"Koma": "Comma",
+"Simpan": "Save",
+"Tercatat": "Recorded",
+"Browser belum bisa menyimpannya. Catatan ini masih dijaga selama halaman ini terbuka.": "The browser could not save it yet. This record is kept as long as this page stays open."
 }

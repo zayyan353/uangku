@@ -15,6 +15,8 @@ export function movesMoneyIn(entry: Entry): boolean {
   return entry.type === 'income' || ((entry.type === 'adjustment' || entry.type === 'unreviewed' || entry.type === 'movement') && entry.amount > 0);
 }
 
+export const categoryIcon = (category: string): LucideIcon => CATEGORY_ICONS[category] ?? ArrowUpRight;
+
 export function entryIcon(entry: Entry): LucideIcon {
-  return entry.type === 'transfer' ? ArrowLeftRight : entry.type === 'adjustment' ? SlidersHorizontal : movesMoneyIn(entry) ? ArrowDownLeft : CATEGORY_ICONS[entry.category] ?? ArrowUpRight;
+  return entry.type === 'transfer' ? ArrowLeftRight : entry.type === 'adjustment' ? SlidersHorizontal : movesMoneyIn(entry) ? ArrowDownLeft : categoryIcon(entry.category);
 }

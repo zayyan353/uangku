@@ -46,7 +46,7 @@ rancangan ini yang berlaku untuk tampilan baru. Aturan lain di panduan itu tetap
 
 ### Tahap 3: mencatat
 
-- [ ] **MW-370** Lembar catat cepat: angka, kategori, simpan.
+- [x] **MW-370** Lembar catat cepat: angka, kategori, simpan.
 - [ ] **MW-371** "Lengkapi" untuk isian lain, serta pindah uang, template, dan impor
   mutasi dari tombol +.
 
@@ -151,12 +151,15 @@ Pilihan "Sederhana" dan "Lengkap" tidak dipakai di tampilan baru. Di tampilan la
   sama dengan CI, dengan `UANGKU_BROWSER=webkit`. Skenario `cashflow_browser.py` yang gagal
   mencetak `events`: klik dan perpindahan kartu terakhir.
 - MW-365: gaya khusus tampilan baru ada di `src/styles/tampilan-baru.css`, dan warna stabilo di
-  token `--stabilo` (lime di tema terang, hijau redup di tema gelap). Angka yang turun perlahan
-  sesudah mencatat menyusul di MW-370.
+  token `--stabilo` (lime di tema terang, hijau redup di tema gelap).
 - MW-364: pilihannya disimpan per perangkat di `uangku:new-look:v1` (`src/lib/newLook.ts`). Di
   kode, layar Hari ini adalah halaman `today`, sedangkan Rencana adalah halaman lama `overview`
   dengan nama dan alamat baru (`#/rencana`), jadi semua hitungan Ringkasan tetap jalan. Impor
   mutasi sementara ada di menu akun dan sidebar.
+- MW-370: tombol + di HP membuka `QuickSheet`; "Lengkapi" membuka `TransactionModal` lewat
+  `QuickEntry`. Tombol "Catat transaksi" di layar lebar tetap membuka formulir lengkap. Kalau browser
+  menolak menyimpan, catatannya sudah ada di pekerjaan yang belum tersimpan (`ledger.dirty`), jadi
+  lembarnya memanggil `ledger.retry`, bukan menyimpan catatan baru.
 - MW-369: peringatan anggaran di Hari ini dihitung sendiri oleh `currentBudget.ts` untuk bulan (atau
   periode gajian) yang berjalan, karena laporan di `App.tsx` hanya dihitung di halaman `overview` dan
   mengikuti bulan yang dipilih di sana.
