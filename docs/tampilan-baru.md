@@ -63,7 +63,7 @@ rancangan ini yang berlaku untuk tampilan baru. Aturan lain di panduan itu tetap
 
 - [x] **MW-377** Dompet.
 - [x] **MW-378** Transaksi.
-- [ ] **MW-379** iPad dan laptop.
+- [x] **MW-379** iPad dan laptop.
 
 ### Tahap 6: merapikan
 
@@ -159,6 +159,9 @@ Pilihan "Sederhana" dan "Lengkap" tidak dipakai di tampilan baru. Di tampilan la
   kode, layar Hari ini adalah halaman `today`, sedangkan Rencana adalah halaman lama `overview`
   dengan nama dan alamat baru (`#/rencana`), jadi semua hitungan Ringkasan tetap jalan. Impor
   mutasi sementara ada di menu akun dan sidebar.
+- MW-379: dua kolom mulai 1001px (`tampilan-baru.css`), termasuk iPad mendatar. Urutan di kode sama
+  dengan di HP: kolom kiri dulu, lalu kanan. Di layar lebar saringan Transaksi ada di samping daftarnya,
+  bukan di lembar, jadi `HistoryList` membaca lebar layar lewat `useMediaQuery`.
 - MW-378: daftar di Transaksi adalah `HistoryList.tsx`, memakai `useHistoryView` yang sama dengan halaman
   lama. Antrean "Perlu dirapikan" dan "Pilih beberapa" masih memakai `TransactionTable` lama, jadi
   keduanya jangan ikut terhapus di MW-385. Barisnya (`EntryRow.tsx`) dipakai bersama Hari ini.
@@ -189,7 +192,7 @@ Pilihan "Sederhana" dan "Lengkap" tidak dipakai di tampilan baru. Di tampilan la
 - MW-368: story memakai `Modal` biasa; warnanya dari `.modal:has(> .week-story)`. Tidak ada tanda "sudah
   dibuka" yang disimpan: tombol besarnya tampil tiga hari pertama tiap minggu, sesudahnya satu baris.
 - MW-367: `useUpcoming.ts` dan `entryIcon.ts` dipakai bersama tampilan lama; jangan ikut terhapus di
-  MW-385. Lebar daftar di layar besar (640px) masih sementara sampai MW-379.
+  MW-385.
 - MW-363: menghitung satu bulan dari 10.000 catatan makan sekitar 0,2 detik di mesin kerja,
   hampir semuanya untuk mencari tagihan rutin (`detectRecurring`). Kalender (MW-366) menggambar
   tanggalnya dulu, lalu stabilonya menyusul (`useDeferredValue`).

@@ -14,6 +14,7 @@ import { addDays } from '../lib/upcoming';
 import type { HistoryStore } from '../hooks/historyStore';
 import { useCategoryIcons } from '../hooks/useCategoryIcons';
 import type { useHistoryView } from '../hooks/useHistoryView';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useReceiptSplits } from '../hooks/useReceiptSplits';
 import { useReportExclusions } from '../hooks/useReportExclusions';
 import EntryRow from './EntryRow';
@@ -39,6 +40,8 @@ export default function HistoryList({ view, store, data, today, currency, filter
   onQuery: (text: string) => void; onReset: () => void; onCsv: () => void; onPick: () => void; onDetail: (entry: Entry) => void;
 }) {
   const { hidden } = usePrivacyAmounts();
+  // MW-379: a wide screen has room for the filters next to the list, so they need no sheet there.
+  const wide = useMediaQuery('(min-width: 1001px)');
   const [sheet, setSheet] = useState<'filters' | 'more' | null>(null);
   const { query, filter, historyCategory, historySubcategory, historySort, historyRange, rangeActive, rangeFrom, rangeTo, validHistoryWallet, allTransactions, historySlice, historyTotals } = view;
   const icons = useCategoryIcons().icons, splits = useReceiptSplits().setting, exclusions = useReportExclusions().exclusions;
@@ -86,10 +89,10 @@ export default function HistoryList({ view, store, data, today, currency, filter
     { label: 'Ikon kategori', icon: Shapes, run: actions.onCategoryIcons },
     { label: 'Isi kategori otomatis', icon: CheckCheck, run: actions.onAutomation },
   ];
-  return <div className="history-list" data-testid="history-list">
+  return <div className="history-page"><div className="history-list" data-testid="history-list">
     <div className="history-top">
       <label className="search-input"><Search size={18} aria-hidden="true" /><input type="search" placeholder="Cari" aria-label="Cari transaksi" value={query} onChange={event => onQuery(event.target.value)} /></label>
-      <button type="button" className="icon-button" aria-label="Saring" title="Saring" onClick={() => setSheet('filters')}><SlidersHorizontal size={18} /></button>
+      {!wide && <button type="button" className="icon-button" aria-label="Saring" title="Saring" onClick={() => setSheet('filters')}><SlidersHorizontal size={18} /></button>}
       <button type="button" className="icon-button" aria-label="Lainnya" title="Lainnya" onClick={() => setSheet('more')}><Ellipsis size={18} /></button>
     </div>
     <div className="history-kinds" role="group" aria-label="Filter jenis transaksi">
@@ -107,11 +110,12 @@ export default function HistoryList({ view, store, data, today, currency, filter
       <ul className="today-rows">{rows.map(entry => <EntryRow key={entry.id} entry={entry} wallet={wallets.get(entry.walletId)!} shown={present(entry)} emojis={emojis} detail={detail(entry)} onDetail={onDetail} />)}</ul>
     </section>)}
     {pages}
-    {sheet === 'filters' && <Modal title="Saring" onClose={close}><div className="modal-body history-sheet" data-testid="history-filters">{filters}
+    {sheet === 'filters' && !wide && <Modal title="Saring" onClose={close}><div className="modal-body history-sheet" data-testid="history-filters">{filters}
       <div className="history-sheet-actions"><button type="button" className="button secondary" onClick={() => { onReset(); close(); }}>Reset filter</button><button type="button" className="button primary" onClick={close}>{`Lihat ${allTransactions.length} transaksi`}</button></div></div></Modal>}
     {sheet === 'more' && <Modal title="Lainnya" onClose={close}><div className="modal-body history-sheet" data-testid="history-more">
       <ul className="today-rows">{tools.map(({ label, icon: Icon, run }) => <li key={label}><button type="button" className="today-row" disabled={!run} onClick={() => { close(); run?.(); }}>
         <span className="today-row-icon" aria-hidden="true"><Icon size={18} /></span><span className="today-row-name"><strong>{label}</strong></span><ChevronRight size={18} aria-hidden="true" /></button></li>)}</ul>
       {tidy(close)}</div></Modal>}
-  </div>;
+  </div>
+  {wide && <aside className="history-aside" aria-label="Saring" data-testid="history-filters"><h2>Saring</h2>{filters}<button type="button" className="button secondary" onClick={onReset}>Reset filter</button></aside>}</div>;
 }

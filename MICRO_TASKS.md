@@ -10360,3 +10360,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   kerja. Tesnya sekarang menunggu bahasa halamannya berubah, dan lulus 72 dari 72 ulangan. Empat tempat lain yang menunggu
   dengan cara sama (halaman Tentang dan ganti profil) ikut menunggu isi halamannya. Aplikasinya tidak diubah.
   *Tes:* `run_language_picker` dan `run_about` di `kerangka_browser.py`, skenario `profiles` di `cashflow_browser.py`.
+
+- [x] **MW-379 — Tampilan baru di iPad dan laptop** (M)
+  Mulai 1001px (iPad mendatar dan laptop) keempat layar jadi dua kolom: Hari ini dengan tagihan dan transaksinya di
+  kanan, Dompet dengan "Lainnya" di kanan, Rencana dengan "Laporan" di kanan, dan Transaksi dengan saringannya selalu
+  terbuka di samping daftar. Di iPad tegak tetap satu kolom selebar layar, dan kepala Hari ini muat di satu baris.
+  Batas lebar baru: min-width 1001px, pasangan max-width 1000px yang sudah ada.
+  *Tes:* `run_wide` di `kerangka_browser.py`, di lebar 820, 1024, 1180, dan 1440.

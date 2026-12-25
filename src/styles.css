@@ -9,6 +9,7 @@
  *                     (pasangannya min-width 761px; 760px juga dipakai bersama
  *                     pointer: coarse untuk target sentuh)
  *   max-width 1000px  tablet: kartu saldo selebar baris, kolom dasbor jadi satu
+ *                     (pasangannya min-width 1001px: dua kolom di tampilan baru)
  *   max-width 1190px  desktop sempit: sidebar 205px, jarak lebih rapat
  *   max-width 1320px  topbar: penanda penyimpanan persisten disembunyikan
  *   min-width 1550px  desktop lebar
