@@ -55,6 +55,7 @@ html[data-theme="dark"] {
   --banner-border: #6f7e43;
   --banner-surface: #2b3421;
   --banner-icon-text: var(--lime);
+  --stabilo: #44612f;
   --banner-icon-surface: #3c4c2b;
   --banner-text: #d7e2b1;
   --pending-surface: var(--warning-surface);

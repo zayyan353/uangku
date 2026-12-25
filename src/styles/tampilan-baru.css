@@ -1,0 +1,35 @@
+/* Tampilan baru (docs/tampilan-baru.md). Hanya dipakai kalau "Tampilan aplikasi" di menu akun dipilih Baru. */
+
+/* MW-365: tanggal dan satu angka besar di Hari ini. Stabilo hanya untuk angka yang masih aman dipakai. */
+.today-header { align-items: center; margin-bottom: 20px; }
+.today-header .page-title { margin: 0; font-size: 17px; letter-spacing: 0; }
+.today-header .currency-tabs { margin: 0 0 0 auto; }
+.today-header .currency-label { display: none; }
+.today-hero { margin-bottom: 32px; }
+.today-hero-label { margin: 0; color: var(--text-muted); font-size: var(--text-xl); font-weight: 400; letter-spacing: 0; }
+.today-figure { position: relative; width: fit-content; max-width: 100%; margin: 4px 0; padding: 0 12px 0 4px; left: -4px; color: var(--text-emphasis, var(--text)); font-size: 68px; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; isolation: isolate; }
+.today-figure[data-size="medium"] { font-size: 56px; }
+.today-figure[data-size="long"] { font-size: 44px; }
+.today-figure[data-size="huge"] { font-size: 34px; }
+.today-figure.marked::before { content: ''; position: absolute; z-index: 0; inset: 44% 0 8%; background: var(--stabilo); border-radius: var(--radius-sm) var(--radius-xl) var(--radius-md) var(--radius-xl); transform-origin: left; animation: stabilo var(--motion-mark) var(--ease) backwards; }
+.today-figure-text { position: relative; z-index: 1; }
+/* Garis titik di mode privasi berarti bisa ditekan untuk mengintip; setebal hurufnya terlalu berat di angka sebesar ini. */
+.today-figure-text .privacy-amount { text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.today-hero-note { margin: 0; color: var(--text-muted); font-size: var(--text-xl); line-height: 1.5; }
+.today-hero > .text-link { min-height: 44px; padding: 0; font-size: var(--text-base); }
+.today-lines { max-width: 420px; margin: 8px 0 0; }
+.today-lines > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.today-lines dt { color: var(--text-muted); }
+.today-lines dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+@keyframes stabilo { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+@media (max-width: 760px) {
+  /* Tombol + di menu bawah sudah mencatat, jadi tombol yang sama di atas tidak diulang. */
+  .today-header .page-actions, .today-header .currency-flag { display: none; }
+}
+@media (max-width: 370px) {
+  .today-figure { font-size: 56px; }
+  .today-figure[data-size="medium"] { font-size: 46px; }
+  .today-figure[data-size="long"] { font-size: 36px; }
+  .today-figure[data-size="huge"] { font-size: 28px; }
+}

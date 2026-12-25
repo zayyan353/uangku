@@ -24,6 +24,7 @@ import { backupFileCheckCopy, checkBackupFile, type BackupFileCheck } from './li
 import { measureStorageUsage } from './lib/storageUsage';
 import { describeFailure, failureClause } from './lib/failureText';
 import { readNewLook, writeNewLook } from './lib/newLook';
+import { longDay } from './lib/todayFigure';
 import { addressForPage, pageFromHash } from './lib/pageRoute';
 import { isQuickEntryHash, quickEntryFromHash, type QuickEntry } from './lib/quickEntry';
 import SpendingPaceChart from './components/SpendingPaceChart';
@@ -75,6 +76,7 @@ import EmergencyFundCard from './components/EmergencyFundCard';
 import type { CardTransfer } from './lib/cardTransfer';
 import DebtsCard from './components/DebtsCard';
 import SafeToSpendCard from './components/SafeToSpendCard';
+import TodayHero from './components/TodayHero';
 import PaySplitCard from './components/PaySplitCard';
 import UpcomingStrip from './components/UpcomingStrip';
 import SavingsGoalsCard from './components/SavingsGoalsCard';
@@ -1287,7 +1289,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     setBackupCheck({ name, check: checkBackupFile(text, { browser: blocked ? null : data, fullBackup, settingsNewer: categoryPreferences.newerVersion }) });
   }
   const backupCheckCopy = backupCheck && backupFileCheckCopy(backupCheck.check);
-  const titles: Record<Page, [string, string]> = newLook ? { today: ['Hari ini', ''], overview: ['Rencana', ''], wallets: ['Dompet', ''], transactions: ['Transaksi', ''], import: ['Impor mutasi', ''], guide: ['Panduan', ''] } : { today: ['', ''], overview: [greeting(sanitizeNickname(nickname)), 'Uangmu di mana-mana. Catatannya cukup di sini.'], wallets: ['Semua dompetmu.', 'Rekening dan e-wallet. Cash tidak dibukukan.'], transactions: ['Catatan kecil, lebih tenang.', 'Lihat uang yang masuk, keluar, dan berpindah.'], import: ['Biar file yang bantu.', 'Kurangi ketik satu-satu. Mulai dari mutasi rekening.'], guide: ['Cara pakai Uangku.', 'Semua fitur, langkah demi langkah. Cari nama tombol yang kamu lihat.'] };
+  const titles: Record<Page, [string, string]> = newLook ? { today: [longDay(clockDay), ''], overview: ['Rencana', ''], wallets: ['Dompet', ''], transactions: ['Transaksi', ''], import: ['Impor mutasi', ''], guide: ['Panduan', ''] } : { today: ['', ''], overview: [greeting(sanitizeNickname(nickname)), 'Uangmu di mana-mana. Catatannya cukup di sini.'], wallets: ['Semua dompetmu.', 'Rekening dan e-wallet. Cash tidak dibukukan.'], transactions: ['Catatan kecil, lebih tenang.', 'Lihat uang yang masuk, keluar, dan berpindah.'], import: ['Biar file yang bantu.', 'Kurangi ketik satu-satu. Mulai dari mutasi rekening.'], guide: ['Cara pakai Uangku.', 'Semua fitur, langkah demi langkah. Cari nama tombol yang kamu lihat.'] };
   function navigate(next: Page) {
     if (mutationInFlight.current || next === page) return;
     showPage(next);
@@ -1391,6 +1393,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const categoryUsageNow = useMemo(() => categoryManager ? categoryUsage(data) : {}, [categoryManager, data]);
   const categoryIncomeOnly = useMemo(() => categoryManager ? incomeOnlyCategories(data.state.entries) : [], [categoryManager, data]);
   const phoneOverview = mobileOverview && page === 'overview';
+  const currencyTabs = <div className="currency-tabs tab-group" role="group" aria-label="Mata uang">{shownCurrencyTabs.map(c => <button key={c.code} className={`currency-tab ${currency === c.code ? 'active' : ''}`} onClick={() => setCurrency(c.code)} aria-label={`${c.code === 'TRY' ? 'TL' : c.code} ${currencyName(c.code)}`} aria-pressed={currency === c.code}>{currencyFlag(c.code) && <span className="currency-flag" aria-hidden="true">{currencyFlag(c.code)}</span>}<span className="currency-code">{c.code === 'TRY' ? 'TL' : c.code}</span><span className="currency-label">{currencyName(c.code)}{!visibleCurrencies.includes(c.code) ? ' · riwayat' : ''}</span></button>)}</div>;
   const currencyManageButton = <button className="button secondary small currency-manage-button" onClick={openCurrencyManager}>Kelola mata uang</button>;
   // One control for the period: step a month, pick any month, or switch to the whole ledger.
   const periodAll = page === 'overview' ? cashflowPeriod === 'all' : page === 'transactions' ? historyPeriod === 'all' : false;
@@ -1621,12 +1624,13 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           className="notice warning"
           role="alert"
         >{categoryPreferences.error}</p>}
-        <div className="page-header">
+        <div className={page === 'today' ? 'page-header today-header' : 'page-header'}>
           <div>{page === 'overview' && !newLook &&
             <div className="eyebrow">Sedikit dicatat, banyak terbantu</div>}
             <h1 className="page-title">{titles[page][0]}</h1>
             {titles[page][1] && <p className="page-subtitle">{titles[page][1]}</p>}
           </div>
+          {page === 'today' && shownCurrencyTabs.length > 1 && currencyTabs}
           <div className="page-actions">{page === 'guide' ? null : page === 'wallets' ? <button
               className="button primary"
               onClick={() => openWallet('new')}
@@ -1661,11 +1665,12 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       {activeState.wallets.some(wallet => undatedWallets.has(wallet.id)) && <div className="notice warning">Ada tanggal posting yang belum diketahui. Saldo aktual dan laporan periode terkait belum dapat dianggap lengkap; nilai tersebut tetap ada pada saldo seluruh catatan.</div>}
       {!conflictInForm && saveProblem}
       {journalSetAside}
-      {!phoneOverview && banners}
-      {page !== 'import' && page !== 'guide' && !isReviewQueue && <div className="currency-toolbar"><div className="currency-tabs tab-group" role="group" aria-label="Mata uang">{shownCurrencyTabs.map(c => <button key={c.code} className={`currency-tab ${currency === c.code ? 'active' : ''}`} onClick={() => setCurrency(c.code)} aria-label={`${c.code === 'TRY' ? 'TL' : c.code} ${currencyName(c.code)}`} aria-pressed={currency === c.code}>{currencyFlag(c.code) && <span className="currency-flag" aria-hidden="true">{currencyFlag(c.code)}</span>}<span className="currency-code">{c.code === 'TRY' ? 'TL' : c.code}</span><span className="currency-label">{currencyName(c.code)}{!visibleCurrencies.includes(c.code) ? ' · riwayat' : ''}</span></button>)}</div>{!phoneOverview && currencyManageButton}{!phoneOverview && monthControl}</div>}
+      {!phoneOverview && page !== 'today' && banners}
+      {page !== 'import' && page !== 'guide' && page !== 'today' && !isReviewQueue && <div className="currency-toolbar">{currencyTabs}{!phoneOverview && currencyManageButton}{!phoneOverview && monthControl}</div>}
       {phoneOverview && balanceCard}
       {page === 'today' && <>
-        <SafeToSpendCard demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} postings={postingContext} />
+        <TodayHero demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} postings={postingContext} excluded={reportExcluded} />
+        {banners}
         <UpcomingStrip demo={data.demo} data={data} currency={currency} today={clockDay} templates={transactionTemplates.templates} postings={postingContext} onRecord={template => openTx(template.type, undefined, template)} />
         {pendingBanner}
         <section className="panel transactions-panel"><div className="panel-header"><div><h2>Transaksi terbaru</h2></div><button className="text-link" onClick={() => openHistory('all', 'month')}>Semua transaksi</button></div><TransactionTable entries={newestEntries.slice(0, 5)} state={state} data={data} onEdit={editEntry} onDetail={setAmountDetail} /></section>

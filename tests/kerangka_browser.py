@@ -510,8 +510,12 @@ def run_new_look(browser, args, output, mobile):
         expect(nav.get_by_role('button', name='Ringkasan', exact=True)).to_be_visible()
         assert stored() == [None, raw]
         choose('baru')
-        expect(title(page)).to_have_text('Hari ini')
+        # MW-365: the day is the title, and one figure comes first.
+        expect(title(page)).to_have_text(re.compile(r'^(Senin|Selasa|Rabu|Kamis|Jumat|Sabtu|Minggu), \d{1,2} \w+$'))
         assert stored() == ['on', raw]
+        hero = page.get_by_test_id('today-hero')
+        expect(hero.get_by_test_id('today-figure')).to_be_visible()
+        assert hero.bounding_box()['y'] < 400, 'The figure is not on the first screen'
         for name in ['Hari ini', 'Dompet', 'Transaksi', 'Rencana']:
             expect(nav.get_by_role('button', name=re.compile(f'^{name}'))).to_be_visible()
         expect(nav.get_by_role('button', name='Ringkasan', exact=True)).to_have_count(0)
