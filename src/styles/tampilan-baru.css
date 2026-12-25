@@ -46,7 +46,7 @@
 .today-caption-main { font-size: var(--text-xl); font-weight: 600; }
 .today-caption-more { display: flex; flex-wrap: wrap; gap: 0 16px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 /* MW-367: tagihan berikutnya dan transaksi hari ini. Baris polos bergaris bawah, tanpa kartu. */
-.today-section { max-width: 640px; margin-bottom: 32px; }
+.today-section { max-width: 760px; margin-bottom: 32px; }
 .today-section h2 { margin: 0 0 4px; font-size: 19px; font-weight: 600; letter-spacing: 0; }
 .today-section > .text-link { min-height: 44px; padding: 0; font-size: var(--text-base); }
 .today-rows { margin: 0; padding: 0; list-style: none; }
@@ -64,7 +64,7 @@
 .today-alerts .today-row-icon { color: var(--warning-text); }
 .today-empty { margin: 0; color: var(--text-muted); }
 /* MW-368: rekap minggu lalu, dibuka seperti story. Hijau tua di kedua tema, satu angka per halaman. */
-.week-story-open { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; max-width: 640px; min-height: 84px; margin-bottom: 32px; padding: 20px; border: 0; border-radius: var(--radius-xl); background: #173b31; color: #f7f8f3; font: inherit; font-size: 19px; font-weight: 600; line-height: 1.25; text-align: left; }
+.week-story-open { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; max-width: 760px; min-height: 84px; margin-bottom: 32px; padding: 20px; border: 0; border-radius: var(--radius-xl); background: #173b31; color: #f7f8f3; font: inherit; font-size: 19px; font-weight: 600; line-height: 1.25; text-align: left; }
 .week-story-pill { flex: none; padding: 12px 16px; border-radius: var(--radius-lg); background: var(--lime); color: #173b31; font-size: var(--text-xl); }
 .week-story-link { display: block; min-height: 44px; margin: -20px 0 24px; padding: 0; font-size: var(--text-base); }
 .modal:has(> .week-story) { background: #173b31; color: #f7f8f3; }
@@ -123,7 +123,7 @@ html[data-theme="dark"] .quick-save { background: var(--lime); color: #173b31; }
 .plan-others { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
 .plan-others button { min-height: 44px; padding: 8px 12px; border: 0; border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--text); font: inherit; font-size: var(--text-base); text-align: left; }
 /* MW-377: Dompet, satu total dan garis enam bulan per mata uang, lalu satu baris per dompet. */
-.money-block { max-width: 640px; margin-bottom: 32px; }
+.money-block { max-width: 760px; margin-bottom: 32px; }
 .money-total { margin: 0; color: var(--text-emphasis, var(--text)); font-size: 36px; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .money-line { display: block; width: 100%; max-width: 420px; aspect-ratio: 342 / 64; margin: 8px 0; overflow: visible; }
 .money-line polyline { fill: none; stroke: var(--text-emphasis, var(--text)); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -135,7 +135,7 @@ html[data-theme="dark"] .quick-save { background: var(--lime); color: #173b31; }
 .money-more .text-link { min-height: 44px; padding: 0; font-size: var(--text-base); }
 .money-sheet .field-help { margin: 4px 0 12px; }
 /* MW-378: Transaksi, satu kolom cari, tiga jenis, lalu catatan di bawah harinya. */
-.history-list { max-width: 640px; }
+.history-list { max-width: 760px; min-width: 0; }
 .history-top { display: flex; gap: 8px; }
 .history-top .search-input { min-width: 0; }
 .history-top .search-input input { width: 100%; height: 48px; border-radius: var(--radius-xl); font-size: var(--text-xl); }
@@ -175,4 +175,23 @@ html[data-theme="dark"] .quick-save { background: var(--lime); color: #173b31; }
   .quick-amount { font-size: 44px; }
   .quick-categories button { min-height: 60px; }
   .quick-keys button { min-height: 48px; }
+}
+@media (min-width: 761px) and (max-width: 1190px) {
+  /* Tanggal, mata uang, dan dua tombol muat di satu baris. */
+  .today-header .page-title { white-space: nowrap; }
+  .today-header .currency-flag { display: none; }
+}
+/* MW-379: iPad mendatar dan laptop, dua kolom. Urutannya sama dengan di HP, dari kiri ke kanan. */
+@media (min-width: 1001px) {
+  .today-page, .money-page, .plan-list:has([data-group="laporan"]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; align-items: start; }
+  .history-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 28%); gap: 48px; align-items: start; }
+  .plan-list:has([data-group="laporan"]) { grid-template-rows: auto 1fr; }
+  .plan-list > [data-group="laporan"] { grid-column: 2; grid-row: 1 / span 2; }
+  .plan-list:has([data-group="laporan"]) > :not([data-group]) { grid-column: 1 / -1; max-width: none; }
+  /* Di kolom yang sempit, tombol pengingat turun ke bawah tulisannya. */
+  .today-page :is(.backup-reminder, .demo-banner) { flex-wrap: wrap; }
+  .today-page .demo-banner-copy { flex-basis: 70%; }
+  .history-aside { position: sticky; top: 24px; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius-xl); }
+  .history-aside h2 { margin: 0 0 12px; font-size: 19px; font-weight: 600; letter-spacing: 0; }
+  .history-aside .filter-fields { display: grid; gap: 8px; }
 }

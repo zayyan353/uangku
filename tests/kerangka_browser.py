@@ -1290,13 +1290,16 @@ def run_history(browser, args, output, mobile):
         expect(page.get_by_test_id('history-empty-filtered')).to_be_visible()
         kind('Semua').click()
         expect(kind('Semua')).to_have_attribute('aria-pressed', 'true')
-        listing.get_by_role('button', name='Saring', exact=True).click()
+        # MW-379: next to the list on a wide screen, on a sheet on a phone.
+        if mobile:
+            listing.get_by_role('button', name='Saring', exact=True).click()
         sheet = page.get_by_test_id('history-filters')
         sheet.get_by_label('Filter kategori', exact=True).select_option('Transportasi')
         sheet.get_by_label('Urutan transaksi', exact=True).select_option('largest')
         page.screenshot(path=str(output / f'{label}-history-filters.png'), full_page=False)
-        sheet.get_by_role('button', name='Lihat 1 transaksi', exact=True).click()
-        expect(sheet).to_have_count(0)
+        if mobile:
+            sheet.get_by_role('button', name='Lihat 1 transaksi', exact=True).click()
+            expect(sheet).to_have_count(0)
         expect(chips).to_have_text(['Transportasi', 'Nominal terbesar'])
         expect(rows).to_have_count(1)
         # Without days to stand under, a row says its own date.
@@ -1354,6 +1357,49 @@ def run_history(browser, args, output, mobile):
         return {'name': f'{label}-history', 'status': 'passed', 'checks': ['MW-378 days and their sums', 'kinds, filters and chips', 'search', 'review queue', 'tools', 'privacy']}
     except Exception:
         page.screenshot(path=str(output / f'{label}-history-failure.png'), full_page=False)
+        raise
+    finally:
+        context.close()
+
+
+def run_wide(browser, args, output, mobile):
+    """MW-379: the four screens at the widths of an iPad and a laptop: two columns from 1001px, one below it, the header of
+    Hari ini on one line, and nothing outside its column."""
+    context, page, _raw = open_context(browser, mobile, main_fixture())
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    columns = {'': '.today-page > div', 'dompet': '.money-page > div', 'transaksi': '.history-page > *', 'rencana': '[data-group="bulan"], [data-group="laporan"]'}
+    try:
+        page.clock.set_fixed_time('2026-10-25T09:00:00Z')
+        page.goto(args.url, wait_until='networkidle')
+        page.evaluate("() => localStorage.setItem('uangku:new-look:v1', 'on')")
+        for width, height in [(820, 1180), (1024, 1366), (1180, 820), (1440, 900)]:
+            page.set_viewport_size({'width': width, 'height': height})
+            for address, parts in columns.items():
+                # The hash alone: see `open_address` in run_plan.
+                page.evaluate("address => { location.hash = address && `#/${address}`; }", address)
+                page.reload(wait_until='networkidle')
+                expect(page.locator(parts).first).to_be_visible()
+                where = f'{width}px #/{address}'
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'Horizontal page overflow at {where}'
+                boxes = page.locator(parts).evaluate_all('items => items.map(item => { const box = item.getBoundingClientRect(); return [box.left, box.right, box.top]; })')
+                if width > 1000:
+                    assert len(boxes) == 2 and boxes[0][1] <= boxes[1][0] and abs(boxes[0][2] - boxes[1][2]) < 2, (where, boxes)
+                else:
+                    assert len({round(box[0]) for box in boxes}) == 1, (where, boxes)
+                outside = page.locator(parts).evaluate_all("""items => items.flatMap(item => { const edge = item.getBoundingClientRect();
+                    return [...item.querySelectorAll('*')].filter(child => { const box = child.getBoundingClientRect(); return box.width && !child.closest('svg') && (box.right > edge.right + 1.5 || box.left < edge.left - 6); })
+                        .map(child => child.className || child.tagName); })""")
+                assert not outside, (where, outside[:5])
+                if not address:
+                    assert title(page).evaluate('item => item.getBoundingClientRect().height') < 40, f'The date wraps at {where}'
+                    tops = page.locator('.today-header :is(.currency-tab, .button)').evaluate_all('items => items.map(item => { const box = item.getBoundingClientRect(); return (box.top + box.bottom) / 2; })')
+                    assert max(tops) - min(tops) < 3, (where, tops)
+                page.screenshot(path=str(output / f'wide-{width}-{address or "hari-ini"}.png'), full_page=False)
+        assert not errors, errors
+        return {'name': 'wide-new-look', 'status': 'passed', 'checks': ['MW-379 two columns from 1001px', 'one column at 820px', 'nothing outside its column']}
+    except Exception:
+        page.screenshot(path=str(output / 'wide-failure.png'), full_page=False)
         raise
     finally:
         context.close()
@@ -1440,7 +1486,7 @@ def main():
         try:
             for mobile in [False, True]:
                 # One column keeps the cards as the stylesheet lays them out, so the press case is for wide screens.
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_money, run_history, *([run_quick_sheet] if mobile else [run_press_hold, run_press_target]), run_language, run_language_picker]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_money, run_history, *([run_quick_sheet] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:
