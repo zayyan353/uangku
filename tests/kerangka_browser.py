@@ -608,6 +608,69 @@ def run_new_look(browser, args, output, mobile):
         context.close()
 
 
+def run_today_calendar(browser, args, output, mobile):
+    """MW-366: finished days within a day's share are highlighted and joined, a tapped day says what went out, and
+    hidden amounts stay hidden. Reading never changes the ledger."""
+    label = 'mobile' if mobile else 'desktop'
+    wallet = WALLETS[0]
+    spent = lambda number, date, amount: {'id': f'cal-{number}', 'date': date, 'type': 'expense', 'walletId': wallet[0], 'amount': amount,
+                                          'category': 'Makan & minum', 'note': 'Synthetic lunch'}
+    context, page, raw = open_context(browser, mobile, ledger(
+        [spent(1, '2026-12-01', 5_000), spent(2, '2026-12-03', 25_000), spent(3, '2026-12-08', 10_000), spent(4, '2026-12-10', 90_000)], [wallet]))
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    try:
+        # Thursday; a limit of 3.100,00 over 31 days is 100,00 a day.
+        page.clock.set_fixed_time('2026-12-10T09:00:00Z')
+        page.goto(args.url, wait_until='networkidle')
+        currency = json.loads(raw)['state']['wallets'][0]['currency']
+        page.evaluate('([key, value]) => { localStorage.setItem("uangku:new-look:v1", "on"); localStorage.setItem(key, value); }',
+                      ['uangku:budget-total:v1', json.dumps({currency: 310_000}, separators=(',', ':'))])
+        page.reload(wait_until='networkidle')
+        calendar = page.get_by_test_id('today-calendar')
+        caption = calendar.get_by_test_id('today-caption')
+        expect(calendar).to_have_attribute('data-ready', 'true')
+        expect(calendar).to_have_attribute('data-source', 'total')
+        days = calendar.locator('.today-day')
+        states = days.evaluate_all('items => items.slice(0, 11).map(item => item.dataset.state)')
+        assert states == ['within', 'within', 'over', 'within', 'within', 'within', 'within', 'within', 'within', 'today', 'ahead'], states
+        joined = days.evaluate_all("items => items.slice(0, 9).map(item => (item.classList.contains('joins-before') ? '<' : '|') + (item.classList.contains('joins-after') ? '>' : '|'))")
+        # Tuesday 1 starts the month; Sunday 6 ends a row, so Monday 7 starts a new stroke.
+        assert joined == ['|>', '<|', '||', '|>', '<>', '<|', '|>', '<>', '<|'], joined
+        expect(caption).to_contain_text('8 dari 9 hari di bawah jatah')
+        for cell in [days.nth(0), days.nth(9)]:
+            area = cell.get_by_role('button').bounding_box()
+            assert area['width'] >= 40 and area['height'] >= 44, area
+        before = calendar.bounding_box()['height']
+        over = calendar.get_by_role('button', name=re.compile('^3 Des 2026: lewat jatah'))
+        over.click()
+        expect(over).to_have_attribute('aria-pressed', 'true')
+        expect(caption).to_contain_text('Kamis, 3 Desember')
+        expect(caption.locator('[data-spent]')).to_have_attribute('data-spent', '25000')
+        assert abs(calendar.bounding_box()['height'] - before) <= 1, 'The page moved when a day was tapped'
+        page.screenshot(path=str(output / f'{label}-today-calendar.png'), full_page=False)
+        over.click()
+        expect(caption).to_contain_text('8 dari 9 hari di bawah jatah')
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+        # Hidden amounts, and a week that starts on Sunday.
+        page.evaluate("""() => { localStorage.setItem('uangku:privacy:v1', 'on'); localStorage.setItem('uangku:week-start:v1', '{"first":"minggu"}'); }""")
+        page.reload(wait_until='networkidle')
+        expect(calendar).to_have_attribute('data-ready', 'true')
+        expect(calendar.locator('.today-weekdays > span').first).to_have_text('Min')
+        calendar.get_by_role('button', name=re.compile('^3 Des 2026')).click()
+        expect(caption).to_contain_text('Kamis, 3 Desember')
+        expect(caption.locator('[data-spent]')).to_have_count(0)
+        assert '250' not in caption.inner_text(), caption.inner_text()
+        assert page.evaluate('() => localStorage.getItem("uangku:v1")') == raw
+        assert not errors, errors
+        return {'name': f'{label}-today-calendar', 'status': 'passed', 'checks': ['MW-366 strokes', 'one line per tapped day', 'hidden amounts', 'week start']}
+    except Exception:
+        page.screenshot(path=str(output / f'{label}-today-calendar-failure.png'), full_page=False)
+        raise
+    finally:
+        context.close()
+
+
 def run_language(browser, args, output, mobile):
     """MW-326a (idea 49): with English chosen on this device, the shell shows its English text, follows React as
     the page changes, and goes back to Indonesian when the choice is cleared. The picker comes with the last part."""
@@ -690,7 +753,7 @@ def main():
         try:
             for mobile in [False, True]:
                 # One column keeps the cards as the stylesheet lays them out, so the press case is for wide screens.
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, *([] if mobile else [run_press_hold, run_press_target]), run_language, run_language_picker]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, *([] if mobile else [run_press_hold, run_press_target]), run_language, run_language_picker]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:

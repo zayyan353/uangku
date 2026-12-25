@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dailyAllowance, type DailyAllowanceQuery } from './dailyAllowance';
+import { dailyAllowance, plainMonth, strokeJoins, type DailyAllowanceQuery } from './dailyAllowance';
 import type { SourceDocument } from './sourceModel';
 
 // Sample data only.
@@ -30,8 +30,8 @@ describe('MW-363: dailyAllowance', () => {
     expect(result).toMatchObject({ perDay: 10_000_00, source: 'total', within: 8, judged: 9 });
     // Exactly the allowance is within it; a day without spending is too; today waits until it is over.
     expect(result.days.slice(0, 3)).toEqual([
-      { date: '2026-12-01', spent: 10_000_00, state: 'within' }, { date: '2026-12-02', spent: 10_001_00, state: 'over' }, { date: '2026-12-03', spent: 0, state: 'within' }]);
-    expect(result.days[9]).toEqual({ date: '2026-12-10', spent: 99_000_00, state: 'today' });
+      { date: '2026-12-01', spent: 10_000_00, outside: 0, state: 'within' }, { date: '2026-12-02', spent: 10_001_00, outside: 0, state: 'over' }, { date: '2026-12-03', spent: 0, outside: 0, state: 'within' }]);
+    expect(result.days[9]).toEqual({ date: '2026-12-10', spent: 99_000_00, outside: 0, state: 'today' });
     expect(result.days[10].state).toBe('ahead');
     expect(result.days).toHaveLength(31);
   });
@@ -41,7 +41,8 @@ describe('MW-363: dailyAllowance', () => {
     const result = ask(rows, { totalLimit: 400_000_00 });
     // (400.000 - 90.000) / 31 days.
     expect(result.perDay).toBe(10_000_00);
-    expect(result.days[4]).toEqual({ date: '2026-12-05', spent: 5_000_00, state: 'within' });
+    // The day still says what else went out, so a rent day does not read as a day without spending.
+    expect(result.days[4]).toEqual({ date: '2026-12-05', spent: 5_000_00, outside: 90_000_00, state: 'within' });
     // Before the rent is paid, its usual amount is already set aside.
     expect(ask(rows.slice(0, 3), { totalLimit: 400_000_00, today: '2026-12-03' }).perDay).toBe(10_000_00);
   });
@@ -51,6 +52,7 @@ describe('MW-363: dailyAllowance', () => {
     const result = ask(rows, { categoryLimits: { 'Makan & minum': 200_000_00, Transportasi: 110_000_00 } });
     expect(result).toMatchObject({ perDay: 10_000_00, source: 'categories' });
     expect(result.days.slice(0, 3).map(day => day.state)).toEqual(['within', 'within', 'over']);
+    expect(result.days[1]).toMatchObject({ spent: 0, outside: 50_000_00 });
     // The limit on all spending comes first when both exist.
     expect(ask(rows, { totalLimit: 620_000_00, categoryLimits: { 'Makan & minum': 1_00 } })).toMatchObject({ perDay: 20_000_00, source: 'total' });
   });
@@ -85,5 +87,25 @@ describe('MW-363: dailyAllowance', () => {
     const past = ask([['2026-11-01', 1_00], ['2026-11-30', 90_000_00]], { month: '2026-11', totalLimit: 300_000_00 });
     expect(past).toMatchObject({ perDay: 10_000_00, within: 29, judged: 30 });
     expect(() => ask([], { month: '2026-13' })).toThrow('Bulan jatah harian tidak valid.');
+  });
+});
+
+describe('MW-366: the highlighted calendar', () => {
+  const day = (date: string, state: 'within' | 'over' | 'today' = 'within') => ({ date: `2026-12-${date}`, state });
+  const text = (joins: { before: boolean; after: boolean }[]) => joins.map(({ before, after }) => `${before ? '<' : '|'}${after ? '>' : '|'}`).join(' ');
+
+  it('joins neighbouring days into one stroke, and starts a new one on every row', () => {
+    // 5 December 2026 is a Saturday, 6 a Sunday, 7 a Monday.
+    const days = [day('04'), day('05'), day('06'), day('07'), day('08', 'over'), day('09'), day('10', 'today')];
+    expect(text(strokeJoins(days, 'senin'))).toBe('|> <> <| || || || ||');
+    expect(text(strokeJoins(days, 'minggu'))).toBe('|> <| |> <| || || ||');
+    expect(text(strokeJoins(days, 'sabtu'))).toBe('|| |> <> <| || || ||');
+  });
+
+  it('shows the dates of the month before the ledger is read', () => {
+    const days = plainMonth('2028-02-10');
+    expect(days).toHaveLength(29);
+    expect(days[8]).toEqual({ date: '2028-02-09', spent: 0, outside: 0, state: 'unjudged' });
+    expect(days.slice(9, 11).map(item => item.state)).toEqual(['today', 'ahead']);
   });
 });

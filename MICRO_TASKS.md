@@ -10227,3 +10227,13 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   dengan perbaikan 0 dari 240. Lebar 390 dan 820 dengan build lama: 0 dari 326 dan 0 dari 150.
   Skenario `cashflow_browser.py` yang gagal sekarang ikut mencetak 60 kejadian terakhir di halaman.
   *Belum terbukti:* Safari di perangkat asli.
+
+- [x] **MW-366 — Kalender stabilo di Hari ini** (M)
+  Kalender bulan ini di bawah angka besar, hanya di tampilan baru. Hari yang belanjanya di bawah jatah distabilo, dan yang
+  berurutan menyambung jadi satu garis per baris. Hari yang lewat jatah dibiarkan kosong. Menekan satu hari menampilkan
+  yang keluar hari itu; tagihan rutin dan belanja di luar anggaran kategori disebut terpisah sebagai "Di luar jatah".
+  Hitungannya dari MW-363. Minggu dimulai dari pilihan "Hari awal minggu". Hanya dibaca, tidak ada yang disimpan.
+  Keputusan agen, mudah diubah: tanpa anggaran dan tanpa catatan bulan lalu, kalender tampil polos dengan satu kalimat
+  petunjuk; pengingat cadangan pindah ke bawah kalender.
+  *Tes:* `dailyAllowance.test.ts` (sambungan garis, tanggal polos, di luar jatah), `run_today_calendar` di
+  `kerangka_browser.py`.

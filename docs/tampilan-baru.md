@@ -38,7 +38,7 @@ rancangan ini yang berlaku untuk tampilan baru. Aturan lain di panduan itu tetap
 ### Tahap 2: layar Hari ini
 
 - [x] **MW-365** Tanggal dan satu angka besar "Aman dipakai hari ini".
-- [ ] **MW-366** Kalender stabilo.
+- [x] **MW-366** Kalender stabilo.
 - [ ] **MW-367** Tagihan berikutnya dan transaksi hari ini.
 - [ ] **MW-368** Rekap mingguan yang dibuka seperti story.
 - [ ] **MW-369** Peringatan (saldo minimum, pengeluaran gak biasa, anggaran hampir habis)
@@ -156,8 +156,11 @@ Pilihan "Sederhana" dan "Lengkap" tidak dipakai di tampilan baru. Di tampilan la
 - MW-364: pilihannya disimpan per perangkat di `uangku:new-look:v1` (`src/lib/newLook.ts`). Di
   kode, layar Hari ini adalah halaman `today`, sedangkan Rencana adalah halaman lama `overview`
   dengan nama dan alamat baru (`#/rencana`), jadi semua hitungan Ringkasan tetap jalan. Isi Hari
-  ini masih sementara: kartu "Akan datang" dan transaksi terbaru yang lama. MW-366 dan MW-367
+  ini masih sementara: kartu "Akan datang" dan transaksi terbaru yang lama. MW-367
   menggantinya. Impor mutasi sementara ada di menu akun dan sidebar.
 - MW-363: menghitung satu bulan dari 10.000 catatan makan sekitar 0,2 detik di mesin kerja,
-  hampir semuanya untuk mencari tagihan rutin (`detectRecurring`). Di MW-366, hitung sesudah
-  angka besar tampil supaya layar Hari ini tetap langsung terbuka.
+  hampir semuanya untuk mencari tagihan rutin (`detectRecurring`). Kalender (MW-366) menggambar
+  tanggalnya dulu, lalu stabilonya menyusul (`useDeferredValue`).
+- MW-366: kalender memakai batas anggaran asli, bukan batas yang sudah ditambah sisa bulan lalu.
+  "Jatah rata-rata sehari" di bawah kalender beda dengan "Jatah hari ini" di hitungan angka besar:
+  yang pertama dari anggaran sebulan, yang kedua dari uang bebas tadi pagi.

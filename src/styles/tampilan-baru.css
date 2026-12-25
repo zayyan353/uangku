@@ -21,6 +21,30 @@
 .today-lines > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .today-lines dt { color: var(--text-muted); }
 .today-lines dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+/* MW-366: kalender bulan ini. Hari di bawah jatah distabilo, dan yang berurutan menyambung jadi satu garis per baris. */
+.today-calendar { max-width: 420px; margin-bottom: 32px; }
+.today-weekdays, .today-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; text-align: center; }
+.today-weekdays { padding-bottom: 4px; color: var(--text-muted); font-size: var(--text-sm); }
+.today-day { position: relative; height: 44px; isolation: isolate; }
+.today-day.starts-2 { grid-column-start: 2; }
+.today-day.starts-3 { grid-column-start: 3; }
+.today-day.starts-4 { grid-column-start: 4; }
+.today-day.starts-5 { grid-column-start: 5; }
+.today-day.starts-6 { grid-column-start: 6; }
+.today-day.starts-7 { grid-column-start: 7; }
+.today-day-number { position: relative; z-index: 1; display: grid; place-items: center; width: 100%; height: 100%; padding: 0; border: 0; border-radius: var(--radius-lg); background: transparent; color: var(--text); font: inherit; font-size: var(--text-xl); font-variant-numeric: tabular-nums; }
+.today-day:is(.is-ahead, .is-before) .today-day-number { color: var(--text-muted); }
+.today-day.is-today .today-day-number { box-shadow: inset 0 0 0 2px var(--text-emphasis, var(--text)); font-weight: 600; }
+.today-day-number[aria-pressed="true"] { font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.today-day.is-within::before { content: ''; position: absolute; z-index: 0; inset: 8px 4px; background: var(--stabilo); border-radius: var(--radius-sm) var(--radius-xl) var(--radius-md) var(--radius-xl); transform-origin: left; }
+.today-day.joins-before::before { left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.today-day.joins-after::before { right: -1px; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.today-day.is-new::before { animation: stabilo var(--motion-mark) var(--ease) backwards; }
+/* Tingginya tetap, jadi layar tidak bergeser waktu satu hari ditekan. */
+.today-caption { min-height: 56px; padding-top: 8px; }
+.today-caption p { margin: 0; line-height: 1.5; }
+.today-caption-main { font-size: var(--text-xl); font-weight: 600; }
+.today-caption-more { display: flex; flex-wrap: wrap; gap: 0 16px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 @keyframes stabilo { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 @media (max-width: 760px) {
