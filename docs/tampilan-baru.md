@@ -1,0 +1,139 @@
+# Tampilan baru: daftar kerja
+
+Dibuat 25 Desember 2026 (MW-362) atas permintaan pemilik: Uangku dibuat terasa seperti
+aplikasi keuangan yang simpel tapi lengkap, sedikit tulisan, dan enak dibuka tiap hari.
+Pekerjaannya dicicil. File ini tempat melanjutkan kalau sesi terputus.
+
+## Cara melanjutkan
+
+1. Baca file ini sampai habis, lalu `AGENTS.md`.
+2. Ambil tugas pertama yang belum dicentang di bawah. Satu tugas satu PR.
+3. Selesai satu tugas: centang di sini dan catat hasilnya di `MICRO_TASKS.md`, dalam
+   commit yang sama. Isi "Catatan terakhir" di paling bawah kalau ada yang menggantung.
+4. Urutan boleh ditukar hanya kalau tugasnya tidak bergantung pada yang di atasnya.
+
+## Keputusan pemilik (25 Desember 2026)
+
+- Arah tampilan di bagian "Rancangan" disetujui sesudah pemilik mencoba contohnya.
+- Tidak ada fitur yang dibuang. Pembagian tempatnya ada di "Peta fitur".
+- Tampilan lama tetap bisa dipilih sampai pemilik bilang yang baru sudah pas. Menghapus
+  tampilan lama menunggu jawaban pemilik.
+- Aturan jatah harian di bagian "Jatah harian" disetujui.
+- Dikerjakan dicicil, dengan daftar ini sebagai pegangan.
+
+Kalau rancangan ini berbeda dengan `docs/panduan-desain.md` (misalnya isi menu bawah),
+rancangan ini yang berlaku untuk tampilan baru. Aturan lain di panduan itu tetap dipakai.
+
+## Daftar tugas
+
+### Tahap 1: fondasi
+
+- [x] **MW-362** Daftar kerja ini.
+- [ ] **MW-363** Hitungan jatah harian: hari mana yang dapat stabilo. Hanya hitungan dan
+  tes, belum ada tampilan.
+- [ ] **MW-364** Pilihan "Tampilan baru" di menu akun, mati secara bawaan, dan menu bawah
+  baru: Hari ini, Dompet, +, Transaksi, Rencana. Selama belum selesai, Rencana berisi
+  semua kartu Ringkasan lama, jadi tidak ada yang hilang sejak awal.
+
+### Tahap 2: layar Hari ini
+
+- [ ] **MW-365** Tanggal dan satu angka besar "Aman dipakai hari ini".
+- [ ] **MW-366** Kalender stabilo.
+- [ ] **MW-367** Tagihan berikutnya dan transaksi hari ini.
+- [ ] **MW-368** Rekap mingguan yang dibuka seperti story.
+- [ ] **MW-369** Peringatan (saldo minimum, pengeluaran gak biasa, anggaran hampir habis)
+  yang muncul hanya kalau terjadi.
+
+### Tahap 3: mencatat
+
+- [ ] **MW-370** Lembar catat cepat: angka, kategori, simpan.
+- [ ] **MW-371** "Lengkapi" untuk isian lain, serta pindah uang, template, dan impor
+  mutasi dari tombol +.
+
+### Tahap 4: Rencana
+
+- [ ] **MW-372** Daftar satu baris satu angka, dan halaman isi untuk tiap baris.
+- [ ] **MW-373** Isi "Bulan ini".
+- [ ] **MW-374** Isi "Jangka panjang".
+- [ ] **MW-375** Isi "Laporan".
+- [ ] **MW-376** Tombol "fitur lain" untuk yang belum dipakai.
+
+### Tahap 5: halaman lain
+
+- [ ] **MW-377** Dompet.
+- [ ] **MW-378** Transaksi.
+- [ ] **MW-379** iPad dan laptop.
+
+### Tahap 6: merapikan
+
+- [ ] **MW-380** Tema gelap, kontras tinggi, huruf besar, layar 320px, dan mode privasi.
+- [ ] **MW-381** Panduan mengikuti tampilan baru dan tidak lagi terbuka semua sekaligus
+  (sekarang sekitar 58 layar di iPhone).
+- [ ] **MW-382** Perbaikan kartu yang ikut dipakai: batang Rekap mingguan tidak sejajar
+  (batang dengan nama bulan naik 14px) dan angka Rekap bulanan tidak rata kanan.
+- [ ] **MW-383** Tes "Patungan" yang kadang gagal di WebKit (tombol "Hapus patungan" tidak
+  muncul sesudah "Ubah patungan" ditekan). Penyebabnya belum diketahui.
+
+### Tahap 7: ganti
+
+- [ ] **MW-384** Tampilan baru jadi bawaan. **Tunggu pemilik** mencobanya di iPhone.
+- [ ] **MW-385** Tampilan lama dihapus. **Tunggu pemilik.**
+
+## Rancangan
+
+Satu gagasan: stabilo di atas kalender. Hari yang belanjanya di bawah jatah dicoret
+stabilo, dan hari yang berurutan menyambung jadi satu garis. Hari yang lewat jatah dibiarkan
+kosong: tidak merah, tidak ada hitungan yang kembali ke nol, tidak ada kalimat yang
+menyalahkan.
+
+- **Warna:** latar `#f7f8f3`, hijau tua `#173b31`, stabilo `#d5ee96`, teks `#1b2b23`, teks
+  pendamping `#52634f`, garis `#e3e7dc`. Pakai token yang sudah ada kalau nilainya sama.
+- **Huruf:** font sistem. Angka utama 68px berat 600; judul halaman 28px; judul bagian
+  19px; isi 16px; keterangan 14px; label menu bawah 12px. Angka memakai `tabular-nums`.
+- **Hari ini**, dari atas: tanggal dan foto profil; "Aman dipakai hari ini" dengan angka
+  besar yang distabilo; kalender bulan ini (kotak 44px, hari ini bergaris tepi, hari yang
+  ditekan menampilkan pengeluarannya dalam satu baris); tombol rekap mingguan; tagihan
+  berikutnya dengan kotak centang; transaksi hari ini.
+- **Lembar catat:** angka besar, empat kategori yang paling sering dipakai, papan angka,
+  Simpan. Sesudah tersimpan, angka besar turun dan muncul satu kalimat, misalnya
+  "Tercatat. Masih ada ₺335".
+- **Rekap mingguan:** layar hijau tua, tiga halaman, satu angka per halaman.
+- **Rencana:** tiap baris berisi nama, satu angka, dan bilah kemajuan kalau ada targetnya.
+- **Tulisan:** satu keterangan paling banyak satu kalimat. Penjelasan cara menghitung
+  pindah ke halaman isi atau Panduan.
+- **Gerak:** hanya sapuan stabilo, angka yang berubah, dan lembar yang muncul. Semuanya
+  mati di `prefers-reduced-motion`.
+
+## Jatah harian
+
+- Jatah sehari = batas seluruh pengeluaran bulan itu dibagi jumlah hari dalam bulan.
+- Tanpa batas seluruh pengeluaran, dipakai jumlah batas per kategori. Tanpa keduanya,
+  dipakai rata-rata belanja harian tiga bulan penuh sebelumnya.
+- Tagihan rutin tidak dihitung, baik di belanja maupun di jatah, supaya tanggal bayar
+  sewa tidak otomatis lewat jatah.
+- Pindah uang antar dompet sendiri dan transaksi yang dikecualikan dari laporan tidak
+  dihitung.
+- Tiap mata uang dihitung sendiri. Hari ini baru dinilai sesudah harinya selesai.
+- Tanpa anggaran dan tanpa cukup riwayat, tidak ada hari yang dinilai.
+
+Angka besar "Aman dipakai hari ini" tetap memakai hitungan "Aman dibelanjakan" yang sudah
+ada (saldo dikurangi yang sudah disisihkan, dibagi sisa hari).
+
+## Peta fitur
+
+| Tempat | Isi |
+| --- | --- |
+| Hari ini | Aman dibelanjakan, kalender stabilo, hari tanpa jajan, tagihan berikutnya dan rutin, transaksi hari ini, rekap mingguan, peringatan |
+| Tombol + | Catat transaksi, pindah uang, template, impor mutasi, foto bukti, tag, sub-kategori, lokasi |
+| Dompet | Saldo, kelompok dompet, cek saldo, grafik saldo, saldo minimum, kekayaan bersih, portofolio, bunga dan deposito, mata uang, kunci bulan |
+| Transaksi | Riwayat, cari dan saring, kategori otomatis, kelola dan ikon kategori, transfer antar dompet, pecah struk, kecualikan dari laporan, cek kerapian, unduh CSV |
+| Rencana: bulan ini | Anggaran bulanan, mingguan, per tag atau dompet, 50/30/20, target hemat, pantau tempat belanja, kartu kredit, tagihan rutin, jatuh tempo ke kalender, periode gajian, pembagi gaji |
+| Rencana: jangka panjang | Target tabungan, dana darurat, utang dan cicilan, patungan, biaya semester, acara dan trip, kebebasan finansial, aturan nabung, tantangan 52 minggu, pembulatan |
+| Rencana: laporan | Rekap bulanan dan tahunan, tren, kalender setahun, rasio tabungan, tempat teratas dan tempat yang sering didatangi, pemasukan per sumber, perkiraan saldo dan pemasukan, umur uang, biaya hidup per hari, pengeluaran gak biasa, inflasi pribadi, refleksi bulanan, harga per pakai, harga dalam jam kerja, laporan buatan sendiri, ringkasan untuk AI dan diagram arus |
+| Foto profil | Profil, cadangan dan pemulihan, balikin, privasi, bahasa, tema dan ukuran huruf, Panduan, pasang di HP |
+
+Pilihan "Sederhana" dan "Lengkap" tidak dipakai di tampilan baru. Di tampilan lama tetap ada.
+
+## Catatan terakhir
+
+Belum ada yang menggantung.
