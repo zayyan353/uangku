@@ -10155,3 +10155,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `category_browser.py` full-backup (menu bagikan mengirim cadangan lengkap) tetap berlaku; kasus qr-transfer di
   `kerangka_browser.py` dan `qrTransfer.test.ts` ikut dihapus karena fiturnya tidak ada lagi.
   *Belum terbukti:* AirDrop dari iPhone dan iPad sungguhan.
+
+- [x] **MW-362 — Daftar kerja tampilan baru** (XS)
+  Keputusan pemilik 25 Desember 2026: Uangku dirancang ulang supaya simpel, sedikit tulisan, dan enak dibuka tiap hari,
+  tanpa membuang fitur, dan dikerjakan dicicil. Daftar tugas (MW-363 sampai MW-385), keputusan, rancangan, aturan jatah
+  harian, dan peta semua fitur ada di `docs/tampilan-baru.md`. Hasil tiap tugas tetap dicatat di file ini.
+  *Tes:* tidak ada kode yang berubah.
