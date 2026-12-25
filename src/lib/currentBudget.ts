@@ -1,6 +1,6 @@
 import { budgetAlert, type BudgetAlert } from './budgets';
 import { rollBudgetLimits } from './budgetRollover';
-import { buildCashflowReport } from './cashflowReport';
+import { buildCashflowReport, type CashflowReport } from './cashflowReport';
 import type { Currency } from './finance';
 import { previousMonth } from './historyView';
 import { payPeriodOf } from './payPeriod';
@@ -22,13 +22,8 @@ export interface CurrentBudgetQuery {
   excluded?: ReportExclusions;
 }
 
-/**
- * MW-369: the one budget warning of the running month, or of the pay period when a payday is set. Rencana can show any
- * month and one wallet; this is always today's budget over all accounts of the currency, by the same rules.
- */
-export function currentBudgetAlert(data: SourceDocument, query: CurrentBudgetQuery): BudgetAlert | null {
-  const { currency, today, limits, totalLimit, payDay = 1, rollover, splits, excluded } = query;
-  if (!limits && totalLimit === undefined) return null;
+function readCurrent(data: SourceDocument, query: CurrentBudgetQuery) {
+  const { currency, today, limits, payDay = 1, rollover, splits, excluded } = query;
   const startDay = payDay > 1 ? payDay : undefined;
   const month = startDay ? payPeriodOf(today, startDay).month : today.slice(0, 7);
   const read = (at: string) => buildCashflowReport(data, { currency, month: at, today, period: 'month', startDay, splits, excluded });
@@ -36,5 +31,29 @@ export function currentBudgetAlert(data: SourceDocument, query: CurrentBudgetQue
   if (report.notStarted) return null;
   const earlier = rollover && limits ? previousMonth(month) : null, last = earlier ? read(earlier) : null;
   const active = limits && last && !last.notStarted ? rollBudgetLimits(limits, last.categoryTotals).limits : limits;
-  return budgetAlert(report.categoryTotals, active, report.categoryExpenseTotal, totalLimit, month, today);
+  return { month, report, active };
+}
+
+/**
+ * MW-369: the one budget warning of the running month, or of the pay period when a payday is set. Rencana can show any
+ * month and one wallet; this is always today's budget over all accounts of the currency, by the same rules.
+ */
+export function currentBudgetAlert(data: SourceDocument, query: CurrentBudgetQuery): BudgetAlert | null {
+  if (!query.limits && query.totalLimit === undefined) return null;
+  const now = readCurrent(data, query);
+  return now && budgetAlert(now.report.categoryTotals, now.active, now.report.categoryExpenseTotal, query.totalLimit, now.month, query.today);
+}
+
+/**
+ * MW-373: this month's spending against the budget as one figure: the limit on all spending where there is one,
+ * otherwise the category limits together with what those categories spent. `limit` is null without a budget.
+ */
+export function currentBudget(data: SourceDocument, query: CurrentBudgetQuery): { spent: number; limit: number | null; report: CashflowReport } | null {
+  const now = readCurrent(data, query);
+  if (!now) return null;
+  const { report, active } = now;
+  if (query.totalLimit !== undefined) return { spent: report.categoryExpenseTotal, limit: query.totalLimit, report };
+  if (!active || !Object.keys(active).length) return { spent: report.categoryExpenseTotal, limit: null, report };
+  const spent = report.categoryTotals.reduce((sum, [name, amount]) => Object.hasOwn(active, name) ? sum + amount : sum, 0);
+  return { spent, limit: Object.values(active).reduce((sum, limit) => sum + limit, 0), report };
 }

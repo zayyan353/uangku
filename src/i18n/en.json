@@ -5622,5 +5622,9 @@
 "Uang masuk dan keluar": "Money in and out",
 "Tren per bulan": "Monthly trend",
 "Kalender setahun": "Year calendar",
-"Perkiraan pemasukan": "Income forecast"
+"Perkiraan pemasukan": "Income forecast",
+"{0} lewat batas": "{0} over the limit",
+"{0} anggaran": "{0} budgets",
+"Keinginan {0}%": "Wants {0}%",
+"{0} target": "{0} targets"
 }

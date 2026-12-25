@@ -54,7 +54,7 @@ rancangan ini yang berlaku untuk tampilan baru. Aturan lain di panduan itu tetap
 
 - [x] **MW-372** Daftar satu baris per bagian, dan halaman isi untuk tiap baris. Angka dan bilahnya
   menyusul di MW-373 sampai MW-375.
-- [ ] **MW-373** Isi "Bulan ini".
+- [x] **MW-373** Angka dan bilah untuk "Bulan ini".
 - [ ] **MW-374** Isi "Jangka panjang".
 - [ ] **MW-375** Isi "Laporan".
 - [ ] **MW-376** Tombol "fitur lain" untuk yang belum dipakai.
@@ -157,6 +157,9 @@ Pilihan "Sederhana" dan "Lengkap" tidak dipakai di tampilan baru. Di tampilan la
   kode, layar Hari ini adalah halaman `today`, sedangkan Rencana adalah halaman lama `overview`
   dengan nama dan alamat baru (`#/rencana`), jadi semua hitungan Ringkasan tetap jalan. Impor
   mutasi sementara ada di menu akun dan sidebar.
+- MW-373: angka tiap baris dari `PLAN_FIGURES` di `src/hooks/usePlanFigures.ts`, satu fungsi per baris,
+  memakai hitungan yang sama dengan kartunya. Angkanya mengisi tombol yang sudah ada, bukan mengganti
+  tombolnya, supaya tekanan tidak hilang. Baris tanpa angka: Jatuh tempo ke kalender, Pembagi gaji.
 - MW-372: daftar barisnya di `src/lib/planRows.ts`, alamatnya `#/rencana/<id>`. Isi tiap baris adalah
   kartu lama dari `planCards` di `App.tsx`, yang juga dipakai Ringkasan lama. Kelompok "Dompet dan
   kategori" sementara, sampai MW-377 dan MW-378. Nama barisnya di properti `label`, karena teks di

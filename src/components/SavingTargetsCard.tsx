@@ -1,11 +1,9 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { buildCashflowReport } from '../lib/cashflowReport';
-import { UNCATEGORIZED } from '../lib/categorySettings';
 import type { Currency } from '../lib/finance';
-import { monthLabel, previousMonth } from '../lib/historyView';
+import { monthLabel } from '../lib/historyView';
 import { putSavingTarget, removeSavingTarget, savingTargetProgress, SAVING_BASE_MONTHS, SAVING_PERCENT_MAX, SAVING_PERCENT_MIN,
   SAVING_TARGETS_MAX, type SavingTarget, type SavingTargetProgress } from '../lib/savingTargets';
-import type { ReceiptSplits } from '../lib/receiptSplits';
+import { readMonths } from '../lib/savingTargetMonths';
 import type { SourceDocument } from '../lib/sourceModel';
 import { useSavingTargets } from '../hooks/useSavingTargets';
 import { useReceiptSplits } from '../hooks/useReceiptSplits';
@@ -31,30 +29,6 @@ const STATE_TEXT: Record<SavingTargetProgress['state'], string> = {
   fast: 'Lebih cepat dari jadwal',
   over: 'Lewat batas',
 };
-
-interface Model { earlier: Array<Array<[string, number]>>; current: Map<string, number>; categories: string[]; day: number; days: number }
-
-function readMonths(data: SourceDocument, currency: Currency, today: string, splits?: ReceiptSplits): Model | null {
-  const month = today.slice(0, 7);
-  const report = buildCashflowReport(data, { currency, month, today, period: 'month', splits });
-  if (report.notStarted) return null;
-  const earlier: Array<Array<[string, number]>> = [];
-  let cursor: string | null = month;
-  for (let step = 0; step < SAVING_BASE_MONTHS && cursor; step += 1) {
-    cursor = previousMonth(cursor);
-    const past = cursor ? buildCashflowReport(data, { currency, month: cursor, today, period: 'month', splits }) : null;
-    if (!past || past.notStarted) break;
-    earlier.push(past.categoryTotals);
-  }
-  const names = new Set<string>();
-  for (const totals of earlier) for (const [name, amount] of totals) if (amount > 0 && name !== UNCATEGORIZED) names.add(name);
-  const [year, index] = month.split('-').map(Number);
-  return {
-    earlier, current: new Map(report.categoryTotals),
-    categories: [...names].sort((a, b) => a.localeCompare(b, 'id-ID')),
-    day: Number(today.slice(8, 10)), days: new Date(Date.UTC(year, index, 0)).getUTCDate(),
-  };
-}
 
 function TargetsBody({ data, currency, today }: Omit<Props, 'demo'>) {
   const { hidden } = usePrivacyAmounts();

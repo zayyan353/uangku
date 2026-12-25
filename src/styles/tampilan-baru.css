@@ -107,7 +107,15 @@
 html[data-theme="dark"] .quick-save { background: var(--lime); color: #173b31; }
 :is(.quick-categories, .quick-keys) svg { width: var(--icon-md); height: var(--icon-md); }
 /* MW-372: Rencana, satu baris per bagian, dan halaman isinya. */
-.plan-row { min-height: 56px; color: var(--text-muted); }
+.plan-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px 12px; min-height: 60px; color: var(--text-muted); }
+.plan-row > svg { grid-area: 1 / 3; }
+.plan-row-figure { grid-area: 1 / 2; min-width: 0; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
+.plan-bar { grid-area: 2 / 1 / 3 / -1; display: block; width: 100%; height: 8px; border: 0; border-radius: var(--radius-pill); background: var(--line); overflow: hidden; appearance: none; }
+.plan-bar::-webkit-progress-bar { background: var(--line); }
+.plan-bar::-webkit-progress-value { background: var(--stabilo); border-radius: var(--radius-pill); }
+.plan-bar::-moz-progress-bar { background: var(--stabilo); border-radius: var(--radius-pill); }
+.plan-bar.is-over::-webkit-progress-value { background: var(--text-muted); }
+.plan-bar.is-over::-moz-progress-bar { background: var(--text-muted); }
 .plan-row strong { color: var(--text); }
 .plan-row svg { flex: none; width: var(--icon-md); height: var(--icon-md); }
 .plan-detail { display: flex; flex-direction: column; gap: 16px; max-width: 760px; }
