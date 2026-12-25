@@ -88,10 +88,12 @@ body:has(.modal-backdrop) .toast { bottom: auto; top: 18px; z-index: var(--z-toa
 
 /* MW-315: satu bentuk untuk semua tombol bilah atas, termasuk avatar akun. */
 .topbar .account-trigger { width: 44px; height: 44px; border-radius: var(--radius-md); }
-.topbar-brand { display: none; flex: 1 1 auto; align-items: center; gap: 8px; min-width: 0; min-height: 44px; color: var(--text-emphasis, var(--text)); text-decoration: none; }
-.topbar-brand .brand-mark { width: 32px; height: 32px; border-radius: var(--radius-md); font-size: 22px; flex-shrink: 0; }
+.topbar-brand { display: none; flex: 1 1 auto; align-items: center; gap: 8px; min-width: 0; height: 44px; flex-wrap: wrap; overflow: hidden; color: var(--text-emphasis, var(--text)); text-decoration: none; }
+.topbar-brand > span { flex: none; }
+.topbar-brand .brand-mark { width: 32px; height: 32px; margin: 6px 0; border-radius: var(--radius-md); font-size: 22px; flex-shrink: 0; }
 .topbar-brand .brand-mark > span { width: 4px; height: 4px; right: 6px; top: 6px; }
-.topbar-brand-name { font-size: 20px; font-weight: 700; letter-spacing: -.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* MW-380: di layar 320px namanya tidak muat; ia turun ke baris yang tersembunyi, bukan jadi “u…”. */
+.topbar-brand-name { font-size: 20px; font-weight: 700; letter-spacing: -.5px; white-space: nowrap; }
 
 /* ===== Kerangka 5.10–5.11 ===== */
 .bottom-note-end { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }

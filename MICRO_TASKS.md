@@ -10361,3 +10361,12 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   terbuka di samping daftar. Di iPad tegak tetap satu kolom selebar layar, dan kepala Hari ini muat di satu baris.
   Batas lebar baru: min-width 1001px, pasangan max-width 1000px yang sudah ada.
   *Tes:* `run_wide` di `kerangka_browser.py`, di lebar 820, 1024, 1180, dan 1440.
+
+- [x] **MW-380 — Keterbacaan tampilan baru** (M)
+  Diperiksa di sembilan keadaan. Kontras teks sudah lolos di semuanya dan tidak ada yang keluar layar. Yang dibetulkan:
+  stabilo di kalender, kategori terpilih, dan bilah anggaran hilang di mode warna paksa (Kontras Tinggi Windows); kata
+  terpotong di tengah, misalnya "Transport-asi" di lembar catat pada layar 375px dan "Anggara-n" di Rencana dengan huruf
+  besar; judul bagian tidak ikut membesar; dan nama Uangku di 320px tampil "u…", juga di tampilan lama. Mode privasi tidak
+  perlu diubah.
+  Keputusan agen, mudah diubah: di 320px, atau di HP dengan huruf besar, empat kategori di lembar catat jadi dua kolom.
+  *Tes:* `run_readable` di `kerangka_browser.py`; mode warna paksa hanya teruji di browser yang mendukungnya.
