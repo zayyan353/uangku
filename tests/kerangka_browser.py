@@ -22,6 +22,8 @@ from browser_support import (assert_production_url, install_playwright_path, lau
 install_playwright_path()
 from playwright.sync_api import sync_playwright, expect
 
+from theme_browser import CONTROL_CONTRAST_JS, TEXT_CONTRAST_JS
+
 KEY = 'uangku:v1'
 NICKNAME_KEY = 'uangku:nickname:v1'
 WALLETS = [('bank-a', 'Bank A'), ('bank-b', 'Bank B'), ('bank-c', 'Bank C'),
@@ -1405,6 +1407,75 @@ def run_wide(browser, args, output, mobile):
         context.close()
 
 
+# A name on one of these is ours and has to stay whole; a word that needs a second line was cut in the middle.
+CUT_WORDS_JS = """() => [...document.querySelectorAll('.quick-categories button span, .plan-row strong, .today-section h2, .mobile-nav button span')].flatMap(item => {
+  const walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT), cut = [];
+  for (let node; (node = walker.nextNode());) for (const word of node.data.matchAll(/\\S+/g)) {
+    const range = document.createRange(); range.setStart(node, word.index); range.setEnd(node, word.index + word[0].length);
+    if (new Set([...range.getClientRects()].map(box => Math.round(box.top))).size > 1) cut.push(word[0]);
+  }
+  return cut;
+})"""
+
+
+def run_readable(browser, args, output, mobile):
+    """MW-380: the new look on a dark screen, with large text, on 320px and 375px, with more contrast and with the colours
+    of the system: readable text, whole words, nothing outside the screen, and the marked days still told apart."""
+    large = lambda size, contrast=False: {'uangku:readability:v1': json.dumps({'textSize': size, 'highContrast': contrast})}
+    modes = [('dark', 390, {'uangku:theme:v1': 'dark'}, {}), ('375', 375, {}, {}), ('375-large', 375, large('large'), {}), ('320-larger', 320, large('larger'), {}),
+             ('dark-larger-contrast', 390, {'uangku:theme:v1': 'dark', **large('larger', True)}, {}), ('system-colours', 390, {}, {'forced_colors': 'active'})]
+    checks = []
+    for mode, width, stored, media in modes:
+        context, page, _raw = open_context(browser, mobile, main_fixture())
+        errors = []
+        page.on('pageerror', lambda err: errors.append(str(err)))
+        try:
+            page.set_viewport_size({'width': width, 'height': 700})
+            page.clock.set_fixed_time('2026-10-25T09:00:00Z')
+            if media:
+                page.emulate_media(**media)
+            page.goto(args.url, wait_until='networkidle')
+            page.evaluate("stores => { for (const [key, value] of Object.entries(stores)) localStorage.setItem(key, value); }",
+                          {'uangku:new-look:v1': 'on', 'uangku:budgets:v1': '{"IDR":{"Makan & minum":400000,"Transportasi":900000}}', 'uangku:weekly-budget:v1': '{"IDR":100}', **stored})
+            forced = page.evaluate("() => matchMedia('(forced-colors: active)').matches")
+
+            def look(where):
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'Horizontal page overflow at {where}'
+                assert not (cut := page.evaluate(CUT_WORDS_JS)), (where, cut)
+                # With the system's colours the browser answers for the contrast.
+                for script in [] if forced else [TEXT_CONTRAST_JS, CONTROL_CONTRAST_JS]:
+                    result = page.evaluate(script)
+                    assert not result['failures'], (where, result['failures'][:3])
+                page.screenshot(path=str(output / f'readable-{where.replace(" ", "-").replace("#/", "")}.png'), full_page=False)
+
+            for address in ['', 'dompet', 'transaksi', 'rencana']:
+                # The hash alone: see `open_address` in run_plan.
+                page.evaluate("address => { location.hash = address && `#/${address}`; }", address)
+                page.reload(wait_until='networkidle')
+                expect(title(page)).to_be_visible()
+                if address == 'rencana':
+                    expect(page.get_by_test_id('plan-list')).to_have_attribute('data-ready', 'true')
+                look(f'{mode} {address or "hari-ini"}')
+                if address:
+                    continue
+                marked = page.locator('.today-day.is-within')
+                expect(marked.first).to_be_visible()
+                shade = marked.first.evaluate("item => getComputedStyle(item, '::before').backgroundColor")
+                assert shade not in (page.evaluate("() => getComputedStyle(document.body).backgroundColor"), 'rgba(0, 0, 0, 0)'), (mode, shade)
+                page.get_by_role('button', name='Catat cepat', exact=True).click()
+                expect(page.locator('.quick-sheet')).to_be_visible()
+                look(f'{mode} catat')
+                page.keyboard.press('Escape')
+            assert not errors, errors
+            checks.append(mode if not media or forced else f'{mode} (not supported by this browser)')
+        except Exception:
+            page.screenshot(path=str(output / f'readable-{mode}-failure.png'), full_page=False)
+            raise
+        finally:
+            context.close()
+    return {'name': 'readable-new-look', 'status': 'passed', 'checks': [f'MW-380 {check}' for check in checks]}
+
+
 def run_language(browser, args, output, mobile):
     """MW-326a (idea 49): with English chosen on this device, the shell shows its English text, follows React as
     the page changes, and goes back to Indonesian when the choice is cleared. The picker comes with the last part."""
@@ -1486,7 +1557,7 @@ def main():
         try:
             for mobile in [False, True]:
                 # One column keeps the cards as the stylesheet lays them out, so the press case is for wide screens.
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_money, run_history, *([run_quick_sheet] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_money, run_history, *([run_quick_sheet, run_readable] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:
