@@ -47,7 +47,7 @@ rancangan ini yang berlaku untuk tampilan baru. Aturan lain di panduan itu tetap
 ### Tahap 3: mencatat
 
 - [x] **MW-370** Lembar catat cepat: angka, kategori, simpan.
-- [ ] **MW-371** "Lengkapi" untuk isian lain, serta pindah uang, template, dan impor
+- [x] **MW-371** "Lengkapi" untuk isian lain, serta pindah uang, template, dan impor
   mutasi dari tombol +.
 
 ### Tahap 4: Rencana

@@ -1930,6 +1930,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       onDelete={walletModal === 'new' ? undefined : () => requestWalletAction(walletModal, 'delete', walletEditorBase.current!)}
     />}
     {quickSheet && availableWallets.length > 0 && <QuickSheet state={state} wallets={availableWallets} initialWallet={quickSheet.walletId} disabled={ledger.pending} unsaved={ledger.dirty} onRetry={retryQuickRecord}
+      templates={transactionTemplates.templates} onTemplate={template => { setQuickSheet(null); openTx(template.type, undefined, template); }}
+      onTransfer={availableWallets.length > 1 ? () => { setQuickSheet(null); openTx('transfer'); } : undefined} onImport={() => { setQuickSheet(null); navigate('import'); }}
       onSave={entry => saveEntry(entry, [], false, { quick: true, reason: '', sourceDate: null, destinationDate: null })}
       onMore={(walletId, quick) => { setQuickSheet(null); openTx('expense', walletId, undefined, undefined, quick); }}
       onClose={() => { if (!mutationInFlight.current) setQuickSheet(null); }} />}
