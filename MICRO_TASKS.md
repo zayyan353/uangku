@@ -10200,3 +10200,16 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   laptop (pindah dua arah, empat tempat, semua kartu di Rencana, muat ulang, tombol kembali, isi buku tidak berubah).
   *Belum terbukti:* di iPhone sungguhan. Tombol "Buka Ringkasan" di Panduan membuka Rencana di tampilan baru; teksnya
   menyusul di MW-381.
+
+- [x] **MW-365 — Hari ini: tanggal dan satu angka besar** (M)
+  Di tampilan baru, layar Hari ini dibuka dengan tanggal dan satu angka: "Aman dipakai hari ini". Angkanya jatah hari ini
+  menurut uang bebas tadi pagi, dikurangi yang sudah keluar hari ini, jadi mencatat 85 menurunkannya 85. Tagihan dari
+  "Rutin bulan ini" yang dicatat hari ini tidak mengurangi jatah, karena uangnya sudah disisihkan. Kalau jatahnya lewat,
+  labelnya "Lewat jatah hari ini" tanpa stabilo dan tanpa warna merah. "Lihat hitungan" membuka empat baris asal
+  angkanya. Nominal panjang memakai huruf yang lebih kecil, dan mode privasi menyamarkannya.
+  Di HP, tombol "Catat transaksi" dan "Pindah uang" di atas tidak ditampilkan di layar ini, karena tombol + sudah ada di
+  menu bawah; pindah uang dipilih di dalam formulirnya. Tampilan lama dan kartu "Aman dibelanjakan" tidak berubah.
+  *Keputusan agen (mudah dibatalkan):* angka dibulatkan ke satuan utuh, ke arah yang hati-hati. Tagihan rutin dikenali dari
+  nominalnya, atau dari kategori dan keterangannya kalau nominalnya berubah.
+  *Tes:* `todayFigure.test.ts` (8 kasus), `kerangka_browser.py` new-look (tanggal jadi judul, angka ada di layar pertama).
+  *Belum terbukti:* di iPhone sungguhan. Cicilan yang ditandai dibayar hari ini masih dihitung sebagai belanja hari ini.

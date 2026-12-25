@@ -1,7 +1,7 @@
 /*
  * Breakpoint resmi (MW-67). Pakai hanya lebar ini; tambah yang baru hanya bila
  * tata letak memang pecah di antara dua lebar ini, lalu catat di sini.
- *   max-width 370px   HP sempit (mis. 320–360px): satu kolom, ikon dibuang
+ *   max-width 370px   HP sempit (mis. 320–360px): satu kolom, ikon dibuang, angka besar dikecilkan
  *   max-width 420px   HP kecil
  *   max-width 600px   HP besar: dialog jadi lembar bawah, formulir satu kolom
  *   max-width 640px   kartu impor, navigasi bawah dengan tombol catat
@@ -31,3 +31,4 @@
 @import './styles/keterbacaan.css';
 @import './styles/panduan.css';
 @import './styles/menu-ikon.css';
+@import './styles/tampilan-baru.css';

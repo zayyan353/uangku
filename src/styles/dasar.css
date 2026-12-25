@@ -8,6 +8,8 @@
   -webkit-font-smoothing: antialiased;
   --forest: #173b31;
   --lime: #d5ee96;
+  /* MW-365: coretan stabilo di belakang angka dan tanggal. Tema gelap menimpanya di tema.css. */
+  --stabilo: var(--lime);
   --focus-width: 2px;
   --focus-offset: 2px;
   --focus-offset-inset: calc(0px - var(--focus-width));
@@ -33,6 +35,8 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --motion-quick: .16s;
   --motion-panel: .2s;
+  /* MW-365: sapuan stabilo, satu-satunya gerak yang boleh lebih lama. */
+  --motion-mark: .6s;
   /* MW-66: skala bersama. Radius: kartu dan panel memakai --radius, modal
      --radius-modal; kotak di dalam kartu memakai --radius-lg agar sudut dalam
      lebih kecil dari sudut luarnya (MW-243). */

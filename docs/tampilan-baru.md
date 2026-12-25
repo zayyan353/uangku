@@ -37,7 +37,7 @@ rancangan ini yang berlaku untuk tampilan baru. Aturan lain di panduan itu tetap
 
 ### Tahap 2: layar Hari ini
 
-- [ ] **MW-365** Tanggal dan satu angka besar "Aman dipakai hari ini".
+- [x] **MW-365** Tanggal dan satu angka besar "Aman dipakai hari ini".
 - [ ] **MW-366** Kalender stabilo.
 - [ ] **MW-367** Tagihan berikutnya dan transaksi hari ini.
 - [ ] **MW-368** Rekap mingguan yang dibuka seperti story.
@@ -120,8 +120,10 @@ menyalahkan.
   kategori, hanya belanja di kategori itu yang dihitung; riwayat kurang dari 14 hari tidak
   dipakai; bulan pertama dihitung sejak catatan pertama.
 
-Angka besar "Aman dipakai hari ini" tetap memakai hitungan "Aman dibelanjakan" yang sudah
-ada (saldo dikurangi yang sudah disisihkan, dibagi sisa hari).
+Angka besar "Aman dipakai hari ini" memakai hitungan "Aman dibelanjakan" yang sudah ada
+(saldo dikurangi yang sudah disisihkan, dibagi sisa hari), tapi dilihat dari keadaan tadi pagi
+lalu dikurangi yang keluar hari ini. Jadi mencatat ₺85 menurunkannya ₺85, seperti di contoh.
+Tagihan rutin yang dicatat hari ini tidak mengurangi jatah, karena uangnya sudah disisihkan.
 
 ## Peta fitur
 
@@ -140,11 +142,14 @@ Pilihan "Sederhana" dan "Lengkap" tidak dipakai di tampilan baru. Di tampilan la
 
 ## Catatan terakhir
 
+- MW-365: gaya khusus tampilan baru ada di `src/styles/tampilan-baru.css`, dan warna stabilo di
+  token `--stabilo` (lime di tema terang, hijau redup di tema gelap). Angka yang turun perlahan
+  sesudah mencatat menyusul di MW-370.
 - MW-364: pilihannya disimpan per perangkat di `uangku:new-look:v1` (`src/lib/newLook.ts`). Di
   kode, layar Hari ini adalah halaman `today`, sedangkan Rencana adalah halaman lama `overview`
   dengan nama dan alamat baru (`#/rencana`), jadi semua hitungan Ringkasan tetap jalan. Isi Hari
-  ini masih sementara: kartu "Aman dibelanjakan", "Akan datang", dan transaksi terbaru yang lama.
-  MW-365 sampai MW-367 menggantinya. Impor mutasi sementara ada di menu akun dan sidebar.
+  ini masih sementara: kartu "Akan datang" dan transaksi terbaru yang lama. MW-366 dan MW-367
+  menggantinya. Impor mutasi sementara ada di menu akun dan sidebar.
 - MW-363: menghitung satu bulan dari 10.000 catatan makan sekitar 0,2 detik di mesin kerja,
   hampir semuanya untuk mencari tagihan rutin (`detectRecurring`). Di MW-366, hitung sesudah
   angka besar tampil supaya layar Hari ini tetap langsung terbuka.
