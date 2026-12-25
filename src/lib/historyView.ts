@@ -199,6 +199,12 @@ export function historyPostingInfo(index: HistoryIndex, entryId: string, currenc
   };
 }
 
+/** Whether a record is money in or out. A transfer between the owner's wallets and a balance check are neither. */
+export function moneyFlow(entry: Entry): 'in' | 'out' | null {
+  if (entry.type === 'transfer' || entry.type === 'adjustment') return null;
+  return entry.type === 'income' || entry.type !== 'expense' && entry.amount > 0 ? 'in' : 'out';
+}
+
 export function paginateHistory(entries: readonly Entry[], requestedPage: number, pageSize = HISTORY_PAGE_SIZE) {
   if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 200) throw new RangeError('Ukuran halaman riwayat tidak valid.');
   const pageCount = Math.max(1, Math.ceil(entries.length / pageSize));

@@ -3,7 +3,7 @@
  * opens on a page of its own at `#/rencana/<id>`. The order is the order on screen. An id is part of an address people
  * may have saved, so it is not renamed.
  */
-export type PlanGroup = 'bulan' | 'panjang' | 'laporan' | 'dompet';
+export type PlanGroup = 'bulan' | 'panjang' | 'laporan' | 'dompet' | 'transaksi';
 
 export const PLAN_GROUPS: readonly { id: PlanGroup; label: string }[] = [
   { id: 'bulan', label: 'Bulan ini' }, { id: 'panjang', label: 'Jangka panjang' }, { id: 'laporan', label: 'Laporan' },
@@ -62,7 +62,8 @@ const ROWS = [
   { id: 'bunga', group: 'dompet', label: 'Bunga dan deposito', own: true },
   { id: 'saldo-minimum', group: 'dompet', label: 'Saldo minimum dompet', own: true },
   { id: 'kunci-bulan', group: 'dompet', label: 'Kunci bulan', own: true },
-  { id: 'ikon-kategori', group: 'dompet', label: 'Ikon kategori' },
+  // MW-378: opened from “Lainnya” on “Transaksi”, so it has no row in a list.
+  { id: 'ikon-kategori', group: 'transaksi', label: 'Ikon kategori' },
 ] as const satisfies readonly { id: string; group: PlanGroup; label: string; month?: boolean; own?: boolean; always?: boolean }[];
 
 export type PlanId = typeof ROWS[number]['id'];

@@ -10338,3 +10338,12 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   Keputusan agen, mudah diubah: total tidak memasukkan dompet arsip, sama seperti halaman Dompet lama; sesudah
   mengarsipkan, layarnya tetap di dompet aktif; di mode privasi garisnya tidak tampil.
   *Tes:* `run_money` di `kerangka_browser.py`.
+
+- [x] **MW-378 — Layar Transaksi di tampilan baru** (M)
+  Kolom cari, tiga jenis (Semua, Keluar, Masuk), lalu catatan di bawah harinya dengan jumlah yang keluar hari itu. Saringan
+  lain ada di tombol "Saring", dan yang sedang dipakai tampil sebagai label yang bisa ditekan untuk membuangnya. Pilih
+  beberapa, Unduh CSV, Kelola kategori, Ikon kategori, Isi kategori otomatis, dan Cek kerapian data ada di "Lainnya".
+  Tampilan lama tidak berubah.
+  Keputusan agen, mudah diubah: nama dompet tidak ditulis di tiap baris, tapi ada di rinciannya; jumlah per hari dihitung
+  dari semua catatan yang cocok, bukan hanya yang tampil di halaman itu.
+  *Tes:* `run_history` di `kerangka_browser.py`.

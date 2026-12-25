@@ -1,15 +1,13 @@
 import { useMemo } from 'react';
 import { createBankEntryPresentationLookup } from '../lib/bankEntryHints';
 import { categoryIconMap } from '../lib/categoryIcons';
-import { typeLabels } from '../lib/entryTypeLabels';
-import { formatMoney, type Entry } from '../lib/finance';
+import type { Entry } from '../lib/finance';
 import { entryReviewStatus } from '../lib/reviewStatus';
 import type { StoredData } from '../lib/storage';
 import { longDay } from '../lib/todayFigure';
 import { addDays } from '../lib/upcoming';
 import { useCategoryIcons } from '../hooks/useCategoryIcons';
-import { entryIcon, movesMoneyIn } from './entryIcon';
-import { PrivateValue, usePrivacyAmounts } from './PrivacyAmounts';
+import EntryRow from './EntryRow';
 
 const ROWS = 5;
 
@@ -21,7 +19,6 @@ export default function TodayEntries({ entries, data, today, onDetail, onAll }: 
   /** Records of the chosen currency, newest first. */
   entries: readonly Entry[]; data: StoredData; today: string; onDetail: (entry: Entry) => void; onAll: () => void;
 }) {
-  const { hidden } = usePrivacyAmounts();
   const icons = useCategoryIcons().icons;
   const emojis = useMemo(() => categoryIconMap(icons), [icons]);
   const { metadata } = data;
@@ -34,16 +31,9 @@ export default function TodayEntries({ entries, data, today, onDetail, onAll }: 
   return <section className="today-section" aria-labelledby="today-entries-title" data-testid="today-entries" data-day={day}>
     <h2 id="today-entries-title">{day === today ? 'Hari ini' : day === addDays(today, -1) ? 'Kemarin' : longDay(day)}</h2>
     <ul className="today-rows">{rows.slice(0, ROWS).map(entry => {
-      const wallet = data.state.wallets.find(item => item.id === entry.walletId)!;
-      const { title, bank } = present(entry), incoming = movesMoneyIn(entry), Icon = entryIcon(entry);
-      const emoji = entry.type === 'transfer' || entry.type === 'adjustment' || incoming ? undefined : emojis.get(entry.category);
       const review = entryReviewStatus(entry);
-      return <li key={entry.id}><button type="button" className="today-row" data-entry-id={entry.id} onClick={() => onDetail(entry)}>
-        <span className="today-row-icon" aria-hidden="true">{emoji ? <span className="transaction-emoji">{emoji}</span> : <Icon size={18} />}</span>
-        <span className="today-row-name"><strong>{hidden ? bank.kind === 'none' ? typeLabels[entry.type] : bank.label : !entry.note && entry.category ? entry.category : title}</strong>
-          {(review.type || review.category) && <span>Perlu dicek</span>}</span>
-        <span className="today-row-amount"><PrivateValue text={`${incoming ? '+' : ''}${formatMoney(Math.abs(entry.amount), wallet.currency)}`} currency={wallet.currency} /></span>
-      </button></li>;
+      return <EntryRow key={entry.id} entry={entry} wallet={data.state.wallets.find(item => item.id === entry.walletId)!} shown={present(entry)} emojis={emojis}
+        detail={(review.type || review.category) && 'Perlu dicek'} onDetail={onDetail} />;
     })}</ul>
     <button type="button" className="text-link" onClick={onAll}>{rows.length > ROWS ? `Lihat ${rows.length - ROWS} lagi` : 'Semua transaksi'}</button>
   </section>;

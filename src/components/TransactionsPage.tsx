@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { CheckCircle2, ChevronLeft, ChevronRight, CircleHelp, History, Plus, Search } from 'lucide-react';
 import { formatDate, formatMoney, subcategoriesOf, unlistedCategoriesOf, type Currency, type Entry, type State } from '../lib/finance';
 import type { StoredData } from '../lib/storage';
@@ -14,6 +14,7 @@ import { useHistoryView } from '../hooks/useHistoryView';
 import type { HistoryStore } from '../hooks/historyStore';
 import { TidyCheck } from './TidyCheck';
 import { HistoryFilters } from './HistoryFilters';
+import HistoryList, { type HistoryActions } from './HistoryList';
 import BulkReviewPanel from './BulkReviewPanel';
 import TransactionTable from './TransactionTable';
 import { maskedMoney, usePrivacyAmounts } from './PrivacyAmounts';
@@ -25,6 +26,7 @@ import { maskedMoney, usePrivacyAmounts } from './PrivacyAmounts';
 export default function TransactionsPage({
   store, data, activeState, historyIndex, postingContext, today, currency, month, historyCurrency, historyMonth, readOnlyEntryIds,
   tools, pendingReview, categoryNames, notify, onReset, onEdit, onDetail, onBulkCategory, onQuickCategory, onCurrencyChange, onRecord, onImport,
+  newLook = false, actions = {},
 }: {
   store: HistoryStore;
   data: StoredData;
@@ -53,17 +55,22 @@ export default function TransactionsPage({
   onCurrencyChange: (code: Currency) => void;
   onRecord: () => void;
   onImport: () => void;
+  /** MW-378: the list of the new look; the review queue and picking several records keep the table. */
+  newLook?: boolean;
+  actions?: HistoryActions;
 }) {
   const { hidden } = usePrivacyAmounts();
   const displayMoney = (amount: number | bigint, code: Currency) => hidden ? maskedMoney(code) : formatMoney(amount, code);
   const state = data.state;
   const pendingCount = pendingReview.total;
   const reportMonth = monthLabel(month);
+  const view = useHistoryView({ store, data, activeState, historyIndex, currency, month, historyCurrency, historyMonth, readOnlyEntryIds });
+  const [picking, setPicking] = useState(false);
   const {
     query, filter, reviewReason, historyPeriod, historyCategory, historySubcategory, historySort, historyRange, rangeActive, rangeFrom, rangeTo,
     isReviewQueue, validHistoryWallet, allTransactions, matchesElsewhere, historySlice, historyFiltered,
     turnHistoryPage, historyTotals, selectedEntries, selectableIds, selection,
-  } = useHistoryView({ store, data, activeState, historyIndex, currency, month, historyCurrency, historyMonth, readOnlyEntryIds });
+  } = view;
   const { setQuery, setFilter, setReviewQueueOpen, setReviewReason, setHistoryWallet, setHistoryPeriod, setHistoryCategory, setHistorySubcategory, setHistorySort, setHistoryRange, setSelectedEntryIds, periodBeforeSearch } = store;
   // MW-233b: the sub-categories already used in the chosen category, for its own filter.
   const subcategoryOptions = useMemo(() => historyCategory === 'all' ? [] : subcategoriesOf(state.entries, historyCategory), [state.entries, historyCategory]);
@@ -84,11 +91,12 @@ export default function TransactionsPage({
     downloadText(`\ufeff${historyCsv(rows)}`, `uangku-riwayat-${scope}-${deviceDay()}.csv`, 'text/csv;charset=utf-8');
     notify(`${allTransactions.length} transaksi diunduh sebagai CSV.`);
   }
-  return <section className="panel transactions-panel">{tools}{isReviewQueue && <div className="review-scope"><CircleHelp size={18} /><div><strong>Perlu dirapikan · <span data-testid="review-total" data-count={pendingCount}>{pendingCount}</span> catatan</strong><p>Semua mata uang dan semua periode. <span hidden={!pendingReview.type}><span data-testid="review-types" data-count={pendingReview.type}>{pendingReview.type}</span> jenis perlu dicek{pendingReview.category > 0 ? ' · ' : '. '}</span><span hidden={!pendingReview.category}><span data-testid="review-categories" data-count={pendingReview.category}>{pendingReview.category}</span> kategori belum diisi. </span>Saldo sudah tercatat.</p></div><button className="button secondary small review-back" onClick={onReset}><ChevronLeft size={16} /> Semua transaksi</button></div>}{!isReviewQueue && <TidyCheck state={activeState} today={today} postingContext={postingContext} readOnlyEntryIds={readOnlyEntryIds} onEdit={onEdit} />}<HistoryFilters isReviewQueue={isReviewQueue} query={query} onQueryChange={value => {
-        setQuery(value);
-        if (value.trim() && !query.trim() && historyPeriod === 'month') { periodBeforeSearch.current = historyPeriod; setHistoryPeriod('all'); }
-        else if (!value.trim() && periodBeforeSearch.current) { setHistoryPeriod(periodBeforeSearch.current); periodBeforeSearch.current = null; }
-      }}
+  const onQuery = (value: string) => {
+    setQuery(value);
+    if (value.trim() && !query.trim() && historyPeriod === 'month') { periodBeforeSearch.current = historyPeriod; setHistoryPeriod('all'); }
+    else if (!value.trim() && periodBeforeSearch.current) { setHistoryPeriod(periodBeforeSearch.current); periodBeforeSearch.current = null; }
+  };
+  const filters = (sheet: boolean) => <HistoryFilters sheet={sheet} isReviewQueue={isReviewQueue} query={query} onQueryChange={onQuery}
         sort={historySort}
         onSortChange={setHistorySort}
         range={historyRange}
@@ -115,7 +123,61 @@ export default function TransactionsPage({
         onDownloadCsv={downloadHistoryCsv}
         transactionCount={allTransactions.length}
         pendingCount={pendingCount}
-      />{selectedEntries.length > 0 &&
+      />;
+  const empty = isReviewQueue && pendingCount === 0
+        ? <div className="empty-state" data-testid="review-empty"><CheckCircle2 size={28} /><h3>Semua sudah rapi</h3><p>Tidak ada catatan yang perlu dicek atau diisi kategorinya.</p><div className="empty-actions"><button className="button secondary small" onClick={onReset}>Kembali ke semua transaksi</button></div></div>
+        : historyFiltered || matchesElsewhere.length > 0
+        ? <div className="empty-state" data-testid="history-empty-filtered"><Search size={28} /><h3>Tidak ada yang cocok</h3><p>Tidak ada transaksi untuk filter atau pencarian ini.</p><div className="empty-actions">
+          {matchesElsewhere.map(({ currency: code, count }) => <button key={code} type="button" className="button secondary small" onClick={() => onCurrencyChange(code)}>
+            {count} hasil di {code === 'TRY' ? 'TL' : code}
+          </button>)}
+          <button className="button secondary small" onClick={onReset}>Reset filter</button>{!isReviewQueue && historyPeriod === 'month' && !rangeFrom && !rangeTo && <button className="button secondary small" onClick={() => setHistoryPeriod('all')}>Lihat semua periode</button>}</div></div>
+        : <div
+          className="empty-state"
+          data-testid="history-empty"
+        >
+          <History size={28} />
+          <h3>Belum ada transaksi di sini</h3>
+          <p>Mulai dari satu catatan kecil, atau impor mutasi rekeningmu.</p>
+          <div className="empty-actions">
+            <button
+              className="button primary small"
+              onClick={onRecord}
+            >
+              <Plus size={16} /> Catat transaksi pertama</button>
+            <button
+              className="button secondary small"
+              onClick={onImport}
+            >Impor mutasi</button>
+          </div>
+        </div>;
+  const pages = historySlice.total > 0 &&
+        <nav
+          className="history-pagination"
+          aria-label="Halaman riwayat"
+        >
+          <span role="status">{historySlice.start}–{historySlice.end} dari {historySlice.total} · Halaman {historySlice.page} dari {historySlice.pageCount}</span>{historySlice.pageCount > 1 &&
+          <div>
+            <button
+              className="button secondary small"
+              aria-label="Halaman sebelumnya"
+              disabled={historySlice.page <= 1}
+              onClick={() => turnHistoryPage(historySlice.page - 1)}
+            >
+              <ChevronLeft size={16} /> Sebelumnya</button>
+            <button
+              className="button secondary small"
+              aria-label="Halaman berikutnya"
+              disabled={historySlice.page >= historySlice.pageCount}
+              onClick={() => turnHistoryPage(historySlice.page + 1)}
+            >Berikutnya <ChevronRight size={16} />
+            </button>
+          </div>}</nav>;
+  const tidy = (close?: () => void) => <TidyCheck state={activeState} today={today} postingContext={postingContext} readOnlyEntryIds={readOnlyEntryIds} onEdit={entry => { close?.(); onEdit(entry); }} />;
+  if (newLook && !isReviewQueue && !picking) return <HistoryList view={view} store={store} data={data} today={today} currency={currency} filters={filters(true)} tidy={tidy} empty={empty} pages={pages}
+    pendingCount={pendingCount} actions={actions} onQuery={onQuery} onReset={onReset} onCsv={downloadHistoryCsv} onPick={() => setPicking(true)} onDetail={onDetail} />;
+  const pickingNow = newLook && picking && !isReviewQueue;
+  return <section className="panel transactions-panel">{pickingNow ? <div className="history-pick"><h2>Pilih beberapa</h2><button type="button" className="button primary" onClick={() => { setSelectedEntryIds([]); setPicking(false); }}>Selesai</button></div> : tools}{isReviewQueue && <div className="review-scope"><CircleHelp size={18} /><div><strong>Perlu dirapikan · <span data-testid="review-total" data-count={pendingCount}>{pendingCount}</span> catatan</strong><p>Semua mata uang dan semua periode. <span hidden={!pendingReview.type}><span data-testid="review-types" data-count={pendingReview.type}>{pendingReview.type}</span> jenis perlu dicek{pendingReview.category > 0 ? ' · ' : '. '}</span><span hidden={!pendingReview.category}><span data-testid="review-categories" data-count={pendingReview.category}>{pendingReview.category}</span> kategori belum diisi. </span>Saldo sudah tercatat.</p></div><button className="button secondary small review-back" onClick={onReset}><ChevronLeft size={16} /> Semua transaksi</button></div>}{!isReviewQueue && !pickingNow && tidy()}{!pickingNow && filters(false)}{selectedEntries.length > 0 &&
       <BulkReviewPanel
         entries={selectedEntries}
         onApply={(category, confirmUnreviewed) => onBulkCategory(selectedEntries, category, confirmUnreviewed, () => setSelectedEntryIds([]))}
@@ -145,53 +207,6 @@ export default function TransactionsPage({
         selection={selection}
         groupByDate={historySort === 'newest' || historySort === 'oldest'}
         quickCategory={isReviewQueue ? { names: categoryNames, apply: onQuickCategory } : undefined}
-        empty={isReviewQueue && pendingCount === 0
-        ? <div className="empty-state" data-testid="review-empty"><CheckCircle2 size={28} /><h3>Semua sudah rapi</h3><p>Tidak ada catatan yang perlu dicek atau diisi kategorinya.</p><div className="empty-actions"><button className="button secondary small" onClick={onReset}>Kembali ke semua transaksi</button></div></div>
-        : historyFiltered || matchesElsewhere.length > 0
-        ? <div className="empty-state" data-testid="history-empty-filtered"><Search size={28} /><h3>Tidak ada yang cocok</h3><p>Tidak ada transaksi untuk filter atau pencarian ini.</p><div className="empty-actions">
-          {matchesElsewhere.map(({ currency: code, count }) => <button key={code} type="button" className="button secondary small" onClick={() => onCurrencyChange(code)}>
-            {count} hasil di {code === 'TRY' ? 'TL' : code}
-          </button>)}
-          <button className="button secondary small" onClick={onReset}>Reset filter</button>{!isReviewQueue && historyPeriod === 'month' && !rangeFrom && !rangeTo && <button className="button secondary small" onClick={() => setHistoryPeriod('all')}>Lihat semua periode</button>}</div></div>
-        : <div
-          className="empty-state"
-          data-testid="history-empty"
-        >
-          <History size={28} />
-          <h3>Belum ada transaksi di sini</h3>
-          <p>Mulai dari satu catatan kecil, atau impor mutasi rekeningmu.</p>
-          <div className="empty-actions">
-            <button
-              className="button primary small"
-              onClick={onRecord}
-            >
-              <Plus size={16} /> Catat transaksi pertama</button>
-            <button
-              className="button secondary small"
-              onClick={onImport}
-            >Impor mutasi</button>
-          </div>
-        </div>}
-        />{historySlice.total > 0 &&
-        <nav
-          className="history-pagination"
-          aria-label="Halaman riwayat"
-        >
-          <span role="status">{historySlice.start}–{historySlice.end} dari {historySlice.total} · Halaman {historySlice.page} dari {historySlice.pageCount}</span>{historySlice.pageCount > 1 &&
-          <div>
-            <button
-              className="button secondary small"
-              aria-label="Halaman sebelumnya"
-              disabled={historySlice.page <= 1}
-              onClick={() => turnHistoryPage(historySlice.page - 1)}
-            >
-              <ChevronLeft size={16} /> Sebelumnya</button>
-            <button
-              className="button secondary small"
-              aria-label="Halaman berikutnya"
-              disabled={historySlice.page >= historySlice.pageCount}
-              onClick={() => turnHistoryPage(historySlice.page + 1)}
-            >Berikutnya <ChevronRight size={16} />
-            </button>
-          </div>}</nav>}</section>;
+        empty={empty}
+        />{pages}</section>;
 }
