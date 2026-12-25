@@ -7,8 +7,8 @@ export type PlanGroup = 'bulan' | 'panjang' | 'laporan' | 'dompet';
 
 export const PLAN_GROUPS: readonly { id: PlanGroup; label: string }[] = [
   { id: 'bulan', label: 'Bulan ini' }, { id: 'panjang', label: 'Jangka panjang' }, { id: 'laporan', label: 'Laporan' },
-  // Until MW-377 and MW-378 give these a place on Dompet and Transaksi.
-  { id: 'dompet', label: 'Dompet dan kategori' },
+  // MW-377: these are listed on “Dompet”, and their pages lead back there.
+  { id: 'dompet', label: 'Lainnya' },
 ];
 
 const ROWS = [
@@ -55,7 +55,9 @@ const ROWS = [
   { id: 'harga-per-pakai', group: 'laporan', label: 'Harga per pakai', own: true },
   { id: 'jam-kerja', group: 'laporan', label: 'Harga dalam jam kerja', own: true },
   { id: 'laporan-sendiri', group: 'laporan', label: 'Laporan buatan sendiri', own: true },
+  { id: 'semua-mata-uang', group: 'dompet', label: 'Semua mata uang', always: true },
   { id: 'kekayaan', group: 'dompet', label: 'Kekayaan bersih', own: true, always: true },
+  { id: 'grafik-saldo', group: 'dompet', label: 'Grafik saldo per dompet', always: true },
   { id: 'portofolio', group: 'dompet', label: 'Portofolio', own: true },
   { id: 'bunga', group: 'dompet', label: 'Bunga dan deposito', own: true },
   { id: 'saldo-minimum', group: 'dompet', label: 'Saldo minimum dompet', own: true },
