@@ -10174,3 +10174,16 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   *Tes:* `dailyAllowance.test.ts` (8 kasus, data palsu).
   *Belum terbukti:* tagihan yang belum tiga kali berulang masih dihitung sebagai belanja biasa, jadi hari itu bisa lewat
   jatah. 10.000 catatan makan sekitar 0,2 detik di mesin kerja.
+
+- [x] **MW-383 — Klik tidak hilang saat kartu Ringkasan disusun ulang** (S)
+  Tes WebKit di layar 1440 px kadang gagal karena satu klik tidak berpengaruh: "Ubah patungan" di publikasi 24 Desember
+  2026 dan kotak "Belanja" di "Hari tanpa jajan" di CI PR #517. Penyebabnya: di dua kolom, kartu yang berubah tinggi
+  membuat kartu lain dipindah pada gambar berikutnya. Kalau itu terjadi di antara tombol ditekan dan dilepas, keduanya
+  jatuh di elemen berbeda dan browser tidak mengirim klik. Pemakai laptop dan iPad mendatar bisa mengalami hal yang sama.
+  Sekarang penyusunan kartu menunggu sampai tekanan selesai (`src/lib/pressHold.ts`), paling lama satu detik.
+  *Bukti:* di Chromium, kartu di atasnya ditinggikan 260 px selagi mouse ditekan. Sebelumnya kotaknya bergeser dan tidak
+  tercentang; sekarang tercentang, lalu kartunya baru bergeser sesudah dilepas.
+  Dikerjakan di PR yang sama dengan MW-363 karena CI PR itu tidak bisa hijau tanpa perbaikan ini.
+  *Tes:* `pressHold.test.ts`, `kerangka_browser.py` press-hold (laptop).
+  *Belum terbukti:* kejadian aslinya di WebKit tidak bisa diulang di mesin kerja, jadi hubungannya disimpulkan dari gejala
+  yang sama. Crash WebKit pada "Patungan" di publikasi 24 Desember pagi adalah hal lain dan belum dijelaskan.

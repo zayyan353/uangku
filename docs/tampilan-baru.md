@@ -71,8 +71,8 @@ rancangan ini yang berlaku untuk tampilan baru. Aturan lain di panduan itu tetap
   (sekarang sekitar 58 layar di iPhone).
 - [ ] **MW-382** Perbaikan kartu yang ikut dipakai: batang Rekap mingguan tidak sejajar
   (batang dengan nama bulan naik 14px) dan angka Rekap bulanan tidak rata kanan.
-- [ ] **MW-383** Tes "Patungan" yang kadang gagal di WebKit (tombol "Hapus patungan" tidak
-  muncul sesudah "Ubah patungan" ditekan). Penyebabnya belum diketahui.
+- [x] **MW-383** Klik yang hilang di layar lebar, yang membuat tes "Patungan" dan "Hari tanpa
+  jajan" kadang gagal di WebKit. Dikerjakan lebih dulu karena menahan merge dan publikasi.
 
 ### Tahap 7: ganti
 

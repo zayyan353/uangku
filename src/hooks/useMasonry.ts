@@ -1,3 +1,5 @@
+import { pressHold } from '../lib/pressHold';
+
 /**
  * T14 (siap jual): a two-column card grid where a short card no longer leaves an empty gap beside a tall one.
  * While the grid shows more than one column, each card spans as many 4px rows as its height needs.
@@ -91,8 +93,11 @@ function clear(card: HTMLElement) {
 export function masonryGrid(grid: HTMLElement | null): (() => void) | undefined {
   if (!grid || typeof ResizeObserver === 'undefined') return undefined;
   let frame = 0;
+  const hold = pressHold();
   const layout = () => {
     frame = 0;
+    // MW-383: cards do not move under a finger or a pressed mouse button, or the click is lost.
+    if (hold.postpone(schedule)) return;
     const style = getComputedStyle(grid);
     // MW-354r: the column count comes from the stylesheet, not from the resolved track list. Once a card is placed in
     // column 2, the resolved list keeps an implicit second column after the stylesheet drops to one (an iPad turned
@@ -148,6 +153,7 @@ export function masonryGrid(grid: HTMLElement | null): (() => void) | undefined 
   watch();
   return () => {
     if (frame) cancelAnimationFrame(frame);
+    hold.forget(schedule);
     sizes.disconnect();
     children.disconnect();
     grid.classList.remove('is-masonry');
@@ -161,8 +167,11 @@ export function masonryGrid(grid: HTMLElement | null): (() => void) | undefined 
 export function pairGrid(grid: HTMLElement | null): (() => void) | undefined {
   if (!grid || typeof ResizeObserver === 'undefined') return undefined;
   let frame = 0;
+  const hold = pressHold();
   const layout = () => {
     frame = 0;
+    // MW-383: cards do not move under a finger or a pressed mouse button, or the click is lost.
+    if (hold.postpone(schedule)) return;
     delete grid.dataset.stacked;
     grid.style.setProperty('align-items', 'start');
     const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length;
@@ -178,6 +187,7 @@ export function pairGrid(grid: HTMLElement | null): (() => void) | undefined {
   schedule();
   return () => {
     if (frame) cancelAnimationFrame(frame);
+    hold.forget(schedule);
     sizes.disconnect();
     delete grid.dataset.stacked;
   };
