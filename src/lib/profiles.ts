@@ -44,7 +44,7 @@ export const PROFILE_KEYS = [
 /** Kept by this browser whichever profile is open: how the screen looks, and the app's own bookkeeping. */
 export const DEVICE_KEYS = [
   'uangku:theme:v1', 'uangku:privacy:v1', 'uangku:readability:v1', 'uangku:language:v1', 'uangku:trend-range:v1',
-  'uangku:savings-rate-range:v1', 'uangku:wallet-chart:v1', 'uangku:fi-scenario:v1', 'uangku:ledger-source:v1',
+  'uangku:savings-rate-range:v1', 'uangku:wallet-chart:v1', 'uangku:fi-scenario:v1', 'uangku:new-look:v1', 'uangku:ledger-source:v1',
   'uangku:full-restore:v1', 'uangku:full-restore-unreadable:v1', PROFILES_KEY,
 ] as const;
 

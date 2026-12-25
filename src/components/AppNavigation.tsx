@@ -1,4 +1,4 @@
-import { ArrowLeftRight, BookOpen, ChevronRight, Download, FileCheck, History, Info, LayoutDashboard, Leaf, Lock, Plus, Share2, ShieldCheck, Undo2, Upload, Users, Wallet as WalletIcon } from 'lucide-react';
+import { ArrowLeftRight, BookOpen, CalendarDays, ChevronRight, Download, FileCheck, Flag, History, Info, LayoutDashboard, Leaf, Lock, Plus, Share2, ShieldCheck, Undo2, Upload, Users, Wallet as WalletIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { NICKNAME_MAX } from '../lib/nickname';
 import type { OverviewMode } from '../lib/viewMode';
@@ -7,14 +7,26 @@ import LanguageSetting from './LanguageSetting';
 import ReadabilitySettings from './ReadabilitySettings';
 import { buildLabel, servedFromCache } from '../lib/offlineMode';
 
-export type Page = 'overview' | 'wallets' | 'transactions' | 'import' | 'guide';
+export type Page = 'today' | 'overview' | 'wallets' | 'transactions' | 'import' | 'guide';
 
 /** MW-230: Panduan is reached from the sidebar and the account menu, not from the four main tabs. */
 export const GUIDE_LABEL = 'Panduan';
 
+const LOOK_LABELS: [boolean, string][] = [[false, 'Lama'], [true, 'Baru']];
 const OVERVIEW_MODE_LABELS: [OverviewMode, string][] = [['lengkap', 'Lengkap'], ['sederhana', 'Sederhana']];
 
-export const NAVIGATION: { page: Page; label: string; icon: typeof WalletIcon }[] = [{ page: 'overview', label: 'Ringkasan', icon: LayoutDashboard }, { page: 'wallets', label: 'Dompet', icon: WalletIcon }, { page: 'transactions', label: 'Transaksi', icon: ArrowLeftRight }, { page: 'import', label: 'Impor mutasi', icon: Upload }];
+interface NavigationItem { page: Page; label: string; icon: typeof WalletIcon }
+const NAVIGATION: NavigationItem[] = [{ page: 'overview', label: 'Ringkasan', icon: LayoutDashboard }, { page: 'wallets', label: 'Dompet', icon: WalletIcon }, { page: 'transactions', label: 'Transaksi', icon: ArrowLeftRight }, { page: 'import', label: 'Impor mutasi', icon: Upload }];
+
+/** MW-364: the four places of the new look. “Rencana” holds the old Ringkasan cards; importing moves to the account menu. */
+const NEW_NAVIGATION: NavigationItem[] = [{ page: 'today', label: 'Hari ini', icon: CalendarDays }, { page: 'wallets', label: 'Dompet', icon: WalletIcon }, { page: 'transactions', label: 'Transaksi', icon: ArrowLeftRight }, { page: 'overview', label: 'Rencana', icon: Flag }];
+
+/** The name of a page as the navigation shows it. */
+export function pageLabel(page: Page, newLook = false): string {
+  if (page === 'guide') return GUIDE_LABEL;
+  const items = newLook ? NEW_NAVIGATION : NAVIGATION;
+  return (items.find(item => item.page === page) ?? NAVIGATION.find(item => item.page === page))?.label ?? '';
+}
 
 interface BackupActions {
   /** Ready-made "Cadangan terakhir: …" text. */
@@ -25,14 +37,15 @@ interface BackupActions {
 }
 
 /** Desktop sidebar: brand, page navigation and backup tools. */
-export function AppSidebar({ page, pendingCount, lastBackupText, initial, onNavigate, onBackupAll, onBackupCurrent, onRestore }: BackupActions & {
+export function AppSidebar({ page, newLook = false, pendingCount, lastBackupText, initial, onNavigate, onBackupAll, onBackupCurrent, onRestore }: BackupActions & {
   page: Page;
+  newLook?: boolean;
   /** Avatar letter from the nickname. */
   initial: string;
   pendingCount: number;
   onNavigate: (page: Page) => void;
 }) {
-  return <aside className="sidebar"><a className="brand" href="#" onClick={e => { e.preventDefault(); onNavigate('overview'); }} aria-label="Uangku beranda"><span className="brand-mark">u<span /></span><span className="brand-copy">uangku<span>uangmu, lebih rapi.</span></span></a><span className="nav-caption">Ruang uangmu</span><nav>{NAVIGATION.map(({ page: p, label, icon: Icon }) => <button key={p} className={`nav-item ${page === p ? 'active' : ''}`} onClick={() => onNavigate(p)} aria-current={page === p ? 'page' : undefined} {...(p === 'transactions' && pendingCount > 0 ? { title: `${pendingCount} catatan perlu dirapikan`, 'aria-description': `${pendingCount} catatan perlu dirapikan` } : {})}><Icon size={18} /><span>{label}</span>{p === 'transactions' && pendingCount > 0 && <span className="nav-count">{pendingCount}</span>}{page === p && <ChevronRight className="nav-chevron" size={16} />}</button>)}<button className={`nav-item nav-guide ${page === 'guide' ? 'active' : ''}`} onClick={() => onNavigate('guide')} aria-current={page === 'guide' ? 'page' : undefined}><BookOpen size={18} /><span>{GUIDE_LABEL}</span>{page === 'guide' && <ChevronRight className="nav-chevron" size={16} />}</button></nav>
+  return <aside className="sidebar"><a className="brand" href="#" onClick={e => { e.preventDefault(); onNavigate(newLook ? 'today' : 'overview'); }} aria-label="Uangku beranda"><span className="brand-mark">u<span /></span><span className="brand-copy">uangku<span>uangmu, lebih rapi.</span></span></a><span className="nav-caption">Ruang uangmu</span><nav>{(newLook ? NEW_NAVIGATION : NAVIGATION).map(({ page: p, label, icon: Icon }) => <button key={p} className={`nav-item ${page === p ? 'active' : ''}`} onClick={() => onNavigate(p)} aria-current={page === p ? 'page' : undefined} {...(p === 'transactions' && pendingCount > 0 ? { title: `${pendingCount} catatan perlu dirapikan`, 'aria-description': `${pendingCount} catatan perlu dirapikan` } : {})}><Icon size={18} /><span>{label}</span>{p === 'transactions' && pendingCount > 0 && <span className="nav-count">{pendingCount}</span>}{page === p && <ChevronRight className="nav-chevron" size={16} />}</button>)}{newLook && <button className={`nav-item nav-guide ${page === 'import' ? 'active' : ''}`} onClick={() => onNavigate('import')} aria-current={page === 'import' ? 'page' : undefined}><Upload size={18} /><span>Impor mutasi</span>{page === 'import' && <ChevronRight className="nav-chevron" size={16} />}</button>}<button className={`nav-item nav-guide ${page === 'guide' ? 'active' : ''}`} onClick={() => onNavigate('guide')} aria-current={page === 'guide' ? 'page' : undefined}><BookOpen size={18} /><span>{GUIDE_LABEL}</span>{page === 'guide' && <ChevronRight className="nav-chevron" size={16} />}</button></nav>
     <div className="sidebar-bottom"><div className="sidebar-tip"><Leaf size={18} /><strong>Nggak harus sempurna</strong><p>Satu catatan hari ini lebih baik daripada menunggu lengkap.</p></div><div className="backup-tools"><button onClick={onBackupAll}><Download size={16} /> Cadangkan semuanya</button><button onClick={onRestore}><History size={16} /> Pulihkan cadangan</button><p className="backup-last" data-testid="last-backup">{lastBackupText}</p><button className="backup-secondary" title="Hanya dompet dan transaksi, tanpa pengaturan kategori. Tidak dihitung sebagai cadangan terakhir." onClick={onBackupCurrent}>Cadangkan transaksi saja</button></div><div className="sidebar-user"><span className="avatar">{initial}</span><div><strong>Ruang pribadi</strong><span>Data di browser ini</span></div><ShieldCheck size={18} /></div></div>
   </aside>;
 }
@@ -45,7 +58,7 @@ export function MobileFooter({ onBackupAll }: { onBackupAll?: () => void }) {
 }
 
 /** Avatar button in the topbar that opens backup, restore and privacy actions. */
-export function AccountMenu({ lastBackupText, nickname, initial, onNicknameChange, overviewMode = 'lengkap', onOverviewModeChange, onGuide, onBackupAll, onShareBackup, onBackupLocked, onBackupCurrent, onRestore, undoStep, onCheckBackup, onPrivacy, onProfiles, profileName, persistenceNote = null, autoBackupNote = null }: BackupActions & { /** MW-329b: opens the profiles of this browser. */ onProfiles?: () => void; /** Shown only when the browser holds more than one profile. */ profileName?: string; /** MW-331a: takes the last restore or import back, from the copy kept before it; absent when there is none. */ undoStep?: { reason: 'restore' | 'import'; detail: string; run: () => void }; /** Present only where the browser can share a backup file (MW-105c). */ onShareBackup?: () => void; /** MW-108: the full backup locked with a passphrase; absent for sample data or an unreadable store. */ onBackupLocked?: () => void; /** Reads a saved backup file and reports on it; writes nothing (MW-105d). */ onCheckBackup: () => void; onPrivacy: () => void; /** MW-230: opens the Panduan page. */ onGuide?: () => void; nickname: string; initial: string; onNicknameChange: (value: string) => void; /** MW-234a: how much Ringkasan shows. */ overviewMode?: OverviewMode; onOverviewModeChange?: (mode: OverviewMode) => void; persistenceNote?: { full: string; hint: string } | null; /** MW-100d: shown only while the automatic backup file is not being written. */ autoBackupNote?: { full: string; hint: string } | null }) {
+export function AccountMenu({ newLook = false, onNewLookChange, onImport, lastBackupText, nickname, initial, onNicknameChange, overviewMode = 'lengkap', onOverviewModeChange, onGuide, onBackupAll, onShareBackup, onBackupLocked, onBackupCurrent, onRestore, undoStep, onCheckBackup, onPrivacy, onProfiles, profileName, persistenceNote = null, autoBackupNote = null }: BackupActions & { newLook?: boolean; /** MW-364: switches this device between the old and the new look. */ onNewLookChange?: (on: boolean) => void; /** In the new look importing has no tab of its own. */ onImport?: () => void; /** MW-329b: opens the profiles of this browser. */ onProfiles?: () => void; /** Shown only when the browser holds more than one profile. */ profileName?: string; /** MW-331a: takes the last restore or import back, from the copy kept before it; absent when there is none. */ undoStep?: { reason: 'restore' | 'import'; detail: string; run: () => void }; /** Present only where the browser can share a backup file (MW-105c). */ onShareBackup?: () => void; /** MW-108: the full backup locked with a passphrase; absent for sample data or an unreadable store. */ onBackupLocked?: () => void; /** Reads a saved backup file and reports on it; writes nothing (MW-105d). */ onCheckBackup: () => void; onPrivacy: () => void; /** MW-230: opens the Panduan page. */ onGuide?: () => void; nickname: string; initial: string; onNicknameChange: (value: string) => void; /** MW-234a: how much Ringkasan shows. */ overviewMode?: OverviewMode; onOverviewModeChange?: (mode: OverviewMode) => void; persistenceNote?: { full: string; hint: string } | null; /** MW-100d: shown only while the automatic backup file is not being written. */ autoBackupNote?: { full: string; hint: string } | null }) {
   const [open, setOpen] = useState(false);
   const readability = useReadability();
   const root = useRef<HTMLDivElement>(null);
@@ -65,10 +78,12 @@ export function AccountMenu({ lastBackupText, nickname, initial, onNicknameChang
     {open && <div className="account-panel" id={panelId}>
       <p className="account-heading"><strong>Ruang pribadi</strong><span data-testid="account-profile">{profileName ? `Profil ${profileName}` : 'Data di browser ini'}</span></p>
       <label className="account-nickname"><span>Nama panggilan</span><input className="field-input" aria-label="Nama panggilan" placeholder="Belum diisi" maxLength={NICKNAME_MAX} autoComplete="off" value={nickname} onChange={event => onNicknameChange(event.target.value)} /><small>Untuk sapaan di Ringkasan. Hanya tersimpan di browser ini.</small></label>
+      {onNewLookChange && <div className="account-view-mode" role="group" aria-label="Tampilan aplikasi"><span>Tampilan aplikasi</span><div className="tab-group">{LOOK_LABELS.map(([on, label]) => <button key={label} type="button" className={newLook === on ? 'active' : undefined} aria-pressed={newLook === on} data-testid={`look-${on ? 'baru' : 'lama'}`} onClick={() => { if (newLook !== on) onNewLookChange(on); }}>{label}</button>)}</div><small>{newLook ? 'Masih dikerjakan bertahap. Kamu bisa kembali ke yang lama kapan saja.' : 'Coba menu dan layar yang baru. Datamu tidak berubah.'}</small></div>}
       {onOverviewModeChange && <div className="account-view-mode" role="group" aria-label="Tampilan Ringkasan"><span>Tampilan Ringkasan</span><div className="tab-group">{OVERVIEW_MODE_LABELS.map(([mode, label]) => <button key={mode} type="button" className={overviewMode === mode ? 'active' : undefined} aria-pressed={overviewMode === mode} data-testid={`overview-mode-${mode}`} onClick={() => onOverviewModeChange(mode)}>{label}</button>)}</div><small>{overviewMode === 'sederhana' ? 'Saldo, arus uang, aman dibelanjakan, tagihan, kategori dan transaksi terbaru.' : 'Semua kartu tampil.'}</small></div>}
       <LanguageSetting />
       <ReadabilitySettings value={readability.value} onChange={readability.choose} />
       {onProfiles && <button type="button" title="Pisahkan catatan, misalnya Pribadi dan Usaha, di browser yang sama." onClick={run(onProfiles)}><Users size={16} /> Profil</button>}
+      {onImport && <button type="button" onClick={run(onImport)}><Upload size={16} /> Impor mutasi</button>}
       <button type="button" onClick={run(onBackupAll)}><Download size={16} /> Cadangkan semuanya</button>
       {onShareBackup && <button type="button" title="Cadangan lengkap yang sama, lewat menu Bagikan perangkat. Pilih “Simpan ke File” atau aplikasi pribadi." onClick={run(onShareBackup)}><Share2 size={16} /> Bagikan / simpan ke Files</button>}
       {onBackupLocked && <button type="button" title="Cadangan lengkap yang sama, dikunci dengan frasa sandi. Frasa sandi yang terlupa tidak bisa dipulihkan." onClick={run(onBackupLocked)}><Lock size={16} /> Cadangkan dengan frasa sandi</button>}
@@ -87,7 +102,8 @@ export function AccountMenu({ lastBackupText, nickname, initial, onNicknameChang
 }
 
 /** Bottom tab bar on small screens: two pages, the record button, two pages. */
-export function MobileNav({ page, pendingCount = 0, onNavigate, onRecord }: { page: Page; pendingCount?: number; onNavigate: (page: Page) => void; onRecord?: () => void }) {
-  const tab = ({ page: p, label, icon: Icon }: typeof NAVIGATION[number]) => <button key={p} className={page === p ? 'active' : ''} aria-current={page === p ? 'page' : undefined} onClick={() => onNavigate(p)} {...(p === 'transactions' && pendingCount > 0 ? { 'aria-description': `${pendingCount} catatan perlu dirapikan` } : {})}><Icon size={18} /><span>{label}</span>{p === 'transactions' && pendingCount > 0 && <span className="nav-count">{pendingCount > 99 ? '99+' : pendingCount}</span>}</button>;
-  return <nav className={`mobile-nav${onRecord ? ' with-record' : ''}`} aria-label="Navigasi seluler">{NAVIGATION.slice(0, 2).map(tab)}{onRecord && <button type="button" className="mobile-record" aria-label="Catat cepat" title="Catat transaksi" onClick={onRecord}><Plus size={24} /></button>}{NAVIGATION.slice(2).map(tab)}</nav>;
+export function MobileNav({ page, newLook = false, pendingCount = 0, onNavigate, onRecord }: { page: Page; newLook?: boolean; pendingCount?: number; onNavigate: (page: Page) => void; onRecord?: () => void }) {
+  const items = newLook ? NEW_NAVIGATION : NAVIGATION;
+  const tab = ({ page: p, label, icon: Icon }: NavigationItem) => <button key={p} className={page === p ? 'active' : ''} aria-current={page === p ? 'page' : undefined} onClick={() => onNavigate(p)} {...(p === 'transactions' && pendingCount > 0 ? { 'aria-description': `${pendingCount} catatan perlu dirapikan` } : {})}><Icon size={18} /><span>{label}</span>{p === 'transactions' && pendingCount > 0 && <span className="nav-count">{pendingCount > 99 ? '99+' : pendingCount}</span>}</button>;
+  return <nav className={`mobile-nav${onRecord ? ' with-record' : ''}`} aria-label="Navigasi seluler">{items.slice(0, 2).map(tab)}{onRecord && <button type="button" className="mobile-record" aria-label="Catat cepat" title="Catat transaksi" onClick={onRecord}><Plus size={24} /></button>}{items.slice(2).map(tab)}</nav>;
 }

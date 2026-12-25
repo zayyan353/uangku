@@ -489,6 +489,65 @@ def run_press_hold(browser, args, output, mobile):
         context.close()
 
 
+def run_new_look(browser, args, output, mobile):
+    """MW-364: the account menu switches this device to the new look and back; the ledger never changes."""
+    label = 'mobile' if mobile else 'desktop'
+    context, page, raw = open_context(browser, mobile, main_fixture())
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    stored = lambda: page.evaluate('() => [localStorage.getItem("uangku:new-look:v1"), localStorage.getItem("uangku:v1")]')
+    menu = page.get_by_role('button', name='Menu akun', exact=True)
+    nav = page.locator('.mobile-nav' if mobile else '.sidebar nav')
+
+    def choose(look):
+        menu.click()
+        page.get_by_test_id(f'look-{look}').click()
+        expect(page.get_by_test_id(f'look-{look}')).to_have_attribute('aria-pressed', 'true')
+        page.keyboard.press('Escape')
+
+    try:
+        page.goto(args.url, wait_until='networkidle')
+        expect(nav.get_by_role('button', name='Ringkasan', exact=True)).to_be_visible()
+        assert stored() == [None, raw]
+        choose('baru')
+        expect(title(page)).to_have_text('Hari ini')
+        assert stored() == ['on', raw]
+        for name in ['Hari ini', 'Dompet', 'Transaksi', 'Rencana']:
+            expect(nav.get_by_role('button', name=re.compile(f'^{name}'))).to_be_visible()
+        expect(nav.get_by_role('button', name='Ringkasan', exact=True)).to_have_count(0)
+        page.screenshot(path=str(output / f'{label}-new-look.png'), full_page=False)
+        # Every old card is under Rencana, which has an address of its own and survives a reload.
+        nav.get_by_role('button', name='Rencana', exact=True).click()
+        expect(title(page)).to_have_text('Rencana')
+        assert page.evaluate('location.hash') == '#/rencana'
+        cards = page.get_by_test_id('overview-cards').locator(':scope > *')
+        count = cards.count()
+        assert count > 40, count
+        page.reload(wait_until='networkidle')
+        expect(title(page)).to_have_text('Rencana')
+        expect(cards).to_have_count(count)
+        # Importing has no tab here: the account menu on every screen, and the sidebar on a wide one.
+        menu.click()
+        page.locator('.account-panel').get_by_role('button', name='Impor mutasi', exact=True).click()
+        expect(title(page)).to_have_text('Impor mutasi')
+        page.go_back()
+        expect(title(page)).to_have_text('Rencana')
+        nav.get_by_role('button', name='Hari ini', exact=True).click()
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+        choose('lama')
+        # The first page of the new look has no place in the old one: its first page opens instead.
+        expect(nav.get_by_role('button', name='Ringkasan', exact=True)).to_have_attribute('aria-current', 'page')
+        expect(cards).to_have_count(count)
+        assert stored() == [None, raw]
+        assert not errors, errors
+        return {'name': f'{label}-new-look', 'status': 'passed', 'checks': ['MW-364 switch', 'four places', f'{count} cards under Rencana', 'import from the account menu', 'back to the old look']}
+    except Exception:
+        page.screenshot(path=str(output / f'{label}-new-look-failure.png'), full_page=False)
+        raise
+    finally:
+        context.close()
+
+
 def run_language(browser, args, output, mobile):
     """MW-326a (idea 49): with English chosen on this device, the shell shows its English text, follows React as
     the page changes, and goes back to Indonesian when the choice is cleared. The picker comes with the last part."""
@@ -571,7 +630,7 @@ def main():
         try:
             for mobile in [False, True]:
                 # One column keeps the cards as the stylesheet lays them out, so the press case is for wide screens.
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, *([] if mobile else [run_press_hold]), run_language, run_language_picker]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, *([] if mobile else [run_press_hold]), run_language, run_language_picker]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:
@@ -583,7 +642,7 @@ def main():
                     print(json.dumps(result, ensure_ascii=False), flush=True)
         finally:
             browser.close()
-    report = {'scope': 'docs/archive/KERANGKA_HALAMAN.md 1.1.1, 1.6.2, 1.7.2, 1.7.3, 1.10.2, 2.3.3, 3.4.7, 3.6.3; MW-230 Panduan; MW-321 about page; MW-383 press hold; MW-326a screen language; MW-326c language picker; '
+    report = {'scope': 'docs/archive/KERANGKA_HALAMAN.md 1.1.1, 1.6.2, 1.7.2, 1.7.3, 1.10.2, 2.3.3, 3.4.7, 3.6.3; MW-230 Panduan; MW-321 about page; MW-364 new look; MW-383 press hold; MW-326a screen language; MW-326c language picker; '
                        'desktop and phone emulation, synthetic data only',
               'synthetic_only': True, 'browser_version': version, 'dist_sha256': dist_sha,
               'results': results, 'passed': all(r['status'] == 'passed' for r in results)}

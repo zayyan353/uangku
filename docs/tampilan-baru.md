@@ -31,7 +31,7 @@ rancangan ini yang berlaku untuk tampilan baru. Aturan lain di panduan itu tetap
 - [x] **MW-362** Daftar kerja ini.
 - [x] **MW-363** Hitungan jatah harian: hari mana yang dapat stabilo. Hanya hitungan dan
   tes, belum ada tampilan.
-- [ ] **MW-364** Pilihan "Tampilan baru" di menu akun, mati secara bawaan, dan menu bawah
+- [x] **MW-364** Pilihan "Tampilan baru" di menu akun, mati secara bawaan, dan menu bawah
   baru: Hari ini, Dompet, +, Transaksi, Rencana. Selama belum selesai, Rencana berisi
   semua kartu Ringkasan lama, jadi tidak ada yang hilang sejak awal.
 
@@ -140,6 +140,11 @@ Pilihan "Sederhana" dan "Lengkap" tidak dipakai di tampilan baru. Di tampilan la
 
 ## Catatan terakhir
 
+- MW-364: pilihannya disimpan per perangkat di `uangku:new-look:v1` (`src/lib/newLook.ts`). Di
+  kode, layar Hari ini adalah halaman `today`, sedangkan Rencana adalah halaman lama `overview`
+  dengan nama dan alamat baru (`#/rencana`), jadi semua hitungan Ringkasan tetap jalan. Isi Hari
+  ini masih sementara: kartu "Aman dibelanjakan", "Akan datang", dan transaksi terbaru yang lama.
+  MW-365 sampai MW-367 menggantinya. Impor mutasi sementara ada di menu akun dan sidebar.
 - MW-363: menghitung satu bulan dari 10.000 catatan makan sekitar 0,2 detik di mesin kerja,
   hampir semuanya untuk mencari tagihan rutin (`detectRecurring`). Di MW-366, hitung sesudah
   angka besar tampil supaya layar Hari ini tetap langsung terbuka.
