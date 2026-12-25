@@ -1,7 +1,12 @@
 import { useMemo } from 'react';
 import { cardCycle } from '../lib/cardInstallments';
+import { CHALLENGE_WEEKS, challengeStatus } from '../lib/challenge52';
 import { currentBudget } from '../lib/currentBudget';
+import { debtStatus } from '../lib/debts';
+import { emergencyProgress } from '../lib/emergencyFund';
+import { financialIndependenceTarget } from '../lib/financialIndependence';
 import { currentCurrencyBalances, type Currency } from '../lib/finance';
+import { friendBalances } from '../lib/friendSplits';
 import { merchantSpending } from '../lib/merchantWatch';
 import { needsWantsSplit, shareOfIncome } from '../lib/needsWants';
 import { noSpendMonth } from '../lib/noSpend';
@@ -10,9 +15,11 @@ import type { PlanId } from '../lib/planRows';
 import type { ReceiptSplits } from '../lib/receiptSplits';
 import type { ReportExclusions } from '../lib/reportExclusions';
 import { safeToSpend } from '../lib/safeToSpend';
+import { ruleProgress } from '../lib/saveRules';
 import { readMonths } from '../lib/savingTargetMonths';
 import { savingTargetProgress } from '../lib/savingTargets';
 import { scopeBudgetRows } from '../lib/scopeBudgets';
+import { semesterTotals } from '../lib/semesterCosts';
 import type { SourceDocument } from '../lib/sourceModel';
 import type { MonthlyRoutine } from '../lib/transactionTemplates';
 import type { PostingContext } from '../lib/transferPostings';
@@ -20,15 +27,22 @@ import { dueLabel } from '../lib/upcoming';
 import { firstWeekday } from '../lib/weekStart';
 import { weekStatus } from '../lib/weeklyBudget';
 import { useCardInstallments } from './useCardInstallments';
+import { useChallenge52 } from './useChallenge52';
 import { useCreditCards } from './useCreditCards';
 import { useDebts } from './useDebts';
+import { useEmergencyFund } from './useEmergencyFund';
+import { useEvents } from './useEvents';
+import { useFriendSplits } from './useFriendSplits';
+import { useInvestmentValues } from './useInvestmentValues';
 import { useMerchantWatches } from './useMerchantWatches';
 import { useNeedsWants } from './useNeedsWants';
 import { useNoSpend } from './useNoSpend';
 import { usePayPeriod } from './usePayPeriod';
+import { useSaveRules } from './useSaveRules';
 import { useSavingsGoals } from './useSavingsGoals';
 import { useSavingTargets } from './useSavingTargets';
 import { useScopeBudgets } from './useScopeBudgets';
+import { useSemesterCosts } from './useSemesterCosts';
 import { useWeeklyBudget } from './useWeeklyBudget';
 import { useWeekStart } from './useWeekStart';
 
@@ -59,7 +73,13 @@ function ofLimits(rows: readonly { spent: number; limit: number }[], count: (row
   return { text: over ? `${over} lewat batas` : count(rows.length) };
 }
 
-/** MW-373: how each row of “Bulan ini” reads its figure, by the same rules as its card. A row without one has none here. */
+/** How far along something is, as a whole percent and a bar. */
+function reached(saved: number, target: number): PlanFigure {
+  return saved >= target ? { text: 'Tercapai', used: 1 } : { text: `${Math.floor(saved / target * 100)}%`, used: saved / target };
+}
+const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
+
+/** MW-373, MW-374: how each row reads its figure, by the same rules as its card. A row without one has none here. */
 export const PLAN_FIGURES: Partial<Record<PlanId, (source: PlanSource) => PlanFigure | null>> = {
   anggaran: function useBudget({ data, currency, today, limits, totalLimit, payDay, rollover, splits, excluded }) {
     return useFigure(() => {
@@ -136,5 +156,76 @@ export const PLAN_FIGURES: Partial<Record<PlanId, (source: PlanSource) => PlanFi
   gajian: function usePayday({ today }) {
     const day = usePayPeriod().setting?.startDay;
     return useFigure(() => day === undefined || day <= 1 ? null : { text: `${daysUntil(today, payPeriodOf(today, day).next)} hari lagi` }, [today, day]);
+  },
+  tabungan: function useGoals({ currency }) {
+    const { goals } = useSavingsGoals();
+    return useFigure(() => {
+      const mine = goals.filter(goal => goal.currency === currency);
+      return mine.length ? reached(sum(mine.map(goal => goal.saved)), sum(mine.map(goal => goal.target))) : null;
+    }, [currency, goals]);
+  },
+  'dana-darurat': function useEmergency({ data, currency, today, postings, excluded }) {
+    const setting = useEmergencyFund().value[currency];
+    return useFigure(() => {
+      const spending = setting && financialIndependenceTarget(data, currency, today, excluded).monthlyMedian;
+      if (!setting || !spending) return null;
+      const fund = emergencyProgress(data, currency, setting, spending, postings);
+      return { text: `${fund.covered.toLocaleString('id-ID')} dari ${setting.months} bulan`, used: fund.percent / 100 };
+    }, [data, currency, today, postings, excluded, setting]);
+  },
+  utang: function useOwed({ currency, today }) {
+    const { debts } = useDebts();
+    return useFigure(() => {
+      const mine = debts.filter(debt => debt.currency === currency), open = mine.filter(debt => debt.paid < debt.total);
+      if (!open.length) return mine.length ? { text: 'Lunas' } : null;
+      const remaining = sum(open.map(debt => debtStatus(debt, today).remaining));
+      return { text: 'Sisa', amount: remaining, used: 1 - remaining / sum(open.map(debt => debt.installment * debt.total)) };
+    }, [currency, today, debts]);
+  },
+  patungan: function useFriends({ currency }) {
+    const { bills } = useFriendSplits();
+    return useFigure(() => {
+      if (!bills.some(bill => bill.currency === currency)) return null;
+      const net = sum(friendBalances(bills).filter(friend => friend.currency === currency).map(friend => friend.net));
+      return net === 0 ? { text: 'Impas' } : { text: net > 0 ? 'Akan diterima' : 'Harus dibayar', amount: Math.abs(net) };
+    }, [currency, bills]);
+  },
+  semester: function useSemester({ data, currency, today }) {
+    const { rows } = useSemesterCosts();
+    return useFigure(() => {
+      const total = semesterTotals(data.state, rows, today).find(item => item.currency === currency);
+      return total ? { text: dueLabel(total.firstDue, today), amount: total.amount } : null;
+    }, [data, currency, today, rows]);
+  },
+  acara: function useTrips({ today }) {
+    const { events } = useEvents();
+    return useFigure(() => {
+      const next = events.filter(event => event.to >= today).sort((a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0)[0];
+      return next ? { text: next.from <= today ? 'Sedang berlangsung' : dueLabel(next.from, today) } : events.length ? { text: `${events.length} acara` } : null;
+    }, [today, events]);
+  },
+  kebebasan: function useIndependence({ data, currency, today, excluded }) {
+    const { values } = useInvestmentValues();
+    return useFigure(() => {
+      const { target } = financialIndependenceTarget(data, currency, today, excluded), own = data.demo ? undefined : values[currency];
+      return target === null ? null : own ? reached(own.value, target) : { text: 'Target', amount: target };
+    }, [data, currency, today, excluded, values]);
+  },
+  'aturan-nabung': function useRules({ data, currency, today, postings, splits }) {
+    const { rules } = useSaveRules(), { goals } = useSavingsGoals();
+    return useFigure(() => {
+      const mine = rules.filter(rule => goals.find(goal => goal.id === rule.goalId)?.currency === currency);
+      if (!mine.length) return null;
+      const ready = sum(mine.map(rule => ruleProgress(data, rule, currency, today, postings, splits).amount));
+      return ready > 0 ? { text: 'Siap ditabung', amount: ready } : { text: `${mine.length} aturan` };
+    }, [data, currency, today, postings, splits, rules, goals]);
+  },
+  'tantangan-52': function useWeeks({ currency, today }) {
+    const { setting } = useChallenge52();
+    return useFigure(() => {
+      if (!setting || setting.currency !== currency) return null;
+      const done = challengeStatus(setting, today).weeks.filter(week => week.state === 'done').length;
+      return { text: `${done} dari ${CHALLENGE_WEEKS} minggu`, used: done / CHALLENGE_WEEKS };
+    }, [currency, today, setting]);
   },
 };

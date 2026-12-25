@@ -10308,3 +10308,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   stabilo selama di bawah batas, abu-abu kalau lewat. Beberapa batas dalam satu baris diringkas, misalnya "1 lewat batas".
   Hitungannya sama dengan kartunya. Nama baris digambar dulu, angkanya menyusul. Di mode privasi bilahnya tidak tampil.
   *Tes:* `currentBudget.test.ts`, `run_plan` di `kerangka_browser.py`.
+
+- [x] **MW-374 — Angka dan bilah di Rencana, bagian "Jangka panjang"** (S)
+  Target tabungan (persen terkumpul), dana darurat (berapa bulan yang tertutup), utang (sisa dan bagian yang lunas),
+  patungan (akan diterima atau harus dibayar), biaya semester (jatuh tempo terdekat), acara, kebebasan finansial, aturan
+  nabung, dan tantangan 52 minggu. Beberapa target atau utang dalam satu mata uang dijumlahkan jadi satu bilah. Hitungannya
+  sama dengan kartunya.
+  *Tes:* `run_plan` di `kerangka_browser.py`, dengan isi dari tiap penyimpanan.

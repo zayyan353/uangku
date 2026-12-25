@@ -1066,6 +1066,25 @@ def run_plan(browser, args, output, mobile):
         expect(figure('anggaran-mingguan')).to_contain_text('Lewat')
         expect(page.locator('[data-plan="anggaran-mingguan"] .plan-bar')).to_have_class('plan-bar is-over')
         page.screenshot(path=str(output / f'{label}-plan-figures.png'), full_page=False)
+        # MW-374: goals, debts and the rest under "Jangka panjang", each from its own store.
+        page.evaluate("""stores => { for (const [key, value] of Object.entries(stores)) localStorage.setItem(key, JSON.stringify(value)); }""", {
+            'uangku:savings-goals:v1': [{'id': 'g1', 'name': 'Synthetic ticket', 'currency': 'IDR', 'target': 200_000, 'saved': 136_000, 'startMonth': '2026-08', 'dueOn': '2027-06-01'}],
+            'uangku:debts:v1': [{'id': 'd1', 'name': 'Synthetic laptop', 'currency': 'IDR', 'installment': 50_000, 'total': 12, 'paid': 9, 'dueDay': 20, 'firstMonth': '2026-02'}],
+            'uangku:challenge-52:v1': {'currency': 'IDR', 'unit': 1_000, 'start': '2026-10-05', 'done': 2},
+            'uangku:friend-splits:v1': [{'id': 's1', 'title': 'Synthetic dinner', 'date': '2026-10-02', 'currency': 'IDR', 'total': 90_000, 'payer': '',
+                                         'shares': [{'name': '', 'amount': 45_000, 'settled': False}, {'name': 'Synthetic friend', 'amount': 45_000, 'settled': False}]}],
+            'uangku:events:v1': [{'id': 'e1', 'name': 'Synthetic trip', 'from': '2026-10-24', 'to': '2026-10-27', 'excluded': []}]})
+        page.reload(wait_until='networkidle')
+        expect(listing).to_have_attribute('data-ready', 'true')
+        for plan, text, bar in [('tabungan', '68%', 0.68), ('utang', 'Sisa', 0.75), ('patungan', 'Akan diterima', None), ('acara', 'Sedang berlangsung', None), ('tantangan-52', '2 dari 52 minggu', 2 / 52)]:
+            expect(figure(plan)).to_contain_text(text)
+            shown = page.locator(f'[data-plan="{plan}"] .plan-bar')
+            assert shown.count() == (bar is not None), plan
+            assert bar is None or abs(shown.evaluate('bar => bar.value') - bar) < 0.001, plan
+        expect(figure('utang')).to_have_attribute('data-amount', '150000')
+        expect(figure('patungan')).to_have_attribute('data-amount', '45000')
+        page.locator('[data-plan="tabungan"]').scroll_into_view_if_needed()
+        page.screenshot(path=str(output / f'{label}-plan-long.png'), full_page=False)
         page.evaluate("() => localStorage.setItem('uangku:privacy:v1', 'on')")
         page.reload(wait_until='networkidle')
         expect(figure('anggaran')).to_contain_text('Sisa')
@@ -1076,7 +1095,7 @@ def run_plan(browser, args, output, mobile):
         expect(title(page)).to_have_text('Anggaran')
         assert page.evaluate('() => localStorage.getItem("uangku:v1")') == raw
         assert not errors, errors
-        return {'name': f'{label}-plan', 'status': 'passed', 'checks': [f'MW-372 {len(plans)} rows open their card', 'address and Back', 'same place in the list', 'MW-373 figures and bars']}
+        return {'name': f'{label}-plan', 'status': 'passed', 'checks': [f'MW-372 {len(plans)} rows open their card', 'address and Back', 'same place in the list', 'MW-373 and MW-374 figures and bars']}
     except Exception:
         page.screenshot(path=str(output / f'{label}-plan-failure.png'), full_page=False)
         raise
