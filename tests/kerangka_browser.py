@@ -1106,6 +1106,20 @@ def run_plan(browser, args, output, mobile):
             expect(detail).to_contain_text(amount)
             page.get_by_test_id('plan-back').click()
             expect(listing).to_have_attribute('data-ready', 'true')
+        # MW-382: the bars of the weeks stand on one line, also under a week with the name of its month, and the amounts of
+        # the month end at the same edge.
+        listing.locator('[data-plan="rekap-mingguan"]').click()
+        feet = page.locator('.recap-week .recap-bar').evaluate_all('bars => bars.map(bar => Math.round(bar.getBoundingClientRect().bottom))')
+        assert len(feet) == 12 and len(set(feet)) == 1 and page.locator('.recap-week small').count() > 1, feet
+        page.screenshot(path=str(output / f'{label}-plan-week.png'), full_page=False)
+        page.get_by_test_id('plan-back').click()
+        listing.locator('[data-plan="rekap-bulanan"]').click()
+        edges = page.locator('.monthly-recap dd > .privacy-amount, .monthly-recap dd .stat-foot, .monthly-recap .recap-line > :last-child').evaluate_all(
+            'items => items.map(item => Math.round(item.getBoundingClientRect().right))')
+        assert len(edges) > 3 and max(edges) - min(edges) <= 1, edges
+        page.screenshot(path=str(output / f'{label}-plan-month.png'), full_page=False)
+        page.get_by_test_id('plan-back').click()
+        expect(listing).to_have_attribute('data-ready', 'true')
         page.locator('[data-plan="tabungan"]').scroll_into_view_if_needed()
         page.screenshot(path=str(output / f'{label}-plan-long.png'), full_page=False)
         page.evaluate("() => localStorage.setItem('uangku:privacy:v1', 'on')")
@@ -1115,7 +1129,7 @@ def run_plan(browser, args, output, mobile):
         expect(page.locator('.plan-bar')).to_have_count(0)
         assert page.evaluate('() => localStorage.getItem("uangku:v1")') == raw
         assert not errors, errors
-        return {'name': f'{label}-plan', 'status': 'passed', 'checks': [f'MW-372 {len(plans)} rows open their card', 'address and Back', 'same place in the list', 'MW-373 to MW-375 figures and bars', 'the same amount in the row and on its page', 'MW-376 other features']}
+        return {'name': f'{label}-plan', 'status': 'passed', 'checks': [f'MW-372 {len(plans)} rows open their card', 'address and Back', 'same place in the list', 'MW-373 to MW-375 figures and bars', 'the same amount in the row and on its page', 'MW-376 other features', 'MW-382 straight bars and amounts']}
     except Exception:
         page.screenshot(path=str(output / f'{label}-plan-failure.png'), full_page=False)
         raise
