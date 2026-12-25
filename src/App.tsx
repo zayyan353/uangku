@@ -76,7 +76,9 @@ import EmergencyFundCard from './components/EmergencyFundCard';
 import type { CardTransfer } from './lib/cardTransfer';
 import DebtsCard from './components/DebtsCard';
 import SafeToSpendCard from './components/SafeToSpendCard';
+import TodayBills from './components/TodayBills';
 import TodayCalendar from './components/TodayCalendar';
+import TodayEntries from './components/TodayEntries';
 import TodayHero from './components/TodayHero';
 import PaySplitCard from './components/PaySplitCard';
 import UpcomingStrip from './components/UpcomingStrip';
@@ -639,7 +641,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const historyIndex = useMemo(() => createHistoryIndex(activeState, postingContext), [activeState, postingContext]);
   const activityWalletId = page === 'overview' ? dashboardWallet?.id : page === 'transactions' ? validHistoryWalletId(data, activeState, historyWallet, reviewQueueOpen, historyCurrency) : undefined;
   const recentEntries = useRecentEntries(historyIndex, page === 'overview', currency, month, dashboardWallet?.id, cashflowPeriod);
-  const newestEntries = useRecentEntries(historyIndex, page === 'today', currency, clockDay.slice(0, 7), undefined, 'month');
+  const newestEntries = useRecentEntries(historyIndex, page === 'today', currency, clockDay.slice(0, 7), undefined, 'all');
   function resetHistory() { openHistory('all', 'month'); setMonth(clockDay.slice(0, 7)); }
   const reportMonth = monthLabel(month);
   async function applyBulkCategory(selectedEntries: Entry[], category: string, confirmUnreviewed: boolean, clearSelection: () => void) {
@@ -1673,9 +1675,9 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         <TodayHero demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} postings={postingContext} excluded={reportExcluded} />
         <TodayCalendar data={data} currency={currency} today={clockDay} totalLimit={data.demo ? undefined : totalLimit} categoryLimits={data.demo ? undefined : monthlyBudgets} splits={reportSplits} excluded={reportExcluded} />
         {banners}
-        <UpcomingStrip demo={data.demo} data={data} currency={currency} today={clockDay} templates={transactionTemplates.templates} postings={postingContext} onRecord={template => openTx(template.type, undefined, template)} />
+        {!data.demo && <TodayBills data={data} currency={currency} today={clockDay} templates={transactionTemplates.templates} routines={routines} postings={postingContext} onRecord={template => openTx(template.type, undefined, template)} />}
         {pendingBanner}
-        <section className="panel transactions-panel"><div className="panel-header"><div><h2>Transaksi terbaru</h2></div><button className="text-link" onClick={() => openHistory('all', 'month')}>Semua transaksi</button></div><TransactionTable entries={newestEntries.slice(0, 5)} state={state} data={data} onEdit={editEntry} onDetail={setAmountDetail} /></section>
+        <TodayEntries entries={newestEntries} data={data} today={clockDay} onDetail={setAmountDetail} onAll={() => openHistory('all', 'month')} />
       </>}
       {page === 'overview' && <>
         <CashflowOverview {...cashflowResult} previous={previousFlow} lastYear={lastYearFlow} startGuide={startGuide} monthControl={phoneOverview ? <>{currencyManageButton}{monthControl}</> : undefined} afterCards={<>{phoneOverview && banners}{currencyBalances}</>} balanceCard={!mobileOverview && balanceCard} currency={currency} month={month} period={cashflowPeriod} walletId={cashflowScope} wallets={currencyWallets} archivedWalletIds={new Set(archivedCurrencyWallets.map(wallet => wallet.id))} onWalletChange={setCashflowWallet} exportActions={<AiSummaryExport data={data} currency={currency} month={month} today={clockDay} budgets={rolledBudgets && budgetMonth === month ? rolledBudgets.limits : monthlyBudgets} />} />

@@ -10237,3 +10237,16 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   petunjuk; pengingat cadangan pindah ke bawah kalender.
   *Tes:* `dailyAllowance.test.ts` (sambungan garis, tanggal polos, di luar jatah), `run_today_calendar` di
   `kerangka_browser.py`.
+
+- [x] **MW-367 — Tagihan berikutnya dan transaksi hari ini** (M)
+  Di tampilan baru, layar Hari ini memakai dua daftar polos menggantikan kartu "Akan datang" dan "Transaksi terbaru".
+  "Tagihan berikutnya" berisi tagihan yang sama dengan "Akan datang", tiga dulu, sisanya di balik "Lihat … lagi".
+  Kotak tagihan rutin membuka formulir yang sudah terisi dan baru tercentang sesudah catatannya disimpan. Kotak cicilan
+  menghitung cicilannya di "Utang dan cicilan" dan bisa diurungkan. Tagihan kartu kredit tidak punya kotak.
+  Transaksi hari ini tampil paling banyak lima baris; menekan satu baris membuka rinciannya.
+  Keputusan agen, mudah diubah: centang tidak pernah menandai tagihan tanpa catatan, karena uangnya akan dianggap bebas
+  padahal masih ada di saldo; hari tanpa transaksi menampilkan hari terakhir yang ada catatannya; tanpa tagihan,
+  bagiannya tidak tampil.
+  Kode yang dipakai bersama tampilan lama: `useUpcoming.ts` (dari `UpcomingStrip`) dan `entryIcon.ts` (dari
+  `TransactionTable`).
+  *Tes:* `run_today_lists` di `kerangka_browser.py`; tes kartu lama tidak berubah.

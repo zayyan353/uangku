@@ -45,6 +45,23 @@
 .today-caption p { margin: 0; line-height: 1.5; }
 .today-caption-main { font-size: var(--text-xl); font-weight: 600; }
 .today-caption-more { display: flex; flex-wrap: wrap; gap: 0 16px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+/* MW-367: tagihan berikutnya dan transaksi hari ini. Baris polos bergaris bawah, tanpa kartu. */
+.today-section { max-width: 640px; margin-bottom: 32px; }
+.today-section h2 { margin: 0 0 4px; font-size: 19px; font-weight: 600; letter-spacing: 0; }
+.today-section > .text-link { min-height: 44px; padding: 0; font-size: var(--text-base); }
+.today-rows { margin: 0; padding: 0; list-style: none; }
+.today-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; font-size: var(--text-xl); text-align: left; }
+.today-tick, .today-row-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-xl); }
+.today-tick { padding: 0; border: 2px solid var(--control-border, var(--text-muted)); background: transparent; color: transparent; }
+.today-tick.is-done { border-color: var(--stabilo); background: var(--stabilo); color: var(--text-emphasis, var(--text)); }
+.today-row-icon { background: var(--surface-raised); color: var(--text-emphasis, var(--text)); }
+:is(.today-tick, .today-row-icon) svg { width: var(--icon-md); height: var(--icon-md); }
+.today-row-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.today-row-name strong { display: block; font-weight: 600; }
+.today-row-name > span { display: block; color: var(--text-muted); font-size: var(--text-base); }
+.today-row-amount { flex: none; max-width: 50%; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
+.today-row-amount.is-note { color: var(--text-muted); font-size: var(--text-base); font-weight: 400; }
+.today-empty { margin: 0; color: var(--text-muted); }
 @keyframes stabilo { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 @media (max-width: 760px) {

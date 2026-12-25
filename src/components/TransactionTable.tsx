@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react';
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Banknote, Bike, Bus, Clapperboard, Coffee, Gift, GraduationCap, HeartPulse, History, House, Landmark, Pencil, Plane, ReceiptText, Repeat, Shirt, ShoppingBag, ShoppingBasket, SlidersHorizontal, Wifi, type LucideIcon } from 'lucide-react';
+import { History, Pencil } from 'lucide-react';
 import { formatDate, formatMoney, type Entry, type State } from '../lib/finance';
 import type { StoredData } from '../lib/storage';
 import { canCategorize } from '../lib/review';
@@ -18,15 +18,7 @@ import { isExcludedFromReport } from '../lib/reportExclusions';
 import { activeReceiptSplit } from '../lib/receiptSplits';
 import { categoryPickerOrder, type OrderedCategories } from '../lib/categoryOrder';
 import CategoryOptionGroups from './CategoryOptionGroups';
-
-/** Icons for the built-in expense categories; a renamed or personal category keeps the plain arrow. */
-const CATEGORY_ICONS: Record<string, LucideIcon> = {
-  'Makan & minum': Coffee, 'Bahan makanan': ShoppingBasket, 'Belanja': ShoppingBag, 'Belanja online': ShoppingBag,
-  'Transportasi': Bus, 'Scooter': Bike, 'Perjalanan': Plane, 'Tagihan': ReceiptText, 'Internet & pulsa': Wifi,
-  'Langganan': Repeat, 'Kesehatan': HeartPulse, 'Pendidikan': GraduationCap, 'Hiburan': Clapperboard,
-  'Rumah & sewa': House, 'Kebutuhan rumah': House, 'Pakaian': Shirt, 'Hadiah & donasi': Gift,
-  'Biaya bank': Landmark, 'Tarik tunai': Banknote,
-};
+import { entryIcon, movesMoneyIn } from './entryIcon';
 
 /** Transaction rows for the overview and history pages. */
 export default function TransactionTable({ entries, state, data, onEdit, onDetail, selection, empty, groupByDate = false, quickCategory }: {
@@ -67,7 +59,7 @@ export default function TransactionTable({ entries, state, data, onEdit, onDetai
   </tr></thead><tbody>{entries.map((entry, position) => {
     const wallet = state.wallets.find(w => w.id === entry.walletId)!;
     const destination = state.wallets.find(w => w.id === entry.toWalletId);
-    const positive = entry.type === 'income' || ((entry.type === 'adjustment' || entry.type === 'unreviewed' || entry.type === 'movement') && entry.amount > 0);
+    const positive = movesMoneyIn(entry);
     const dates = entry.type === 'transfer' ? transferPostingDates(entry, data.metadata) : null;
     const presentation = bankPresentation(entry);
     const bank = presentation.bank;
@@ -88,7 +80,7 @@ export default function TransactionTable({ entries, state, data, onEdit, onDetai
     // MW-317: when the line above already reads “BCA → BCA Digital”, the small line under it gives only the date.
     const routeShown = entry.type === 'transfer' && !quickCategory && !split;
     const archived = isCashLinkedEntry(state, entry) || readOnlyEntryIds.has(entry.id);
-    const Icon = entry.type === 'transfer' ? ArrowLeftRight : entry.type === 'adjustment' ? SlidersHorizontal : positive ? ArrowDownLeft : CATEGORY_ICONS[entry.category] ?? ArrowUpRight;
+    const Icon = entryIcon(entry);
     // MW-198a: the owner's own emoji for the category, where one is set, in place of the arrow or built-in icon.
     const emoji = entry.type === 'transfer' || entry.type === 'adjustment' || positive ? undefined : emojis.get(entry.category);
     const sameDay = !!dates?.source && dates.source === dates.destination;

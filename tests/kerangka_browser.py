@@ -671,6 +671,82 @@ def run_today_calendar(browser, args, output, mobile):
         context.close()
 
 
+def run_today_lists(browser, args, output, mobile):
+    """MW-367: the box of a monthly bill opens the filled form and is ticked once that record is saved; the box of an
+    installment only counts it, with Urungkan; the records of the day open from their row."""
+    label = 'mobile' if mobile else 'desktop'
+    wallet = WALLETS[0]
+    entry = {'type': 'expense', 'walletId': wallet[0], 'category': 'Makan & minum'}
+    context, page, raw = open_context(browser, mobile, ledger(
+        [{**entry, 'id': 'old', 'date': '2026-12-08', 'amount': 4_000, 'note': 'Synthetic older'},
+         {**entry, 'id': 'last', 'date': '2026-12-09', 'amount': 7_500, 'note': 'Synthetic yesterday'}], [wallet]))
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    bill = {'type': 'expense', 'walletId': wallet[0], 'currency': 'IDR', 'category': 'Tagihan', 'note': ''}
+    templates = [{**bill, 'id': 't1', 'name': 'Synthetic internet', 'amount': 33_000, 'dueDay': 12}, {**bill, 'id': 't2', 'name': 'Synthetic rent', 'dueDay': 3}]
+    debts = [{'id': 'd1', 'name': 'Synthetic paylater', 'currency': 'IDR', 'installment': 50_000, 'total': 6, 'paid': 2, 'dueDay': 11, 'firstMonth': '2026-10'}]
+    paid = lambda: json.loads(page.evaluate('() => localStorage.getItem("uangku:debts:v1")'))[0]['paid']
+    try:
+        page.clock.set_fixed_time('2026-12-10T09:00:00Z')
+        page.goto(args.url, wait_until='networkidle')
+        page.evaluate("""([templates, debts]) => { localStorage.setItem('uangku:new-look:v1', 'on');
+          localStorage.setItem('uangku:templates:v1', templates); localStorage.setItem('uangku:debts:v1', debts); }""",
+                      [json.dumps(templates, separators=(',', ':')), json.dumps(debts, separators=(',', ':'))])
+        page.reload(wait_until='networkidle')
+        bills = page.get_by_test_id('today-bills')
+        rows = bills.get_by_test_id('today-bill')
+        assert rows.evaluate_all('items => items.map(item => item.dataset.due)') == ['2026-12-03', '2026-12-11', '2026-12-12']
+        expect(rows.nth(0)).to_contain_text('Terlambat · 7 hari lalu')
+        expect(rows.nth(0)).to_contain_text('Nominal berubah')
+        # Nothing was recorded today, so the last day with records is shown under its own name.
+        entries = page.get_by_test_id('today-entries')
+        expect(entries.get_by_role('heading')).to_have_text('Kemarin')
+        expect(entries.locator('.today-row')).to_have_count(1)
+        for box in [rows.nth(2).get_by_role('button'), entries.locator('.today-row').first]:
+            area = box.bounding_box()
+            assert area['width'] >= 44 and area['height'] >= 44, area
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
+        # An installment is counted in the debt list and can be taken back; the ledger stays as it is.
+        bills.get_by_role('button', name='Sudah bayar Synthetic paylater · cicilan ke-3', exact=True).click()
+        expect(bills.get_by_test_id('today-bills-message')).to_contain_text('ditandai sudah dibayar')
+        assert paid() == 3
+        bills.get_by_role('button', name='Urungkan', exact=True).click()
+        expect(bills.get_by_test_id('today-bills-message')).to_have_count(0)
+        assert paid() == 2
+        assert page.evaluate('() => localStorage.getItem("uangku:v1")') == raw
+        # The box of a bill opens the form; only the saved record ticks it.
+        tick = bills.get_by_role('button', name='Catat Synthetic internet', exact=True)
+        tick.click()
+        dialog = page.get_by_role('dialog')
+        expect(dialog.get_by_label('Nominal', exact=True)).to_have_value('330')
+        assert page.evaluate('() => localStorage.getItem("uangku:v1")') == raw
+        dialog.get_by_role('button', name='Simpan transaksi', exact=True).click()
+        expect(dialog).to_have_count(0)
+        expect(bills.get_by_test_id('today-bill-done')).to_contain_text('Synthetic internet')
+        expect(tick).to_have_count(0)
+        saved = json.loads(page.evaluate('() => localStorage.getItem("uangku:v1")'))['state']['entries']
+        assert len(saved) == 3 and sum(item['amount'] for item in saved) == 44_500, saved
+        expect(entries.get_by_role('heading')).to_have_text('Hari ini')
+        expect(entries.locator('.today-row')).to_have_count(1)
+        bills.scroll_into_view_if_needed()
+        page.screenshot(path=str(output / f'{label}-today-lists.png'), full_page=False)
+        entries.locator('.today-row').first.click()
+        expect(page.get_by_role('dialog')).to_contain_text('330')
+        page.keyboard.press('Escape')
+        # Hidden amounts hide the names as well.
+        page.evaluate("() => localStorage.setItem('uangku:privacy:v1', 'on')")
+        page.reload(wait_until='networkidle')
+        for part in [bills, entries]:
+            assert 'Synthetic' not in part.inner_text() and '330' not in part.inner_text(), part.inner_text()
+        assert not errors, errors
+        return {'name': f'{label}-today-lists', 'status': 'passed', 'checks': ['MW-367 bill form and tick', 'installment and Urungkan', 'records of the day', 'hidden names']}
+    except Exception:
+        page.screenshot(path=str(output / f'{label}-today-lists-failure.png'), full_page=False)
+        raise
+    finally:
+        context.close()
+
+
 def run_language(browser, args, output, mobile):
     """MW-326a (idea 49): with English chosen on this device, the shell shows its English text, follows React as
     the page changes, and goes back to Indonesian when the choice is cleared. The picker comes with the last part."""
@@ -753,7 +829,7 @@ def main():
         try:
             for mobile in [False, True]:
                 # One column keeps the cards as the stylesheet lays them out, so the press case is for wide screens.
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, *([] if mobile else [run_press_hold, run_press_target]), run_language, run_language_picker]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, *([] if mobile else [run_press_hold, run_press_target]), run_language, run_language_picker]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:
