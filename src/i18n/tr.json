@@ -5622,5 +5622,9 @@
 "Uang masuk dan keluar": "Giren ve çıkan para",
 "Tren per bulan": "Aylık eğilim",
 "Kalender setahun": "Yıl takvimi",
-"Perkiraan pemasukan": "Gelir tahmini"
+"Perkiraan pemasukan": "Gelir tahmini",
+"{0} lewat batas": "{0} tanesi sınırı aştı",
+"{0} anggaran": "{0} bütçe",
+"Keinginan {0}%": "İstekler %{0}",
+"{0} target": "{0} hedef"
 }

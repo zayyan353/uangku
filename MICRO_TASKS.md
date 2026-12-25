@@ -10301,3 +10301,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   Ikut diperbaiki: panduan mulai untuk pembukuan kosong tampil di Hari ini, dan baris anggaran di peringatan langsung
   membuka halaman Anggaran.
   *Tes:* `pageRoute.test.ts`, `run_plan` di `kerangka_browser.py` membuka semua baris satu per satu.
+
+- [x] **MW-373 — Angka dan bilah di Rencana, bagian "Bulan ini"** (M)
+  Tiap baris menampilkan satu angka: sisa atau lewatnya anggaran, uang yang aman dibelanjakan, tagihan yang belum
+  dicatat, tagihan kartu berikutnya, hari menuju gajian, dan seterusnya. Baris yang punya batas juga punya bilah: warna
+  stabilo selama di bawah batas, abu-abu kalau lewat. Beberapa batas dalam satu baris diringkas, misalnya "1 lewat batas".
+  Hitungannya sama dengan kartunya. Nama baris digambar dulu, angkanya menyusul. Di mode privasi bilahnya tidak tampil.
+  *Tes:* `currentBudget.test.ts`, `run_plan` di `kerangka_browser.py`.

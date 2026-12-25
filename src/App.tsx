@@ -27,6 +27,7 @@ import { readNewLook, writeNewLook } from './lib/newLook';
 import { longDay } from './lib/todayFigure';
 import { addressForPage, pageFromHash, planFromHash } from './lib/pageRoute';
 import { PLAN_ROWS, planRow, type PlanId } from './lib/planRows';
+import type { PlanSource } from './hooks/usePlanFigures';
 import { isQuickEntryHash, quickEntryFromHash, type QuickEntry } from './lib/quickEntry';
 import SpendingPaceChart from './components/SpendingPaceChart';
 import { spendingPace, spendingPaceBetween, type SpendingPace } from './lib/spendingPace';
@@ -1599,6 +1600,9 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     </div>
     <button type="button" className="button ghost small" onClick={ledger.acknowledgeSetAsideJournals}>Mengerti</button>
   </div>;
+  const planSource = useMemo((): PlanSource => ({ data, currency, today: clockDay, postings: postingContext, routines, payDay: payStartDay, rollover: rolloverOn, splits: reportSplits, excluded: reportExcluded,
+    ...(data.demo ? {} : { limits: monthlyBudgets, totalLimit }) }),
+  [data, currency, clockDay, postingContext, routines, payStartDay, rolloverOn, reportSplits, reportExcluded, monthlyBudgets, totalLimit]);
   const monthlyRoutineCard = () => <MonthlyRoutines demo={data.demo} routines={routines} today={clockDay} onRecord={template => openTx(template.type, undefined, template)}
           onMarkRecorded={async (template, label) => {
             await transactionTemplates.markRecorded(template.id, clockDay);
@@ -1833,7 +1837,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       </>}
       {page === 'overview' && newLook && (shownPlan
         ? <PlanDetail row={shownPlan}>{planCards[shownPlan.id]() || <p className="today-empty">Belum ada isinya untuk bulan ini.</p>}</PlanDetail>
-        : <PlanList rows={PLAN_ROWS.filter(row => !(data.demo && row.own) && (row.id !== 'rekap-tahunan' || isYearRecapVisible(clockDay)))} onOpen={openPlan}>{data.demo && <OwnDataFeaturesCard />}</PlanList>)}
+        : <PlanList rows={PLAN_ROWS.filter(row => !(data.demo && row.own) && (row.id !== 'rekap-tahunan' || isYearRecapVisible(clockDay)))} source={planSource} onOpen={openPlan}>{data.demo && <OwnDataFeaturesCard />}</PlanList>)}
       {page === 'overview' && !newLook && <>
         <CashflowOverview {...cashflowResult} previous={previousFlow} lastYear={lastYearFlow} startGuide={startGuide} monthControl={phoneOverview ? <>{currencyManageButton}{monthControl}</> : undefined} afterCards={<>{phoneOverview && banners}{currencyBalances}</>} balanceCard={!mobileOverview && balanceCard} currency={currency} month={month} period={cashflowPeriod} walletId={cashflowScope} wallets={currencyWallets} archivedWalletIds={new Set(archivedCurrencyWallets.map(wallet => wallet.id))} onWalletChange={setCashflowWallet} exportActions={<AiSummaryExport data={data} currency={currency} month={month} today={clockDay} budgets={rolledBudgets && budgetMonth === month ? rolledBudgets.limits : monthlyBudgets} />} />
         <UpcomingStrip demo={data.demo} data={data} currency={currency} today={clockDay} templates={transactionTemplates.templates} postings={postingContext} onRecord={template => openTx(template.type, undefined, template)} />

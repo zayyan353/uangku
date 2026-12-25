@@ -1023,7 +1023,7 @@ def run_plan(browser, args, output, mobile):
         page.screenshot(path=str(output / f'{label}-plan-list.png'), full_page=False)
         page.evaluate("() => addEventListener('pointerdown', event => { if (event.target.closest('[data-testid=plan-row]')) window.__pressedAt = scrollY; }, true)")
         rows = page.get_by_test_id('plan-row')
-        plans = rows.evaluate_all('items => items.map(item => [item.dataset.plan, item.innerText.trim()])')
+        plans = rows.evaluate_all('items => items.map(item => [item.dataset.plan, item.querySelector("strong").innerText.trim()])')
         for plan, name in plans:
             row = page.locator(f'[data-plan="{plan}"][data-testid="plan-row"]')
             row.click()
@@ -1053,11 +1053,30 @@ def run_plan(browser, args, output, mobile):
         expect(detail).to_be_visible()
         page.go_back()
         expect(listing).to_be_visible()
+        # MW-373: a row says its figure, with a bar against a limit. October has 5.000,00 of food in this fixture.
+        figure = lambda plan: page.locator(f'[data-plan="{plan}"] [data-testid="plan-figure"]')
+        expect(figure('anggaran')).to_have_attribute('data-amount', '1180000')
+        expect(page.locator('.plan-bar')).to_have_count(0)
+        page.evaluate("""() => { localStorage.setItem('uangku:budgets:v1', '{"IDR":{"Makan & minum":800000}}'); localStorage.setItem('uangku:weekly-budget:v1', '{"IDR":100}'); }""")
+        page.reload(wait_until='networkidle')
+        expect(listing).to_have_attribute('data-ready', 'true')
+        expect(figure('anggaran')).to_have_attribute('data-amount', '300000')
+        expect(figure('anggaran')).to_contain_text('Sisa')
+        assert abs(page.locator('[data-plan="anggaran"] .plan-bar').evaluate('bar => bar.value') - 0.625) < 0.001
+        expect(figure('anggaran-mingguan')).to_contain_text('Lewat')
+        expect(page.locator('[data-plan="anggaran-mingguan"] .plan-bar')).to_have_class('plan-bar is-over')
+        page.screenshot(path=str(output / f'{label}-plan-figures.png'), full_page=False)
+        page.evaluate("() => localStorage.setItem('uangku:privacy:v1', 'on')")
+        page.reload(wait_until='networkidle')
+        expect(figure('anggaran')).to_contain_text('Sisa')
+        assert '3.000' not in listing.inner_text(), listing.inner_text()
+        expect(page.locator('.plan-bar')).to_have_count(0)
+        page.evaluate("() => localStorage.removeItem('uangku:privacy:v1')")
         page.go_back()
         expect(title(page)).to_have_text('Anggaran')
         assert page.evaluate('() => localStorage.getItem("uangku:v1")') == raw
         assert not errors, errors
-        return {'name': f'{label}-plan', 'status': 'passed', 'checks': [f'MW-372 {len(plans)} rows open their card', 'address and Back', 'same place in the list']}
+        return {'name': f'{label}-plan', 'status': 'passed', 'checks': [f'MW-372 {len(plans)} rows open their card', 'address and Back', 'same place in the list', 'MW-373 figures and bars']}
     except Exception:
         page.screenshot(path=str(output / f'{label}-plan-failure.png'), full_page=False)
         raise

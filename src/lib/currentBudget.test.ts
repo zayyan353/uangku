@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { currentBudgetAlert, type CurrentBudgetQuery } from './currentBudget';
+import { currentBudget, currentBudgetAlert, type CurrentBudgetQuery } from './currentBudget';
 import type { SourceDocument } from './sourceModel';
 
 // Sample data only.
@@ -32,5 +32,18 @@ describe('MW-369: currentBudgetAlert', () => {
     const rows: Parameters<typeof doc>[0] = [['2026-11-10', 40_00], ['2026-12-02', 130_00]];
     expect(ask(rows, { limits })).toMatchObject({ status: 'over' });
     expect(ask(rows, { limits, rollover: true })).toMatchObject({ limit: 160_00, status: 'near' });
+  });
+});
+
+describe('MW-373: currentBudget', () => {
+  const rows: Parameters<typeof doc>[0] = [['2026-11-10', 40_00], ['2026-12-02', 60_00], ['2026-12-03', 25_00, 'Belanja']];
+  const now = (query: Partial<CurrentBudgetQuery>) => currentBudget(doc(rows), { currency: 'IDR', today: '2026-12-20', ...query });
+
+  it('uses the limit on all spending, then the category limits against what they cover, then none', () => {
+    expect(now({ limits, totalLimit: 200_00 })).toMatchObject({ spent: 85_00, limit: 200_00 });
+    expect(now({ limits })).toMatchObject({ spent: 60_00, limit: 100_00 });
+    expect(now({ limits, rollover: true })).toMatchObject({ spent: 60_00, limit: 160_00 });
+    expect(now({})).toMatchObject({ spent: 85_00, limit: null });
+    expect(now({ limits: {} })).toMatchObject({ limit: null });
   });
 });
