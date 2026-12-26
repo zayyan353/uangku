@@ -103,7 +103,8 @@ ke komponen yang tahu sedang di tampilan baru.
 - [x] **MW-401** Formulir di dalam fitur, misalnya tambah target atau utang.
 - [x] **MW-402** Formulir transaksi lengkap dan pindah uang.
 - [x] **MW-403** Rincian transaksi, pecah struk, dan atur dompet.
-- [ ] **MW-404** Kelola kategori, kategori otomatis, mata uang, dan dialog lain.
+- [x] **MW-404a** Kelola kategori.
+- [ ] **MW-404b** Kategori otomatis, mata uang, cek kerapian, dan dialog lain.
 - [ ] **MW-405** Impor mutasi dan antrean "Perlu dirapikan".
 - [ ] **MW-406** Menu akun, cadangan, dan profil.
 
@@ -203,6 +204,8 @@ Pilihan "Sederhana" dan "Lengkap" tidak dipakai di tampilan baru. Di tampilan la
 - MW-377: layar Dompet adalah `MoneyPage.tsx`, semua mata uang sekaligus. `WalletsPage` lama masih
   dipakai untuk dompet arsip, jadi jangan ikut terhapus di MW-385 sebelum arsipnya punya tempat lain.
   Baris kelompok `dompet` di `planRows.ts` tampil di sana, tapi alamat isinya tetap `#/rencana/<id>`.
+- MW-404a: `useNewLook()` (dari `NewLookContext` di `App`) memberi tahu dialog tampilan mana yang aktif, dan `HowCounted`
+  ikut melipat di sana. `More` adalah lipatan untuk isian yang jarang dipakai.
 - MW-403: rincian transaksi memakai `EntrySheet` (nominal lewat `PlanHero`, fakta, lalu tindakan sebagai baris). Data
   bank ada di lipatan "Asal dan data bank". `ReceiptSplitDialog` dan `WalletEditor` memakai kelas `tx-form` yang sama.
 - MW-402: `TransactionModal` menerima `newLook`. Isiannya dibuat sekali (`amountField`, `categoryFields`,

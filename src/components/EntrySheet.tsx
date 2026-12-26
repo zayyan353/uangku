@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, CopyPlus, ListPlus, ListX, Pencil, Split, type LucideIcon } from 'lucide-react';
+import { ChevronRight, CopyPlus, ListPlus, ListX, Pencil, Split, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { typeLabels } from '../lib/entryTypeLabels';
 import { formatDate, formatMoney, type Entry, type Wallet } from '../lib/finance';
@@ -6,6 +6,7 @@ import type { ReceiptLine } from '../lib/receiptSplits';
 import { categoryIconMap } from '../lib/categoryIcons';
 import { useCategoryIcons } from '../hooks/useCategoryIcons';
 import { entryIcon, movesMoneyIn } from './entryIcon';
+import More from './More';
 import PlanHero from './PlanHero';
 import { PrivateAmount, PrivateValue } from './PrivacyAmounts';
 
@@ -40,7 +41,7 @@ export default function EntrySheet({ entry, title, source, destination, facts, s
       {actions.some(action => action.run) && <ul className="today-rows">{actions.filter(action => action.run).map(({ label, icon: ActionIcon, run, testId, pressed }) => <li key={label}>
         <button type="button" className="today-row" data-testid={testId} aria-pressed={pressed} disabled={busy} onClick={run}>
           <span className="today-row-icon" aria-hidden="true"><ActionIcon size={18} /></span><span className="today-row-name"><strong>{label}</strong></span><ChevronRight size={18} aria-hidden="true" /></button></li>)}</ul>}
-      <details className="tx-more"><summary>Asal dan data bank<ChevronDown size={18} aria-hidden="true" /></summary><div>{bank}</div></details>
+      <More label="Asal dan data bank">{bank}</More>
     </div>
     <div className="modal-footer">{onEdit ? <button type="button" className="button primary" onClick={onEdit}><Pencil size={16} /> Ubah</button>
       : <button type="button" className="button secondary" onClick={onClose}>Tutup rincian</button>}</div>

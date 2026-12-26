@@ -1,7 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { FailureText } from './FailureText';
-import { Archive, Check, ChevronDown, Trash2 } from 'lucide-react';
+import { Archive, Check, Trash2 } from 'lucide-react';
 import Modal from './Modal';
+import More from './More';
 import MoneyEcho from './MoneyEcho';
 import { makeId, parseMoney, validateWallet, type Currency, type Wallet } from '../lib/finance';
 import { currencyInfo, currencyName, LEGACY_CURRENCY_CODES } from '../lib/currencyCatalog';
@@ -62,7 +63,7 @@ export default function WalletEditor({ existing, prompt, defaultCurrency, usage,
         <div className="field"><span className="field-label" id="wallet-kind-label">Jenis dompet</span><div className="tab-group tx-types" role="group" aria-labelledby="wallet-kind-label">{KINDS.map(item =>
           <button key={item.id} type="button" className={kind === item.id ? 'active' : ''} aria-pressed={kind === item.id} onClick={() => setKind(item.id)}>{item.label}</button>)}</div></div>
         {!existing && currencyField}{!lockedBalance && balanceField}
-        {existing && <details className="tx-more"><summary>Lainnya<ChevronDown size={18} aria-hidden="true" /></summary><div>{currencyField}{lockedBalance && balanceField}{lifecycle}</div></details>}
+        {existing && <More label="Lainnya">{currencyField}{lockedBalance && balanceField}{lifecycle}</More>}
       </> : <>{currencyField}{kindField}{balanceField}{lifecycle}</>}
       {error && <div className="notice error full" role="alert"><FailureText text={error} /></div>}
     </div></fieldset>{guard.prompt}<div className="modal-footer"><button disabled={busy} type="button" className="button secondary" onClick={guard.request}>Batal</button><button disabled={disabled || busy} className="button primary" type="submit"><Check size={16} /> {busy ? 'Menyimpan…' : 'Simpan dompet'}</button></div></form>

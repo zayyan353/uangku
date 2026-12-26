@@ -1626,6 +1626,82 @@ def run_entry_sheets(browser, args, output, mobile):
         context.close()
 
 
+def run_category_manager(browser, args, output, mobile):
+    """MW-404a: Kelola kategori in the new look shows its lists first. The explanations, the ready-made packs and the form
+    for a new rule are folded, and what is saved is what the old one saves."""
+    label = 'mobile' if mobile else 'desktop'
+    rows = [{'id': 'pasar', 'date': '2026-10-20', 'type': 'expense', 'walletId': 'bank-a', 'amount': 20_000, 'category': 'Belanja', 'note': 'Synthetic market'}]
+    context, page, raw = open_context(browser, mobile, ledger(rows, WALLETS[:3]))
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    dialog = page.get_by_role('dialog', name='Kelola kategori')
+    stored = lambda key: page.evaluate('key => JSON.parse(localStorage.getItem(key))', key)
+    tab = lambda name: dialog.get_by_role('tab', name=name, exact=True).click()
+
+    def open_manager():
+        page.get_by_role('button', name='Lainnya', exact=True).first.click()
+        page.get_by_test_id('history-more').get_by_role('button', name='Kelola kategori').click()
+        expect(dialog).to_be_visible()
+
+    def words():
+        """The longest sentence outside what is folded, and whether anything sticks out."""
+        page.evaluate("() => Promise.all(document.getAnimations().map(item => item.finished.catch(() => {})))")
+        return page.evaluate("""() => { const modal = document.querySelector('.category-manager');
+          const shown = [...modal.querySelectorAll('p, .field-help')].filter(item => item.checkVisibility());
+          return [Math.max(0, ...shown.map(item => item.innerText.length)), modal.querySelector('.modal-body').scrollWidth <= modal.querySelector('.modal-body').clientWidth + 1]; }""")
+
+    try:
+        page.clock.set_fixed_time('2026-10-25T09:00:00Z')
+        page.goto(args.url, wait_until='networkidle')
+        page.evaluate("() => { localStorage.setItem('uangku:new-look:v1', 'on'); location.hash = '#/transaksi'; }")
+        page.reload(wait_until='networkidle')
+        before = stored('uangku:v1')['state']
+        open_manager()
+        # The tab has the focus, not the field, so no keyboard covers the list on a phone.
+        assert page.evaluate("() => document.activeElement.getAttribute('role')") == 'tab'
+        expect(dialog.get_by_label('Paket kategori siap pakai')).to_be_hidden()
+        for name in ('Kategori', 'Anggaran', 'Aturan', 'Berkas'):
+            tab(name)
+            longest, fits = words()
+            assert longest <= 160 and fits, (name, longest, fits)
+            page.screenshot(path=str(output / f'{label}-categories-{name.lower()}.png'), full_page=False)
+        tab('Kategori')
+        dialog.get_by_label('Nama kategori baru').fill('Synthetic hobby')
+        dialog.get_by_role('button', name='Tambah kategori', exact=True).click()
+        dialog.get_by_role('button', name='Ganti nama kategori Belanja', exact=True).click()
+        dialog.get_by_label('Nama baru untuk kategori Belanja', exact=True).fill('Synthetic shop')
+        dialog.get_by_role('button', name='Terapkan nama').click()
+        tab('Anggaran')
+        dialog.get_by_label('Tambah anggaran untuk kategori').select_option('Makan & minum')
+        dialog.get_by_label('Anggaran Makan & minum (IDR)').fill('1500000')
+        tab('Aturan')
+        rules = dialog.locator('.rule-row')
+        count = rules.count()
+        assert count and not rules.first.locator('input').is_visible()
+        dialog.locator('.tx-more', has_text='Tambah aturan').locator('summary').click()
+        dialog.get_by_label('Kata kunci aturan baru').fill('synthetic toko')
+        dialog.get_by_role('button', name='Tambah aturan', exact=True).click()
+        expect(rules).to_have_count(count + 1)
+        dialog.get_by_label('Cari aturan').fill('synthetic toko')
+        expect(rules).to_have_count(1)
+        rules.first.locator('summary').click()
+        expect(rules.first.locator('input')).to_have_value('synthetic toko')
+        dialog.get_by_role('button', name='Simpan pengaturan').click()
+        expect(dialog).to_have_count(0)
+        saved = json.dumps(stored('uangku:categories:v1'), ensure_ascii=False)
+        assert all(text in saved for text in ('Synthetic hobby', 'Synthetic shop', 'synthetic toko')), 'The settings were not saved'
+        assert '150000000' in json.dumps(stored('uangku:budgets:v1'), ensure_ascii=False), stored('uangku:budgets:v1')
+        entry = stored('uangku:v1')['state']['entries'][0]
+        assert entry == {**before['entries'][0], 'category': 'Synthetic shop'}, entry
+        assert not errors, errors
+        return {'name': f'{label}-category-manager', 'status': 'passed', 'checks': ['MW-404a Kelola kategori']}
+    except Exception:
+        page.screenshot(path=str(output / f'{label}-category-manager-failure.png'), full_page=False)
+        raise
+    finally:
+        context.close()
+
+
 FORMS = [('tabungan', 'Tambah target'), ('utang', 'Tambah utang'), ('patungan', 'Tambah patungan'), ('acara', 'Tambah acara'), ('dana-darurat', 'Atur dana darurat'), ('kartu-kredit', 'Tambah kartu kredit'),
          ('semester', 'Tambah biaya semester'), ('target-hemat', 'Tambah target hemat'), ('pantau-tempat', 'Tambah pantauan'), ('gajian', 'Atur tanggal gajian'), ('anggaran-mingguan', 'Atur batas mingguan'),
          ('tantangan-52', 'Mulai tantangan'), ('harga-per-pakai', 'Tambah barang'), ('jam-kerja', 'Isi upah per jam'), ('portofolio', 'Tambah aset portofolio'), ('bunga', 'Tambah bunga dompet'),
@@ -2194,7 +2270,7 @@ def main():
         try:
             for mobile in [False, True]:
                 # One column keeps the cards as the stylesheet lays them out, so the press case is for wide screens.
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_budget, run_bills, run_filled, run_forms, run_entry_form, run_entry_sheets, run_money, run_history, run_guide_topics, *([run_quick_sheet, run_readable] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_budget, run_bills, run_filled, run_forms, run_entry_form, run_entry_sheets, run_category_manager, run_money, run_history, run_guide_topics, *([run_quick_sheet, run_readable] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:
