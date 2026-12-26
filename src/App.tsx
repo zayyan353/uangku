@@ -1817,16 +1817,17 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           className="notice warning"
           role="alert"
         >{categoryPreferences.error}</p>}
-        <div className={page === 'today' ? 'page-header today-header' : newLook && (page === 'overview' || page === 'transactions') || moneyPage ? `page-header plan-header${shownPlan ? ' is-inner' : ''}` : 'page-header'}>
+        <div className={page === 'today' ? 'page-header today-header' : newLook && (page === 'overview' || page === 'transactions') || moneyPage ? `page-header plan-header${shownPlan || isReviewQueue ? ' is-inner' : ''}` : 'page-header'}>
           <div>{page === 'overview' && !newLook &&
             <div className="eyebrow">Sedikit dicatat, banyak terbantu</div>}
             {shownPlan && <PlanBack row={shownPlan} home={titles[navPage][0]} onBack={others => others ? navigate('overview', others) : navigate(navPage)} />}
             {newLook && page === 'wallets' && walletView === 'archive' && <button type="button" className="text-link plan-back" data-testid="plan-back" onClick={() => setWalletView('active')}><ChevronLeft size={18} aria-hidden="true" /> Dompet</button>}
-            <h1 className="page-title">{shownPlan?.label ?? titles[page][0]}</h1>
+            {newLook && isReviewQueue && <button type="button" className="text-link plan-back" data-testid="plan-back" onClick={resetHistory}><ChevronLeft size={18} aria-hidden="true" /> Transaksi</button>}
+            <h1 className="page-title">{newLook && isReviewQueue ? 'Perlu dirapikan' : shownPlan?.label ?? titles[page][0]}</h1>
             {titles[page][1] && <p className="page-subtitle">{titles[page][1]}</p>}
           </div>
           {(page === 'today' || headTabs && !shownPlan?.everyCurrency) && shownCurrencyTabs.length > 1 && currencyTabs}
-          <div className="page-actions">{page === 'guide' || newLook && (page === 'wallets' || page === 'import') ? null : page === 'wallets' ? <button
+          <div className="page-actions">{page === 'guide' || newLook && (page === 'wallets' || page === 'import' || isReviewQueue) ? null : page === 'wallets' ? <button
               className="button primary"
               onClick={() => openWallet('new')}
             >
