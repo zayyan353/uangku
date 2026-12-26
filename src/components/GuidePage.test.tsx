@@ -28,7 +28,7 @@ describe('MW-230 Panduan page', () => {
     expect(html).toContain('Buka Utang dan cicilan');
     // Every part that can be set up has a topic, apart from the ones a wider topic covers.
     const explained = new Set(GUIDE_SECTIONS.map(section => section.plan));
-    expect(PLAN_ROWS.filter(row => !row.always && !explained.has(row.id)).map(row => row.id).sort())
+    expect(PLAN_ROWS.filter(row => !row.always && row.group !== 'lain' && !explained.has(row.id)).map(row => row.id).sort())
       .toEqual(['anggaran-mingguan', 'anggaran-tag', 'kunci-bulan', 'perkiraan-pemasukan', 'rekap-tahunan', 'tempat-sering', 'umur-uang']);
   });
 

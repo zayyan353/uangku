@@ -126,7 +126,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     steps: [
       'Tekan satu baris untuk membuka isinya. Tombol di atas judulnya membawamu kembali ke tempat semula.',
       'Pilih mata uang di atas daftar. Angka tiap baris mengikutinya.',
-      'Fitur yang belum pernah kamu atur menunggu di tombol paling bawah. Begitu diisi, barisnya pindah ke kelompoknya.',
+      'Fitur yang belum pernah kamu atur ada di “Fitur lain” paling bawah, dikelompokkan menurut gunanya. Begitu diisi, barisnya pindah ke daftar ini.',
     ],
     notes: CARD_NOTES,
   },
