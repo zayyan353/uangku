@@ -61,7 +61,7 @@ rancangan ini yang berlaku untuk tampilan baru. Aturan lain di panduan itu tetap
 
 ### Tahap 5: halaman lain
 
-- [ ] **MW-377** Dompet.
+- [x] **MW-377** Dompet.
 - [ ] **MW-378** Transaksi.
 - [ ] **MW-379** iPad dan laptop.
 
@@ -157,6 +157,10 @@ Pilihan "Sederhana" dan "Lengkap" tidak dipakai di tampilan baru. Di tampilan la
   kode, layar Hari ini adalah halaman `today`, sedangkan Rencana adalah halaman lama `overview`
   dengan nama dan alamat baru (`#/rencana`), jadi semua hitungan Ringkasan tetap jalan. Impor
   mutasi sementara ada di menu akun dan sidebar.
+- MW-377: layar Dompet adalah `MoneyPage.tsx`, semua mata uang sekaligus. `WalletsPage` lama masih
+  dipakai untuk dompet arsip, jadi jangan ikut terhapus di MW-385 sebelum arsipnya punya tempat lain.
+  Baris kelompok `dompet` di `planRows.ts` tampil di sana, tapi alamat isinya tetap `#/rencana/<id>`.
+  "Ikon kategori" sementara masih di Dompet, sampai MW-378.
 - MW-376: baris bertanda `always` di `planRows.ts` selalu tampil. Sisanya tampil kalau penyimpanannya
   berisi (`useUsedPlans.ts`), atau menunggu di balik tombol "fitur lain". Tidak ada catatan pemakaian
   yang disimpan, jadi laporan yang jalan sendiri tapi tidak bertanda (misalnya Umur uang) tetap di sana
@@ -168,8 +172,7 @@ Pilihan "Sederhana" dan "Lengkap" tidak dipakai di tampilan baru. Di tampilan la
   didatangi, Pemasukan per sumber, Refleksi. Dengan 10.000 catatan di mesin kerja: nama baris tampil
   sekitar 0,3 detik, semua angka 0,8 sampai 1 detik, tugas terlama 0,2 detik.
 - MW-372: daftar barisnya di `src/lib/planRows.ts`, alamatnya `#/rencana/<id>`. Isi tiap baris adalah
-  kartu lama dari `planCards` di `App.tsx`, yang juga dipakai Ringkasan lama. Kelompok "Dompet dan
-  kategori" sementara, sampai MW-377 dan MW-378. Nama barisnya di properti `label`, karena teks di
+  kartu lama dari `planCards` di `App.tsx`, yang juga dipakai Ringkasan lama. Nama barisnya di properti `label`, karena teks di
   `name` tidak dibaca `scripts/teks-layar.mjs`. `cashflowResult` dan kawan-kawan masih dihitung juga
   saat yang tampil hanya daftarnya.
 - MW-370: tombol + di HP membuka `QuickSheet`; "Lengkapi" membuka `TransactionModal` lewat

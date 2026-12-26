@@ -10336,3 +10336,11 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   Tesnya sekarang menunggu barisnya berubah dulu. Tempat lain yang bertindak lalu langsung memuat ulang sudah dicek, dan
   tidak ada lagi yang menyimpan. Aplikasinya tidak diubah.
   *Tes:* skenario `scope-budgets` diulang; hasilnya ada di PR.
+- [x] **MW-377 — Layar Dompet di tampilan baru** (M)
+  Semua mata uang tampil sekaligus: satu total per mata uang dengan garis saldo enam bulan terakhir, lalu satu baris per
+  dompet. Tekan barisnya untuk Riwayat, Catat di dompet ini, Cek saldo, dan Atur dompet. Di bawahnya Kekayaan bersih,
+  Grafik saldo per dompet, dan Semua mata uang (berikut perkiraan total dengan kurs acuan), masing-masing di halamannya
+  sendiri. Kelompok dompet, kelola mata uang, dan dompet arsip tetap ada. Tampilan lama tidak berubah.
+  Keputusan agen, mudah diubah: total tidak memasukkan dompet arsip, sama seperti halaman Dompet lama; sesudah
+  mengarsipkan, layarnya tetap di dompet aktif; di mode privasi garisnya tidak tampil.
+  *Tes:* `run_money` di `kerangka_browser.py`.
