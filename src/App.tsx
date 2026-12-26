@@ -1839,17 +1839,18 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       {!phoneOverview && page !== 'today' && !(newLook && page === 'overview') && banners}
       {page !== 'import' && page !== 'guide' && page !== 'today' && !moneyPage && !isReviewQueue && <div className="currency-toolbar">{currencyTabs}{!phoneOverview && !newLook && currencyManageButton}{!phoneOverview && (!(newLook && page === 'overview') || shownPlan?.month) && monthControl}</div>}
       {phoneOverview && balanceCard}
-      {page === 'today' && <>
+      {page === 'today' && <div className="today-page"><div>
         <TodayHero receipt={quickReceipt && quickReceipt.currency === currency ? { id: quickReceipt.entry.id, amount: quickReceipt.entry.amount, undo: () => void undoQuickRecord(quickReceipt.entry) } : null} demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} postings={postingContext} excluded={reportExcluded} />
         {startGuide}
         {!data.demo && <TodayAlerts data={data} currency={currency} today={clockDay} postings={postingContext} limits={monthlyBudgets} totalLimit={totalLimit} payDay={payStartDay} rollover={rolloverOn} splits={reportSplits} excluded={reportExcluded} onWallets={() => navigate('wallets')} onBudgets={() => navigate('overview', 'anggaran')} onEntry={setAmountDetail} />}
         <TodayCalendar data={data} currency={currency} today={clockDay} totalLimit={data.demo ? undefined : totalLimit} categoryLimits={data.demo ? undefined : monthlyBudgets} splits={reportSplits} excluded={reportExcluded} />
         <WeekStory data={data} currency={currency} today={clockDay} postings={postingContext} totalLimit={data.demo ? undefined : totalLimit} categoryLimits={data.demo ? undefined : monthlyBudgets} splits={reportSplits} excluded={reportExcluded} />
+        </div><div>
         {banners}
         {!data.demo && <TodayBills data={data} currency={currency} today={clockDay} templates={transactionTemplates.templates} routines={routines} postings={postingContext} onRecord={template => openTx(template.type, undefined, template)} />}
         {pendingBanner}
         <TodayEntries entries={newestEntries} data={data} today={clockDay} onDetail={setAmountDetail} onAll={() => openHistory('all', 'month')} />
-      </>}
+      </div></div>}
       {page === 'overview' && newLook && (shownPlan
         ? <PlanDetail row={shownPlan}>{planCards[shownPlan.id]() || <p className="today-empty">Belum ada isinya untuk bulan ini.</p>}</PlanDetail>
         : <PlanList rows={PLAN_ROWS.filter(row => row.group !== 'dompet' && row.group !== 'transaksi' && !(data.demo && row.own) && (row.id !== 'rekap-tahunan' || isYearRecapVisible(clockDay)))} source={planSource} more={planMore} onMore={setPlanMore} onOpen={openPlan}>{data.demo && <OwnDataFeaturesCard />}</PlanList>)}

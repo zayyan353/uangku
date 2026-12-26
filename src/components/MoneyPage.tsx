@@ -45,10 +45,11 @@ export default function MoneyPage({ children, ...props }: Props) {
     return [...new Set([...order.filter(currency => held.has(currency)), ...held])];
   }, [wallets, order]);
   const wallet = wallets.find(item => item.id === opened);
-  return <div className="money-page" data-testid="money-page">
+  return <div className="money-page" data-testid="money-page"><div>
     {currencies.map(currency => <CurrencyBlock key={currency} currency={currency} {...props} grouped={canGroup && !groups.error ? groups.groups : []} onOpen={setOpened} />)}
     {!wallets.length && <p className="today-empty">Belum ada dompet aktif.</p>}
     <button type="button" className="text-link money-add" onClick={onAdd}><Plus size={18} aria-hidden="true" /> Tambah dompet</button>
+    </div><div>
     {children}
     <div className="money-more">
       {canGroup && wallets.length > 1 && <WalletGroupsEditor wallets={[...wallets]} store={groups} />}
@@ -57,7 +58,7 @@ export default function MoneyPage({ children, ...props }: Props) {
       {hasCashArchive && <button type="button" className="text-link" onClick={onCashArchive}>Lihat arsip cash lama</button>}
     </div>
     {wallet && <WalletSheet wallet={wallet} {...props} onClose={() => setOpened(null)} />}
-  </div>;
+  </div></div>;
 }
 
 function CurrencyBlock({ currency, wallets, balance, grouped, state, today, postings, onOpen }: Pick<Props, 'wallets' | 'balance' | 'state' | 'today' | 'postings'> & {

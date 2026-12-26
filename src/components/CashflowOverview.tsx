@@ -1,5 +1,6 @@
 import { ArrowDownLeft, ArrowUpRight, ChevronDown, Wallet as WalletIcon } from 'lucide-react';
-import { useContext, useId, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useContext, useId, useState, type ReactNode } from 'react';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { OwnPageContext } from '../hooks/useFold';
 import { formatDate, formatMoney, type Currency, type Wallet } from '../lib/finance';
 import { monthLabel, spendingChangeText } from '../lib/historyView';
@@ -32,13 +33,8 @@ interface Props {
 }
 
 const phoneLayout = '(max-width: 760px)';
-function subscribeLayout(listener: () => void) {
-  const media = window.matchMedia(phoneLayout);
-  media.addEventListener('change', listener);
-  return () => media.removeEventListener('change', listener);
-}
 export function useMobileOverview() {
-  return useSyncExternalStore(subscribeLayout, () => window.matchMedia(phoneLayout).matches);
+  return useMediaQuery(phoneLayout);
 }
 
 type Folds = { reconciliation?: boolean; breakdown?: boolean };
