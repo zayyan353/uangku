@@ -1702,6 +1702,73 @@ def run_category_manager(browser, args, output, mobile):
         context.close()
 
 
+def run_dialogs(browser, args, output, mobile):
+    """MW-404b: every dialog of the new look has the same base, and the currency list and the automatic categories save
+    what the old ones save."""
+    label = 'mobile' if mobile else 'desktop'
+    rows = [{'id': 'pasar', 'date': '2026-10-20', 'type': 'expense', 'walletId': 'bank-a', 'amount': 20_000, 'category': 'Belum dikategorikan', 'note': 'MIGROS SYNTHETIC'}]
+    context, page, raw = open_context(browser, mobile, ledger(rows, WALLETS[:3]))
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    dialog = page.get_by_role('dialog')
+    entry = lambda: page.evaluate('() => JSON.parse(localStorage.getItem("uangku:v1")).state.entries[0]')
+
+    def same_base(name):
+        """No line under the title, the main button as wide as the dialog, and nothing that sticks out."""
+        page.evaluate("() => Promise.all(document.getAnimations().map(item => item.finished.catch(() => {})))")
+        found = page.evaluate("""() => { const modal = document.querySelector('.modal'), foot = modal.querySelector('.modal-footer'), main = foot?.querySelector('.button.primary');
+          const inner = foot && foot.clientWidth - parseFloat(getComputedStyle(foot).paddingLeft) - parseFloat(getComputedStyle(foot).paddingRight);
+          return { line: parseFloat(getComputedStyle(modal.querySelector('.modal-header')).borderBottomWidth), wide: !main || Math.abs(main.getBoundingClientRect().width - inner) < 2,
+            low: foot ? [...foot.querySelectorAll('button')].filter(item => item.getBoundingClientRect().height < 47.5).length : 0, fits: modal.scrollWidth <= modal.clientWidth + 1 }; }""")
+        assert found == {'line': 0, 'wide': True, 'low': 0, 'fits': True}, (name, found)
+        page.screenshot(path=str(output / f'{label}-dialog-{name}.png'), full_page=False)
+
+    def tools(name):
+        page.get_by_role('button', name='Lainnya', exact=True).first.click()
+        page.get_by_test_id('history-more').get_by_role('button', name=name).click()
+
+    try:
+        page.clock.set_fixed_time('2026-10-25T09:00:00Z')
+        page.goto(args.url, wait_until='networkidle')
+        page.evaluate("() => { localStorage.setItem('uangku:new-look:v1', 'on'); location.hash = '#/transaksi'; }")
+        page.reload(wait_until='networkidle')
+        tools('Isi kategori otomatis')
+        same_base('automation')
+        dialog.get_by_label('Kategori otomatis 1', exact=True).select_option('Bahan makanan')
+        dialog.get_by_role('button', name='Terapkan 1 kategori').click()
+        expect(dialog).to_have_count(0)
+        assert entry() == {**rows[0], 'category': 'Bahan makanan'}, entry()
+        # Asking before something is deleted, and going back from it.
+        page.locator('.today-row[data-entry-id="pasar"]').click()
+        dialog.get_by_role('button', name='Ubah', exact=True).click()
+        dialog.get_by_role('button', name='Hapus', exact=True).click()
+        same_base('confirm')
+        dialog.get_by_role('button', name='Batal', exact=True).click()
+        assert entry()['id'] == 'pasar'
+        page.keyboard.press('Escape')
+        # The currencies: found by name, moved and hidden with one button each.
+        page.evaluate("() => { location.hash = '#/dompet'; }")
+        page.get_by_role('button', name='Kelola mata uang').first.click()
+        same_base('currencies')
+        assert max(dialog.locator('p').evaluate_all('items => items.filter(item => item.checkVisibility()).map(item => item.innerText.length)'), default=0) <= 160
+        dialog.get_by_label('Cari mata uang').fill('EUR')
+        dialog.get_by_role('button', name='Tambah EUR').click()
+        dialog.get_by_role('button', name='Naikkan EUR').click()
+        dialog.get_by_role('button', name='Sembunyikan USD').click()
+        order = dialog.locator('.currency-manager-list').first.locator('strong').evaluate_all('items => items.map(item => item.textContent.slice(0, 3))')
+        dialog.get_by_role('button', name='Simpan mata uang').click()
+        expect(dialog).to_have_count(0)
+        page.get_by_role('button', name='Kelola mata uang').first.click()
+        assert dialog.locator('.currency-manager-list').first.locator('strong').evaluate_all('items => items.map(item => item.textContent.slice(0, 3))') == order and 'EUR' in order and 'USD' not in order, order
+        assert not errors, errors
+        return {'name': f'{label}-dialogs', 'status': 'passed', 'checks': ['MW-404b dialogs']}
+    except Exception:
+        page.screenshot(path=str(output / f'{label}-dialogs-failure.png'), full_page=False)
+        raise
+    finally:
+        context.close()
+
+
 FORMS = [('tabungan', 'Tambah target'), ('utang', 'Tambah utang'), ('patungan', 'Tambah patungan'), ('acara', 'Tambah acara'), ('dana-darurat', 'Atur dana darurat'), ('kartu-kredit', 'Tambah kartu kredit'),
          ('semester', 'Tambah biaya semester'), ('target-hemat', 'Tambah target hemat'), ('pantau-tempat', 'Tambah pantauan'), ('gajian', 'Atur tanggal gajian'), ('anggaran-mingguan', 'Atur batas mingguan'),
          ('tantangan-52', 'Mulai tantangan'), ('harga-per-pakai', 'Tambah barang'), ('jam-kerja', 'Isi upah per jam'), ('portofolio', 'Tambah aset portofolio'), ('bunga', 'Tambah bunga dompet'),
@@ -2270,7 +2337,7 @@ def main():
         try:
             for mobile in [False, True]:
                 # One column keeps the cards as the stylesheet lays them out, so the press case is for wide screens.
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_budget, run_bills, run_filled, run_forms, run_entry_form, run_entry_sheets, run_category_manager, run_money, run_history, run_guide_topics, *([run_quick_sheet, run_readable] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_budget, run_bills, run_filled, run_forms, run_entry_form, run_entry_sheets, run_category_manager, run_dialogs, run_money, run_history, run_guide_topics, *([run_quick_sheet, run_readable] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:

@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, type Rea
 import { X } from 'lucide-react';
 import { dialogHistory } from '../lib/dialogHistory';
 import { keyboardFrame } from '../lib/keyboardFrame';
+import { useNewLook } from '../hooks/useNewLook';
 
 export const ModalConflictContext = createContext<ReactNode>(null);
 export const ModalOpenedContext = createContext<(() => void) | undefined>(undefined);
@@ -9,6 +10,7 @@ export const ModalOpenedContext = createContext<(() => void) | undefined>(undefi
 function Modal({ title, subtitle, children, onClose }: { title: string; subtitle?: string; children: ReactNode; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
+  const newLook = useNewLook();
   const conflict = useContext(ModalConflictContext);
   const onOpened = useContext(ModalOpenedContext);
   // The browser's Back asks for the same close as Escape, so a filled form still gets its discard question.
@@ -58,7 +60,7 @@ function Modal({ title, subtitle, children, onClose }: { title: string; subtitle
     return () => { document.body.style.overflow = overflow; previous?.focus(); };
   }, []);
   return <div ref={backdropRef} className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) { e.preventDefault(); onClose(); } }}>
-    <div ref={ref} className="modal" role="dialog" tabIndex={-1} aria-modal="true" aria-label={title} onKeyDown={e => {
+    <div ref={ref} className="modal" data-look={newLook ? 'new' : undefined} role="dialog" tabIndex={-1} aria-modal="true" aria-label={title} onKeyDown={e => {
       if (e.key !== 'Tab') return;
       const focusables = Array.from(ref.current?.querySelectorAll<HTMLElement>('button:enabled, input:enabled, select:enabled, textarea:enabled, [tabindex="0"]') ?? [])
         .filter(el => el.getClientRects().length > 0);

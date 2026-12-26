@@ -10496,3 +10496,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   dibuka. Penjelasan, paket siap pakai, dan formulir aturan baru dilipat. Yang disimpan tidak berubah. Tampilan lama
   tidak berubah.
   *Tes:* `run_category_manager` di `kerangka_browser.py`.
+
+- [x] **MW-404b — Dialog lain di tampilan baru** (M)
+  Semua dialog punya dasar yang sama: kepala tanpa garis, isian lega, dan tombol utama selebar dialognya. Kelola mata uang
+  jadi daftar pendek dengan tiga tombol ikon, penjelasannya dilipat. Isi kategori otomatis dan Cek kerapian data ikut
+  dirapikan. Tampilan lama tidak berubah.
+  *Tes:* `run_dialogs` di `kerangka_browser.py`.
