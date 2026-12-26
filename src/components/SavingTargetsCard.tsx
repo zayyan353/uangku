@@ -8,6 +8,7 @@ import type { SourceDocument } from '../lib/sourceModel';
 import { useSavingTargets } from '../hooks/useSavingTargets';
 import { useReceiptSplits } from '../hooks/useReceiptSplits';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import PartStart from './PartStart';
 
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; today: string }
 
@@ -75,7 +76,7 @@ function TargetsBody({ data, currency, today }: Omit<Props, 'demo'>) {
   return <div className="saving-targets-body">
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
     {!model && <p className="stat-foot">Target hemat dihitung dari pengeluaran rekening {currency} bulan ini dan {SAVING_BASE_MONTHS} bulan sebelumnya.</p>}
-    {model && !targets.length && !form && <p className="stat-foot">Pilih satu kategori dan berapa persen mau dikurangi dari biasanya, misalnya Makan 20% lebih hemat dari rata-rata {SAVING_BASE_MONTHS} bulan terakhir. Kartu ini menunjukkan kemajuannya bulan {monthLabel(today.slice(0, 7))}.</p>}
+    {model && !targets.length && !form && <PartStart><p className="stat-foot">Pilih satu kategori dan berapa persen mau dikurangi dari biasanya, misalnya Makan 20% lebih hemat dari rata-rata {SAVING_BASE_MONTHS} bulan terakhir. Kartu ini menunjukkan kemajuannya bulan {monthLabel(today.slice(0, 7))}.</p></PartStart>}
     {model && targets.length > 0 && <ul className="saving-target-list">
       {targets.map(target => {
         let progress: SavingTargetProgress | null = null;

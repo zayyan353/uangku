@@ -56,6 +56,6 @@ export function PlanList({ rows: all, source: wanted, rest, onOpen, children }: 
 /** The page of one row: the card as it always was, already unfolded. */
 export function PlanDetail({ row, children }: { row: PlanRow; children: ReactNode }) {
   return <div className="plan-detail" data-testid="plan-detail" data-plan={row.id}>
-    <OwnPageContext.Provider value={true}>{children}</OwnPageContext.Provider>
+    <OwnPageContext.Provider value={row.id}>{children}</OwnPageContext.Provider>
   </div>;
 }

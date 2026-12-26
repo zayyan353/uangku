@@ -4,6 +4,7 @@ import { applySplitInput, friendBalances, friendNames, ME, owedShare, removeFrie
 import { useFriendSplits } from '../hooks/useFriendSplits';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import PartStart from './PartStart';
 
 interface Props {
   demo: boolean; currency: Currency; currencies: readonly Currency[]; today: string;
@@ -81,7 +82,7 @@ function SplitsBody({ currency, currencies, today, onRecord }: Omit<Props, 'demo
   return <div className="splits-body">
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
     {result.problem && <p className="notice warning" role="alert">{result.problem}</p>}
-    {bills.length === 0 && !form && !store.error && <p className="stat-foot">Catat makan bareng, tiket, atau kos yang dibagi dengan teman. Uangku menghitung siapa masih utang ke siapa; transaksimu sendiri tetap dicatat seperti biasa.</p>}
+    {bills.length === 0 && !form && !store.error && <PartStart><p className="stat-foot">Catat makan bareng, tiket, atau kos yang dibagi dengan teman. Uangku menghitung siapa masih utang ke siapa; transaksimu sendiri tetap dicatat seperti biasa.</p></PartStart>}
     {bills.length > 0 && (result.balances.length
       ? <ul className="routine-list splits-balances" data-testid="split-balances">{result.balances.map(row =>
         <li key={`${row.currency}:${row.name}`} className="split-balance" data-testid="split-balance" data-net={hidden ? undefined : row.net}>

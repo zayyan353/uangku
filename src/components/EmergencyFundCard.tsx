@@ -9,6 +9,7 @@ import { useEmergencyFund } from '../hooks/useEmergencyFund';
 import type { CardTransfer } from '../lib/cardTransfer';
 import { isWalletArchived } from '../lib/walletLifecycle';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import PartStart from './PartStart';
 
 interface Props {
   demo: boolean; data: SourceDocument; currency: Currency; today: string; postings?: PostingContext;
@@ -87,7 +88,7 @@ function FundBody({ data, currency, today, postings, onRecord }: Omit<Props, 'de
 
   return <div className="emergency-body">
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
-    {!setting && !form && <p className="stat-foot">Dana darurat biasanya 3 sampai 6 bulan pengeluaran, disimpan terpisah dari uang harian. Pilih berapa bulan dan rekening mana yang menyimpannya.</p>}
+    {!setting && !form && <PartStart><p className="stat-foot">Dana darurat biasanya 3 sampai 6 bulan pengeluaran, disimpan terpisah dari uang harian. Pilih berapa bulan dan rekening mana yang menyimpannya.</p></PartStart>}
     {setting && !form && spending === null && <p className="stat-foot" data-testid="emergency-wait">Target dihitung dari median pengeluaran bulanan. Butuh catatan minimal {FI_MIN_MONTHS} bulan penuh di rekening {currency}.</p>}
     {setting && !form && progress && <>
       <p className="emergency-summary" data-testid="emergency-summary" data-percent={progress.percent}>

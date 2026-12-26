@@ -1,62 +1,10 @@
 import { useDeferredValue } from 'react';
-import { AlarmClock, CalendarCheck, CalendarDays, CalendarHeart, CalendarPlus, ChartPie, ChevronLeft, ChevronRight, CircleDollarSign, Clock, Coins, CreditCard, Eye, FileText, Gauge, GraduationCap, HandCoins, Hourglass, Leaf, LifeBuoy, ListChecks, Lock, MapPin, Mountain, NotebookPen, Package, Percent, Plane, Scale, ScissorsLineDashed, Split, Store, Tag, Target, TrendingUp, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { PLAN_FIGURES, type PlanSource } from '../hooks/usePlanFigures';
 import { useUsedPlans } from '../hooks/useUsedPlans';
 import { othersOf, planRow, type PlanId, type PlanRow } from '../lib/planRows';
+import { NEEDS } from './planNeeds';
 import { PrivateAmount } from './PrivacyAmounts';
-
-interface Need { label: string; rows: readonly { id: PlanId; icon: LucideIcon; text: string }[] }
-
-/** MW-390: what is not in use yet, by what it is good for. `text` says what the part does, no more than it does. */
-export const NEEDS: readonly Need[] = [
-  { label: 'Biar gak boros', rows: [
-    { id: 'anggaran-mingguan', icon: CalendarDays, text: 'Satu batas belanja per minggu' },
-    { id: 'anggaran-tag', icon: Tag, text: 'Misalnya batas buat #liburan' },
-    { id: 'target-hemat', icon: ScissorsLineDashed, text: 'Kurangi satu kategori sekian persen' },
-    { id: 'pantau-tempat', icon: Eye, text: 'Misalnya batas khusus GoFood' },
-    { id: 'tanpa-jajan', icon: Leaf, text: 'Hitung hari kamu gak jajan' },
-    { id: 'kebutuhan', icon: Scale, text: 'Bandingkan dengan aturan 50/30/20' },
-  ] },
-  { label: 'Buat nabung', rows: [
-    { id: 'tabungan', icon: Target, text: 'Kumpulkan uang buat satu tujuan' },
-    { id: 'dana-darurat', icon: LifeBuoy, text: 'Simpanan buat hidup beberapa bulan' },
-    { id: 'aturan-nabung', icon: ListChecks, text: 'Hitung yang bisa disisihkan' },
-    { id: 'tantangan-52', icon: Trophy, text: 'Setoran naik sedikit tiap minggu' },
-    { id: 'pembulatan', icon: Coins, text: 'Kalau tiap belanja dibulatkan' },
-    { id: 'kebebasan', icon: Mountain, text: 'Uang yang cukup buat berhenti kerja' },
-  ] },
-  { label: 'Tagihan, gaji, dan utang', rows: [
-    { id: 'utang', icon: HandCoins, text: 'Sisa cicilan dan kapan lunas' },
-    { id: 'patungan', icon: Users, text: 'Siapa masih utang ke siapa' },
-    { id: 'kartu-kredit', icon: CreditCard, text: 'Tagihan sekarang dan yang berikutnya' },
-    { id: 'jatuh-tempo', icon: AlarmClock, text: 'Semua tanggalnya ke Kalender iPhone' },
-    { id: 'gajian', icon: CalendarCheck, text: 'Anggaran mulai dari tanggal gajian' },
-    { id: 'pembagi-gaji', icon: Split, text: 'Usulan bagi gaji begitu tercatat' },
-  ] },
-  { label: 'Kuliah dan jalan-jalan', rows: [
-    { id: 'semester', icon: GraduationCap, text: 'Bandingkan dengan semester lalu' },
-    { id: 'acara', icon: Plane, text: 'Total belanja satu acara' },
-  ] },
-  { label: 'Lihat lebih dalam', rows: [
-    { id: 'rekap-tahunan', icon: CalendarHeart, text: 'Satu tahun dalam beberapa kartu' },
-    { id: 'tempat-teratas', icon: Store, text: 'Di mana uangmu paling banyak habis' },
-    { id: 'tempat-sering', icon: MapPin, text: 'Dari lokasi di catatanmu' },
-    { id: 'pemasukan', icon: CircleDollarSign, text: 'Uangmu datang dari mana saja' },
-    { id: 'perkiraan-pemasukan', icon: CalendarPlus, text: 'Kira-kira masuk berapa bulan depan' },
-    { id: 'umur-uang', icon: Hourglass, text: 'Berapa lama uangmu bertahan' },
-    { id: 'inflasi', icon: TrendingUp, text: 'Kenaikan harga yang kamu bayar' },
-    { id: 'refleksi', icon: NotebookPen, text: 'Empat pertanyaan tiap bulan' },
-    { id: 'harga-per-pakai', icon: Package, text: 'Barang mahal, berapa sekali pakai' },
-    { id: 'jam-kerja', icon: Clock, text: 'Belanja dihitung sebagai jam kerja' },
-    { id: 'laporan-sendiri', icon: FileText, text: 'Pilih sendiri apa yang dihitung' },
-  ] },
-  { label: 'Dompet dan aset', rows: [
-    { id: 'portofolio', icon: ChartPie, text: 'Kripto, reksa dana, dan saham' },
-    { id: 'bunga', icon: Percent, text: 'Perkiraan bunga dan hasil deposito' },
-    { id: 'saldo-minimum', icon: Gauge, text: 'Tanda kalau saldo terlalu tipis' },
-    { id: 'kunci-bulan', icon: Lock, text: 'Jaga bulan yang sudah cocok' },
-  ] },
-];
 
 /** A part that already works says its figure, which tells more than a sentence about it. */
 function OwnFigure({ read, source, text }: { read: (typeof PLAN_FIGURES)[PlanId]; source: PlanSource; text: string }) {

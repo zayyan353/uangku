@@ -14,6 +14,7 @@ import { cardCycle } from '../lib/cardInstallments';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import CardInstallments from './CardInstallments';
 import CardExtrasForm from './CardExtrasForm';
+import PartStart from './PartStart';
 
 interface Props { demo: boolean; data: SourceDocument; today: string; postings?: PostingContext }
 
@@ -86,7 +87,7 @@ function CardList({ data, today, postings }: Omit<Props, 'demo'>) {
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
     {installments.error && <p className="notice warning" role="alert">{installments.error}</p>}
     {extras.error && <p className="notice warning" role="alert">{extras.error}</p>}
-    {store.cards.length === 0 && !form && <p className="stat-foot">Catat belanja kartu sebagai pengeluaran dari satu dompet, dan pembayaran tagihan sebagai transfer ke dompet itu. Lalu isi tanggal cetak tagihan dan jatuh temponya di sini.</p>}
+    {store.cards.length === 0 && !form && <PartStart><p className="stat-foot">Catat belanja kartu sebagai pengeluaran dari satu dompet, dan pembayaran tagihan sebagai transfer ke dompet itu. Lalu isi tanggal cetak tagihan dan jatuh temponya di sini.</p></PartStart>}
     {store.cards.length > 0 && <ul className="goal-list" data-testid="card-list">{store.cards.map((card, index) => {
       const name = label(card, index);
       let cycle: CreditCardCycle | null = null, problem = '';

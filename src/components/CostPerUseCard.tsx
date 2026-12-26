@@ -4,6 +4,7 @@ import { formatDate, formatMoney, makeId, type Currency, type State } from '../l
 import { useCostPerUse } from '../hooks/useCostPerUse';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import PartStart from './PartStart';
 
 interface Props { demo: boolean; currency: Currency; currencies: readonly Currency[]; today: string; state?: State }
 
@@ -61,7 +62,7 @@ function CostPerUseBody({ currency, currencies, today, state }: Omit<Props, 'dem
 
   return <div className="cost-per-use-body">
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
-    {store.items.length === 0 && !form && !store.error && <p className="stat-foot">Catat barang mahal yang kamu beli, misalnya laptop atau sepatu, lalu tekan “+1 pakai” tiap kali memakainya. Makin sering dipakai, makin murah harga sekali pakainya.</p>}
+    {store.items.length === 0 && !form && !store.error && <PartStart><p className="stat-foot">Catat barang mahal yang kamu beli, misalnya laptop atau sepatu, lalu tekan “+1 pakai” tiap kali memakainya. Makin sering dipakai, makin murah harga sekali pakainya.</p></PartStart>}
     {store.items.length > 0 && <ul className="goal-list" data-testid="cost-per-use-list">{store.items.map((item, index) => {
       const name = hidden ? `Barang ${index + 1}` : item.name;
       const cost = useCost(item, today);

@@ -8,6 +8,7 @@ import { useReportExclusions } from '../hooks/useReportExclusions';
 import { useWeekStart } from '../hooks/useWeekStart';
 import { firstWeekday, weekdayNames, type FirstWeekday } from '../lib/weekStart';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import PartStart from './PartStart';
 
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; today: string }
 
@@ -80,7 +81,7 @@ function WeeklyBody({ data, currency, today }: Omit<Props, 'demo'>) {
 
   return <div className="weekly-budget-body">
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
-    {!limit && form === null && <p className="stat-foot">Kalau batas sebulan terasa terlalu jauh, pasang batas belanja per minggu. Minggunya {names[0]} sampai {names[6]}, dari rekening dan e-wallet {currency}.</p>}
+    {!limit && form === null && <PartStart><p className="stat-foot">Kalau batas sebulan terasa terlalu jauh, pasang batas belanja per minggu. Minggunya {names[0]} sampai {names[6]}, dari rekening dan e-wallet {currency}.</p></PartStart>}
     {status && <>
       <p className="pay-period-range" data-testid="weekly-budget-range">{formatDate(status.start)} sampai {formatDate(status.end)}</p>
       <div className="weekly-budget-bar" role="progressbar" aria-label="Pemakaian anggaran minggu ini" aria-valuemin={0} aria-valuemax={100} aria-valuenow={used}
