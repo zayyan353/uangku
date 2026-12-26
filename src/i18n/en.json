@@ -5831,5 +5831,13 @@
 "Pemasukan yang tersisa": "Income left over",
 "Rata-rata {0} bulan penuh": "Average of {0} full months",
 "Di {0} tempat": "At {0} places",
-", tanpa nama tempat": ", without a place name"
+", tanpa nama tempat": ", without a place name",
+"Garis di bawah grafik adalah selisihnya. Di atas garis putus-putus berarti pemasukan lebih besar.": "The line under the chart is the difference. Above the dashed line means income is higher.",
+"kategori belum dipilih.": "categories are not chosen yet.",
+"Soal pilihannya": "About the choices",
+"Keluar di {0}": "Spent in {0}",
+"Keluar 53 minggu terakhir": "Spent in the last 53 weeks",
+"{0} hari ada pengeluaran, {1} hari tidak": "{0} days with spending, {1} without",
+"Paling besar {0}": "Biggest on {0}",
+"{0}Pilih hari untuk melihat transaksi.": "{0}Pick a day to see its transactions."
 }

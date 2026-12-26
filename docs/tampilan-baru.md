@@ -97,7 +97,7 @@ ke komponen yang tahu sedang di tampilan baru.
 - [x] **MW-397a** Fitur yang sudah diisi: daftar, tombol, dan batangnya satu gaya di 20 fitur.
 - [x] **MW-397b** Fitur yang sudah diisi: angka utama di atas, untuk target, utang, dana darurat, anggaran mingguan, dan lainnya.
 - [x] **MW-398a** Laporan pendek: Rasio, Tempat teratas, Biaya harian, Perkiraan pemasukan, dan Inflasi.
-- [ ] **MW-398b** Laporan bergrafik: Tren, Kalender, Rekap, Kebutuhan dan keinginan, dan Laporan buatan sendiri.
+- [x] **MW-398b** Laporan bergrafik: Tren, Kalender, Rekap, Kebutuhan dan keinginan, dan Laporan buatan sendiri.
 - [ ] **MW-399** Uang masuk dan keluar.
 - [ ] **MW-400** Halaman dari Dompet: Kekayaan bersih, Semua mata uang, Grafik saldo, Portofolio, Bunga.
 - [ ] **MW-401** Formulir di dalam fitur, misalnya tambah target atau utang.
@@ -215,7 +215,8 @@ Pilihan "Sederhana" dan "Lengkap" tidak dipakai di tampilan baru. Di tampilan la
   kendali selebar layar. Transaksi memakai kepala yang sama.
 - MW-393: `HowCounted` melipat penjelasan panjang di halaman sendiri; di Ringkasan lama teksnya tampil seperti biasa.
   `note` untuk satu kalimat yang tidak boleh terlewat, misalnya "Perkiraan kasar". `run_plan` menolak paragraf di atas
-  160 huruf di luar lipatan. Kebutuhan dan keinginan masih dikecualikan sampai MW-398b.
+  160 huruf di luar lipatan. Satu kalimat di Kebutuhan dan keinginan dikecualikan, yang tampil saat
+  belum ada pemasukan.
 - MW-392: `PartStart` membungkus teks lama tiap kartu. Di halaman sendiri yang tampil ikon dan `hint` dari
   `planNeeds.ts`; di Ringkasan lama tetap teks lamanya. Tombol sesudahnya melebar lewat CSS. Kartu yang butuh bagian
   lain dulu memakai `go`, misalnya Aturan nabung ke Target tabungan.
