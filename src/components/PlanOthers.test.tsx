@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { othersOf, PLAN_ROWS, planHome, planRow } from '../lib/planRows';
-import { NEEDS } from './PlanOthers';
+import { NEEDS } from './planNeeds';
 
 describe('MW-390 “Fitur lain”', () => {
   it('has every part that can be missing from the lists, once', () => {

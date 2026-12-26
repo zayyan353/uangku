@@ -1051,6 +1051,7 @@ def run_plan(browser, args, output, mobile):
         page.get_by_test_id('plan-back').click()
         plans = [*((plan, name, listing) for plan, name in shown), *((plan, name, needs) for plan, name in rest)]
         assert (len(shown), len(rest)) == (12, 30), (shown, rest)
+        starts = {}
         for plan, name, home in plans:
             if home is needs and not needs.is_visible():
                 more.click()
@@ -1070,6 +1071,13 @@ def run_plan(browser, args, output, mobile):
             assert name not in detail.locator('h2, h3').evaluate_all('items => items.filter(item => item.offsetParent).map(item => item.innerText.trim())'), f'{plan} says its title twice'
             tiny = detail.evaluate(SMALL_TEXT_JS)
             assert not tiny, (plan, tiny[:5])
+            # MW-392: with nothing in it yet, one sentence and one button as wide as the page.
+            if detail.get_by_test_id('part-start').count():
+                wide = detail.locator('.part-start ~ .button, .part-start ~ .fi-investment-actions > .button')
+                starts[plan] = wide.count()
+                if starts[plan]:
+                    size = wide.first.evaluate('item => [item.offsetHeight, item.offsetWidth]')
+                    assert size[0] >= 56 and size[1] >= min(420, detail.evaluate('item => item.clientWidth')), (plan, size)
             # A part that is not in use yet leads back to the page it came from.
             expect(page.get_by_test_id('plan-back')).to_have_text('Rencana' if home is listing else 'Fitur lain')
             page.get_by_test_id('plan-back').click()
@@ -1077,6 +1085,16 @@ def run_plan(browser, args, output, mobile):
             settle(page)
             # Where the row was pressed, which Playwright may first have scrolled out from under the bottom menu.
             assert page.evaluate('() => Math.abs(scrollY - window.__pressedAt)') <= 2, plan
+        # Without spending in the months before there is nothing to save on yet, and places come from recorded locations.
+        assert len(starts) == 17 and [plan for plan, buttons in starts.items() if not buttons] == ['target-hemat', 'tempat-sering'], starts
+        # A part that needs another one first leads there.
+        open_address('#/rencana/aturan-nabung')
+        detail.get_by_role('link', name='Buat target tabungan').click()
+        expect(title(page)).to_have_text('Target tabungan')
+        page.go_back()
+        expect(title(page)).to_have_text('Aturan nabung')
+        page.get_by_test_id('plan-back').click()
+        expect(needs).to_be_visible()
         # From Fitur lain the way back is still where the list was left.
         page.get_by_test_id('plan-back').click()
         expect(listing).to_be_visible()
@@ -1243,10 +1261,13 @@ def run_money(browser, args, output, mobile):
         assert page.evaluate('location.hash') == '#/rencana/lain-dompet'
         rest = names(page.get_by_test_id('plan-other'))
         assert [plan for plan, _ in rest] == ['portofolio', 'bunga', 'saldo-minimum', 'kunci-bulan'], rest
-        page.get_by_role('button', name=re.compile('^Portofolio')).click()
-        expect(title(page)).to_have_text('Portofolio')
-        page.get_by_test_id('plan-back').click()
-        expect(title(page)).to_have_text('Fitur lain')
+        # MW-392: three of them have nothing in them yet, so they start with one button; a month can be locked right away.
+        for plan, name in rest:
+            page.locator(f'[data-testid="plan-other"][data-plan="{plan}"]').click()
+            expect(title(page)).to_have_text(name)
+            expect(page.locator('[data-testid="part-start"] ~ .button')).to_have_count(0 if plan == 'kunci-bulan' else 1)
+            page.get_by_test_id('plan-back').click()
+            expect(title(page)).to_have_text('Fitur lain')
         expect(page.get_by_test_id('plan-back')).to_have_text('Dompet')
         page.get_by_test_id('plan-back').click()
         expect(money).to_be_visible()

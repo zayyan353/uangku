@@ -10,6 +10,7 @@ import type { PostingContext } from '../lib/transferPostings';
 import { useSavingsGoals } from '../hooks/useSavingsGoals';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import PartStart from './PartStart';
 
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; currencies: readonly Currency[]; today: string; postings?: PostingContext }
 
@@ -98,7 +99,7 @@ function GoalList({ data, currency, currencies, today, postings }: Omit<Props, '
 
   return <div className="goals-body" data-testid="savings-goals-body">
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
-    {!store.goals.length && !form && !store.error && <p className="stat-foot">Buat target, misalnya tiket pulang atau biaya tahunan, untuk melihat berapa yang perlu disisihkan tiap bulan dan apakah masih sesuai jadwal.</p>}
+    {!store.goals.length && !form && !store.error && <PartStart><p className="stat-foot">Buat target, misalnya tiket pulang atau biaya tahunan, untuk melihat berapa yang perlu disisihkan tiap bulan dan apakah masih sesuai jadwal.</p></PartStart>}
     {totals.filter(row => row.marked > 0).map(row => {
       const balance = balances?.get(row.currency) ?? undefined;
       const over = balance !== undefined && row.marked > balance;

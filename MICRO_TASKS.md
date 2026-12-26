@@ -10404,3 +10404,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   16px), angka utamanya 36px, dan baris, isian, serta tombolnya setinggi yang di layar depan. Daftar sisa kerjanya, MW-392
   sampai MW-406, ada di `docs/tampilan-baru.md`. Tampilan lama tidak berubah.
   *Tes:* `run_plan` di `kerangka_browser.py` memeriksa tiap halaman.
+
+- [x] **MW-392 — Halaman yang belum diisi di tampilan baru** (M)
+  20 fitur yang belum diisi sekarang menampilkan ikonnya, satu kalimat pendek, dan satu tombol utama selebar layar, bukan
+  paragraf kecil. Aturan nabung dan Jatuh tempo, yang tadinya buntu, punya tombol ke bagian yang harus diisi dulu.
+  Kalimatnya ada di `planNeeds.ts`. Tampilan lama tidak berubah.
+  *Tes:* `PartStart.test.tsx`; `run_plan` dan `run_money` di `kerangka_browser.py` memeriksa ke-20 halamannya.

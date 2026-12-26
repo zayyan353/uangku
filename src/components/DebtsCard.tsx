@@ -8,6 +8,7 @@ import {
 import { useDebts } from '../hooks/useDebts';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import PartStart from './PartStart';
 
 /**
  * MW-178a "Utang dan cicilan": the owner's installment debts, typed by hand and kept apart from the ledger.
@@ -69,7 +70,7 @@ function DebtList({ currency, currencies, today }: { currency: Currency; currenc
 
   return <div className="debts-body" data-testid="debts-body">
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
-    {!store.debts.length && !form && !store.error && <p className="stat-foot">Catat paylater, pinjaman online, atau cicilan lain untuk melihat sisa yang harus dibayar, jatuh tempo berikutnya, dan perkiraan tanggal lunas.</p>}
+    {!store.debts.length && !form && !store.error && <PartStart><p className="stat-foot">Catat paylater, pinjaman online, atau cicilan lain untuk melihat sisa yang harus dibayar, jatuh tempo berikutnya, dan perkiraan tanggal lunas.</p></PartStart>}
     {totals.filter(row => row.open > 0).map(row => <dl className="forecast-steps" key={row.currency} data-testid="debts-total" data-currency={row.currency}>
       <div><dt>Sisa yang harus dibayar · {row.currency} · {row.open} utang</dt><dd data-amount={hidden ? undefined : row.remaining}><PrivateAmount value={row.remaining} currency={row.currency} /></dd></div>
       <div><dt>Cicilan per bulan sekarang</dt><dd data-amount={hidden ? undefined : row.monthly}><PrivateAmount value={row.monthly} currency={row.currency} /></dd></div>

@@ -89,7 +89,7 @@ seperti sebelumnya. Kerjakan sebelum tahap 7. Tampilan lama tidak berubah: gayan
 ke komponen yang tahu sedang di tampilan baru.
 
 - [x] **MW-391** Kulit halaman dalam: tanpa kotak, judul tidak dobel, huruf paling kecil 13px, baris dan tombol seragam.
-- [ ] **MW-392** Halaman yang belum diisi: ikon, satu kalimat, dan satu tombol utama selebar layar.
+- [x] **MW-392** Halaman yang belum diisi: ikon, satu kalimat, dan satu tombol utama selebar layar.
 - [ ] **MW-393** "Cara menghitungnya": penjelasan panjang dilipat, yang tampil satu kalimat.
 - [ ] **MW-394** Kepala halaman dalam: pilihan mata uang dan bulan tidak memakan dua baris.
 - [ ] **MW-395** Anggaran.
@@ -201,6 +201,9 @@ Pilihan "Sederhana" dan "Lengkap" tidak dipakai di tampilan baru. Di tampilan la
 - MW-377: layar Dompet adalah `MoneyPage.tsx`, semua mata uang sekaligus. `WalletsPage` lama masih
   dipakai untuk dompet arsip, jadi jangan ikut terhapus di MW-385 sebelum arsipnya punya tempat lain.
   Baris kelompok `dompet` di `planRows.ts` tampil di sana, tapi alamat isinya tetap `#/rencana/<id>`.
+- MW-392: `PartStart` membungkus teks lama tiap kartu. Di halaman sendiri yang tampil ikon dan `hint` dari
+  `planNeeds.ts`; di Ringkasan lama tetap teks lamanya. Tombol sesudahnya melebar lewat CSS. Kartu yang butuh bagian
+  lain dulu memakai `go`, misalnya Aturan nabung ke Target tabungan.
 - MW-391: `.plan-detail` menaikkan token `--text-*`, jadi kartu lama ikut membesar tanpa diubah satu per satu.
   Judul kartu (`.stat-label`) disembunyikan dan `FoldHeader` tidak tampil di halaman sendiri, kecuali yang di
   Uang masuk dan keluar. `run_plan` memeriksa tiap halaman: tanpa kotak, judul sekali, huruf paling kecil 13px.

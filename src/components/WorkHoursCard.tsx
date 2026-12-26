@@ -6,6 +6,7 @@ import { estimatedPay, formatWork, hoursInput, monthMinutes, monthSpending, pars
 import { useWorkHours } from '../hooks/useWorkHours';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, PrivateValue, usePrivacyAmounts } from './PrivacyAmounts';
+import PartStart from './PartStart';
 
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; currencies: readonly Currency[]; today: string }
 
@@ -79,7 +80,7 @@ function WorkBody({ data, currency, currencies, today }: Omit<Props, 'demo'>) {
 
   return <div className="work-hours-body">
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
-    {!value && !wageForm && <p className="stat-foot">Isi upah per jam dari shift kamu. Uangku lalu menghitung perkiraan gaji bulan ini dan menampilkan belanja sebagai jam kerja.</p>}
+    {!value && !wageForm && <PartStart><p className="stat-foot">Isi upah per jam dari shift kamu. Uangku lalu menghitung perkiraan gaji bulan ini dan menampilkan belanja sebagai jam kerja.</p></PartStart>}
     {value && !wageForm && <dl className="work-hours-facts">
       <div><dt>Upah per jam</dt><dd data-testid="work-wage"><PrivateAmount value={value.wage} currency={value.currency} /></dd></div>
       <div><dt>Jam kerja {monthName}</dt><dd data-testid="work-month-hours">{minutes ? `${hoursInput(minutes)} jam` : 'belum diisi'}</dd></div>

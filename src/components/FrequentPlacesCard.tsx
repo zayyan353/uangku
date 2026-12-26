@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import { FoldHeader } from './CashflowOverview';
+import PartStart from './PartStart';
 import { usePrivacyAmounts } from './PrivacyAmounts';
 import { formatDate } from '../lib/finance';
 import type { SourceDocument } from '../lib/sourceModel';
@@ -14,9 +15,9 @@ export function FrequentPlacesBody({ data, rows, error }: Props) {
   const [limit, setLimit] = useState(STEP);
   const places = useMemo(() => frequentPlaces(data.state, rows), [data.state, rows]);
   if (error) return <p className="notice warning" role="alert">{error}</p>;
-  if (!places.length) return <p className="field-help" data-testid="frequent-places-empty">{rows.length
+  if (!places.length) return <PartStart><p className="field-help" data-testid="frequent-places-empty">{rows.length
     ? 'Belum ada tempat dengan 3 transaksi atau lebih. Tempat muncul di sini setelah 3 transaksi dicatat dalam jarak 100 m.'
-    : 'Belum ada lokasi tersimpan. Saat mencatat pengeluaran atau pemasukan, tekan “Simpan lokasi sekarang” di bagian Lokasi.'}</p>;
+    : 'Belum ada lokasi tersimpan. Saat mencatat pengeluaran atau pemasukan, tekan “Simpan lokasi sekarang” di bagian Lokasi.'}</p></PartStart>;
   return <>
     <ol className="routine-list frequent-places-list" data-testid="frequent-places-list">{places.slice(0, limit).map((place, index) =>
       <li key={place.entryIds[0]} data-testid="frequent-place-row" data-visits={place.visits}>

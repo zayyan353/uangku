@@ -6,6 +6,7 @@ import type { PostingContext } from '../lib/transferPostings';
 import { applyInterestInput, interestInput, interestView, rateText, removeInterest, type InterestInput, type InterestView, type WalletInterest } from '../lib/walletInterest';
 import { useWalletInterest } from '../hooks/useWalletInterest';
 import { maskedMoney, PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import PartStart from './PartStart';
 
 interface Props { data: SourceDocument; today: string; postings?: PostingContext }
 type Form = { editing?: string; input: InterestInput };
@@ -50,7 +51,7 @@ export default function InterestCard({ data, today, postings }: Props) {
   return <section className="panel interest-card" aria-labelledby="interest-title" data-testid="wallet-interest">
     <h2 className="stat-label" id="interest-title">Bunga dan deposito</h2>
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
-    {!store.error && store.rows.length === 0 && !form && <p className="stat-foot">Isi bunga per tahun dan potongan pajak dompet tabungan atau deposito. Uangku memperkirakan bunga bulan ini, lalu mencocokkannya dengan bunga yang kamu catat sebagai pemasukan.</p>}
+    {!store.error && store.rows.length === 0 && !form && <PartStart><p className="stat-foot">Isi bunga per tahun dan potongan pajak dompet tabungan atau deposito. Uangku memperkirakan bunga bulan ini, lalu mencocokkannya dengan bunga yang kamu catat sebagai pemasukan.</p></PartStart>}
     {store.rows.length > 0 && <ul className="goal-list" data-testid="interest-list">
       {store.rows.map((row, index) => <InterestRow key={row.walletId} state={data.state} row={row} index={index} today={today} postings={postings}
         locked={pending || !!store.error} onEdit={() => { setForm({ editing: row.walletId, input: interestInput(row, row.walletId) }); setMessage(null); }} />)}

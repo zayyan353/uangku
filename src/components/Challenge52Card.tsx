@@ -5,6 +5,7 @@ import { useChallenge52 } from '../hooks/useChallenge52';
 import { exampleAmount, fixedAmountText } from '../lib/exampleAmount';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import PartStart from './PartStart';
 
 interface Props { demo: boolean; currency: Currency; currencies: readonly Currency[]; today: string }
 
@@ -67,7 +68,7 @@ function ChallengeBody({ currency, currencies, today }: Omit<Props, 'demo'>) {
   return <div className="challenge-body">
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
     {!challenge && !form && !store.error && <>
-      <p className="stat-foot">Minggu pertama sisihkan satu bagian, minggu kedua dua bagian, dan seterusnya sampai 52 bagian. {exampleText(currency, hidden)}</p>
+      <PartStart><p className="stat-foot">Minggu pertama sisihkan satu bagian, minggu kedua dua bagian, dan seterusnya sampai 52 bagian. {exampleText(currency, hidden)}</p></PartStart>
       <button type="button" className="button secondary small" disabled={pending} onClick={() => { setForm({ unit: '', currency, start: today }); setMessage(null); }}>Mulai tantangan</button>
     </>}
     {form && <form className="fi-investment-form challenge-form" onSubmit={submit} noValidate data-testid="challenge-form">
