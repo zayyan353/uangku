@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { maskedMoney, PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import PlanHero from './PlanHero';
+import { useOwnPage } from '../hooks/useFold';
 import { useReportExclusions } from '../hooks/useReportExclusions';
 import { formatDate, formatMoney, type Currency } from '../lib/finance';
 import type { SourceDocument } from '../lib/sourceModel';
@@ -69,7 +71,10 @@ function RecapBody({ weeks, currency, hidden, picked, onPick, longDays }: {
   const dayMost = Math.max(1, ...week.days);
   const money = (value: number) => hidden ? maskedMoney(currency) : formatMoney(value, currency);
   const amount = (value: number) => hidden ? undefined : value;
+  // MW-398b: on a page of its own the picked week leads, above the bars it is picked from.
+  const own = useOwnPage();
   return <div className="recap-body">
+    {own && <PlanHero label={week.current ? `Minggu ini, ${weekRange(week)}` : weekRange(week)} testId="recap-total" amount={week.total} value={<PrivateAmount value={week.total} currency={currency} />} note={changeText(week)} />}
     <div className="recap-weeks" role="group" aria-label="Pilih minggu">
       {weeks.map((item, index) => <button key={item.start} type="button" className="recap-week" aria-pressed={item.start === week.start}
         aria-label={`${item.current ? 'Minggu ini' : `Minggu ${weekRange(item)}`}: ${money(item.total)}`} data-testid="recap-week" data-start={item.start}
@@ -78,9 +83,9 @@ function RecapBody({ weeks, currency, hidden, picked, onPick, longDays }: {
         <WeekLabel start={item.start} newMonth={index === 0 || weeks[index - 1].start.slice(0, 7) !== item.start.slice(0, 7)} />
       </button>)}
     </div>
-    <h3 className="forecast-heading" data-testid="recap-range">{week.current ? `Minggu ini, ${weekRange(week)}` : weekRange(week)}</h3>
+    {!own && <><h3 className="forecast-heading" data-testid="recap-range">{week.current ? `Minggu ini, ${weekRange(week)}` : weekRange(week)}</h3>
     <p className="recap-total"><strong data-testid="recap-total" data-amount={amount(week.total)}><PrivateAmount value={week.total} currency={currency} /></strong>
-      <span className="stat-foot" data-testid="recap-change">{changeText(week)}{week.previous > 0 && <> Sebelumnya <PrivateAmount value={week.previous} currency={currency} />.</>}</span></p>
+      <span className="stat-foot" data-testid="recap-change">{changeText(week)}{week.previous > 0 && <> Sebelumnya <PrivateAmount value={week.previous} currency={currency} />.</>}</span></p></>}
     <ul className="recap-days" aria-label="Pengeluaran per hari">
       {week.days.map((value, index) => {
         const future = index >= week.elapsed;

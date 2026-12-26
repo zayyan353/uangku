@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { maskedMoney, PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import HowCounted from './HowCounted';
+import PlanHero from './PlanHero';
+import { useOwnPage } from '../hooks/useFold';
 import { useReportExclusions } from '../hooks/useReportExclusions';
 import { formatMoney, type Currency } from '../lib/finance';
 import { monthLabel } from '../lib/historyView';
@@ -59,6 +61,8 @@ export default function MonthlyRecapCard({ data, currency, today }: Props) {
 }
 
 function RecapMonth({ recap, currency, hidden }: { recap: MonthRecap; currency: Currency; hidden: boolean }) {
+  // MW-398b: on a page of its own what went out leads.
+  const own = useOwnPage();
   const before = monthOnly(recap.previousMonth);
   const amount = (value: number) => hidden ? undefined : value;
   const signed = (value: number) => hidden ? maskedMoney(currency) : `${value > 0 ? '+' : value < 0 ? '−' : ''}${formatMoney(Math.abs(value), currency)}`;
@@ -67,12 +71,13 @@ function RecapMonth({ recap, currency, hidden }: { recap: MonthRecap; currency: 
   const change = (item: RecapChange, label: string, id: string) => <div data-testid={id} data-amount={amount(item.amount - item.previous)}><dt>{label}</dt>
     <dd>{item.name} · {signed(item.amount - item.previous)} <span className="stat-foot">{item.previous ? <>({before} <PrivateAmount value={item.previous} currency={currency} />)</> : `(tidak ada di ${before})`}</span></dd></div>;
   return <>
-    <h3 className="forecast-heading" data-testid="monthly-recap-month">{monthLabel(recap.month)}</h3>
+    {own ? <PlanHero label="Keluar" testId="monthly-recap-expense" amount={recap.expense} value={<PrivateAmount value={recap.expense} currency={currency} />} note={changeText(recap.expense, recap.previousExpense, before)} />
+      : <h3 className="forecast-heading" data-testid="monthly-recap-month">{monthLabel(recap.month)}</h3>}
     <dl className="forecast-steps">
       <div data-testid="monthly-recap-income" data-amount={amount(recap.income)}><dt>Pemasukan</dt>
         <dd><PrivateAmount value={recap.income} currency={currency} /> <span className="stat-foot">{changeText(recap.income, recap.previousIncome, before)}</span></dd></div>
-      <div data-testid="monthly-recap-expense" data-amount={amount(recap.expense)}><dt>Pengeluaran</dt>
-        <dd><PrivateAmount value={recap.expense} currency={currency} /> <span className="stat-foot">{changeText(recap.expense, recap.previousExpense, before)}</span></dd></div>
+      {!own && <div data-testid="monthly-recap-expense" data-amount={amount(recap.expense)}><dt>Pengeluaran</dt>
+        <dd><PrivateAmount value={recap.expense} currency={currency} /> <span className="stat-foot">{changeText(recap.expense, recap.previousExpense, before)}</span></dd></div>}
       <div data-testid="monthly-recap-net" data-amount={amount(net)}><dt>Selisih</dt>
         <dd>{signed(net)} <span className="stat-foot">{before}: {signed(previousNet)}</span></dd></div>
     </dl>

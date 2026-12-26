@@ -2,12 +2,13 @@ import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent }
 import { maskedMoney, PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import { FoldHeader } from './CashflowOverview';
 import HowCounted from './HowCounted';
+import PlanHero from './PlanHero';
 import { formatDate, formatMoney, type Currency, type Entry } from '../lib/finance';
 import { buildSpendingCalendar, spendingCalendarYears, spendingPattern, summarizeSpendingCalendar, type CalendarDay, type SpendingPatternRow } from '../lib/spendingCalendar';
 import type { SourceDocument } from '../lib/sourceModel';
 import { useReportExclusions } from '../hooks/useReportExclusions';
 import { dateLocale } from '../lib/language';
-import { useFold } from '../hooks/useFold';
+import { useFold, useOwnPage } from '../hooks/useFold';
 
 interface Props { data: SourceDocument; currency: Currency; today: string; onOpenMonth: (month: string) => void }
 interface GridProps extends Props { year?: number }
@@ -62,6 +63,7 @@ function SpendingPatternView({ days, currency }: { days: readonly CalendarDay[];
 }
 
 function CalendarGrid({ data, currency, today, onOpenMonth, year }: GridProps) {
+  const own = useOwnPage();
   const { hidden } = usePrivacyAmounts();
   const excluded = useReportExclusions().exclusions ?? undefined;
   const model = useMemo(() => {
@@ -91,12 +93,17 @@ function CalendarGrid({ data, currency, today, onOpenMonth, year }: GridProps) {
   }
   const weeks = days.filter((_, i) => i % 7 === 0);
   const summary = summarizeSpendingCalendar(days);
+  // MW-398b: on a page of its own the picked day opens right under the grid, not below the averages.
+  const details = selected !== null && <DayDetails key={days[selected].date} day={days[selected]} entries={entries} currency={currency} onOpenMonth={onOpenMonth} />;
   return <>
-    <p className="spending-summary" data-testid="spending-calendar-summary" data-days={summary.spendingDays} data-quiet={summary.quietDays}
+    {own ? <><PlanHero label={year ? `Keluar di ${year}` : 'Keluar 53 minggu terakhir'} testId="spending-calendar-summary" amount={summary.total} value={<PrivateAmount value={summary.total} currency={currency} />}
+      note={`${summary.spendingDays} hari ada pengeluaran, ${summary.quietDays} hari tidak`} />
+      {summary.busiest && <dl className="forecast-steps"><div><dt>{`Paling besar ${formatDate(summary.busiest.date)}`}</dt><dd><PrivateAmount value={summary.busiest.total} currency={currency} /></dd></div></dl>}</>
+    : <p className="spending-summary" data-testid="spending-calendar-summary" data-days={summary.spendingDays} data-quiet={summary.quietDays}
       data-total={hidden ? undefined : summary.total}>
       Total <PrivateAmount value={summary.total} currency={currency} /> · {summary.spendingDays} hari ada pengeluaran · {summary.quietDays} hari tanpa pengeluaran
       {summary.busiest && <> · terbesar {formatDate(summary.busiest.date)}{!hidden && <> (<PrivateAmount value={summary.busiest.total} currency={currency} />)</>}</>}
-    </p>
+    </p>}
     <div className="spending-track">
       <div className="spending-weekdays" aria-hidden="true">{days.slice(0, 7).map(day => <span key={day.date}>{weekdays.format(new Date(day.date))}</span>)}</div>
       <div className="spending-scroll" ref={scroll} tabIndex={-1}>
@@ -110,9 +117,11 @@ function CalendarGrid({ data, currency, today, onOpenMonth, year }: GridProps) {
         </div>
       </div>
     </div>
-    <p className="field-help spending-caption">{formatDate(days[0].date)} – {formatDate(days[days.length - 1].date)} · {!hidden && 'Hijau lebih gelap berarti pengeluaran lebih besar. '}Pilih hari untuk melihat transaksi.</p>
+    {own ? <p className="field-help spending-caption">{!hidden && 'Hijau lebih gelap berarti pengeluaran lebih besar. '}Pilih hari untuk melihat transaksi.</p>
+      : <p className="field-help spending-caption">{formatDate(days[0].date)} – {formatDate(days[days.length - 1].date)} · {!hidden && 'Hijau lebih gelap berarti pengeluaran lebih besar. '}Pilih hari untuk melihat transaksi.</p>}
+    {own && details}
     <SpendingPatternView days={days} currency={currency} />
-    {selected !== null && <DayDetails key={days[selected].date} day={days[selected]} entries={entries} currency={currency} onOpenMonth={onOpenMonth} />}
+    {!own && details}
   </>;
 }
 

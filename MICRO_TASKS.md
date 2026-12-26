@@ -10462,3 +10462,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   tampil lagi di tampilan baru supaya barisnya muat; tanggalnya tetap ada di Transaksi. Hitungannya tidak berubah.
   Tampilan lama tidak berubah.
   *Tes:* `run_bills` di `kerangka_browser.py`.
+
+- [x] **MW-398b — Laporan bergrafik di tampilan baru** (M)
+  Kalender, Rekap mingguan, dan Rekap bulanan dibuka dengan angka utamanya. Di Kalender, hari yang ditekan terbuka tepat
+  di bawah kalendernya, bukan di bawah rata-rata. Di Tren, kedua pilihannya sebaris dan batang kecil di tabel dibuang
+  karena grafiknya sudah di atasnya. Kebutuhan dan Laporan buatan sendiri dipadatkan. Hitungannya tidak berubah. Tampilan
+  lama tidak berubah.
+  *Tes:* `run_bills` di `kerangka_browser.py`.

@@ -5831,5 +5831,13 @@
 "Pemasukan yang tersisa": "Gelirden kalan",
 "Rata-rata {0} bulan penuh": "{0} tam ayın ortalaması",
 "Di {0} tempat": "{0} yerde",
-", tanpa nama tempat": ", yer adı olmayan"
+", tanpa nama tempat": ", yer adı olmayan",
+"Garis di bawah grafik adalah selisihnya. Di atas garis putus-putus berarti pemasukan lebih besar.": "Grafiğin altındaki çizgi farktır. Kesikli çizginin üstü gelirin daha büyük olduğu anlamına gelir.",
+"kategori belum dipilih.": "kategori henüz seçilmedi.",
+"Soal pilihannya": "Seçimler hakkında",
+"Keluar di {0}": "{0} harcaması",
+"Keluar 53 minggu terakhir": "Son 53 haftanın harcaması",
+"{0} hari ada pengeluaran, {1} hari tidak": "{0} gün harcama var, {1} gün yok",
+"Paling besar {0}": "En büyük gün {0}",
+"{0}Pilih hari untuk melihat transaksi.": "{0}İşlemleri görmek için bir gün seç."
 }

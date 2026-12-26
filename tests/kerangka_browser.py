@@ -1088,7 +1088,7 @@ def run_plan(browser, args, output, mobile):
             # MW-393: what is on the page is short; how it is counted is folded under one line.
             assert detail.locator('.how-counted[open]').count() == 0, plan
             long = detail.evaluate(LONG_TEXT_JS)
-            assert not long or plan == 'kebutuhan', (plan, long)
+            assert not long or plan == 'kebutuhan' and 'Belum ada pemasukan' in long[0], (plan, long)
             # MW-392: with nothing in it yet, one sentence and one button as wide as the page.
             if detail.get_by_test_id('part-start').count():
                 wide = detail.locator('.part-start ~ .button, .part-start ~ .fi-investment-actions > .button')
@@ -1334,6 +1334,22 @@ def run_bills(browser, args, output, mobile):
             lead = page.locator('.plan-detail .plan-hero-figure').first
             expect(lead).to_have_attribute('data-testid', figure)
             assert int(lead.get_attribute('data-amount')) == value, (plan, lead.get_attribute('data-amount'))
+        # MW-398b: a report with a chart says its figure above it, and a picked day opens right under the calendar.
+        show('kalender')
+        assert amount('spending-calendar-summary') == str(33_000 * 5)
+        page.locator('.spending-day[aria-label*="12 Nov 2026"]').click()
+        expect(page.locator('.spending-details')).to_contain_text('Synthetic internet')
+        order = page.locator('.spending-details, [data-testid="spending-pattern"]').evaluate_all('items => items.map(item => item.className)')
+        assert order[0] == 'spending-details' and len(order) == 2, order
+        show('rekap-mingguan')
+        assert page.locator('.plan-hero-figure').get_attribute('data-testid') == 'recap-total' and amount('recap-total') == '0'
+        page.locator('.recap-week[data-total="33000"]').last.click()
+        expect(page.get_by_test_id('recap-total')).to_have_attribute('data-amount', '33000')
+        show('rekap-bulanan')
+        assert amount('monthly-recap-expense') == '33000'
+        show('tren')
+        fields = page.locator('.monthly-trend .field').evaluate_all('items => items.map(item => Math.round(item.getBoundingClientRect().top))')
+        assert len(fields) == 2 and fields[0] == fields[1], fields
         page.evaluate("() => localStorage.setItem('uangku:privacy:v1', 'on')")
         for plan, figure in [('aman', 'safe-per-day'), ('rutin', 'recurring-yearly-total'), ('perkiraan-saldo', 'forecast-total')]:
             show(plan)
