@@ -4,6 +4,7 @@ import type { CategoryBudgetRow } from '../lib/budgets';
 import type { Currency } from '../lib/finance';
 import type { SpendingPace } from '../lib/spendingPace';
 import { categoryIcon } from './entryIcon';
+import PlanHero, { PlanBar } from './PlanHero';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import SpendingPaceChart from './SpendingPaceChart';
 import { SubcategoryTotals } from './SubcategoryTotals';
@@ -31,38 +32,32 @@ interface Props {
   children?: ReactNode;
 }
 
-function Bar({ spent, limit, label }: { spent: number; limit: number; label: string }) {
-  const { hidden } = usePrivacyAmounts();
-  if (hidden) return null;
-  return <progress className={spent > limit ? 'plan-bar is-over' : 'plan-bar'} value={Math.min(1, spent / limit)} max={1} aria-label={label} />;
-}
-
 function Row({ row, currency, carry = 0, emoji, subcategories, pace, onOpen, onManage }: Pick<Props, 'currency' | 'pace' | 'onOpen' | 'onManage'> & {
   row: CategoryBudgetRow; carry?: number; emoji?: string; subcategories: ReadonlyArray<readonly [string, number]>;
 }) {
   const { hidden } = usePrivacyAmounts();
   const { name, spent, limit, remaining = 0 } = row, Icon = categoryIcon(name);
   const chart = limit === undefined ? null : pace(limit, name);
-  return <li><details className="budget-row" data-testid="budget-row" data-category={name} data-state={row.over ? 'over' : row.near ? 'near' : limit === undefined ? 'open' : 'within'}>
+  return <li><details className="open-row" data-testid="budget-row" data-category={name} data-state={row.over ? 'over' : row.near ? 'near' : limit === undefined ? 'open' : 'within'}>
     <summary>
       <span className="today-row-icon" aria-hidden="true">{emoji ?? <Icon size={18} />}</span>
       <span className="today-row-name"><strong>{name}</strong>
         {limit !== undefined && <span>dari <PrivateAmount value={limit} currency={currency} />{row.near && remaining > 0 && ', hampir habis'}</span>}</span>
-      <span className="budget-left" data-testid="budget-left" data-amount={hidden ? undefined : limit === undefined ? spent : Math.abs(remaining)}>
+      <span className="open-row-value" data-testid="budget-left" data-amount={hidden ? undefined : limit === undefined ? spent : Math.abs(remaining)}>
         {limit === undefined ? <PrivateAmount value={spent} currency={currency} />
           : row.over ? <>Lewat <PrivateAmount value={-remaining} currency={currency} /></>
             : remaining === 0 ? 'Habis' : <>Sisa <PrivateAmount value={remaining} currency={currency} /></>}
       </span>
       <ChevronDown size={18} aria-hidden="true" />
-      {limit !== undefined && <Bar spent={spent} limit={limit} label={`Anggaran ${name}`} />}
+      {limit !== undefined && <PlanBar spent={spent} limit={limit} label={`Anggaran ${name}`} />}
     </summary>
-    <div className="budget-row-more">
+    <div className="open-row-more">
       {limit !== undefined && <p>Terpakai <PrivateAmount value={spent} currency={currency} /></p>}
       {carry > 0 && <p>Ditambah sisa bulan lalu: <PrivateAmount value={carry} currency={currency} /></p>}
       {carry < 0 && <p>Dipotong yang lewat bulan lalu: <PrivateAmount value={-carry} currency={currency} /></p>}
       {chart && <SpendingPaceChart pace={chart} currency={currency} category={name} />}
       <SubcategoryTotals category={name} rows={subcategories} spent={spent} currency={currency} />
-      <div className="budget-row-actions">
+      <div className="open-row-actions">
         <button type="button" className="button secondary" onClick={() => onOpen(name)}>Lihat transaksi</button>
         {onManage && <button type="button" className="button secondary" onClick={onManage}>{limit === undefined ? 'Pasang batas' : 'Ubah batas'}</button>}
       </div>
@@ -72,7 +67,6 @@ function Row({ row, currency, carry = 0, emoji, subcategories, pace, onOpen, onM
 
 /** MW-395: “Anggaran” in the new look: what is left as one figure, then the categories with a limit, then the rest. */
 export default function BudgetOverview({ currency, rows, spent, totalLimit, carry, emojis, subcategories, pace, period, more, onOpen, onManage, children }: Props) {
-  const { hidden } = usePrivacyAmounts();
   const limited = rows.filter(row => row.limit !== undefined), open = rows.filter(row => row.limit === undefined);
   // The same figure as the row on “Rencana”: the limit on all spending, or else the category limits together.
   const limit = totalLimit ?? (limited.length ? limited.reduce((sum, row) => sum + row.limit!, 0) : undefined);
@@ -82,16 +76,12 @@ export default function BudgetOverview({ currency, rows, spent, totalLimit, carr
     <ul className="today-rows">{items.map(row => <Row key={row.name} row={row} currency={currency} carry={carry && Object.hasOwn(carry, row.name) ? carry[row.name] : 0} emoji={emojis.get(row.name)}
       subcategories={subcategories.get(row.name) ?? []} pace={pace} onOpen={onOpen} onManage={onManage} />)}</ul>{after}</section>;
   return <div className="budget-page" data-testid="budget-page">
-    <div className="plan-hero">
-      {period && <p className="plan-hero-note">{period}</p>}
-      <p className="plan-hero-label">{limit === undefined ? 'Keluar' : used > limit ? 'Lewat dari anggaran' : 'Sisa anggaran'}</p>
-      <p className="plan-hero-figure" data-testid="budget-figure" data-amount={hidden ? undefined : left}><PrivateAmount value={left} currency={currency} /></p>
-      {limit !== undefined && <>
-        <Bar spent={used} limit={limit} label={totalLimit === undefined ? 'Semua anggaran kategori' : 'Batas seluruh pengeluaran'} />
-        <p className="plan-hero-note">Terpakai <PrivateAmount value={used} currency={currency} /> dari <PrivateAmount value={limit} currency={currency} /></p>
-      </>}
-      {chart && <SpendingPaceChart pace={chart} currency={currency} />}
-    </div>
+    {period && <p className="plan-hero-note">{period}</p>}
+    <PlanHero label={limit === undefined ? 'Keluar' : used > limit ? 'Lewat dari anggaran' : 'Sisa anggaran'} amount={left} testId="budget-figure" value={<PrivateAmount value={left} currency={currency} />}
+      note={limit !== undefined && <>Terpakai <PrivateAmount value={used} currency={currency} /> dari <PrivateAmount value={limit} currency={currency} /></>}>
+      {limit !== undefined && <PlanBar spent={used} limit={limit} label={totalLimit === undefined ? 'Semua anggaran kategori' : 'Batas seluruh pengeluaran'} />}
+    </PlanHero>
+    {chart && <SpendingPaceChart pace={chart} currency={currency} />}
     {!rows.length && <p className="today-empty">Belum ada pengeluaran bulan ini.</p>}
     {limit === undefined && rows.length > 0 && onManage && <div className="budget-start"><p>Pasang batas, nanti di sini kelihatan sisanya.</p>
       <button type="button" className="button primary" onClick={onManage}>Pasang batas</button></div>}

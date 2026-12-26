@@ -8,6 +8,7 @@ const ALLOWED: Record<string, number> = {
   'components/MerchantWatchCard.tsx': 1, // panjang bilah batas per tempat belanja
   'components/MonthlyTrendPanel.tsx': 2, // panjang bilah tren bulanan, tinggi batang grafik tren (MW-201a)
   'components/PaySplitCard.tsx': 1, // lebar bagian di bilah pembagi gaji
+  'components/PlanHero.tsx': 1, // jumlah huruf angka utama, untuk ukuran hurufnya (MW-396)
   'components/WeeklyRecapCard.tsx': 1, // tinggi bilah rekap mingguan
   'components/SpendingCalendar.tsx': 1, // panjang bilah pola hari boros
   'components/CustomReportsCard.tsx': 1, // panjang bilah laporan buatan sendiri

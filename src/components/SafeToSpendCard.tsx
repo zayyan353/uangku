@@ -9,6 +9,8 @@ import { useSavingsGoals } from '../hooks/useSavingsGoals';
 import { useCreditCards } from '../hooks/useCreditCards';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import HowCounted from './HowCounted';
+import PlanHero from './PlanHero';
+import { useOwnPage } from '../hooks/useFold';
 
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; today: string; routines: readonly MonthlyRoutine[]; postings?: PostingContext }
 
@@ -47,18 +49,23 @@ function SafeToSpendView({ value, currency, today, debtsUnreadable, goalsUnreada
   const counts = { routine: 0, debt: 0, goal: 0 };
   const kindLabel = { routine: 'Rutin', debt: 'Cicilan', goal: 'Target' } as const;
   const short = free !== null && free < 0 ? -free : 0;
+  // MW-396: on a page of its own the figure leads, the lines are short, and a line with nothing in it is left out.
+  const own = useOwnPage();
+  const line = (amount: number) => !own || amount > 0;
   return <div className="safe-spend-body">
-    <p className="forecast-total safe-spend-total" data-testid="safe-per-day" data-amount={shown(perDay)}>
+    {own ? <PlanHero label={days === 1 ? 'Buat hari ini' : 'Per hari'} testId="safe-per-day" amount={perDay ?? undefined} note={days === 1 ? 'Hari terakhir bulan ini' : `${days} hari sampai ${formatDate(monthEnd)}, termasuk hari ini`}
+      value={perDay === null ? 'Belum dapat dihitung' : <PrivateAmount value={perDay} currency={currency} />} />
+    : <p className="forecast-total safe-spend-total" data-testid="safe-per-day" data-amount={shown(perDay)}>
       <span className="forecast-total-label">{days === 1 ? `Hari terakhir bulan ini · ${currency}` : `Per hari sampai ${formatDate(monthEnd)} · ${days} hari termasuk hari ini · ${currency}`}</span>
       <strong>{perDay === null ? 'Belum dapat dihitung' : <PrivateAmount value={perDay} currency={currency} />}</strong>
-    </p>
+    </p>}
     <dl className="forecast-steps">
-      <div><dt>Saldo rekening dan e-wallet hari ini · {formatDate(today)}</dt><dd data-testid="safe-balance" data-amount={shown(balance)}>{balance === null ? 'Belum dapat dipastikan' : <PrivateAmount value={balance} currency={currency} />}</dd></div>
-      <div><dt>− Rutin bulan ini yang belum dicatat</dt><dd data-testid="safe-routines" data-amount={shown(value.routines)}><PrivateAmount value={value.routines} currency={currency} /></dd></div>
-      <div><dt>− Cicilan yang belum dibayar sampai akhir bulan</dt><dd data-testid="safe-installments" data-amount={shown(value.installments)}><PrivateAmount value={value.installments} currency={currency} /></dd></div>
-      {value.marked > 0 && <div><dt>− Sudah ditandai untuk target tabungan</dt><dd data-testid="safe-marked" data-amount={shown(value.marked)}><PrivateAmount value={value.marked} currency={currency} /></dd></div>}
-      {value.goals > 0 && <div><dt>− Setoran target bulan ini yang belum ditandai</dt><dd data-testid="safe-goals" data-amount={shown(value.goals)}><PrivateAmount value={value.goals} currency={currency} /></dd></div>}
-      <div><dt>Sisa bebas sampai {formatDate(monthEnd)}</dt><dd data-testid="safe-free" data-amount={shown(free)}>{free === null ? 'Belum dapat dihitung' : <PrivateAmount value={free} currency={currency} />}</dd></div>
+      <div><dt>{own ? 'Saldo hari ini' : `Saldo rekening dan e-wallet hari ini · ${formatDate(today)}`}</dt><dd data-testid="safe-balance" data-amount={shown(balance)}>{balance === null ? 'Belum dapat dipastikan' : <PrivateAmount value={balance} currency={currency} />}</dd></div>
+      {line(value.routines) && <div><dt>{own ? '− Rutin belum dicatat' : '− Rutin bulan ini yang belum dicatat'}</dt><dd data-testid="safe-routines" data-amount={shown(value.routines)}><PrivateAmount value={value.routines} currency={currency} /></dd></div>}
+      {line(value.installments) && <div><dt>{own ? '− Cicilan belum dibayar' : '− Cicilan yang belum dibayar sampai akhir bulan'}</dt><dd data-testid="safe-installments" data-amount={shown(value.installments)}><PrivateAmount value={value.installments} currency={currency} /></dd></div>}
+      {value.marked > 0 && <div><dt>{own ? '− Punya target tabungan' : '− Sudah ditandai untuk target tabungan'}</dt><dd data-testid="safe-marked" data-amount={shown(value.marked)}><PrivateAmount value={value.marked} currency={currency} /></dd></div>}
+      {value.goals > 0 && <div><dt>{own ? '− Setoran target bulan ini' : '− Setoran target bulan ini yang belum ditandai'}</dt><dd data-testid="safe-goals" data-amount={shown(value.goals)}><PrivateAmount value={value.goals} currency={currency} /></dd></div>}
+      <div className={own ? 'is-total' : undefined}><dt>{own ? 'Sisa bebas' : `Sisa bebas sampai ${formatDate(monthEnd)}`}</dt><dd data-testid="safe-free" data-amount={shown(free)}>{free === null ? 'Belum dapat dihitung' : <PrivateAmount value={free} currency={currency} />}</dd></div>
     </dl>
     {balance === null && <p className="notice warning" role="status">Saldo hari ini belum dapat dipastikan, jadi angkanya belum bisa dihitung. Lihat “Saldo per mata uang” untuk penyebabnya.</p>}
     {short > 0 && <p className="notice warning" role="status" data-testid="safe-short">Saldo hari ini kurang <PrivateAmount value={short} currency={currency} /> untuk yang disisihkan bulan ini, jadi belum ada yang aman dibelanjakan.</p>}

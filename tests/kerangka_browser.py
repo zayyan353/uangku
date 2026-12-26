@@ -1274,6 +1274,71 @@ def run_budget(browser, args, output, mobile):
         context.close()
 
 
+def run_bills(browser, args, output, mobile):
+    """MW-396: safe to spend, recurring bills and the balance forecast each open with their one figure. A line with nothing
+    in it is left out, and a bill opens to the rest, where it can be marked as a subscription."""
+    label = 'mobile' if mobile else 'desktop'
+    wallet = WALLETS[0]
+    base = {'type': 'expense', 'walletId': wallet[0]}
+    rows = [{**base, 'id': f'net-{month}', 'date': f'2026-{month:02d}-12', 'amount': 33_000, 'category': 'Internet & pulsa', 'note': 'Synthetic internet'} for month in range(7, 12)]
+    rows += [{**base, 'id': f'pay-{month}', 'type': 'income', 'date': f'2026-{month:02d}-03', 'amount': 900_000, 'category': 'Gaji', 'note': 'Synthetic salary'} for month in range(7, 13)]
+    context, page, raw = open_context(browser, mobile, ledger(rows, [wallet]))
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    amount = lambda name: page.get_by_test_id(name).get_attribute('data-amount')
+
+    def show(plan):
+        page.evaluate('plan => { location.hash = `#/rencana/${plan}`; }', plan)
+        page.reload(wait_until='networkidle')
+        expect(page.get_by_test_id('plan-detail')).to_have_attribute('data-plan', plan)
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), f'Horizontal page overflow on {plan}'
+
+    try:
+        page.clock.set_fixed_time('2026-12-10T09:00:00Z')
+        page.goto(args.url, wait_until='networkidle')
+        page.evaluate("() => localStorage.setItem('uangku:new-look:v1', 'on')")
+        show('aman')
+        lines = page.locator('.safe-spend .forecast-steps > div')
+        expect(lines).to_have_count(2)
+        free = int(amount('safe-free'))
+        assert int(amount('safe-balance')) == free and int(amount('safe-per-day')) <= free // 22, free
+        page.evaluate("template => localStorage.setItem('uangku:templates:v1', template)",
+                      json.dumps([{'id': 't1', 'name': 'Synthetic rent', 'type': 'expense', 'walletId': wallet[0], 'currency': 'IDR', 'category': 'Tagihan', 'note': '', 'amount': 50_000, 'dueDay': 20}], separators=(',', ':')))
+        show('aman')
+        expect(lines).to_have_count(3)
+        assert int(amount('safe-free')) == free - 50_000
+        page.screenshot(path=str(output / f'{label}-safe.png'), full_page=True)
+        show('rutin')
+        # The owner's own routines first, then what the history shows.
+        expect(page.get_by_test_id('monthly-routines')).to_contain_text('Synthetic rent')
+        assert amount('recurring-yearly-total') == str(33_000 * 12)
+        bills = page.get_by_test_id('recurring-open')
+        assert bills.evaluate_all('items => items.map(item => item.dataset.type)') == ['expense', 'income']
+        expect(bills.first.locator('.recurring-mark')).to_be_hidden()
+        bills.first.locator('summary').click()
+        # Ticked only once it is saved, so not `check`, which wants to see it at once.
+        bills.first.get_by_label('Ini langganan').click()
+        expect(bills.first.get_by_label('Ini langganan')).to_be_checked()
+        expect(page.get_by_test_id('recurring-subscriptions')).to_have_attribute('data-amount', str(33_000 * 12))
+        page.screenshot(path=str(output / f'{label}-bills.png'), full_page=True)
+        page.reload(wait_until='networkidle')
+        expect(page.get_by_test_id('recurring-subscriptions')).to_be_visible()
+        show('perkiraan-saldo')
+        # The rent and the internet bill are still to come this month.
+        assert int(amount('forecast-total')) == int(amount('forecast-balance')) - int(amount('forecast-expense')), 'forecast'
+        assert int(amount('forecast-expense')) == 83_000 and page.get_by_test_id('forecast-income').count() == 0
+        page.screenshot(path=str(output / f'{label}-forecast.png'), full_page=True)
+        page.evaluate("() => localStorage.setItem('uangku:privacy:v1', 'on')")
+        for plan, figure in [('aman', 'safe-per-day'), ('rutin', 'recurring-yearly-total'), ('perkiraan-saldo', 'forecast-total')]:
+            show(plan)
+            expect(page.get_by_test_id(figure)).to_be_visible()
+            assert amount(figure) is None and not re.search(r'\d', page.get_by_test_id(figure).inner_text()), plan
+        assert not errors, errors
+        return {'name': f'{label}-bills', 'status': 'passed', 'checks': ['MW-396 safe to spend, bills, forecast']}
+    finally:
+        context.close()
+
+
 def run_money(browser, args, output, mobile):
     """MW-377: Dompet in the new look has every currency at once: one total with its line, then a row per wallet whose
     sheet leads to its history, a new record, the balance check and its settings. Net worth and the rest are rows below."""
@@ -1792,7 +1857,7 @@ def main():
         try:
             for mobile in [False, True]:
                 # One column keeps the cards as the stylesheet lays them out, so the press case is for wide screens.
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_budget, run_money, run_history, run_guide_topics, *([run_quick_sheet, run_readable] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_budget, run_bills, run_money, run_history, run_guide_topics, *([run_quick_sheet, run_readable] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:
