@@ -45,6 +45,9 @@ let rememberedFolds: Folds = {};
 export function FoldHeader({ title, description, summary, open, controls, onToggle, mark = 'cashflow' }: { title: string; description: string; summary?: string; open: boolean; controls: string; onToggle: () => void;
   /** Which group of folding panels this header belongs to; the cashflow pair is addressed together by tests. */
   mark?: 'cashflow' | 'category' | 'calendar' | 'trend' | 'recurring' | 'forecast' | 'merchants' | 'icons' }) {
+  // MW-391: on a page of its own the card is what the page is about, so its title would be there twice and there is nothing to fold.
+  const ownPage = useContext(OwnPageContext);
+  if (ownPage && mark !== 'cashflow') return null;
   return <h2 className="fold-header"><button type="button" className="fold-toggle" aria-expanded={open} aria-controls={controls} {...({ [`data-${mark}-fold`]: true })} onClick={onToggle}><span className="fold-text"><span className="fold-title">{title}</span><span className="fold-desc">{open || !summary ? description : summary}</span></span><ChevronDown className="fold-chevron" size={18} aria-hidden="true" /></button></h2>;
 }
 

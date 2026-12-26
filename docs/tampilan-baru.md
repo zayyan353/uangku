@@ -82,6 +82,29 @@ rancangan ini yang berlaku untuk tampilan baru. Aturan lain di panduan itu tetap
 - [x] **MW-390** "Fitur lain" jadi halaman sendiri, dikelompokkan menurut gunanya. Pilihan pemilik dari tiga
   contoh, 26 Desember 2026.
 
+### Tahap 8: bagian dalam
+
+Masukan pemilik, 26 Desember 2026: halaman depannya sudah pas, tapi isinya masih gaya lama. Satu tugas satu PR,
+seperti sebelumnya. Kerjakan sebelum tahap 7. Tampilan lama tidak berubah: gayanya dibatasi ke `.plan-detail`, atau
+ke komponen yang tahu sedang di tampilan baru.
+
+- [x] **MW-391** Kulit halaman dalam: tanpa kotak, judul tidak dobel, huruf paling kecil 13px, baris dan tombol seragam.
+- [ ] **MW-392** Halaman yang belum diisi: ikon, satu kalimat, dan satu tombol utama selebar layar.
+- [ ] **MW-393** "Cara menghitungnya": penjelasan panjang dilipat, yang tampil satu kalimat.
+- [ ] **MW-394** Kepala halaman dalam: pilihan mata uang dan bulan tidak memakan dua baris.
+- [ ] **MW-395** Anggaran.
+- [ ] **MW-396** Aman dibelanjakan, Tagihan rutin, dan Perkiraan saldo: angka utama di atas, lalu barisnya.
+- [ ] **MW-397** Fitur yang sudah diisi: target, dana darurat, utang, patungan, acara, kartu kredit, dan lainnya.
+- [ ] **MW-398** Laporan dan grafik: Tren, Kalender, Rasio, Tempat teratas, Inflasi, dan Laporan buatan sendiri.
+- [ ] **MW-399** Uang masuk dan keluar.
+- [ ] **MW-400** Halaman dari Dompet: Kekayaan bersih, Semua mata uang, Grafik saldo, Portofolio, Bunga.
+- [ ] **MW-401** Formulir di dalam fitur, misalnya tambah target atau utang.
+- [ ] **MW-402** Formulir transaksi lengkap dan pindah uang.
+- [ ] **MW-403** Rincian transaksi, pecah struk, dan atur dompet.
+- [ ] **MW-404** Kelola kategori, kategori otomatis, mata uang, dan dialog lain.
+- [ ] **MW-405** Impor mutasi dan antrean "Perlu dirapikan".
+- [ ] **MW-406** Menu akun, cadangan, dan profil.
+
 ### Tahap 7: ganti
 
 - [ ] **MW-384** Tampilan baru jadi bawaan. **Tunggu pemilik** mencobanya di iPhone.
@@ -178,6 +201,9 @@ Pilihan "Sederhana" dan "Lengkap" tidak dipakai di tampilan baru. Di tampilan la
 - MW-377: layar Dompet adalah `MoneyPage.tsx`, semua mata uang sekaligus. `WalletsPage` lama masih
   dipakai untuk dompet arsip, jadi jangan ikut terhapus di MW-385 sebelum arsipnya punya tempat lain.
   Baris kelompok `dompet` di `planRows.ts` tampil di sana, tapi alamat isinya tetap `#/rencana/<id>`.
+- MW-391: `.plan-detail` menaikkan token `--text-*`, jadi kartu lama ikut membesar tanpa diubah satu per satu.
+  Judul kartu (`.stat-label`) disembunyikan dan `FoldHeader` tidak tampil di halaman sendiri, kecuali yang di
+  Uang masuk dan keluar. `run_plan` memeriksa tiap halaman: tanpa kotak, judul sekali, huruf paling kecil 13px.
 - MW-390: halaman "Fitur lain" (`#/rencana/lain`, dan `#/rencana/lain-dompet` dari Dompet) ada di
   `PlanOthers.tsx`. Kelompok, ikon, dan kalimatnya di `NEEDS`; fitur baru yang tidak `always` wajib ada di
   sana, dan `PlanOthers.test.tsx` mengingatkannya. Kalimatnya paling panjang 36 huruf supaya satu baris:

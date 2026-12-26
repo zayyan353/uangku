@@ -1000,6 +1000,11 @@ def run_quick_sheet(browser, args, output, mobile):
         context.close()
 
 
+SMALL_TEXT_JS = """root => [...root.querySelectorAll('*')].filter(item => item.offsetParent && !item.closest('svg, option')
+  && [...item.childNodes].some(node => node.nodeType === 3 && node.data.trim()) && parseFloat(getComputedStyle(item).fontSize) < 13)
+  .map(item => `${item.innerText.trim().slice(0, 40)} ${getComputedStyle(item).fontSize} ${item.className}`)"""
+
+
 def run_plan(browser, args, output, mobile):
     """MW-372: every row of Rencana opens its card on a page of its own, with an address that survives a reload; Back and
     the link above return to the same place in the list."""
@@ -1059,6 +1064,12 @@ def run_plan(browser, args, output, mobile):
             assert len(text) > 20, (plan, text)
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), f'Horizontal page overflow on {plan}'
             assert detail.locator('.fold-toggle[aria-expanded="false"]').count() == 0, f'{plan} is still folded'
+            # MW-391: no box inside the page, the title once, and nothing smaller than 13px.
+            card = detail.locator(':scope > :first-child')
+            assert card.evaluate('item => parseFloat(getComputedStyle(item).borderTopWidth) + parseFloat(getComputedStyle(item).paddingTop)') == 0, f'{plan} is still in a box'
+            assert name not in detail.locator('h2, h3').evaluate_all('items => items.filter(item => item.offsetParent).map(item => item.innerText.trim())'), f'{plan} says its title twice'
+            tiny = detail.evaluate(SMALL_TEXT_JS)
+            assert not tiny, (plan, tiny[:5])
             # A part that is not in use yet leads back to the page it came from.
             expect(page.get_by_test_id('plan-back')).to_have_text('Rencana' if home is listing else 'Fitur lain')
             page.get_by_test_id('plan-back').click()

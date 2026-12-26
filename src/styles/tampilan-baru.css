@@ -164,8 +164,25 @@ html[data-theme="dark"] .quick-save { background: var(--lime); color: #173b31; }
 .guide-topic-text { padding: 0 0 20px; font-size: var(--text-xl); line-height: 1.55; overflow-wrap: anywhere; }
 .guide-topic-text > p { margin: 0 0 12px; color: var(--text-muted); }
 .guide-topic-text > :is(.guide-steps, .guide-notes) { font-size: inherit; }
-.plan-detail { display: flex; flex-direction: column; gap: 16px; max-width: 760px; }
+/* Ukuran hurufnya naik lewat token (MW-391), jadi semua isi kartu ikut dan perbandingannya tetap. */
+.plan-detail { --text-xs: 13px; --text-sm: 14px; --text-md: 15px; --text-base: 16px; --text-lg: 17px; --text-xl: 17px; display: flex; flex-direction: column; gap: 16px; max-width: 760px; }
 .plan-detail > * { margin: 0; min-width: 0; }
+/* MW-391: kulit halaman dalam. Kartunya tidak lagi berkotak dan judulnya tidak diulang, karena halamannya sudah tentang
+   itu. */
+html[data-text-size="large"] .plan-detail { --text-xs: 14px; --text-sm: 15px; --text-md: 16px; --text-base: 17px; --text-lg: 18px; --text-xl: 19px; }
+html[data-text-size="larger"] .plan-detail { --text-xs: 15px; --text-sm: 16px; --text-md: 18px; --text-base: 19px; --text-lg: 20px; --text-xl: 21px; }
+.plan-detail > :is(.panel, .currency-balances, .wallet-balance-chart) { padding: 0; border: 0; border-radius: 0; background: transparent; }
+.plan-detail > section > :is(h2.stat-label, #currency-balances-title, .section-heading) { display: none; }
+.plan-detail .stat-value { font-size: 36px; line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.plan-detail .cashflow-overview .stat-value { font-size: 22px; }
+.plan-detail .stat-value.is-empty { font-size: var(--text-lg); letter-spacing: 0; }
+.plan-detail :is(.stat-foot, .field-help) { font-size: var(--text-md); line-height: 1.55; }
+.plan-detail > section > :is(.stat-foot, .field-help) + :is(.stat-foot, .field-help, .button) { margin-top: 12px; }
+.plan-detail .recap-week-label { font-size: var(--text-xs); }
+.plan-detail .forecast-heading { margin: 24px 0 4px; font-size: 19px; }
+.plan-detail .forecast-steps > div { align-items: center; min-height: 52px; padding: 8px 0; border-top: 0; border-bottom: 1px solid var(--line); }
+.plan-detail .forecast-steps dt { color: var(--text); font-size: var(--text-base); }
+.plan-detail :is(.button, .select-input, .field-input) { min-height: 48px; border-radius: var(--radius-xl); font-size: var(--text-base); }
 .plan-back { display: flex; align-items: center; gap: 4px; min-height: 44px; margin: -12px 0 0 -4px; padding: 0; font-size: var(--text-base); }
 @keyframes stabilo { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 

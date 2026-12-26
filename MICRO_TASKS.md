@@ -10397,3 +10397,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   sudah bisa dihitung. Dompet punya halaman yang sama untuk empat fiturnya. Kembali dari satu fitur membawa ke tempat
   semula di halaman ini.
   *Tes:* `run_plan`, `run_money`, dan `run_readable` di `kerangka_browser.py`, serta `PlanOthers.test.tsx`.
+
+- [x] **MW-391 — Kulit halaman dalam di tampilan baru** (M)
+  Masukan pemilik, 26 Desember 2026: yang dirapikan baru halaman depannya. Ini lapisan pertama untuk ke-47 halaman di balik
+  Rencana dan Dompet: kartunya tidak lagi berkotak, judulnya tidak diulang, hurufnya naik (paling kecil 13px, isi 15 sampai
+  16px), angka utamanya 36px, dan baris, isian, serta tombolnya setinggi yang di layar depan. Daftar sisa kerjanya, MW-392
+  sampai MW-406, ada di `docs/tampilan-baru.md`. Tampilan lama tidak berubah.
+  *Tes:* `run_plan` di `kerangka_browser.py` memeriksa tiap halaman.
