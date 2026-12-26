@@ -24,6 +24,7 @@ import { backupFileCheckCopy, checkBackupFile, type BackupFileCheck } from './li
 import { measureStorageUsage } from './lib/storageUsage';
 import { describeFailure, failureClause } from './lib/failureText';
 import { readNewLook, writeNewLook } from './lib/newLook';
+import { NewLookContext } from './hooks/useNewLook';
 import { longDay } from './lib/todayFigure';
 import { addressForPage, pageFromHash, planFromHash } from './lib/pageRoute';
 import { PLAN_ROWS, planHome, planRow, type PlanId } from './lib/planRows';
@@ -1729,7 +1730,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     'grafik-saldo': () => availableCurrencyWallets.length > 0 ? <WalletBalanceChart state={state} wallets={availableCurrencyWallets} today={clockDay} context={postingContext} /> : <p className="today-empty">Belum ada dompet aktif.</p>,
     'ikon-kategori': () => <CategoryIconsCard names={categoryPreferences.settings.names} />,
   };
-  return <CategorySettingsContext.Provider value={categoryPreferences.settings}><ModalOpenedContext.Provider value={dismissPreviousSuccess}><div className="app-shell">
+  return <NewLookContext.Provider value={newLook}><CategorySettingsContext.Provider value={categoryPreferences.settings}><ModalOpenedContext.Provider value={dismissPreviousSuccess}><div className="app-shell">
     <AppSidebar initial={avatarInitial} page={navPage} newLook={newLook} pendingCount={pendingCount} lastBackupText={lastBackupText} onNavigate={navigate} onBackupAll={() => void backupAll()} onBackupCurrent={() => backupCurrent()} onRestore={() => restoreRef.current?.click()} />
     <main className="main-content">
       <header className="topbar">
@@ -2208,5 +2209,5 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       <div className="modal-footer"><button className="button primary" data-autofocus onClick={() => setBackupCheck(null)}>Tutup</button></div>
     </Modal>}
     {!toast?.inTransactionForm && !inPairFinder && notification}
-  </div></ModalOpenedContext.Provider></CategorySettingsContext.Provider>;
+  </div></ModalOpenedContext.Provider></CategorySettingsContext.Provider></NewLookContext.Provider>;
 }

@@ -1,11 +1,12 @@
 import EntryPlaceField from './EntryPlaceField';
+import More from './More';
 import { categoryIcon } from './entryIcon';
 import { categoryIconMap } from '../lib/categoryIcons';
 import { figureSize } from '../lib/todayFigure';
 import { useCategoryIcons } from '../hooks/useCategoryIcons';
 import { placeCategorySuggestion, type EntryPlace } from '../lib/entryPlaces';
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Bookmark, BookmarkPlus, Check, ChevronDown, ChevronLeft, ChevronRight, Hash, Lightbulb, Pencil, Trash2 } from 'lucide-react';
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Bookmark, BookmarkPlus, Check, ChevronLeft, ChevronRight, Hash, Lightbulb, Pencil, Trash2 } from 'lucide-react';
 import { entryFormSubtitle, entryNotePlaceholder, typeHints } from '../lib/entryTypeLabels';
 import { entrySignedAmount, formatDate, formatMoney, isValidDate, makeId, parseMoney, subcategoriesOf, validateEntry, walletBalanceAt, type Currency, type Entry, type State } from '../lib/finance';
 import { moneyInputProblem } from '../lib/moneyInputProblem';
@@ -686,7 +687,7 @@ export default function TransactionModal({ data, state, receipt, undatedWallets,
           : merchantsOver.map(row => `Kalau disimpan, pantauan “${row.watch.name}” ${monthPeriod} jadi ${formatMoney(row.spent, row.watch.currency)} dari batas ${formatMoney(row.watch.limit, row.watch.currency)}, lewat ${formatMoney(-row.left, row.watch.currency)}.`).join(' ')}</span>}</label>
         {!newLook && templateField}
         {existing && <SourceDetails data={data} entry={existing} />}
-        {newLook ? extras && <details className="tx-more" open={!!placeShown || templateName !== null || undefined} data-testid="tx-more"><summary>Lainnya<ChevronDown size={18} aria-hidden="true" /></summary><div>{extras}</div></details> : placeField}
+        {newLook ? extras && <More label="Lainnya" open={!!placeShown || templateName !== null}>{extras}</More> : placeField}
         {existing && photos}
         {showReason && <label className="field full"><span className="field-label">Alasan perubahan finansial atau tanggal</span><input aria-label="Alasan perubahan" className="field-input" maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} placeholder="Contoh: koreksi nominal sesuai bukti pembayaran" /><span className="field-help">Kategori dan keterangan dapat dirapikan; data bank asli tetap disimpan terpisah.</span></label>}
         {error && <div ref={validationRef} tabIndex={-1} className="notice error full" role="alert">{error}</div>}
