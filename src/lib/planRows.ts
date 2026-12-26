@@ -56,7 +56,7 @@ const ROWS = [
   { id: 'jam-kerja', group: 'laporan', label: 'Harga dalam jam kerja', own: true, everyCurrency: true },
   { id: 'laporan-sendiri', group: 'laporan', label: 'Laporan buatan sendiri', own: true },
   { id: 'semua-mata-uang', group: 'dompet', label: 'Semua mata uang', always: true, everyCurrency: true },
-  { id: 'kekayaan', group: 'dompet', label: 'Kekayaan bersih', own: true, always: true },
+  { id: 'kekayaan', group: 'dompet', label: 'Kekayaan bersih', own: true, always: true, everyCurrency: true },
   { id: 'grafik-saldo', group: 'dompet', label: 'Grafik saldo per dompet', always: true },
   { id: 'portofolio', group: 'dompet', label: 'Portofolio', own: true, everyCurrency: true },
   { id: 'bunga', group: 'dompet', label: 'Bunga dan deposito', own: true, everyCurrency: true },

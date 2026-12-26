@@ -202,11 +202,11 @@ html[data-text-size="larger"] .plan-detail { --text-xs: 15px; --text-sm: 16px; -
 .open-row-actions .button { flex: 1 1 140px; }
 .plan-detail .category-budget-note { margin-left: 0; }
 .plan-detail .pace-legend { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 8px; }
-.budget-suggest > summary > svg { display: none; }
-.plan-detail .budget-suggest > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--text-muted); font-size: var(--text-md); font-weight: 600; list-style: none; }
-.plan-detail .budget-suggest > summary::-webkit-details-marker { display: none; }
-.plan-detail .budget-suggest > summary > svg { display: block; width: var(--icon-md); height: var(--icon-md); }
-.plan-detail .budget-suggest[open] > summary > svg { transform: rotate(180deg); }
+:is(.budget-suggest, .reference-rates) > summary > svg { display: none; }
+.plan-detail :is(.budget-suggest, .reference-rates) > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--text-muted); font-size: var(--text-md); font-weight: 600; list-style: none; }
+.plan-detail :is(.budget-suggest, .reference-rates) > summary::-webkit-details-marker { display: none; }
+.plan-detail :is(.budget-suggest, .reference-rates) > summary > svg { display: block; width: var(--icon-md); height: var(--icon-md); }
+.plan-detail :is(.budget-suggest, .reference-rates)[open] > summary > svg { transform: rotate(180deg); }
 .plan-detail .checkbox-row { align-items: center; min-height: 48px; color: var(--text); font-size: var(--text-base); }
 .plan-detail .checkbox-row input { width: 22px; height: 22px; margin: 0; }
 .budget-start { display: grid; gap: 12px; margin-bottom: 32px; }
@@ -288,6 +288,17 @@ html[data-text-size="larger"] .plan-detail { --text-xs: 15px; --text-sm: 16px; -
 .cashflow-page > .today-section { margin-top: 32px; }
 .cashflow-before { display: grid; flex: none; gap: 2px; font-size: var(--text-base); font-variant-numeric: tabular-nums; text-align: right; }
 .cashflow-page .export-strip { margin-top: 32px; padding: 0; border: 0; border-radius: 0; background: transparent; }
+/* MW-400: halaman yang dibuka dari Dompet. */
+.plan-detail .net-worth-row + .net-worth-row { margin-top: 32px; }
+.plan-detail .value-history-list li { min-height: 44px; }
+.plan-detail .net-worth-row { padding: 0; border: 0; }
+.plan-detail .currency-balances dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: 12px 0 24px; }
+.plan-detail .currency-balances dl > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; border-bottom: 1px solid var(--line); }
+.plan-detail .currency-balances :is(dt, dd) { font-size: var(--text-lg); }
+.plan-detail .currency-balances dt { color: var(--text); }
+.plan-detail .reference-total { padding: 0; border: 0; }
+.plan-detail .wallet-balance-controls { display: grid; justify-items: start; gap: 16px; margin-bottom: 8px; }
+.plan-detail .wallet-balance-pick { width: 100%; max-width: 420px; }
 .plan-header:not(.is-inner) { align-items: center; }
 /* MW-394: bulan sebagai satu kendali, bukan tiga kotak terpisah. */
 .plan-header ~ .currency-toolbar .month-stepper { display: flex; gap: 0; width: 100%; max-width: 420px; margin: 0; border-radius: var(--radius-xl); background: var(--surface-raised); }
