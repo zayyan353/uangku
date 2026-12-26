@@ -1826,7 +1826,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             {titles[page][1] && <p className="page-subtitle">{titles[page][1]}</p>}
           </div>
           {(page === 'today' || headTabs && !shownPlan?.everyCurrency) && shownCurrencyTabs.length > 1 && currencyTabs}
-          <div className="page-actions">{page === 'guide' || newLook && page === 'wallets' ? null : page === 'wallets' ? <button
+          <div className="page-actions">{page === 'guide' || newLook && (page === 'wallets' || page === 'import') ? null : page === 'wallets' ? <button
               className="button primary"
               onClick={() => openWallet('new')}
             >

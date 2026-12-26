@@ -7,6 +7,8 @@ import { guessCsvSeparator, guessDateFormat, guessDecimalSeparator, guessStateme
 import { formatDate, formatMoney, type Entry, type Wallet } from '../lib/finance';
 import type { ImportPreview } from '../lib/importer';
 import { PrivateAmount, PrivateValue, usePrivacyAmounts } from './PrivacyAmounts';
+import HowCounted from './HowCounted';
+import { useNewLook } from '../hooks/useNewLook';
 
 const DATE_FORMAT_NAMES: Record<GenericMapping['dateFormat'], string> = { iso: 'YYYY-MM-DD', dmy: 'DD/MM/YYYY', mdy: 'MM/DD/YYYY', excel: 'serial tanggal Excel' };
 
@@ -38,6 +40,7 @@ const SEPARATOR_NAMES = { ',': 'koma', ';': 'titik koma', '\t': 'tab' } as const
 const isCsvName = (name: string) => /\.(csv|tsv)$/i.test(name);
 
 export default function GenericImportMapper({ wallet, entries, disabled = false, hasPreview = false, onPreview, onInvalidate, onSavePlain }: Props) {
+  const newLook = useNewLook();
   const { hidden } = usePrivacyAmounts();
   const [tables, setTables] = useState<GenericTable[]>([]), [sheetId, setSheetId] = useState('');
   const [filename, setFilename] = useState(''), [separator, setSeparator] = useState<',' | ';' | '\t'>(',');
@@ -179,10 +182,10 @@ export default function GenericImportMapper({ wallet, entries, disabled = false,
     </select></label>;
   }
   return <section className="panel generic-import" aria-label="Pemetaan impor umum">
-    <div className="panel-header"><div><h2>Impor CSV / Excel umum</h2><p>Pilih kolom file dan periksa nominal sebelum menyimpan.</p></div><FileSpreadsheet size={28} /></div>
+    {!newLook && <div className="panel-header"><div><h2>Impor CSV / Excel umum</h2><p>Pilih kolom file dan periksa nominal sebelum menyimpan.</p></div><FileSpreadsheet size={28} /></div>}
     {folded && <div className="notice generic-import-folded" data-testid="mapping-folded"><span><strong>{hidden ? 'File mutasi' : filename}</strong> sudah dibaca dengan pemetaan ini. Pratinjaunya ada di bawah.</span><button type="button" className="button secondary small" disabled={controlsDisabled} onClick={() => setReopened(true)}>Ubah pemetaan</button></div>}
     <div hidden={folded}>
-    <p className="field-help generic-import-intro">File harus berisi satu rekening dan satu mata uang, dengan <strong>saldo setelah setiap transaksi</strong>. Saldo yang tidak tersedia tidak akan dibuat-buat. File dibaca di browser dan tidak dikirim ke server, begitu juga tabel yang ditempel.{onSavePlain && ' File tanpa kolom saldo tetap bisa disimpan sebagai catatan biasa: pilih filenya, lalu centang “File ini tidak punya kolom saldo”.'}</p>
+    <HowCounted label="Syarat filenya"><p className="field-help generic-import-intro">File harus berisi satu rekening dan satu mata uang, dengan <strong>saldo setelah setiap transaksi</strong>. Saldo yang tidak tersedia tidak akan dibuat-buat. File dibaca di browser dan tidak dikirim ke server, begitu juga tabel yang ditempel.{onSavePlain && ' File tanpa kolom saldo tetap bisa disimpan sebagai catatan biasa: pilih filenya, lalu centang “File ini tidak punya kolom saldo”.'}</p></HowCounted>
     <div className={`generic-import-file${dragging ? ' dragging' : ''}`} onDragOver={event => { event.preventDefault(); if (!controlsDisabled) setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={event => { event.preventDefault(); setDragging(false); if (!controlsDisabled) void load(event.dataTransfer.files[0]); }}>
       <button type="button" className="button secondary" disabled={controlsDisabled} onClick={() => input.current?.click()}><FolderOpen size={16} />{busy ? 'Membaca…' : 'Pilih file CSV/Excel'}</button><span className="field-help">atau taruh file .csv, .tsv, atau .xlsx di sini · maksimal 8 MB</span>
       <input hidden ref={input} disabled={controlsDisabled} type="file" accept=".csv,.tsv,.xlsx" aria-label="File mutasi umum" onChange={event => void load(event.target.files?.[0])} />
@@ -213,7 +216,7 @@ export default function GenericImportMapper({ wallet, entries, disabled = false,
         <label className="field"><span className="field-label">Pemisah desimal pada teks</span><select className="select-input" aria-label="Pemisah desimal" value={decimalChoice} disabled={controlsDisabled} onChange={event => { invalidate(); setDecimalChoice(event.target.value as '' | '.' | ','); setConfirmed(false); }}><option value="">Pilih format angka</option><option value=".">Titik: 1,234.56</option><option value=",">Koma: 1.234,56</option></select>{decimalHint && decimalChoice !== decimalHint && <span className="field-help generic-hint" data-testid="decimal-hint">Dari data tampaknya {decimalHint === ',' ? 'koma' : 'titik'}. <button type="button" className="text-link" disabled={controlsDisabled} onClick={() => { invalidate(); setDecimalChoice(decimalHint); setConfirmed(false); }}>Pakai saran</button></span>}</label>
         {!plainMode && <label className="field"><span className="field-label">Urutan mutasi</span><select className="select-input" aria-label="Urutan mutasi" value={orderChoice} disabled={controlsDisabled} onChange={event => { invalidate(); setOrderChoice(event.target.value as '' | 'oldest' | 'newest'); setConfirmed(false); }}><option value="">Pilih arah urutan file</option><option value="oldest">Paling lama di atas</option><option value="newest">Paling baru di atas</option></select>{orderHint && orderChoice !== orderHint && <span className="field-help generic-hint" data-testid="order-hint">Dari tanggalnya tampaknya paling {orderHint === 'oldest' ? 'lama' : 'baru'} di atas. <button type="button" className="text-link" disabled={controlsDisabled} onClick={() => { invalidate(); setOrderChoice(orderHint); setConfirmed(false); }}>Pakai saran</button></span>}</label>}
       </div>
-      <p className="field-help">Angka numerik Excel dibaca dari nilai sel asli; pemisah desimal mengatur angka yang disimpan sebagai teks. Debit/kredit terpisah harus berisi nilai positif di salah satu kolom saja.</p>
+      <HowCounted label="Cara membaca angkanya"><p className="field-help">Angka numerik Excel dibaca dari nilai sel asli; pemisah desimal mengatur angka yang disimpan sebagai teks. Debit/kredit terpisah harus berisi nilai positif di salah satu kolom saja.</p></HowCounted>
       <label className="checkbox-row"><input type="checkbox" aria-label="Konfirmasi mata uang file" disabled={controlsDisabled} checked={confirmed} onChange={event => { invalidate(); setConfirmed(event.target.checked); }} /><span>Saya memastikan file ini memakai {wallet.currency}. Nominal tidak dikonversi; pilihan format dan kolom sudah diperiksa.</span></label>
       {missing.length > 0 && <p className="field-help generic-missing" role="status" data-testid="mapping-missing">Belum lengkap: {missing.join(', ')}.</p>}
       <button type="button" className="button primary" disabled={controlsDisabled || missing.length > 0} onClick={() => void preview()}>{plainMode ? 'Buat pratinjau catatan biasa' : 'Buat pratinjau impor'}</button>
