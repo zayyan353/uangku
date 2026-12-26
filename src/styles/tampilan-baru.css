@@ -395,6 +395,17 @@ html[data-text-size="larger"] .plan-detail { --text-xs: 15px; --text-sm: 16px; -
 .rule-row > summary svg { width: var(--icon-md); height: var(--icon-md); color: var(--text-muted); }
 .rule-row[open] > summary svg { transform: rotate(180deg); }
 .rule-row > div { display: grid; gap: 16px; padding: 4px 0 20px; }
+/* MW-405a: impor mutasi: pilih bank, pilih dompet, pilih file. */
+.import-new { max-width: 640px; }
+.import-new:has(.import-preview) { max-width: none; }
+.import-new .import-layout { display: block; }
+.import-new .import-main { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.import-new .import-main > .field { margin-bottom: 20px; }
+.import-new .import-main .select-input { min-height: 48px; border-radius: var(--radius-xl); font-size: var(--text-xl); }
+.import-new .import-dropzone { padding: 40px 20px; }
+.import-new .import-dropzone .button.primary { min-width: 220px; min-height: 56px; border-radius: var(--radius-xl); font-size: var(--text-xl); }
+.import-new .import-steps { margin: 0; }
+.import-new .generic-import { padding: 0; border: 0; background: transparent; box-shadow: none; }
 /* MW-401: formulir di dalam fitur: jaraknya lega, simpan selebar formulirnya, dan yang lain di bawahnya. */
 .plan-detail form:not(.custom-report-form) { display: grid; gap: 20px; max-width: 560px; margin-top: 0; }
 .plan-detail form .field { margin: 0; }

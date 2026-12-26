@@ -22,6 +22,7 @@ from browser_support import (assert_production_url, install_playwright_path, lau
 install_playwright_path()
 from playwright.sync_api import sync_playwright, expect
 
+from bank_auto_browser import write_statement
 from theme_browser import CONTROL_CONTRAST_JS, TEXT_CONTRAST_JS
 
 KEY = 'uangku:v1'
@@ -1769,6 +1770,61 @@ def run_dialogs(browser, args, output, mobile):
         context.close()
 
 
+STATEMENT = [  # id, bank wording, amount, balance after it, and the two columns the bank suite adds
+    ('food', 'SANAL POS ALIŞVERİŞ İŞYERİ TRENDYOL YEMEK V4-K01', -18_550, 481_450, 'expense', 'Makan & minum'),
+    ('bonus', 'PREPAID BONUS V4-K02', 1_250, 482_700, 'income', 'Cashback'),
+    ('unknown', 'SYNTHETIC UNKNOWN CREDIT V4-K03', 70_000, 552_700, 'unreviewed', 'Belum dikategorikan')]
+
+
+def run_import(browser, args, output, mobile):
+    """MW-405a: Impor mutasi in the new look is the bank, the wallet and the file, all on one screen. What it writes is
+    what the old page writes."""
+    label = 'mobile' if mobile else 'desktop'
+    fixture = ledger([], [('bank-a', 'Bank A'), ('ziraat', 'Synthetic Ziraat')])
+    fixture['state']['wallets'][1].update(currency='TRY', openingBalance=500_000)
+    context, page, raw = open_context(browser, mobile, fixture)
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    entries = lambda: stored_document(page)['state']['entries']
+    kinds = page.get_by_role('group', name='Format impor')
+    statement = output / f'{label}-synthetic-statement.xlsx'
+
+    try:
+        write_statement(statement, STATEMENT, date='20.10.2026')
+        page.clock.set_fixed_time('2026-10-25T09:00:00Z')
+        page.goto(args.url, wait_until='networkidle')
+        page.evaluate("() => { localStorage.setItem('uangku:new-look:v1', 'on'); location.hash = '#/impor'; }")
+        page.reload(wait_until='networkidle')
+        expect(title(page)).to_have_text('Impor mutasi')
+        assert kinds.locator('button').all_inner_texts() == ['Ziraat', 'Bank Jago', 'CSV / Excel']
+        expect(page.locator('.page-actions button')).to_have_count(0)
+        for name in ('Bank Jago', 'CSV / Excel', 'Ziraat'):
+            kinds.get_by_role('button', name=name, exact=True).click()
+            expect(kinds.get_by_role('button', name=name, exact=True)).to_have_attribute('aria-pressed', 'true')
+            longest = page.locator('.import-new').evaluate("root => Math.max(0, ...[...root.querySelectorAll('p')].filter(item => item.checkVisibility()).map(item => item.innerText.length))")
+            assert longest <= 160, (name, longest)
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow on the import page'
+        pick = page.get_by_role('button', name='Pilih file .xlsx')
+        assert pick.evaluate("(item, bar) => item.getBoundingClientRect().bottom < innerHeight - bar", 80 if mobile else 0), 'The file button is below the fold'
+        assert pick.bounding_box()['height'] >= 48
+        page.screenshot(path=str(output / f'{label}-import.png'), full_page=False)
+        page.get_by_label('Dompet impor', exact=True).select_option('ziraat')
+        page.get_by_label('File mutasi Ziraat', exact=True).set_input_files(statement)
+        expect(page.get_by_role('heading', name='Periksa sebelum disimpan', exact=True)).to_be_visible()
+        assert entries() == [], 'Reading a file recorded something'
+        page.locator('.import-save-buttons .button.primary').click()
+        expect(page.get_by_test_id('import-result')).to_be_visible()
+        assert [(entry['type'], abs(entry['amount']), entry['category']) for entry in sorted(entries(), key=lambda entry: abs(entry['amount']))] == \
+            [('income', 1_250, 'Cashback'), ('expense', 18_550, 'Makan & minum'), ('unreviewed', 70_000, 'Belum dikategorikan')], entries()
+        assert not errors, errors
+        return {'name': f'{label}-import', 'status': 'passed', 'checks': ['MW-405a import page']}
+    except Exception:
+        page.screenshot(path=str(output / f'{label}-import-failure.png'), full_page=False)
+        raise
+    finally:
+        context.close()
+
+
 FORMS = [('tabungan', 'Tambah target'), ('utang', 'Tambah utang'), ('patungan', 'Tambah patungan'), ('acara', 'Tambah acara'), ('dana-darurat', 'Atur dana darurat'), ('kartu-kredit', 'Tambah kartu kredit'),
          ('semester', 'Tambah biaya semester'), ('target-hemat', 'Tambah target hemat'), ('pantau-tempat', 'Tambah pantauan'), ('gajian', 'Atur tanggal gajian'), ('anggaran-mingguan', 'Atur batas mingguan'),
          ('tantangan-52', 'Mulai tantangan'), ('harga-per-pakai', 'Tambah barang'), ('jam-kerja', 'Isi upah per jam'), ('portofolio', 'Tambah aset portofolio'), ('bunga', 'Tambah bunga dompet'),
@@ -2337,7 +2393,7 @@ def main():
         try:
             for mobile in [False, True]:
                 # One column keeps the cards as the stylesheet lays them out, so the press case is for wide screens.
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_budget, run_bills, run_filled, run_forms, run_entry_form, run_entry_sheets, run_category_manager, run_dialogs, run_money, run_history, run_guide_topics, *([run_quick_sheet, run_readable] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_budget, run_bills, run_filled, run_forms, run_entry_form, run_entry_sheets, run_category_manager, run_dialogs, run_import, run_money, run_history, run_guide_topics, *([run_quick_sheet, run_readable] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:

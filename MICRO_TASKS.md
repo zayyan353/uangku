@@ -10502,3 +10502,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   jadi daftar pendek dengan tiga tombol ikon, penjelasannya dilipat. Isi kategori otomatis dan Cek kerapian data ikut
   dirapikan. Tampilan lama tidak berubah.
   *Tes:* `run_dialogs` di `kerangka_browser.py`.
+
+- [x] **MW-405a — Halaman impor mutasi di tampilan baru** (S)
+  Isinya tinggal tiga langkah: bank, dompet, file. Tombol pilih file besar dan langsung terlihat di HP. Cara kerjanya
+  dilipat, dan tombol yang tidak berhubungan dengan impor hilang dari kepalanya. Yang disimpan tidak berubah. Tampilan
+  lama tidak berubah.
+  *Tes:* `run_import` di `kerangka_browser.py`.
