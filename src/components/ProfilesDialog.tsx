@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { PROFILE_LIMIT, PROFILE_NAME_MAX, type ProfileRegistry } from '../lib/profiles';
+import HowCounted from './HowCounted';
 import Modal from './Modal';
 
 interface Props {
@@ -63,7 +64,7 @@ export default function ProfilesDialog({ registry, blocked, onOpen, onAdd, onRen
         <button type="submit" className="button secondary small" disabled={pending}>Tambah profil</button>
       </form>}
       {message && <p className={`notice ${message.ok ? 'success' : 'warning'}`} role={message.ok ? 'status' : 'alert'} data-testid="profiles-message">{message.text}</p>}
-      <p className="field-help">“Cadangkan semuanya” hanya berisi profil yang terbuka, dan memulihkan cadangan hanya mengganti profil yang terbuka. Tema, ukuran huruf, privasi, dan bahasa sama untuk semua profil. Membuka profil lain memuat ulang halaman.</p>
+      <HowCounted label="Cara kerjanya"><p className="field-help">“Cadangkan semuanya” hanya berisi profil yang terbuka, dan memulihkan cadangan hanya mengganti profil yang terbuka. Tema, ukuran huruf, privasi, dan bahasa sama untuk semua profil. Membuka profil lain memuat ulang halaman.</p></HowCounted>
     </div>
   </Modal>;
 }
