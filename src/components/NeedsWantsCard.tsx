@@ -4,6 +4,8 @@ import { formatDate, type Currency } from '../lib/finance';
 import { needsWantsSplit, setNeedsWants, shareOfIncome, type NeedsWantsKind, type NeedsWantsSplit } from '../lib/needsWants';
 import { useNeedsWants } from '../hooks/useNeedsWants';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import HowCounted from './HowCounted';
+import { useOwnPage } from '../hooks/useFold';
 
 interface Props {
   demo: boolean;
@@ -47,6 +49,7 @@ function NeedsWantsBody({ currency, income, totals, period }: Props) {
     } finally { setPending(null); }
   }
   const value = result.value;
+  const own = useOwnPage();
   return <section className="panel needs-wants-card" aria-labelledby="needs-wants-title" data-testid="needs-wants">
     <h2 className="stat-label" id="needs-wants-title">Pembagian 50/30/20</h2>
     {result.error && <p className="notice warning" role="alert">{result.error}</p>}
@@ -54,13 +57,14 @@ function NeedsWantsBody({ currency, income, totals, period }: Props) {
     {value && income === 0 && <p className="stat-foot">Belum ada pemasukan {currency} terkonfirmasi {period ? 'di periode ini' : 'bulan ini'}. Setelah ada, pengeluaranmu dibandingkan dengan 50% untuk kebutuhan, 30% untuk keinginan, dan 20% untuk ditabung.</p>}
     {value && income > 0 && <SplitRows value={value} currency={currency} hidden={hidden} periodWord={period ? 'periode ini' : 'bulan ini'} />}
     {value && value.unsorted > 0 && <p className="field-help" data-testid="needs-wants-unsorted">
-      Pengeluaran <PrivateAmount value={value.unsorted} currency={currency} /> dari {value.unsortedNames.length} kategori belum dipilih, jadi belum masuk kebutuhan atau keinginan: {value.unsortedNames.join(', ')}.</p>}
+      {own ? <>Pengeluaran <PrivateAmount value={value.unsorted} currency={currency} /> dari {value.unsortedNames.length} kategori belum dipilih.</>
+        : <>Pengeluaran <PrivateAmount value={value.unsorted} currency={currency} /> dari {value.unsortedNames.length} kategori belum dipilih, jadi belum masuk kebutuhan atau keinginan: {value.unsortedNames.join(', ')}.</>}</p>}
     {spent.length > 0 && <details className="needs-wants-edit" open={editOpen} onToggle={event => setEditOpen(event.currentTarget.open)}>
       <summary>Pilih kebutuhan dan keinginan</summary>
       {stored.error && <p className="notice warning" role="alert">{stored.error}</p>}
       <ul className="needs-wants-list">{spent.map(([name]) => <KindPick key={name} name={name} kind={kinds.get(name) ?? null}
         disabled={pending !== null || !!stored.error} onChange={kind => void mark(name, kind)} />)}</ul>
-      <p className="field-help">Kategori {period ? 'periode ini' : 'bulan ini'} yang ada pengeluarannya. Pilihan berlaku di semua bulan dan mata uang, dan ikut ke “Cadangkan semuanya”.</p>
+      <HowCounted label="Soal pilihannya"><p className="field-help">Kategori {period ? 'periode ini' : 'bulan ini'} yang ada pengeluarannya. Pilihan berlaku di semua bulan dan mata uang, dan ikut ke “Cadangkan semuanya”.</p></HowCounted>
     </details>}
     {message && <p className={message.failed ? 'notice warning' : 'field-help'} role={message.failed ? 'alert' : 'status'} data-testid="needs-wants-message">{message.text}</p>}
   </section>;
