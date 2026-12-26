@@ -48,6 +48,7 @@ import { withEntryPlace } from './lib/entryPlaces';
 import { useReceiptPhotos } from './hooks/useReceiptPhotos';
 import { assertLockedMonthsUnchanged } from './lib/monthLocks';
 import { rollBudgetLimits, setBudgetRollover } from './lib/budgetRollover';
+import BudgetOverview from './components/BudgetOverview';
 import BudgetRolloverToggle from './components/BudgetRolloverToggle';
 import { applySuggestedBudgets, suggestBudgets, type BudgetSuggestions } from './lib/budgetSuggest';
 import BudgetSuggest from './components/BudgetSuggest';
@@ -1628,11 +1629,25 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   /** The rows that make sense now, for “Rencana” or for “Dompet”. */
   const planRowsOf = (home: 'overview' | 'wallets') => PLAN_ROWS.filter(row => row.group !== 'lain' && planHome(row) === home && !(data.demo && row.own)
     && (row.id !== 'rekap-tahunan' || isYearRecapVisible(clockDay)) && (row.id !== 'semua-mata-uang' || bankCurrencies.size > 1) && (row.id !== 'grafik-saldo' || activeBankWallets.length > 0));
+  // MW-395: the same parts under the categories of both looks.
+  const moreCategories = <button type="button" className="text-link category-more" data-testid="category-more" aria-expanded={allCategoriesShown} onClick={() => setAllCategoriesShown(shown => !shown)}>{allCategoriesShown ? 'Tampilkan lebih sedikit' : `+${categoryRows.hidden} kategori lainnya`}</button>;
+  const budgetNotes = <>{budgetsShown && !data.demo && !!monthlyBudgets && Object.keys(monthlyBudgets).length > 0 && <BudgetRolloverToggle currency={currency} on={rolloverOn} error={budgetRollover.error} onChange={on => budgetRollover.save(setBudgetRollover(budgetRollover.rollover, currency, on))} />}
+    {budgetSuggestions && !categoryPreferences.budgetsError && !categoryPreferences.error && !categoryPreferences.recovering && !isUnreadableCategorySettings(categoryPreferences.raw) && <BudgetSuggest currency={currency} current={monthlyBudgets} average={budgetSuggestions.average} lastMonth={budgetSuggestions.lastMonth} onApply={applyBudgetSuggestion} />}
+    {budgetsHidden && <p className="field-help category-budget-hint">Anggaran bulanan tampil saat periode bulanan dan semua rekening dipilih.</p>}</>;
   // MW-372: every card once, for the old Ringkasan and for its own page under “Rencana” in the new look.
   const planCards: Record<PlanId, () => ReactNode> = {
     lain: () => <PlanOthers rows={planRowsOf('overview')} source={planSource} onOpen={openPlan} />,
     'lain-dompet': () => <PlanOthers rows={planRowsOf('wallets')} source={planSource} onOpen={openPlan} />,
-    anggaran: () => <section className="panel category-panel"><div className="category-panel-head"><FoldHeader mark="category" title="Kategori pengeluaran terkonfirmasi" description={`${cashflowPeriod === 'all' ? 'Seluruh catatan hingga hari ini' : categoryResult === payReport ? `Periode gajian ${budgetPeriodLabel}` : reportMonth} · cakupan rekening yang dipilih.`} summary={categoryFoldSummary(categoryResult.report, currency, displayMoney)} open={categoryPanelOpen} controls="category-panel-body" onToggle={() => setCategoryPanelOpen(open => !open)} /><button type="button" className="category-heading-icon" aria-label="Kelola kategori" title="Kelola kategori dan anggaran" disabled={categoryPreferences.recovering} onClick={openCategoryManager}><Tags size={18} /></button></div><div className="fold-body" id="category-panel-body" hidden={!categoryPanelOpen}>{!categoryResult.report
+    anggaran: () => newLook ? <BudgetOverview currency={currency} rows={categoryRows.rows} spent={categoryExpenseTotal} totalLimit={shownTotalLimit} carry={rolledBudgets?.carry} emojis={categoryEmojis} subcategories={subcategoryRows}
+      pace={(limit, category) => {
+        const report = categoryResult.report;
+        if (!report) return null;
+        try { return categoryPace(category === undefined ? report.expenseByDay : report.categoryExpenseByDay.filter(([name]) => name === category).map(([, day, amount]): [string, number] => [day, amount]), limit); } catch { return null; }
+      }}
+      period={categoryResult === payReport ? `Periode gajian ${budgetPeriodLabel}` : undefined} more={(categoryRows.hidden > 0 || allCategoriesShown) && moreCategories} onOpen={openCategoryHistory} onManage={categoryPreferences.recovering ? undefined : openCategoryManager}>
+      {!categoryResult.report && <p className="notice warning" role="alert">Total pengeluaran belum dapat dihitung.</p>}
+      {budgetNotes}
+    </BudgetOverview> : <section className="panel category-panel"><div className="category-panel-head"><FoldHeader mark="category" title="Kategori pengeluaran terkonfirmasi" description={`${cashflowPeriod === 'all' ? 'Seluruh catatan hingga hari ini' : categoryResult === payReport ? `Periode gajian ${budgetPeriodLabel}` : reportMonth} · cakupan rekening yang dipilih.`} summary={categoryFoldSummary(categoryResult.report, currency, displayMoney)} open={categoryPanelOpen} controls="category-panel-body" onToggle={() => setCategoryPanelOpen(open => !open)} /><button type="button" className="category-heading-icon" aria-label="Kelola kategori" title="Kelola kategori dan anggaran" disabled={categoryPreferences.recovering} onClick={openCategoryManager}><Tags size={18} /></button></div><div className="fold-body" id="category-panel-body" hidden={!categoryPanelOpen}>{!categoryResult.report
             ? <p className="field-help">Total pengeluaran belum dapat dihitung.</p>
             : categoryRows.rows.length || shownTotalLimit !== undefined ? <div className="category-list"><p className="category-total" data-testid="category-total" data-amount={hidden ? undefined : categoryExpenseTotal}><span>Total pengeluaran · {categoryTotals.length} kategori</span><strong><PrivateAmount value={categoryExpenseTotal} currency={currency} /></strong></p>{shownTotalLimit !== undefined && (() => {
             // MW-130d: all confirmed spending of the month against the one overall limit.
@@ -1657,7 +1672,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
               try { pace = categoryPace(days, limit); } catch { pace = null; }
               return pace && <SpendingPaceChart pace={pace} currency={currency} category={row.name} />;
             })()}<SubcategoryTotals category={row.name} rows={subcategoryRows.get(row.name) ?? []} spent={row.spent} currency={currency} /></div>;
-          })}{(categoryRows.hidden > 0 || allCategoriesShown) && <button type="button" className="text-link category-more" data-testid="category-more" aria-expanded={allCategoriesShown} onClick={() => setAllCategoriesShown(shown => !shown)}>{allCategoriesShown ? 'Tampilkan lebih sedikit' : `+${categoryRows.hidden} kategori lainnya`}</button>}</div> : <div className="empty-state compact"><Leaf size={28} /><p>Belum ada pengeluaran terkonfirmasi dalam cakupan ini.</p></div>}{budgetsShown && !data.demo && !!monthlyBudgets && Object.keys(monthlyBudgets).length > 0 && <BudgetRolloverToggle currency={currency} on={rolloverOn} error={budgetRollover.error} onChange={on => budgetRollover.save(setBudgetRollover(budgetRollover.rollover, currency, on))} />}{budgetSuggestions && !categoryPreferences.budgetsError && !categoryPreferences.error && !categoryPreferences.recovering && !isUnreadableCategorySettings(categoryPreferences.raw) && <BudgetSuggest currency={currency} current={monthlyBudgets} average={budgetSuggestions.average} lastMonth={budgetSuggestions.lastMonth} onApply={applyBudgetSuggestion} />}{budgetsHidden && <p className="field-help category-budget-hint">Anggaran bulanan tampil saat periode bulanan dan semua rekening dipilih.</p>}{cashflowResult.report && <p className="category-legend">Hanya kategori pengeluaran terkonfirmasi. Semua debit rekening tetap dihitung pada arus di atas.</p>}</div></section>,
+          })}{(categoryRows.hidden > 0 || allCategoriesShown) && moreCategories}</div> : <div className="empty-state compact"><Leaf size={28} /><p>Belum ada pengeluaran terkonfirmasi dalam cakupan ini.</p></div>}{budgetNotes}{cashflowResult.report && <p className="category-legend">Hanya kategori pengeluaran terkonfirmasi. Semua debit rekening tetap dihitung pada arus di atas.</p>}</div></section>,
     aman: () => <SafeToSpendCard demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} postings={postingContext} />,
     rutin: () => <>{monthlyRoutineCard()}{recurringPatterns()}</>,
     'anggaran-mingguan': () => <WeeklyBudgetCard demo={false} data={data} currency={currency} today={clockDay} />,

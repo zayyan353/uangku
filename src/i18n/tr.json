@@ -5770,5 +5770,15 @@
 "Ada transfer yang tanggalnya belum diketahui.": "Tarihi bilinmeyen bir transfer var.",
 "Baru {0} dari {1} pengeluaran yang bisa ditelusuri asal uangnya.": "Parasının kaynağı izlenebilen harcama sayısı henüz {0}/{1}.",
 "Belum cukup data.": "Henüz yeterli veri yok.",
-"Yang dibutuhkan": "Gerekenler"
+"Yang dibutuhkan": "Gerekenler",
+"Habis": "Bitti",
+"Ditambah sisa bulan lalu:": "Geçen aydan eklenen:",
+"Dipotong yang lewat bulan lalu:": "Geçen ay aşıldığı için düşülen:",
+"Pasang batas": "Sınır koy",
+"Ubah batas": "Sınırı değiştir",
+"Semua anggaran kategori": "Tüm kategori bütçeleri",
+"Belum ada pengeluaran bulan ini.": "Bu ay henüz harcama yok.",
+"Pasang batas, nanti di sini kelihatan sisanya.": "Bir sınır koy, kalanı burada görünsün.",
+"Ada batasnya": "Sınırı olanlar",
+"Belum ada batas": "Henüz sınırı yok"
 }
