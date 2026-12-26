@@ -8,6 +8,7 @@ import type { PostingContext } from '../lib/transferPostings';
 import { useOfficialInflation } from '../hooks/useOfficialInflation';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import HowCounted from './HowCounted';
+import PlanHero from './PlanHero';
 import { useOwnPage } from '../hooks/useFold';
 
 interface Props {
@@ -82,7 +83,8 @@ function PersonalInflationBody({ data, currency, today, postings }: Omit<Props, 
     {problem && <p className="notice warning" role="status">{problem}</p>}
     {!problem && !result && <HowCounted note="Belum cukup data." label="Yang dibutuhkan"><p className="stat-foot" data-testid="inflation-empty">Belum cukup data. Inflasi pribadi butuh belanja di paling sedikit 3 tempat yang sama, baik dalam 3 bulan terakhir maupun 3 bulan sebelumnya (atau bulan yang sama tahun lalu).</p></HowCounted>}
     {result && <>
-      <p className="inflation-annual" data-testid="inflation-annual" data-basis={Math.round(result.annual * 10000)}>{percentText(result.annual)} <span>per tahun</span></p>
+      {ownPage ? <PlanHero label={result.annual < 0 ? 'Harga yang kamu bayar turun' : 'Harga yang kamu bayar naik'} testId="inflation-annual" value={percentText(Math.abs(result.annual))} note={`Setahun, dari ${result.places.length} tempat yang sama`} />
+        : <p className="inflation-annual" data-testid="inflation-annual" data-basis={Math.round(result.annual * 10000)}>{percentText(result.annual)} <span>per tahun</span></p>}
       {!ownPage && basis}
       {difference !== null && <p className="stat-foot" data-testid="inflation-official-compare">
         Inflasi resmi yang kamu isi {percentText(official! / 10000)} per tahun. Inflasimu {difference === 0 ? 'sama dengan angka itu' : `${difference > 0 ? 'lebih tinggi' : 'lebih rendah'} ${new Intl.NumberFormat('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Math.abs(difference) / 10)} poin`}.

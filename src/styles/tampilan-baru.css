@@ -239,6 +239,22 @@ html[data-text-size="larger"] .plan-detail { --text-xs: 15px; --text-sm: 16px; -
 .plan-detail :is(.storage-meter, .emergency-bar, .saving-target-bar)::-webkit-progress-bar, .plan-detail .storage-meter::-webkit-meter-bar { border: 0; border-radius: 0; background: var(--line); }
 .plan-detail :is(.storage-meter, .emergency-bar, .saving-target-bar)::-webkit-progress-value, .plan-detail .storage-meter::-webkit-meter-optimum-value { background: var(--stabilo); }
 .plan-detail :is(.storage-meter, .emergency-bar, .saving-target-bar)::-moz-progress-bar, .plan-detail .storage-meter::-moz-meter-bar { background: var(--stabilo); }
+/* MW-398a: laporan pendek: angkanya di atas, barisnya setinggi baris lain, dan batangnya di bawah barisnya. */
+.plan-detail .tab-group { margin: 0 0 16px; }
+.plan-detail .savings-rate-list { gap: 0; }
+.plan-detail .savings-rate-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.plan-detail .savings-rate-month { font-size: var(--text-base); font-weight: 600; }
+.plan-detail .savings-rate-month small { font-weight: 400; }
+.plan-detail .savings-rate-value { font-size: var(--text-base); }
+.plan-detail .savings-rate-bar { grid-area: 2 / 1 / 3 / -1; height: 8px; border-radius: var(--radius-pill); }
+.plan-detail .savings-rate-track { fill: var(--line); }
+.plan-detail .savings-rate-fill { fill: var(--stabilo); }
+.plan-detail .top-merchants-list > li { flex-wrap: nowrap; }
+.plan-detail .top-merchants-rank { min-width: 24px; }
+.plan-detail :is(.income-forecast-row, .income-source-row, .unusual-item, .inflation-places li) { align-items: center; min-height: 52px; padding: 8px 0; border-top: 0; border-bottom: 1px solid var(--line); font-size: var(--text-base); }
+.plan-detail .income-forecast-list { gap: 0; }
+.plan-detail .inflation-heading { margin: 24px 0 4px; font-size: 19px; }
+.plan-detail :is(.income-forecast-recent, .daily-cost-recent) { margin: 0; padding: 12px 0; border-top: 0; }
 .plan-header:not(.is-inner) { align-items: center; }
 /* MW-394: bulan sebagai satu kendali, bukan tiga kotak terpisah. */
 .plan-header ~ .currency-toolbar .month-stepper { display: flex; gap: 0; width: 100%; max-width: 420px; margin: 0; border-radius: var(--radius-xl); background: var(--surface-raised); }
