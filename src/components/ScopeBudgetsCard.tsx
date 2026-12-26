@@ -1,5 +1,6 @@
 import { useId, useMemo, useState, type FormEvent } from 'react';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import HowCounted from './HowCounted';
 import { useScopeBudgets } from '../hooks/useScopeBudgets';
 import { makeId, parseMoney, type Currency } from '../lib/finance';
 import type { ReceiptSplits } from '../lib/receiptSplits';
@@ -85,7 +86,7 @@ export default function ScopeBudgetsCard({ data, currency, today, splits, exclud
     {result.rows.length ? <ul className="scope-budget-list" data-testid="scope-budget-rows">
       {result.rows.map(row => <RowView key={row.budget.id} row={row} label={labelOf(row)} currency={currency} hidden={hidden} pending={locked}
         onRemove={() => void persist(() => removeScopeBudget(store.rows, row.budget.id), `Batas ${labelOf(row)} dihapus. Transaksinya tidak berubah.`)} />)}
-    </ul> : !store.error && <p className="stat-foot">Pasang batas belanja per bulan untuk satu tag di keterangan (misalnya #liburan) atau satu dompet {currency}, di samping batas per kategori.</p>}
+    </ul> : !store.error && <HowCounted note="Pasang batas per bulan buat satu tag atau satu dompet." label="Contohnya"><p className="stat-foot">Pasang batas belanja per bulan untuk satu tag di keterangan (misalnya #liburan) atau satu dompet {currency}, di samping batas per kategori.</p></HowCounted>}
     {!store.error && <form className="fi-investment-form goal-form scope-budget-form" onSubmit={submit} noValidate data-testid="scope-budget-form">
       <label className="field"><span className="field-label">Batas untuk</span>
         <select className="field-input" aria-label="Batas untuk" value={kind} disabled={locked} onChange={event => { setKind(event.target.value === 'wallet' ? 'wallet' : 'tag'); setMessage(null); }}>
@@ -103,7 +104,7 @@ export default function ScopeBudgetsCard({ data, currency, today, splits, exclud
       <label className="field"><span className="field-label">Batas per bulan · {currency}</span>
         <input className="field-input" aria-label="Batas per bulan" inputMode="decimal" autoComplete="off" placeholder="Contoh: 500.000" value={amount} disabled={locked}
           onChange={event => { setAmount(event.target.value); setMessage(null); }} /></label>
-      <p className="field-help">Belanja dihitung dari tanggal 1 bulan ini sampai hari ini. Batas untuk tag atau dompet yang sudah ada akan diganti.</p>
+      <HowCounted label="Yang perlu kamu tahu"><p className="field-help">Belanja dihitung dari tanggal 1 bulan ini sampai hari ini. Batas untuk tag atau dompet yang sudah ada akan diganti.</p></HowCounted>
       <div className="fi-investment-actions"><button type="submit" className="button primary small" disabled={locked}>Simpan batas</button></div>
     </form>}
     {message && <p className={`notice ${message.ok ? 'success' : 'warning'}`} role={message.ok ? 'status' : 'alert'} data-testid="scope-budget-message">{message.text}</p>}

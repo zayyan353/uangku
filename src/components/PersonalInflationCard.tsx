@@ -114,7 +114,7 @@ function PersonalInflationBody({ data, currency, today, postings }: Omit<Props, 
       <div className="field"><label className="field-label" htmlFor="official-inflation-input">Inflasi resmi per tahun · {currency} (%)</label>
         <input id="official-inflation-input" className="field-input" inputMode="decimal" autoComplete="off" maxLength={8} placeholder="Contoh: 31,1" value={form} disabled={pending}
           onChange={event => { setForm(event.target.value); setMessage(null); }} /></div>
-      <p className="field-help">Salin dari sumber resmi, misalnya TÜİK untuk Lira atau BPS untuk Rupiah. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p>
+      <HowCounted label="Yang perlu kamu tahu"><p className="field-help">Salin dari sumber resmi, misalnya TÜİK untuk Lira atau BPS untuk Rupiah. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p></HowCounted>
       <div className="fi-investment-actions">
         <button type="submit" className="button primary small" disabled={pending}>Simpan inflasi resmi</button>
         <button type="button" className="button ghost small" disabled={pending} onClick={() => { setForm(null); setMessage(null); }}>Batal</button>

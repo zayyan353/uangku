@@ -299,6 +299,17 @@ html[data-text-size="larger"] .plan-detail { --text-xs: 15px; --text-sm: 16px; -
 .plan-detail .reference-total { padding: 0; border: 0; }
 .plan-detail .wallet-balance-controls { display: grid; justify-items: start; gap: 16px; margin-bottom: 8px; }
 .plan-detail .wallet-balance-pick { width: 100%; max-width: 420px; }
+/* MW-401: formulir di dalam fitur: jaraknya lega, simpan selebar formulirnya, dan yang lain di bawahnya. */
+.plan-detail form:not(.custom-report-form) { display: grid; gap: 20px; max-width: 560px; margin-top: 0; }
+.plan-detail form .field { margin: 0; }
+.plan-detail form > .forecast-heading { margin: 0; }
+.plan-detail .scope-budget-form { margin-top: 20px; }
+.plan-detail form .how-counted { margin-top: -8px; }
+.plan-detail form .checkbox-row { margin: 0; }
+.plan-detail .emergency-form label, .plan-detail .emergency-form legend, .plan-detail .work-hours-body .field label { padding: 0; color: var(--text-muted); font-size: var(--text-base); font-weight: 600; }
+.plan-detail .emergency-form .checkbox-row { color: var(--text); font-weight: 400; }
+.plan-detail form .fi-investment-actions > .button { flex: 1 1 auto; }
+.plan-detail form .fi-investment-actions > .button.primary { flex-basis: 100%; min-height: 56px; font-size: 17px; }
 .plan-header:not(.is-inner) { align-items: center; }
 /* MW-394: bulan sebagai satu kendali, bukan tiga kotak terpisah. */
 .plan-header ~ .currency-toolbar .month-stepper { display: flex; gap: 0; width: 100%; max-width: 420px; margin: 0; border-radius: var(--radius-xl); background: var(--surface-raised); }

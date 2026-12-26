@@ -10473,3 +10473,8 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   jadi baris biasa. Di Kekayaan bersih, rinciannya hanya tampil kalau isinya lebih dari saldo dompet, dan pilihan mata
   uangnya tidak tampil karena halamannya menampilkan semua. Hitungannya tidak berubah. Tampilan lama tidak berubah.
   *Tes:* `run_filled` di `kerangka_browser.py`, juga angka 18 huruf di layar 320px.
+
+- [x] **MW-401 — Formulir di dalam fitur di tampilan baru** (S)
+  Jarak antar isian dilegakan, tombol simpannya selebar formulir, "Batal" di bawahnya, dan penjelasan panjang di atas
+  tombol dilipat di bawah "Yang perlu kamu tahu". Isiannya sendiri tidak berubah. Tampilan lama tidak berubah.
+  *Tes:* `run_forms` di `kerangka_browser.py`.

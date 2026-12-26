@@ -7,6 +7,7 @@ import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import PartStart from './PartStart';
 import PlanHero, { PlanBar } from './PlanHero';
+import HowCounted from './HowCounted';
 import { useOwnPage } from '../hooks/useFold';
 
 interface Props { demo: boolean; currency: Currency; currencies: readonly Currency[]; today: string }
@@ -86,7 +87,7 @@ function ChallengeBody({ currency, currencies, today }: Omit<Props, 'demo'>) {
         <MoneyEcho text={form.unit} currency={form.currency} /></label>
       <label className="field"><span className="field-label">Mulai minggu</span>
         <input className="field-input" type="date" aria-label="Tanggal mulai tantangan" value={form.start} disabled={pending} onChange={event => set({ start: event.target.value })} /></label>
-      <p className="field-help">Minggu dihitung Senin sampai Minggu, mulai Senin di minggu tanggal ini. Uangnya tidak dipindah: kamu yang menyisihkan, Uangku hanya mencatat centangnya. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p>
+      <HowCounted label="Yang perlu kamu tahu"><p className="field-help">Minggu dihitung Senin sampai Minggu, mulai Senin di minggu tanggal ini. Uangnya tidak dipindah: kamu yang menyisihkan, Uangku hanya mencatat centangnya. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p></HowCounted>
       <div className="fi-investment-actions">
         <button type="submit" className="button primary small" disabled={pending}>Mulai</button>
         <button type="button" className="button ghost small" disabled={pending} onClick={() => { setForm(null); setMessage(null); }}>Batal</button>

@@ -172,7 +172,7 @@ function AssetForm({ form, choices, pending, onChange, onSubmit, onCancel, onRem
       <input className="field-input" aria-label={`Nilai sekarang (${input.currency})`} inputMode="decimal" autoComplete="off" maxLength={24} placeholder="Contoh: 5.000.000" value={input.value} disabled={pending}
         onChange={event => onChange({ value: event.target.value })} />
       <MoneyEcho text={input.value} currency={input.currency} /></label>
-    <p className="field-help">Perkiraan nilaimu sendiri; Uangku tidak mengambil harga dari mana pun. Tanggalnya tercatat hari ini. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p>
+    <HowCounted label="Yang perlu kamu tahu"><p className="field-help">Perkiraan nilaimu sendiri; Uangku tidak mengambil harga dari mana pun. Tanggalnya tercatat hari ini. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p></HowCounted>
     <div className="fi-investment-actions">
       <button type="submit" className="button primary small" disabled={pending}>Simpan aset</button>
       <button type="button" className="button ghost small" disabled={pending} onClick={onCancel}>Batal</button>

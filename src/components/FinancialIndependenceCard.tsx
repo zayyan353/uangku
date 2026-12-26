@@ -133,7 +133,7 @@ function InvestmentPart({ data, postings, currency, today, monthlySpending }: { 
         onNominal={nominalPct => { setForm({ ...form, nominalPct }); setMessage(null); }}
         onFill={(returnPct, text) => { setForm({ ...form, returnPct }); setMessage({ text, ok: true }); }}
         onError={text => setMessage({ text, ok: false })} />
-      <p className="field-help">Tersimpan di browser ini, terpisah dari catatan transaksi, dan ikut file “Cadangkan semuanya”. Uangku tidak menghubungi bank atau aplikasi investasi; ketik ulang bila nilainya berubah.</p>
+      <HowCounted label="Yang perlu kamu tahu"><p className="field-help">Tersimpan di browser ini, terpisah dari catatan transaksi, dan ikut file “Cadangkan semuanya”. Uangku tidak menghubungi bank atau aplikasi investasi; ketik ulang bila nilainya berubah.</p></HowCounted>
       <div className="fi-investment-actions">
         <button type="submit" className="button primary small" disabled={pending}>Simpan nilai</button>
         <button type="button" className="button ghost small" disabled={pending} onClick={() => { setForm(null); setMessage(null); }}>Batal</button>

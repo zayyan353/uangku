@@ -10,6 +10,7 @@ import { firstWeekday, weekdayNames, type FirstWeekday } from '../lib/weekStart'
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import PartStart from './PartStart';
 import PlanHero, { PlanBar } from './PlanHero';
+import HowCounted from './HowCounted';
 import { useOwnPage } from '../hooks/useFold';
 
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; today: string }
@@ -107,7 +108,7 @@ function WeeklyBody({ data, currency, today }: Omit<Props, 'demo'>) {
       <label className="field"><span className="field-label">Batas per minggu · {currency}</span>
         <input className="field-input" aria-label="Batas per minggu" inputMode="decimal" autoComplete="off" placeholder="Contoh: 500.000" value={form} disabled={pending}
           onChange={event => { setForm(event.target.value); setMessage(null); }} /></label>
-      <p className="field-help">Kosongkan lalu simpan untuk menghapus batasnya. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p>
+      <HowCounted label="Yang perlu kamu tahu"><p className="field-help">Kosongkan lalu simpan untuk menghapus batasnya. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p></HowCounted>
       <div className="fi-investment-actions">
         <button type="submit" className="button primary small" disabled={pending}>Simpan batas mingguan</button>
         <button type="button" className="button ghost small" disabled={pending} onClick={() => { setForm(null); setMessage(null); }}>Batal</button>

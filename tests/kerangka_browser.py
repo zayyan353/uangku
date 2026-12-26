@@ -1462,6 +1462,56 @@ def run_filled(browser, args, output, mobile):
         context.close()
 
 
+FORMS = [('tabungan', 'Tambah target'), ('utang', 'Tambah utang'), ('patungan', 'Tambah patungan'), ('acara', 'Tambah acara'), ('dana-darurat', 'Atur dana darurat'), ('kartu-kredit', 'Tambah kartu kredit'),
+         ('semester', 'Tambah biaya semester'), ('target-hemat', 'Tambah target hemat'), ('pantau-tempat', 'Tambah pantauan'), ('gajian', 'Atur tanggal gajian'), ('anggaran-mingguan', 'Atur batas mingguan'),
+         ('tantangan-52', 'Mulai tantangan'), ('harga-per-pakai', 'Tambah barang'), ('jam-kerja', 'Isi upah per jam'), ('portofolio', 'Tambah aset portofolio'), ('bunga', 'Tambah bunga dompet'),
+         ('saldo-minimum', 'Tambah saldo minimum'), ('kekayaan', 'Tambah aset lain')]
+
+
+def run_forms(browser, args, output, mobile):
+    """MW-401: the form of a feature is short to read and ends in one wide button; cancelling leaves nothing behind."""
+    label = 'mobile' if mobile else 'desktop'
+    spent = [{'id': f'f-{month}', 'date': f'2026-{month:02d}-12', 'type': 'expense', 'walletId': 'bank-a', 'amount': 20_000, 'category': 'Makan & minum', 'note': 'Synthetic cafe'} for month in range(6, 11)]
+    context, page, raw = open_context(browser, mobile, ledger(spent, WALLETS[:3]))
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    detail = page.get_by_test_id('plan-detail')
+    form = detail.locator('form').first
+    try:
+        page.clock.set_fixed_time('2026-10-25T09:00:00Z')
+        page.goto(args.url, wait_until='networkidle')
+        page.evaluate("() => { localStorage.setItem('uangku:new-look:v1', 'on'); location.hash = '#/rencana'; }")
+        page.reload(wait_until='networkidle')
+        before = page.evaluate('() => JSON.stringify(Object.entries(localStorage).sort())')
+        for plan, button in FORMS:
+            page.evaluate('plan => { location.hash = `#/rencana/${plan}`; }', plan)
+            expect(detail).to_have_attribute('data-plan', plan)
+            detail.get_by_role('button', name=button, exact=True).click()
+            expect(form).to_be_visible()
+            save = form.locator('button[type="submit"]')
+            size = save.evaluate('item => [item.offsetHeight, item.offsetWidth, item.closest("form").clientWidth]')
+            assert size[0] >= 56 and size[1] >= size[2] - 1, (plan, size)
+            long = form.evaluate("""root => [...root.querySelectorAll('p')].filter(item => item.offsetParent && !item.closest('.how-counted')).map(item => item.innerText.trim()).filter(text => text.length > 90)""")
+            assert not long and form.locator('.how-counted[open]').count() == 0, (plan, long)
+            tiny = form.evaluate(SMALL_TEXT_JS)
+            assert not tiny, (plan, tiny[:3])
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), f'Horizontal page overflow in the form of {plan}'
+            if plan == 'utang':
+                form.locator('.how-counted summary').click()
+                expect(form.locator('.how-counted p')).to_be_visible()
+                page.screenshot(path=str(output / f'{label}-form.png'), full_page=True)
+            form.get_by_role('button', name='Batal', exact=True).click()
+            expect(detail.locator('form')).to_have_count(0)
+        assert page.evaluate('() => JSON.stringify(Object.entries(localStorage).sort())') == before, 'A cancelled form stored something'
+        assert not errors, errors
+        return {'name': f'{label}-forms', 'status': 'passed', 'checks': [f'MW-401 {len(FORMS)} forms']}
+    except Exception:
+        page.screenshot(path=str(output / f'{label}-forms-failure.png'), full_page=True)
+        raise
+    finally:
+        context.close()
+
+
 def run_money(browser, args, output, mobile):
     """MW-377: Dompet in the new look has every currency at once: one total with its line, then a row per wallet whose
     sheet leads to its history, a new record, the balance check and its settings. Net worth and the rest are rows below."""
@@ -1980,7 +2030,7 @@ def main():
         try:
             for mobile in [False, True]:
                 # One column keeps the cards as the stylesheet lays them out, so the press case is for wide screens.
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_budget, run_bills, run_filled, run_money, run_history, run_guide_topics, *([run_quick_sheet, run_readable] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_budget, run_bills, run_filled, run_forms, run_money, run_history, run_guide_topics, *([run_quick_sheet, run_readable] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:

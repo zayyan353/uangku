@@ -11,6 +11,7 @@ import { isWalletArchived } from '../lib/walletLifecycle';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import PartStart from './PartStart';
 import PlanHero, { PlanBar } from './PlanHero';
+import HowCounted from './HowCounted';
 import { useOwnPage } from '../hooks/useFold';
 
 interface Props {
@@ -135,7 +136,7 @@ function FundBody({ data, currency, today, postings, onRecord }: Omit<Props, 'de
           {hidden ? `Rekening ${wallets.indexOf(wallet) + 1}` : wallet.name}
         </label>)}
       </fieldset>
-      <p className="field-help">Uangku hanya menghitung; tidak ada uang yang dipindah. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p>
+      <HowCounted label="Yang perlu kamu tahu"><p className="field-help">Uangku hanya menghitung; tidak ada uang yang dipindah. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p></HowCounted>
       <div className="fi-investment-actions">
         <button type="submit" className="button primary small" disabled={pending}>Simpan target</button>
         <button type="button" className="button ghost small" disabled={pending} onClick={() => { setForm(null); setMessage(null); }}>Batal</button>

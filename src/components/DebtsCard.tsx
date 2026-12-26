@@ -142,7 +142,7 @@ function DebtForm({ form, choices, pending, onChange, onSubmit, onCancel, onUndo
     <label className="field"><span className="field-label">Jatuh tempo cicilan berikutnya</span>
       <input className="field-input" type="date" aria-label="Jatuh tempo cicilan berikutnya" value={input.nextDueOn} disabled={pending}
         onChange={event => onChange({ nextDueOn: event.target.value })} /></label>
-    <p className="field-help">Tersimpan di browser ini, terpisah dari catatan transaksi, dan ikut file “Cadangkan semuanya”. Uangku tidak menghubungi aplikasi pinjaman; angka dan tanggal diambil dari yang kamu ketik. Bunga tidak dihitung terpisah: sisa = cicilan × cicilan yang belum dibayar.</p>
+    <HowCounted label="Yang perlu kamu tahu"><p className="field-help">Tersimpan di browser ini, terpisah dari catatan transaksi, dan ikut file “Cadangkan semuanya”. Uangku tidak menghubungi aplikasi pinjaman; angka dan tanggal diambil dari yang kamu ketik. Bunga tidak dihitung terpisah: sisa = cicilan × cicilan yang belum dibayar.</p></HowCounted>
     <div className="fi-investment-actions">
       <button type="submit" className="button primary small" disabled={pending}>Simpan utang</button>
       <button type="button" className="button ghost small" disabled={pending} onClick={onCancel}>Batal</button>

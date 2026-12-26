@@ -6,6 +6,7 @@ import { useMerchantWatches } from '../hooks/useMerchantWatches';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import PartStart from './PartStart';
+import HowCounted from './HowCounted';
 
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; currencies: readonly Currency[]; today: string }
 
@@ -114,7 +115,7 @@ function WatchForm({ form, choices, pending, onChange, onSubmit, onCancel, onRem
       <input className="field-input" aria-label={`Batas per bulan (${input.currency})`} inputMode="decimal" autoComplete="off" maxLength={24} placeholder="Contoh: 300.000" value={input.limit} disabled={pending}
         onChange={event => onChange({ limit: event.target.value })} />
       <MoneyEcho text={input.limit} currency={input.currency} /></label>
-    <p className="field-help">Dihitung dari pengeluaran terkonfirmasi yang catatan atau keterangan banknya memuat kata itu, tanpa membedakan huruf besar kecil. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p>
+    <HowCounted label="Yang perlu kamu tahu"><p className="field-help">Dihitung dari pengeluaran terkonfirmasi yang catatan atau keterangan banknya memuat kata itu, tanpa membedakan huruf besar kecil. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p></HowCounted>
     <div className="fi-investment-actions">
       <button type="submit" className="button primary small" disabled={pending}>Simpan pantauan</button>
       <button type="button" className="button ghost small" disabled={pending} onClick={onCancel}>Batal</button>

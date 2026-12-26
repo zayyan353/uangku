@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import type { Currency } from '../lib/finance';
 import { applyCardExtraInput, cardExtraInput, type CardExtra, type CardExtraInput } from '../lib/cardExtras';
 import { usePrivacyAmounts } from './PrivacyAmounts';
+import HowCounted from './HowCounted';
 
 interface Props {
   walletId: string;
@@ -54,7 +55,7 @@ export default function CardExtrasForm({ walletId, cardName, currency, rows, loc
         {FIELDS.map(field => <label key={field.key} className="field"><span className="field-label">{field.label}</span>
           <input className="field-input" aria-label={`${field.label} ${cardName}`} inputMode={field.numeric} autoComplete="off" placeholder={field.placeholder}
             value={input[field.key]} disabled={pending} onChange={event => { setInput({ ...input, [field.key]: event.target.value }); setMessage(null); }} /></label>)}
-        <p className="field-help">Semua boleh dikosongkan. Sisa limit dihitung dari limit dikurangi utang kartu hari ini. Nilai poin adalah jumlah poin dikali nilai satu poin, ditambah cashback. Uangku tidak mencatat transaksi apa pun di sini; cashback yang cair tetap dicatat sebagai pemasukan, lalu angkanya di sini dikurangi.</p>
+        <HowCounted label="Yang perlu kamu tahu"><p className="field-help">Semua boleh dikosongkan. Sisa limit dihitung dari limit dikurangi utang kartu hari ini. Nilai poin adalah jumlah poin dikali nilai satu poin, ditambah cashback. Uangku tidak mencatat transaksi apa pun di sini; cashback yang cair tetap dicatat sebagai pemasukan, lalu angkanya di sini dikurangi.</p></HowCounted>
         <div className="fi-investment-actions">
           <button type="submit" className="button primary small" disabled={pending}>Simpan limit dan poin</button>
           <button type="button" className="button ghost small" disabled={pending} onClick={() => { setInput(null); setMessage(null); }}>Batal</button>

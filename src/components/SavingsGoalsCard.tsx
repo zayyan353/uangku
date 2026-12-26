@@ -12,6 +12,7 @@ import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import PartStart from './PartStart';
 import PlanHero, { PlanBar } from './PlanHero';
+import HowCounted from './HowCounted';
 import { useOwnPage } from '../hooks/useFold';
 
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; currencies: readonly Currency[]; today: string; postings?: PostingContext }
@@ -188,7 +189,7 @@ function GoalForm({ form, choices, pending, onChange, onSubmit, onCancel, onRemo
     <label className="field"><span className="field-label">Dibutuhkan tanggal</span>
       <input className="field-input" type="date" aria-label="Tanggal target" value={input.dueOn} disabled={pending}
         onChange={event => onChange({ dueOn: event.target.value })} /></label>
-    <p className="field-help">Uangnya tidak dipindah: Uangku hanya menandai bagian dari saldo rekening dan e-wallet untuk target ini, dan tidak membuat transaksi. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p>
+    <HowCounted label="Yang perlu kamu tahu"><p className="field-help">Uangnya tidak dipindah: Uangku hanya menandai bagian dari saldo rekening dan e-wallet untuk target ini, dan tidak membuat transaksi. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p></HowCounted>
     <div className="fi-investment-actions">
       <button type="submit" className="button primary small" disabled={pending}>Simpan target</button>
       <button type="button" className="button ghost small" disabled={pending} onClick={onCancel}>Batal</button>

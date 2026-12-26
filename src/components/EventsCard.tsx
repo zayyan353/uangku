@@ -6,6 +6,7 @@ import { useEvents } from '../hooks/useEvents';
 import { useReceiptSplits } from '../hooks/useReceiptSplits';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import PartStart from './PartStart';
+import HowCounted from './HowCounted';
 
 interface Props { demo: boolean; data: SourceDocument; today: string }
 
@@ -146,7 +147,7 @@ function EventForm({ form, pending, onChange, onSubmit, onCancel, onRemove }: {
     <label className="field"><span className="field-label">Tanggal selesai</span>
       <input className="field-input" type="date" aria-label="Tanggal selesai acara" value={input.to} disabled={pending}
         onChange={event => onChange({ to: event.target.value })} /></label>
-    <p className="field-help">Semua pengeluaran di rentang tanggal ini ikut dihitung, dikurangi pengembalian dana. Yang bukan untuk acara bisa dikeluarkan, dan yang di luar tanggal bisa dimasukkan, lewat “Lihat transaksi”. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p>
+    <HowCounted label="Yang perlu kamu tahu"><p className="field-help">Semua pengeluaran di rentang tanggal ini ikut dihitung, dikurangi pengembalian dana. Yang bukan untuk acara bisa dikeluarkan, dan yang di luar tanggal bisa dimasukkan, lewat “Lihat transaksi”. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p></HowCounted>
     <div className="fi-investment-actions">
       <button type="submit" className="button primary small" disabled={pending}>Simpan acara</button>
       <button type="button" className="button ghost small" disabled={pending} onClick={onCancel}>Batal</button>
