@@ -3146,7 +3146,6 @@
 "Gajian berikutnya": "Next payday",
 "hari lagi · tiap tanggal": "days · every day",
 "Pengeluaran terkonfirmasi periode ini · {0}": "Confirmed spending this period · {0}",
-"Pengeluaran terkonfirmasi periode ini ·": "Confirmed spending this period ·",
 "Lewat dari batas seluruh pengeluaran": "Over the overall spending limit",
 "Sisa batas seluruh pengeluaran": "Left of the overall spending limit",
 "Tanggal gajian": "Payday",
@@ -5810,5 +5809,17 @@
 "Soal mencatatnya": "About recording it",
 "Supaya tidak dobel": "So it is not counted twice",
 "Soal kalendernya": "About the calendar",
-"Perkiraan kasar.": "A rough estimate."
+"Perkiraan kasar.": "A rough estimate.",
+"Sisa utang": "Debt left",
+"Gajian lagi": "Payday in",
+"Periode ini {0} sampai {1}": "This period {0} to {1}",
+"Pengeluaran periode ini": "Spending this period",
+"Semua target tabungan": "All savings goals",
+"Belanja {0} setara": "{0} spending equals",
+"kerja, dari {0} transaksi": "of work, from {0} transactions",
+"per bulan, {0} utang": "per month, {0} debts",
+", cukup buat sekitar {0} bulan": ", enough for about {0} months",
+", sudah selesai": ", finished",
+", mulai {0}": ", starts {0}",
+", minggu ke-{0}": ", week {0}"
 }

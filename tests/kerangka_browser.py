@@ -1365,6 +1365,10 @@ FILLED_PLANS = ['tabungan', 'utang', 'patungan', 'acara', 'dana-darurat', 'kartu
                 'anggaran-mingguan', 'anggaran-tag', 'portofolio', 'bunga', 'saldo-minimum', 'harga-per-pakai', 'jam-kerja', 'jatuh-tempo']
 
 
+FILLED_FIGURES = {'tabungan': ('goals-total', 1_200_000), 'utang': ('debts-left', 1_500_000), 'dana-darurat': ('emergency-saved', None), 'anggaran-mingguan': ('weekly-budget-left', 200_000 - 20_019),
+                  'gajian': ('pay-period-days', 9), 'tantangan-52': ('challenge-saved', 45_000), 'jam-kerja': ('work-spending', None)}
+
+
 def run_filled(browser, args, output, mobile):
     """MW-397: every feature with something in it reads as one app: no bullets or boxes, nothing tiny, no long text, bars of
     one height, and buttons that fit their words."""
@@ -1391,6 +1395,12 @@ def run_filled(browser, args, output, mobile):
             assert not odd, f'{plan} has {odd} bullets'
             tiny, long = detail.evaluate(SMALL_TEXT_JS), detail.evaluate(LONG_TEXT_JS)
             assert not tiny and not long, (plan, tiny[:3], long[:2])
+            # MW-397b: where one figure sums the page up, it leads.
+            if plan in FILLED_FIGURES:
+                figure, value = FILLED_FIGURES[plan]
+                lead = detail.locator('.plan-hero-figure').first
+                expect(lead).to_have_attribute('data-testid', figure)
+                assert value is None or lead.get_attribute('data-amount') == str(value), (plan, lead.get_attribute('data-amount'))
             bars = detail.evaluate("root => [...root.querySelectorAll('progress, meter, .weekly-budget-bar, .merchant-track')].filter(item => item.offsetParent).map(item => item.offsetHeight)")
             assert all(height in (8, 12) for height in bars), (plan, bars)
             cut = detail.evaluate("root => [...root.querySelectorAll('.button')].filter(item => item.offsetParent && item.scrollWidth > item.clientWidth + 1).map(item => item.innerText)")
