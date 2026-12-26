@@ -5839,5 +5839,11 @@
 "Keluar 53 minggu terakhir": "Son 53 haftanın harcaması",
 "{0} hari ada pengeluaran, {1} hari tidak": "{0} gün harcama var, {1} gün yok",
 "Paling besar {0}": "En büyük gün {0}",
-"{0}Pilih hari untuk melihat transaksi.": "{0}İşlemleri görmek için bir gün seç."
+"{0}Pilih hari untuk melihat transaksi.": "{0}İşlemleri görmek için bir gün seç.",
+"Dibandingkan": "Karşılaştırma",
+"Tahun lalu": "Geçen yıl",
+"Saldo awal catatan": "Kayıtların başındaki bakiye",
+"Saldo awal bulan": "Ay başı bakiyesi",
+"Saldo seluruh catatan": "Tüm kayıtların bakiyesi",
+"Per jenis": "Türe göre"
 }
