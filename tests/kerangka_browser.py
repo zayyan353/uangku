@@ -1777,10 +1777,11 @@ STATEMENT = [  # id, bank wording, amount, balance after it, and the two columns
 
 
 def run_import(browser, args, output, mobile):
-    """MW-405a: Impor mutasi in the new look is the bank, the wallet and the file, all on one screen. What it writes is
-    what the old page writes."""
+    """MW-405a: Impor mutasi in the new look is the bank, the wallet and the file, all on one screen. MW-405b: what was
+    read is a row per line, and a row that needs a decision is open. What it writes is what the old page writes."""
     label = 'mobile' if mobile else 'desktop'
-    fixture = ledger([], [('bank-a', 'Bank A'), ('ziraat', 'Synthetic Ziraat')])
+    dinner = {'id': 'dinner', 'date': '2026-10-20', 'type': 'expense', 'walletId': 'ziraat', 'amount': 18_550, 'category': 'Makan & minum', 'note': 'Synthetic dinner'}
+    fixture = ledger([dinner], [('bank-a', 'Bank A'), ('ziraat', 'Synthetic Ziraat')])
     fixture['state']['wallets'][1].update(currency='TRY', openingBalance=500_000)
     context, page, raw = open_context(browser, mobile, fixture)
     errors = []
@@ -1811,13 +1812,32 @@ def run_import(browser, args, output, mobile):
         page.get_by_label('Dompet impor', exact=True).select_option('ziraat')
         page.get_by_label('File mutasi Ziraat', exact=True).set_input_files(statement)
         expect(page.get_by_role('heading', name='Periksa sebelum disimpan', exact=True)).to_be_visible()
-        assert entries() == [], 'Reading a file recorded something'
-        page.locator('.import-save-buttons .button.primary').click()
+        rows = page.locator('.import-row')
+        assert rows.evaluate_all('items => items.map(item => [item.dataset.state, item.querySelector("details").open])') == [['pending', True], ['ready', False], ['pending', False]]
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow in what was read'
+        expect(page.get_by_role('button', name='Pilih file .xlsx')).to_be_hidden()
+        longest = page.locator('.import-preview').evaluate("root => Math.max(0, ...[...root.querySelectorAll('p')].filter(item => item.checkVisibility()).map(item => item.innerText.length))")
+        assert longest <= 160, longest
+        page.screenshot(path=str(output / f'{label}-import-read.png'), full_page=True)
+        # Already written down by hand: skip it. The other one gets its kind and its category in its own row.
+        rows.nth(0).get_by_role('button', name='Lewati', exact=True).click()
+        expect(rows.nth(0).locator(':scope > details')).not_to_have_attribute('open', '')
+        page.get_by_role('group', name='Tampilkan mutasi').get_by_role('button', name=re.compile('^Perlu dirapikan')).click()
+        expect(rows).to_have_count(1)
+        rows.first.locator('summary').first.click()
+        rows.first.get_by_role('combobox', name=re.compile('^Jenis transaksi')).select_option('income')
+        page.get_by_role('group', name='Tampilkan mutasi').get_by_role('button', name=re.compile('^Semua')).click()
+        rows.nth(2).get_by_role('combobox', name=re.compile('^Kategori mutasi')).select_option('Hadiah & donasi')
+        assert [entry['id'] for entry in entries()] == ['dinner'], 'Reading a file recorded something'
+        save = page.locator('.import-save-buttons .button.primary')
+        expect(save).to_have_text(re.compile('Simpan 2 transaksi'))
+        expect(page.get_by_test_id('import-selected')).to_have_text('2 transaksi')
+        save.click()
         expect(page.get_by_test_id('import-result')).to_be_visible()
         assert [(entry['type'], abs(entry['amount']), entry['category']) for entry in sorted(entries(), key=lambda entry: abs(entry['amount']))] == \
-            [('income', 1_250, 'Cashback'), ('expense', 18_550, 'Makan & minum'), ('unreviewed', 70_000, 'Belum dikategorikan')], entries()
+            [('income', 1_250, 'Cashback'), ('expense', 18_550, 'Makan & minum'), ('income', 70_000, 'Hadiah & donasi')], entries()
         assert not errors, errors
-        return {'name': f'{label}-import', 'status': 'passed', 'checks': ['MW-405a import page']}
+        return {'name': f'{label}-import', 'status': 'passed', 'checks': ['MW-405a import page', 'MW-405b what was read']}
     except Exception:
         page.screenshot(path=str(output / f'{label}-import-failure.png'), full_page=False)
         raise

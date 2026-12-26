@@ -397,7 +397,7 @@ html[data-text-size="larger"] .plan-detail { --text-xs: 15px; --text-sm: 16px; -
 .rule-row > div { display: grid; gap: 16px; padding: 4px 0 20px; }
 /* MW-405a: impor mutasi: pilih bank, pilih dompet, pilih file. */
 .import-new { max-width: 640px; }
-.import-new:has(.import-preview) { max-width: none; }
+.import-new .has-preview :is(.import-dropzone, .privacy-note, .how-counted) { display: none; }
 .import-new .import-layout { display: block; }
 .import-new .import-main { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .import-new .import-main > .field { margin-bottom: 20px; }
@@ -406,6 +406,55 @@ html[data-text-size="larger"] .plan-detail { --text-xs: 15px; --text-sm: 16px; -
 .import-new .import-dropzone .button.primary { min-width: 220px; min-height: 56px; border-radius: var(--radius-xl); font-size: var(--text-xl); }
 .import-new .import-steps { margin: 0; }
 .import-new .generic-import { padding: 0; border: 0; background: transparent; box-shadow: none; }
+.import-new .import-result { position: relative; margin: 0 0 24px; padding: 20px; }
+.import-new .import-result > svg { align-self: flex-start; margin-top: 4px; }
+.import-new .import-result-copy { padding-right: 40px; font-size: var(--text-md); }
+.import-new .import-result-copy strong { font-size: var(--text-xl); }
+.import-new .import-result-actions { width: 100%; }
+.import-new .import-result-actions .button { flex: 1 1 40%; min-height: 48px; border-radius: var(--radius-xl); }
+.import-new .import-result-actions .button.primary { flex-basis: 100%; order: -1; font-size: var(--text-xl); }
+.import-new .import-result-actions .icon-button { position: absolute; top: 12px; right: 12px; min-width: 44px; min-height: 44px; border-color: transparent; background: transparent; }
+/* MW-405b: hasil bacaan file: berapa yang siap disimpan, lalu satu baris tiap mutasi yang bisa dibuka. */
+.import-new .import-preview { margin-top: 32px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.import-head h2 { margin: 0 0 16px; font-size: 20px; }
+.import-head .plan-hero { margin-bottom: 16px; }
+.import-check { border-top: 1px solid var(--line); }
+.import-check > summary { display: flex; align-items: center; gap: 12px; min-height: 52px; font-size: var(--text-md); cursor: pointer; list-style: none; }
+.import-check > summary::-webkit-details-marker { display: none; }
+.import-check > summary > strong { flex: 1; min-width: 0; font-weight: 600; }
+.import-check > summary > svg { flex: none; width: var(--icon-md); height: var(--icon-md); color: var(--text-muted); }
+.import-check[data-state="off"] > summary > :is(strong, svg:first-child) { color: var(--warning-text); }
+.import-check > div { padding: 0 0 16px; color: var(--text-muted); font-size: var(--text-md); line-height: 1.6; }
+.import-check small { display: block; margin-top: 8px; }
+.import-new .import-notes { margin: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; }
+.import-new .import-notes li { background: transparent; }
+.import-new .import-notes li + li { border-color: var(--line); }
+.import-new .import-notes summary { align-items: center; gap: 12px; min-height: 52px; padding: 0; font-size: var(--text-md); }
+.import-new .import-notes summary svg { margin: 0; }
+.import-new .import-notes p { padding: 0 0 16px 28px; }
+.import-new .import-filter-bar { margin: 12px 0; }
+.import-new .import-bulk-category { flex-direction: column; align-items: stretch; margin: 0; padding: 0; border: 0; background: transparent; }
+.import-new .import-bulk-category > .field { max-width: none; }
+.import-new .import-bulk-category .button { min-height: 48px; border-radius: var(--radius-xl); }
+.import-pick-all { display: flex; align-items: center; gap: 12px; min-height: 52px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: var(--text-md); font-weight: 600; }
+:is(.import-pick-all, .import-row) > input[type="checkbox"] { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--forest); }
+.import-rows { margin: 0 0 12px; padding: 0; list-style: none; }
+.import-row { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: start; gap: 12px; border-bottom: 1px solid var(--line); }
+.import-row > input[type="checkbox"] { margin-top: 20px; }
+.import-row > details > summary { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 0; font-size: var(--text-lg); cursor: pointer; list-style: none; }
+.import-row > details > summary::-webkit-details-marker { display: none; }
+.import-row[data-state="known"] > details > summary { opacity: .6; }
+.import-row[data-state="pending"] .today-row-name > span > span { color: var(--warning-text); font-weight: 600; }
+.import-row-more { display: grid; gap: 16px; padding: 4px 0 20px; }
+.import-row-more > * { margin: 0; }
+.import-row-more .select-input.compact.import-row-category { width: 100%; max-width: none; }
+.import-row-more .import-overlap .button { min-height: 44px; padding: 8px 16px; border-radius: var(--radius-xl); }
+.import-row-more .field > :not(.field-label, select) { display: block; margin-top: 8px; }
+.import-new .import-save { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: stretch; gap: 8px; margin-top: 12px; }
+.import-new .import-save-buttons { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; gap: 8px; margin: 0; order: -1; }
+.import-new .import-pages { color: var(--text-muted); font-size: var(--text-base); }
+.import-new .import-save-buttons .button { min-height: 48px; border-radius: var(--radius-xl); font-size: var(--text-xl); }
+.import-new .import-save-buttons .button.primary { order: -1; min-height: 56px; }
 /* MW-401: formulir di dalam fitur: jaraknya lega, simpan selebar formulirnya, dan yang lain di bawahnya. */
 .plan-detail form:not(.custom-report-form) { display: grid; gap: 20px; max-width: 560px; margin-top: 0; }
 .plan-detail form .field { margin: 0; }

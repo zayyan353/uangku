@@ -10508,3 +10508,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   dilipat, dan tombol yang tidak berhubungan dengan impor hilang dari kepalanya. Yang disimpan tidak berubah. Tampilan
   lama tidak berubah.
   *Tes:* `run_import` di `kerangka_browser.py`.
+
+- [x] **MW-405b — Hasil bacaan impor di tampilan baru** (M)
+  Yang paling besar adalah jumlah transaksi yang siap disimpan. Tiap mutasi jadi satu baris: ikon, nama, tanggal, kategori,
+  dan nominal; jenis dan kategorinya diubah dengan membuka barisnya. Baris yang butuh keputusan terbuka sendiri. Selisih
+  saldo tetap tampil satu baris, rinciannya dilipat. Yang dibaca dan disimpan tidak berubah. Tampilan lama tidak berubah.
+  *Tes:* `run_import` di `kerangka_browser.py`.
