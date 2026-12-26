@@ -5,16 +5,17 @@ import { formatMoneyInput } from '../lib/moneyFormatting';
 import { RECEIPT_MAX_LINES, receiptFirstLineRest, receiptLinesFromForm, receiptRemainder, type ReceiptLine } from '../lib/receiptSplits';
 import { FailureText } from './FailureText';
 import Modal from './Modal';
-import { PrivateValue } from './PrivacyAmounts';
+import { PrivateAmount, PrivateValue } from './PrivacyAmounts';
+import PlanHero, { PlanBar } from './PlanHero';
 
 interface Row { key: number; category: string; amount: string }
 
 /** MW-235a: shares one expense out over several categories. The transaction itself is not changed. */
-export default function ReceiptSplitDialog({ entry, currency, categoryNames, lines, onSave, onClose }: {
+export default function ReceiptSplitDialog({ entry, currency, categoryNames, lines, onSave, onClose, newLook = false }: {
   entry: Entry; currency: Currency; categoryNames: readonly string[];
   /** The split stored for this transaction, also one that no longer adds up. */
   lines: readonly ReceiptLine[] | null;
-  onSave: (lines: ReceiptLine[] | null) => Promise<void>; onClose: () => void;
+  onSave: (lines: ReceiptLine[] | null) => Promise<void>; onClose: () => void; newLook?: boolean;
 }) {
   const row = (key: number, category: string, amount: number | null): Row => ({ key, category, amount: amount === null ? '' : formatMoneyInput(amount, currency) });
   const [rows, setRows] = useState<Row[]>(() => lines?.length ? lines.map((line, index) => row(index, line.category, line.amount)) : [row(0, entry.category, entry.amount), row(1, '', null)]);
@@ -48,10 +49,13 @@ export default function ReceiptSplitDialog({ entry, currency, categoryNames, lin
     try { next = receiptLinesFromForm(entry, parsed); } catch (reason) { setError(reason instanceof Error ? reason.message : 'Periksa baris pecahan.'); return; }
     void run(next);
   }
-  return <Modal title="Pecah struk" subtitle="Catatan transaksi tidak berubah. Laporan kategori dan anggaran menghitung tiap baris." onClose={() => { if (!saving.current) onClose(); }}>
-    <form onSubmit={event => { event.preventDefault(); save(); }}>
+  return <Modal title="Pecah struk" subtitle={newLook ? undefined : 'Catatan transaksi tidak berubah. Laporan kategori dan anggaran menghitung tiap baris.'} onClose={() => { if (!saving.current) onClose(); }}>
+    <form className={newLook ? 'tx-form' : undefined} onSubmit={event => { event.preventDefault(); save(); }}>
       <div className="modal-body receipt-split" data-testid="receipt-split">
-        <p>Total transaksi <strong><PrivateValue text={formatMoney(entry.amount, currency)} currency={currency} /></strong></p>
+        {newLook ? <PlanHero label={remainder > 0 ? 'Sisa belum dibagi' : remainder < 0 ? 'Lebih dari total' : 'Total transaksi'} testId="receipt-hero" amount={remainder}
+          value={<PrivateAmount value={remainder === 0 ? entry.amount : Math.abs(remainder)} currency={currency} />} note={entry.note || entry.category}>
+          <PlanBar spent={entry.amount - remainder} limit={entry.amount} label="Bagian yang sudah dibagi" /></PlanHero>
+          : <p>Total transaksi <strong><PrivateValue text={formatMoney(entry.amount, currency)} currency={currency} /></strong></p>}
         <ol className="receipt-lines">{rows.map((item, index) => <li key={item.key} className="receipt-line">
           <label className="field"><span className="field-label">Kategori baris {index + 1}</span>
             <select className="select-input" value={item.category} disabled={busy} onChange={event => update(item.key, { category: event.target.value })}>
@@ -65,7 +69,7 @@ export default function ReceiptSplitDialog({ entry, currency, categoryNames, lin
           <button type="button" className="icon-button" aria-label={`Hapus baris ${index + 1}`} disabled={busy || rows.length <= 2} onClick={() => { setRows(current => fillFirst(current.filter(other => other.key !== item.key), firstTyped || index === 0)); if (index === 0) setFirstTyped(true); setError(''); }}><Trash2 size={16} /></button>
         </li>)}</ol>
         <button type="button" className="text-link" disabled={busy || rows.length >= RECEIPT_MAX_LINES} onClick={() => setRows(current => [...current, row(Math.max(...current.map(item => item.key)) + 1, '', remainder > 0 ? remainder : null)])}><Plus size={16} /> Tambah baris</button>
-        <p className={remainder === 0 ? 'field-help' : 'field-help receipt-remainder'} data-testid="receipt-remainder" data-remainder={remainder}>
+        <p hidden={newLook && remainder !== 0} className={remainder === 0 ? 'field-help' : 'field-help receipt-remainder'} data-testid="receipt-remainder" data-remainder={remainder}>
           {remainder === 0 ? 'Semua nominal sudah dibagi.' : remainder > 0 ? <>Sisa belum dibagi <PrivateValue text={formatMoney(remainder, currency)} currency={currency} /></> : <>Lebih <PrivateValue text={formatMoney(-remainder, currency)} currency={currency} /> dari total</>}
         </p>
         {error && <div className="notice error" role="alert"><FailureText text={error} /></div>}

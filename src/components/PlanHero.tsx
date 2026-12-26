@@ -5,7 +5,9 @@ import { maskedMoney, PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts'
 /** How many characters the figure has: a long amount gets smaller letters instead of breaking in the middle. */
 function figureLength(value: ReactNode, hidden: boolean): number {
   if (typeof value === 'string') return value.length;
-  if (!isValidElement<{ value: number; currency: Currency }>(value) || value.type !== PrivateAmount) return 12;
+  if (!isValidElement<{ value: number; currency: Currency; text?: string }>(value)) return 12;
+  if (typeof value.props.text === 'string') return (hidden ? maskedMoney(value.props.currency) : value.props.text).length;
+  if (value.type !== PrivateAmount) return 12;
   return (hidden ? maskedMoney(value.props.currency) : formatMoney(value.props.value, value.props.currency)).length;
 }
 

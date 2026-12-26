@@ -1538,6 +1538,94 @@ def run_entry_form(browser, args, output, mobile):
         context.close()
 
 
+def run_entry_sheets(browser, args, output, mobile):
+    """MW-403: the details of one transaction, its receipt split and the settings of a wallet in the new look. Each one
+    leads with its figure or first field, and each saves what the old one saves."""
+    label = 'mobile' if mobile else 'desktop'
+    rows = [{'id': 'pasar', 'date': '2026-10-20', 'type': 'expense', 'walletId': 'bank-a', 'amount': 1_148_233_401, 'category': 'Bahan makanan', 'note': 'Synthetic market'},
+            {'id': 'pindah', 'date': '2026-10-19', 'type': 'transfer', 'walletId': 'bank-a', 'toWalletId': 'bank-b', 'amount': 50_000, 'toAmount': 50_000, 'rate': 1, 'fee': 2_500, 'category': '', 'note': 'Synthetic move'}]
+    context, page, raw = open_context(browser, mobile, ledger(rows, WALLETS[:3]))
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    dialog, sheet = page.get_by_role('dialog'), page.get_by_test_id('entry-sheet')
+    ledger_now = lambda: page.evaluate('() => JSON.parse(localStorage.getItem("uangku:v1")).state')
+    facts = lambda: dict(sheet.locator('.entry-facts').first.locator(':scope > div').evaluate_all('rows => rows.map(row => [row.children[0].textContent, row.children[1].textContent])'))
+    show = lambda entry: page.locator(f'.today-row[data-entry-id="{entry}"]').click()
+
+    try:
+        page.clock.set_fixed_time('2026-10-25T09:00:00Z')
+        page.goto(args.url, wait_until='networkidle')
+        page.evaluate("() => { localStorage.setItem('uangku:new-look:v1', 'on'); location.hash = '#/transaksi'; }")
+        page.reload(wait_until='networkidle')
+        before = ledger_now()
+        show('pindah')
+        expect(sheet.get_by_role('heading', name='Synthetic move')).to_be_visible()
+        assert set(facts()) == {'Nominal diterima', 'Biaya tambahan', 'Total debit dompet asal'}, facts()
+        expect(sheet.get_by_test_id('receipt-split-open')).to_have_count(0)
+        page.keyboard.press('Escape')
+        show('pasar')
+        figure = sheet.get_by_test_id('entry-amount')
+        expect(figure).to_have_attribute('data-amount', '1148233401')
+        # A long amount stays on one line, also on a small phone.
+        page.set_viewport_size({'width': 320, 'height': 700})
+        assert figure.evaluate('item => item.getBoundingClientRect().height < parseFloat(getComputedStyle(item).fontSize) * 1.6'), 'The amount breaks'
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow in the details'
+        page.set_viewport_size({'width': 390, 'height': 844} if mobile else {'width': 1280, 'height': 800})
+        assert facts() == {'Kategori': 'Bahan makanan'}, facts()
+        expect(sheet.get_by_text('Catatan manual. Tidak ada data bank untuk transaksi ini.')).to_be_hidden()
+        sheet.locator('.tx-more summary').click()
+        expect(sheet.get_by_text('Catatan manual. Tidak ada data bank untuk transaksi ini.')).to_be_visible()
+        page.screenshot(path=str(output / f'{label}-entry-sheet.png'), full_page=False)
+        # Left out of the report and counted again, without leaving the sheet.
+        sheet.get_by_test_id('report-exclude-toggle').click()
+        expect(sheet.get_by_test_id('report-excluded')).to_be_visible()
+        sheet.get_by_test_id('report-exclude-toggle').click()
+        expect(sheet.get_by_test_id('report-excluded')).to_have_count(0)
+        # The split: what is left leads until it is all shared out.
+        sheet.get_by_test_id('receipt-split-open').click()
+        hero, save = page.get_by_test_id('receipt-hero'), dialog.get_by_role('button', name='Simpan pecahan')
+        dialog.get_by_label('Nominal baris 1', exact=True).fill('10000000')
+        expect(hero).to_have_attribute('data-amount', '148233401')
+        expect(save).to_be_disabled()
+        dialog.get_by_role('combobox', name='Kategori baris 2', exact=True).select_option('Belanja')
+        dialog.get_by_label('Nominal baris 2', exact=True).fill('1482334,01')
+        expect(hero).to_have_attribute('data-amount', '0')
+        page.screenshot(path=str(output / f'{label}-entry-split.png'), full_page=False)
+        save.click()
+        expect(dialog).to_have_count(0)
+        assert ledger_now() == before, 'The split changed the transaction'
+        show('pasar')
+        assert sheet.get_by_test_id('receipt-split-list').locator('li > span:first-child').all_inner_texts() == ['Bahan makanan', 'Belanja']
+        sheet.locator('xpath=..').get_by_role('button', name='Ubah', exact=True).click()
+        expect(dialog.get_by_role('heading', name='Ubah transaksi')).to_be_visible()
+        page.keyboard.press('Escape')
+        expect(dialog).to_have_count(0)
+        # The wallet: name and kind at hand, what is locked under Lainnya.
+        page.evaluate("() => { location.hash = '#/dompet'; }")
+        page.locator('[data-testid="money-row"][data-wallet-id="bank-a"]').click()
+        page.get_by_test_id('money-sheet').get_by_role('button', name='Atur dompet', exact=True).click()
+        expect(dialog.get_by_label('Mata uang')).to_be_hidden()
+        dialog.get_by_label('Nama dompet').fill('Synthetic renamed')
+        dialog.get_by_role('button', name='E-wallet', exact=True).click()
+        dialog.locator('.tx-more summary').click()
+        expect(dialog.get_by_label('Mata uang')).to_be_disabled()
+        expect(dialog.get_by_role('button', name='Arsipkan dompet')).to_be_disabled()
+        page.screenshot(path=str(output / f'{label}-wallet-editor.png'), full_page=False)
+        dialog.get_by_role('button', name='Simpan dompet').click()
+        expect(dialog).to_have_count(0)
+        after = ledger_now()
+        changed = next(wallet for wallet in after['wallets'] if wallet['id'] == 'bank-a')
+        old = next(wallet for wallet in before['wallets'] if wallet['id'] == 'bank-a')
+        assert changed == {**old, 'name': 'Synthetic renamed', 'kind': 'ewallet'} and after['entries'] == before['entries'], changed
+        assert not errors, errors
+        return {'name': f'{label}-entry-sheets', 'status': 'passed', 'checks': ['MW-403 details, split and wallet settings']}
+    except Exception:
+        page.screenshot(path=str(output / f'{label}-entry-sheets-failure.png'), full_page=False)
+        raise
+    finally:
+        context.close()
+
+
 FORMS = [('tabungan', 'Tambah target'), ('utang', 'Tambah utang'), ('patungan', 'Tambah patungan'), ('acara', 'Tambah acara'), ('dana-darurat', 'Atur dana darurat'), ('kartu-kredit', 'Tambah kartu kredit'),
          ('semester', 'Tambah biaya semester'), ('target-hemat', 'Tambah target hemat'), ('pantau-tempat', 'Tambah pantauan'), ('gajian', 'Atur tanggal gajian'), ('anggaran-mingguan', 'Atur batas mingguan'),
          ('tantangan-52', 'Mulai tantangan'), ('harga-per-pakai', 'Tambah barang'), ('jam-kerja', 'Isi upah per jam'), ('portofolio', 'Tambah aset portofolio'), ('bunga', 'Tambah bunga dompet'),
@@ -1692,6 +1780,7 @@ def run_money(browser, args, output, mobile):
         assert page.evaluate('() => localStorage.getItem("uangku:v1")') == raw
         row('bank-c').click()
         sheet.get_by_role('button', name='Atur dompet', exact=True).click()
+        page.get_by_role('dialog').locator('.tx-more summary').click()
         page.get_by_role('dialog').get_by_role('button', name=re.compile('^Arsipkan')).click()
         confirm = page.get_by_role('dialog').last
         confirm.get_by_role('button', name=re.compile('^Arsipkan')).last.click()
@@ -2106,7 +2195,7 @@ def main():
         try:
             for mobile in [False, True]:
                 # One column keeps the cards as the stylesheet lays them out, so the press case is for wide screens.
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_budget, run_bills, run_filled, run_forms, run_entry_form, run_money, run_history, run_guide_topics, *([run_quick_sheet, run_readable] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_budget, run_bills, run_filled, run_forms, run_entry_form, run_entry_sheets, run_money, run_history, run_guide_topics, *([run_quick_sheet, run_readable] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:

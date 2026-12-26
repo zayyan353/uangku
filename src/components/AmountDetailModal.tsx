@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { CopyPlus, ListPlus, ListX, Pencil, Split } from 'lucide-react';
 import Modal from './Modal';
 import SourceDetails from './SourceDetails';
+import EntrySheet from './EntrySheet';
 import { PrivateAmount, PrivateValue, usePrivacyAmounts } from './PrivacyAmounts';
 import { formatDate, type Entry, type State } from '../lib/finance';
 import type { StoredData } from '../lib/storage';
@@ -13,7 +14,7 @@ import { expenseWork } from '../lib/workHours';
 import { useWorkHours } from '../hooks/useWorkHours';
 
 /** Read-only view of one entry: kind, dates, wallets, amounts, category and bank source. */
-export default function AmountDetailModal({ entry, state, data, onClose, onEdit, onRepeat, split, staleSplit, onSplit, excluded, onExclude }: { entry: Entry; state: State; data: StoredData; onClose: () => void;
+export default function AmountDetailModal({ entry, state, data, onClose, onEdit, onRepeat, split, staleSplit, onSplit, excluded, onExclude, newLook = false }: { entry: Entry; state: State; data: StoredData; onClose: () => void;
   /** Opens the edit form for this entry. Omitted for read-only history (old cash, archived wallets). */
   onEdit?: () => void;
   /** Opens a new form filled from this entry and dated today. Omitted when the entry cannot be recorded again. */
@@ -27,7 +28,8 @@ export default function AmountDetailModal({ entry, state, data, onClose, onEdit,
   /** MW-324a: this transaction is left out of the report; balances still count it. */
   excluded?: boolean;
   /** MW-324a: leaves the transaction out of the report, or counts it again. Omitted for sample data, read-only history and anything but an expense or an income. */
-  onExclude?: (on: boolean) => Promise<void> }) {
+  onExclude?: (on: boolean) => Promise<void>;
+  newLook?: boolean }) {
   const [excludeBusy, setExcludeBusy] = useState(false);
   const [excludeError, setExcludeError] = useState('');
   async function toggleExclude() {
@@ -44,6 +46,30 @@ export default function AmountDetailModal({ entry, state, data, onClose, onEdit,
   const review = entryReviewStatus(entry);
   const work = useWorkHours();
   const workText = entry.type === 'expense' ? expenseWork(work.value, source.currency, entry.amount) : '';
+  if (newLook) {
+    const money = (value: number, currency = source.currency) => <PrivateAmount value={value} currency={currency} />;
+    return <Modal title="Rincian transaksi" onClose={onClose}>
+      <EntrySheet entry={entry} title={hidden ? typeLabels[entry.type] : presentation.title} source={source} destination={destination} split={split} splitStored={!!split || !!staleSplit}
+        problem={excludeError} busy={excludeBusy} excluded={excluded} onClose={onClose} onEdit={onEdit} onRepeat={onRepeat} onSplit={onSplit} onExclude={onExclude ? () => void toggleExclude() : undefined}
+        facts={[
+          { label: 'Kategori', value: entry.type === 'transfer' ? '' : entry.category },
+          { label: 'Perlu dirapikan', value: review.pending ? [review.type ? 'Jenis belum dikonfirmasi' : '', review.category ? 'Kategori belum diisi' : ''].filter(Boolean).join(' · ') : '' },
+          { label: 'Nominal diterima', value: destination ? money(entry.toAmount ?? 0, destination.currency) : null },
+          { label: 'Kurs transaksi tersimpan', value: entry.rate !== undefined && destination && destination.currency !== source.currency ? <>1 {source.currency} = <PrivateValue text={`${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 20 }).format(entry.rate)} ${destination.currency}`} currency={destination.currency} /></> : null },
+          { label: 'Biaya tambahan', value: entry.fee ? money(entry.fee) : null },
+          { label: 'Total debit dompet asal', value: entry.fee ? money(entry.amount + entry.fee) : null },
+          { label: 'Setara jam kerja', value: workText ? <PrivateValue text={workText} currency={source.currency} /> : null, testId: 'entry-work' },
+          { label: 'Catatanmu', value: presentation.noteIsCustom && !!entry.note && (hidden ? 'Disamarkan' : entry.note) },
+          { label: 'Keterangan lengkap', value: !hasSource && !!presentation.description && presentation.description !== presentation.title && (hidden ? 'Disamarkan' : presentation.description) },
+          { label: 'Pecahan struk', value: staleSplit ? 'Tidak dihitung lagi karena nominal atau jenis transaksi berubah.' : '' },
+          { label: 'Laporan', value: excluded ? 'Dikecualikan. Saldo tetap menghitungnya, tetapi kategori, anggaran, dan tren tidak.' : '', testId: 'report-excluded' },
+        ]}
+        bank={<>{(presentation.bank.kind !== 'none' || presentation.merchant) && <dl className="entry-facts">
+          {presentation.bank.kind !== 'none' && <div><dt>Operasi pada mutasi</dt><dd data-bank-operation={presentation.bank.kind}>{presentation.bank.label}</dd></div>}
+          {presentation.merchant && <div><dt>Merchant pada mutasi</dt><dd>{hidden ? 'Disamarkan' : presentation.merchant}</dd></div>}</dl>}
+          {presentation.bank.kind !== 'none' && <p className="field-help">{presentation.bank.warning}</p>}<SourceDetails data={data} entry={entry} bare /></>} />
+    </Modal>;
+  }
   return <Modal title="Rincian transaksi" subtitle="Baca saja. Membuka rincian tidak mengubah catatan atau saldo." onClose={onClose}>
     <div className="modal-body amount-detail"><h3>{hidden ? typeLabels[entry.type] : presentation.title}</h3><dl>
       <dt>Jenis catatan</dt><dd>{typeLabels[entry.type]}</dd>{presentation.bank.kind !== 'none' && <><dt>Operasi pada mutasi</dt><dd data-bank-operation={presentation.bank.kind}>{presentation.bank.label}</dd></>}{presentation.merchant && <><dt>Merchant pada mutasi</dt><dd>{hidden ? 'Disamarkan' : presentation.merchant}</dd></>}{review.pending && <><dt>Perlu dirapikan</dt><dd>{[review.type ? 'Jenis belum dikonfirmasi' : '', review.category ? 'Kategori belum diisi' : ''].filter(Boolean).join(' · ')}</dd></>}<dt>Tanggal catatan</dt><dd>{formatDate(entry.date)}</dd>
