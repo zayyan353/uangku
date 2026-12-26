@@ -1009,6 +1009,10 @@ LONG_TEXT_JS = """root => [...root.querySelectorAll('p')].filter(item => item.of
   .map(item => item.innerText.trim().replace(/\\s+/g, ' ')).filter(text => text.length > 160)"""
 
 
+EVERY_CURRENCY = {'kartu-kredit', 'jatuh-tempo', 'tabungan', 'utang', 'patungan', 'semester', 'acara', 'aturan-nabung', 'tantangan-52',
+                  'tempat-sering', 'harga-per-pakai', 'jam-kerja', 'pantau-tempat'}
+
+
 def run_plan(browser, args, output, mobile):
     """MW-372: every row of Rencana opens its card on a page of its own, with an address that survives a reload; Back and
     the link above return to the same place in the list."""
@@ -1075,6 +1079,12 @@ def run_plan(browser, args, output, mobile):
             assert name not in detail.locator('h2, h3').evaluate_all('items => items.filter(item => item.offsetParent).map(item => item.innerText.trim())'), f'{plan} says its title twice'
             tiny = detail.evaluate(SMALL_TEXT_JS)
             assert not tiny, (plan, tiny[:5])
+            # MW-394: the currencies are in the header, on the line of the link back, and only where the page follows them.
+            tabs = page.locator('.page-header .currency-tabs')
+            assert page.locator('.currency-toolbar .currency-tabs').count() == 0 and tabs.count() == (plan not in EVERY_CURRENCY), plan
+            if mobile and tabs.count():
+                edges = page.locator('.page-header :is(.plan-back, .currency-tabs)').evaluate_all('items => items.map(item => { const box = item.getBoundingClientRect(); return [box.top, box.bottom, box.left, box.right]; })')
+                assert edges[0][0] < edges[1][1] and edges[1][0] < edges[0][1] and edges[0][3] <= edges[1][2] and edges[1][3] <= 391, (plan, edges)
             # MW-393: what is on the page is short; how it is counted is folded under one line.
             assert detail.locator('.how-counted[open]').count() == 0, plan
             long = detail.evaluate(LONG_TEXT_JS)
