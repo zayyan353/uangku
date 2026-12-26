@@ -70,7 +70,7 @@ rancangan ini yang berlaku untuk tampilan baru. Aturan lain di panduan itu tetap
 - [x] **MW-380** Tema gelap, kontras tinggi, huruf besar, layar 320px, dan mode privasi.
 - [x] **MW-381** Panduan mengikuti tampilan baru dan tidak lagi terbuka semua sekaligus
   (dulu sekitar 58 layar di iPhone, sekarang sekitar 5).
-- [ ] **MW-382** Perbaikan kartu yang ikut dipakai: batang Rekap mingguan tidak sejajar
+- [x] **MW-382** Perbaikan kartu yang ikut dipakai: batang Rekap mingguan tidak sejajar
   (batang dengan nama bulan naik 14px) dan angka Rekap bulanan tidak rata kanan.
 - [x] **MW-383** Klik yang hilang di layar lebar kalau kartu disusun ulang selagi tombol ditekan.
 - [x] **MW-386** Klik yang salah sasaran di WebKit layar lebar sesudah kartu disusun ulang, yang

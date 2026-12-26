@@ -292,8 +292,9 @@ html[data-theme="dark"] :is(.spending-calendar, .custom-report-bars) {
 
 /* MW-204a: rekap mingguan; tinggi bilah satu-satunya gaya inline. */
 .weekly-recap { margin-top: var(--block-gap); overflow-wrap: anywhere; }
-.recap-weeks { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; margin-bottom: 16px; }
-.recap-week { display: grid; gap: 4px; justify-items: center; min-height: 44px; padding: 4px 0; border: 1px solid transparent; border-radius: var(--radius-2xs); background: none; color: var(--text-muted); font-size: var(--text-xs); }
+.recap-weeks { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; margin-bottom: 16px; }
+/* MW-382: rata atas, supaya bilah minggu yang punya nama bulan di bawahnya tidak naik sendiri. */
+.recap-week { display: grid; align-content: start; min-width: 0; gap: 4px; justify-items: center; min-height: 44px; padding: 4px 0; border: 1px solid transparent; border-radius: var(--radius-2xs); background: none; color: var(--text-muted); font-size: var(--text-xs); }
 .recap-week[aria-pressed="true"] { border-color: var(--text); color: var(--text); }
 .recap-week:focus-visible { outline-color: var(--text); }
 .recap-bar { display: flex; align-items: flex-end; width: 100%; max-width: 28px; height: 56px; background: var(--surface-raised); border-radius: var(--radius-2xs); overflow: hidden; }
@@ -311,7 +312,8 @@ html[data-theme="dark"] :is(.spending-calendar, .custom-report-bars) {
 .recap-list li span:last-child { font-variant-numeric: tabular-nums; }
 @media (max-width: 420px) { .recap-week-label { font-size: 0.625rem; } }
 /* MW-349a: rekap bulanan; tiap kategori punya baris kedua untuk bagian dan bulan sebelumnya. */
-.monthly-recap-list li { display: grid; gap: 4px; }
+.monthly-recap-list li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.weekly-recap .forecast-steps dd { text-align: right; }
 .recap-line { display: flex; justify-content: space-between; gap: 8px; }
 .recap-line span:last-child { font-variant-numeric: tabular-nums; }
 

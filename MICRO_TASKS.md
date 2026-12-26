@@ -10383,3 +10383,8 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   Ditambah lima topik untuk layar baru: Hari ini, tombol +, Transaksi, Dompet, dan Rencana. Bagian yang hanya ada di
   tampilan lama tidak tampil. Kalimat bersama tidak lagi menyebut Ringkasan, jadi berlaku di kedua tampilan.
   *Tes:* `run_guide_topics` di `kerangka_browser.py` dan `GuidePage.test.tsx`.
+
+- [x] **MW-382 — Batang Rekap mingguan dan angka Rekap bulanan** (S)
+  Batang minggu yang di bawahnya tertulis nama bulan naik 14px dari yang lain; sekarang semuanya berdiri di satu garis.
+  Nominal di Rekap bulanan, termasuk per kategori, rata kanan. Kartunya dipakai kedua tampilan, jadi keduanya ikut berubah.
+  *Tes:* `run_plan` di `kerangka_browser.py`.
