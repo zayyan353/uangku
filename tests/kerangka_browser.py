@@ -1339,6 +1339,73 @@ def run_bills(browser, args, output, mobile):
         context.close()
 
 
+FILLED = {
+    'uangku:savings-goals:v1': [{'id': 'g1', 'name': 'Synthetic ticket', 'currency': 'IDR', 'target': 2_500_000, 'saved': 900_000, 'startMonth': '2026-09', 'dueOn': '2027-06-01'},
+                                {'id': 'g2', 'name': 'Synthetic laptop', 'currency': 'IDR', 'target': 300_000, 'saved': 300_000, 'startMonth': '2026-05', 'dueOn': '2026-10-01'}],
+    'uangku:debts:v1': [{'id': 'd1', 'name': 'Synthetic paylater', 'currency': 'IDR', 'installment': 150_000, 'total': 12, 'paid': 2, 'dueDay': 28, 'firstMonth': '2026-08'}],
+    'uangku:challenge-52:v1': {'currency': 'IDR', 'unit': 1_000, 'start': '2026-08-03', 'done': 9},
+    'uangku:friend-splits:v1': [{'id': 's1', 'title': 'Synthetic dinner', 'date': '2026-10-02', 'currency': 'IDR', 'total': 90_000, 'payer': '',
+                                 'shares': [{'name': '', 'amount': 30_000, 'settled': False}, {'name': 'Synthetic one', 'amount': 30_000, 'settled': False}, {'name': 'Synthetic two', 'amount': 30_000, 'settled': True}]}],
+    'uangku:events:v1': [{'id': 'e1', 'name': 'Synthetic trip', 'from': '2026-10-01', 'to': '2026-10-20', 'excluded': []}],
+    'uangku:emergency-fund:v1': {'IDR': {'months': 6, 'wallets': ['bank-a']}},
+    'uangku:credit-cards:v1': [{'walletId': 'bank-a', 'statementDay': 15, 'dueDay': 5}],
+    'uangku:semester-costs:v1': [{'id': 'c1', 'name': 'Synthetic tuition', 'currency': 'IDR', 'amount': 1_200_000, 'dueOn': '2027-02-10', 'lastDueOn': '2026-09-10', 'category': 'Makan & minum'}],
+    'uangku:save-rules:v1': [{'id': 'r1', 'kind': 'habit', 'goalId': 'g1', 'match': 'category', 'value': 'Makan & minum', 'amount': 1_000, 'markedThrough': '2026-10-01'}],
+    'uangku:saving-targets:v1': [{'currency': 'IDR', 'category': 'Makan & minum', 'percent': 20}],
+    'uangku:merchant-watch:v1': [{'id': 'm1', 'name': 'Synthetic cafe', 'keyword': 'synthetic', 'currency': 'IDR', 'limit': 150_000}],
+    'uangku:pay-period:v1': {'startDay': 3}, 'uangku:weekly-budget:v1': {'IDR': 200_000},
+    'uangku:scope-budgets:v1': [{'id': 'b1', 'kind': 'wallet', 'target': 'bank-a', 'currency': 'IDR', 'limit': 2_200_000}],
+    'uangku:portfolio:v1': [{'id': 'p1', 'name': 'Synthetic coin', 'currency': 'IDR', 'price': 15_000, 'priceAsOf': '2026-10-10',
+                             'trades': [{'id': 't1', 'date': '2026-09-01', 'side': 'buy', 'units': 10_000_000_000, 'amount': 1_200_000}]}],
+    'uangku:wallet-interest:v1': [{'walletId': 'bank-a', 'rate': 350, 'tax': 2_000}], 'uangku:wallet-minimum:v1': [{'walletId': 'bank-a', 'minimum': 5_000}],
+    'uangku:cost-per-use:v1': [{'id': 'u1', 'name': 'Synthetic shoes', 'currency': 'IDR', 'price': 300_000, 'bought': '2026-06-01', 'uses': 12}],
+    'uangku:work-hours:v1': {'currency': 'IDR', 'wage': 18_000, 'months': [{'month': '2026-10', 'minutes': 5_190}]},
+}
+FILLED_PLANS = ['tabungan', 'utang', 'patungan', 'acara', 'dana-darurat', 'kartu-kredit', 'semester', 'aturan-nabung', 'tantangan-52', 'target-hemat', 'pantau-tempat', 'gajian',
+                'anggaran-mingguan', 'anggaran-tag', 'portofolio', 'bunga', 'saldo-minimum', 'harga-per-pakai', 'jam-kerja', 'jatuh-tempo']
+
+
+def run_filled(browser, args, output, mobile):
+    """MW-397: every feature with something in it reads as one app: no bullets or boxes, nothing tiny, no long text, bars of
+    one height, and buttons that fit their words."""
+    label = 'mobile' if mobile else 'desktop'
+    spent = [{'id': f'f-{month}-{day}', 'date': f'2026-{month:02d}-{day:02d}', 'type': 'expense', 'walletId': 'bank-a', 'amount': 20_000 + day, 'category': 'Makan & minum', 'note': 'Synthetic cafe'}
+             for month in range(4, 11) for day in (4, 12, 19)]
+    context, page, raw = open_context(browser, mobile, ledger(spent, WALLETS[:3]))
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    detail = page.get_by_test_id('plan-detail')
+    try:
+        page.clock.set_fixed_time('2026-10-25T09:00:00Z')
+        page.goto(args.url, wait_until='networkidle')
+        page.evaluate("""stores => { localStorage.setItem('uangku:new-look:v1', 'on'); for (const [key, value] of Object.entries(stores)) localStorage.setItem(key, JSON.stringify(value)); }""", FILLED)
+        page.evaluate("() => { location.hash = '#/rencana'; }")
+        page.reload(wait_until='networkidle')
+        for plan in FILLED_PLANS:
+            page.evaluate('plan => { location.hash = `#/rencana/${plan}`; }', plan)
+            expect(detail).to_have_attribute('data-plan', plan)
+            assert detail.get_by_test_id('part-start').count() == 0, f'{plan} is still empty'
+            assert detail.get_by_role('alert').count() == 0, (plan, detail.get_by_role('alert').all_inner_texts())
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), f'Horizontal page overflow on {plan}'
+            odd = detail.evaluate("""root => [...root.querySelectorAll('li')].filter(item => item.offsetParent && getComputedStyle(item).display === 'list-item' && getComputedStyle(item).listStyleType !== 'none').length""")
+            assert not odd, f'{plan} has {odd} bullets'
+            tiny, long = detail.evaluate(SMALL_TEXT_JS), detail.evaluate(LONG_TEXT_JS)
+            assert not tiny and not long, (plan, tiny[:3], long[:2])
+            bars = detail.evaluate("root => [...root.querySelectorAll('progress, meter, .weekly-budget-bar, .merchant-track')].filter(item => item.offsetParent).map(item => item.offsetHeight)")
+            assert all(height in (8, 12) for height in bars), (plan, bars)
+            cut = detail.evaluate("root => [...root.querySelectorAll('.button')].filter(item => item.offsetParent && item.scrollWidth > item.clientWidth + 1).map(item => item.innerText)")
+            assert not cut, (plan, cut)
+        page.screenshot(path=str(output / f'{label}-filled-last.png'), full_page=True)
+        assert page.evaluate('() => localStorage.getItem("uangku:v1")') == raw
+        assert not errors, errors
+        return {'name': f'{label}-filled', 'status': 'passed', 'checks': [f'MW-397 {len(FILLED_PLANS)} filled features']}
+    except Exception:
+        page.screenshot(path=str(output / f'{label}-filled-failure.png'), full_page=True)
+        raise
+    finally:
+        context.close()
+
+
 def run_money(browser, args, output, mobile):
     """MW-377: Dompet in the new look has every currency at once: one total with its line, then a row per wallet whose
     sheet leads to its history, a new record, the balance check and its settings. Net worth and the rest are rows below."""
@@ -1857,7 +1924,7 @@ def main():
         try:
             for mobile in [False, True]:
                 # One column keeps the cards as the stylesheet lays them out, so the press case is for wide screens.
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_budget, run_bills, run_money, run_history, run_guide_topics, *([run_quick_sheet, run_readable] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_budget, run_bills, run_filled, run_money, run_history, run_guide_topics, *([run_quick_sheet, run_readable] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:

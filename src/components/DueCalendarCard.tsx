@@ -7,6 +7,7 @@ import { useCreditCards } from '../hooks/useCreditCards';
 import { useDebts } from '../hooks/useDebts';
 import { usePrivacyAmounts } from './PrivacyAmounts';
 import PartStart from './PartStart';
+import HowCounted from './HowCounted';
 
 interface Props { demo: boolean; data: SourceDocument; today: string }
 
@@ -58,7 +59,7 @@ function DueCalendarBody({ data, today }: Omit<Props, 'demo'>) {
           </li>)}
         </ul>
         <button type="button" className="button secondary small" onClick={download}>Unduh untuk Kalender iPhone</button>
-        <p className="field-help">Tiap tanggal jadi acara seharian dengan pengingat jam 09.00 sehari sebelumnya.{hidden ? ' Nominal tidak ikut selama nominal disembunyikan.' : ''} Kalau cicilan berubah, unduh lagi; acara lama di kalender tidak terhapus sendiri.</p>
+        <HowCounted label="Soal kalendernya"><p className="field-help">Tiap tanggal jadi acara seharian dengan pengingat jam 09.00 sehari sebelumnya.{hidden ? ' Nominal tidak ikut selama nominal disembunyikan.' : ''} Kalau cicilan berubah, unduh lagi; acara lama di kalender tidak terhapus sendiri.</p></HowCounted>
       </>}
     {message && <p className={`notice ${message.ok ? 'success' : 'warning'}`} role={message.ok ? 'status' : 'alert'} data-testid="due-calendar-message">{message.text}</p>}
   </div>;

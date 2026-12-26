@@ -9,6 +9,7 @@ import { useDebts } from '../hooks/useDebts';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import PartStart from './PartStart';
+import HowCounted from './HowCounted';
 
 /**
  * MW-178a "Utang dan cicilan": the owner's installment debts, typed by hand and kept apart from the ledger.
@@ -172,7 +173,7 @@ function ExtraPayment({ debts, today, label }: { debts: readonly Debt[]; today: 
         : plan.monthsSaved > 0
           ? `Lunas dalam ${plan.months} bulan (sekitar ${formatDate(plan.lastDueOn)}), ${plan.monthsSaved} bulan lebih cepat dari ${formatDate(status.lastDueOn)}.`
           : `Tambahan ini belum memajukan bulan lunas: tetap ${plan.months} bulan, sekitar ${formatDate(plan.lastDueOn)}.`}</p>
-    <p className="stat-foot">Perkiraan kasar: sisa dibagi cicilan plus tambahan. Potongan bunga bila melunasi lebih cepat tidak dihitung; cek aturan pemberi pinjaman.</p>
+    <HowCounted note="Perkiraan kasar."><p className="stat-foot">Perkiraan kasar: sisa dibagi cicilan plus tambahan. Potongan bunga bila melunasi lebih cepat tidak dihitung; cek aturan pemberi pinjaman.</p></HowCounted>
   </div>;
 }
 

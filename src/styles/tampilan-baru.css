@@ -211,6 +211,32 @@ html[data-text-size="larger"] .plan-detail { --text-xs: 15px; --text-sm: 16px; -
 .plan-detail .checkbox-row input { width: 22px; height: 22px; margin: 0; }
 .budget-start { display: grid; gap: 12px; margin-bottom: 32px; }
 .budget-start p { margin: 0; font-size: 19px; line-height: 1.4; }
+/* MW-397a: fitur yang sudah diisi. Daftarnya satu gaya (tanpa titik dan kotak), tombolnya selebar barisnya, batangnya sama. */
+.plan-detail :is(.goal-list, .saving-target-list, .scope-budget-list, .portfolio-list, .split-shares) { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.plan-detail :is(.goal-list, .routine-list, .portfolio-list, .scope-budget-list) > li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.plan-detail :is(.portfolio-list, .scope-budget-list) > li { display: grid; }
+.plan-detail :is(.goal-list, .routine-list, .portfolio-list, .scope-budget-list, .saving-target-list) > li:last-child { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.plan-detail .goal-list > li > dl { flex: 1 1 100%; }
+.plan-detail .routine-name { flex: 1 1 55%; gap: 4px; }
+.plan-detail .routine-list.goal-list .routine-name, .plan-detail .debt-list .routine-name { flex-basis: 100%; }
+.plan-detail .goal-meter { max-width: none; }
+.plan-detail .routine-name strong { font-size: var(--text-lg); white-space: normal; overflow-wrap: anywhere; }
+.plan-detail .routine-name > span { font-size: var(--text-md); line-height: 1.45; }
+.plan-detail .split-share { padding: 8px 0; border: 0; border-radius: 0; background: transparent; }
+.plan-detail .debt-actions { flex: 1 1 100%; gap: 8px; margin: 0; }
+.plan-detail .debt-actions .button { flex: 1 1 auto; min-width: 120px; margin: 0; }
+.plan-detail .button.ghost { border: 1px solid var(--line); }
+/* Satu-satunya tombol di baris itu duduk di kanan namanya, bukan selebar layar. */
+.plan-detail .debt-actions:has(> .button:only-child) { flex: 0 0 auto; margin-left: auto; }
+.plan-detail .debt-actions > .button:only-child { flex: none; min-width: 0; }
+.plan-detail > section > .button.secondary, .plan-detail > section > div > .button.secondary { display: flex; width: 100%; max-width: 420px; min-height: 52px; margin: 20px 0 0; }
+.plan-detail :is(.weekly-budget-bar, .category-track) { height: 8px; border-radius: var(--radius-pill); background: var(--line); }
+.plan-detail :is(.weekly-budget-fill, .merchant-track .category-fill) { border-radius: var(--radius-pill); background: var(--stabilo); }
+.plan-detail .weekly-budget-bar[data-over="true"] .weekly-budget-fill { background: var(--text-muted); }
+.plan-detail :is(.storage-meter, .emergency-bar, .saving-target-bar) { width: 100%; height: 8px; border: 0; border-radius: var(--radius-pill); background: var(--line); overflow: hidden; appearance: none; }
+.plan-detail :is(.storage-meter, .emergency-bar, .saving-target-bar)::-webkit-progress-bar, .plan-detail .storage-meter::-webkit-meter-bar { border: 0; border-radius: 0; background: var(--line); }
+.plan-detail :is(.storage-meter, .emergency-bar, .saving-target-bar)::-webkit-progress-value, .plan-detail .storage-meter::-webkit-meter-optimum-value { background: var(--stabilo); }
+.plan-detail :is(.storage-meter, .emergency-bar, .saving-target-bar)::-moz-progress-bar, .plan-detail .storage-meter::-moz-meter-bar { background: var(--stabilo); }
 .plan-header:not(.is-inner) { align-items: center; }
 /* MW-394: bulan sebagai satu kendali, bukan tiga kotak terpisah. */
 .plan-header ~ .currency-toolbar .month-stepper { display: flex; gap: 0; width: 100%; max-width: 420px; margin: 0; border-radius: var(--radius-xl); background: var(--surface-raised); }
@@ -231,8 +257,8 @@ html[data-text-size="larger"] .plan-detail { --text-xs: 15px; --text-sm: 16px; -
 .part-start .today-row-icon { width: 64px; height: 64px; }
 .part-start .today-row-icon svg { width: var(--icon-lg); height: var(--icon-lg); }
 .part-start p { max-width: 34ch; margin: 0; font-size: 19px; line-height: 1.4; text-wrap: pretty; }
-.part-start ~ .button.secondary, .part-start ~ .fi-investment-actions > .button.secondary { display: flex; width: 100%; max-width: 420px; min-height: 56px; margin: 0; border-color: transparent; background: var(--forest); color: #f7f8f3; font-size: 17px; }
-.part-start ~ .button.secondary ~ .button.secondary { margin-top: 12px; border-color: var(--line); background: transparent; color: var(--text); }
+.plan-detail .part-start ~ .button.secondary, .plan-detail .part-start ~ .fi-investment-actions > .button.secondary { display: flex; width: 100%; max-width: 420px; min-height: 56px; margin: 0; border-color: transparent; background: var(--forest); color: #f7f8f3; font-size: 17px; }
+.plan-detail .part-start ~ .button.secondary ~ .button.secondary { margin-top: 12px; border-color: var(--line); background: transparent; color: var(--text); }
 .part-start ~ .weekly-start-field { margin-top: 32px; }
 html[data-theme="dark"] :is(.part-start + .button.secondary, .part-start ~ .fi-investment-actions > .button.secondary) { background: var(--lime); color: #173b31; }
 .plan-detail > :is(.panel, .currency-balances, .wallet-balance-chart) { padding: 0; border: 0; border-radius: 0; background: transparent; }
