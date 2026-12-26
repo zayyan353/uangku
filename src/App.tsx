@@ -1524,7 +1524,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         </span>
         <div className="demo-banner-copy">
           <strong>{reminderReason === 'never' ? 'Belum ada cadangan lengkap.' : 'Sudah lebih dari 7 hari sejak cadangan terakhir.'}</strong>
-          <span>{reminderReason === 'never' ? 'Catatan hanya tersimpan di browser ini. Unduh satu file cadangan supaya tidak hilang bila data situs terhapus.' : 'Catatan sudah berubah sejak itu. Unduh cadangan lengkap yang baru.'}</span>
+          <span>{reminderReason === 'never' ? newLook ? 'Catatan hanya tersimpan di browser ini.' : 'Catatan hanya tersimpan di browser ini. Unduh satu file cadangan supaya tidak hilang bila data situs terhapus.' : 'Catatan sudah berubah sejak itu. Unduh cadangan lengkap yang baru.'}</span>
         </div>
         <button
           className="button ghost small"
@@ -1730,7 +1730,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     'grafik-saldo': () => availableCurrencyWallets.length > 0 ? <WalletBalanceChart state={state} wallets={availableCurrencyWallets} today={clockDay} context={postingContext} /> : <p className="today-empty">Belum ada dompet aktif.</p>,
     'ikon-kategori': () => <CategoryIconsCard names={categoryPreferences.settings.names} />,
   };
-  return <NewLookContext.Provider value={newLook}><CategorySettingsContext.Provider value={categoryPreferences.settings}><ModalOpenedContext.Provider value={dismissPreviousSuccess}><div className="app-shell">
+  return <NewLookContext.Provider value={newLook}><CategorySettingsContext.Provider value={categoryPreferences.settings}><ModalOpenedContext.Provider value={dismissPreviousSuccess}><div className="app-shell" data-look={newLook ? 'new' : undefined}>
     <AppSidebar initial={avatarInitial} page={navPage} newLook={newLook} pendingCount={pendingCount} lastBackupText={lastBackupText} onNavigate={navigate} onBackupAll={() => void backupAll()} onBackupCurrent={() => backupCurrent()} onRestore={() => restoreRef.current?.click()} />
     <main className="main-content">
       <header className="topbar">

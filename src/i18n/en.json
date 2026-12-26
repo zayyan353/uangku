@@ -5867,5 +5867,11 @@
 "Perlu keputusanmu": "Needs your decision",
 "Untuk {0}": "For {0}",
 "Saldo sudah tercatat": "Balances already count them",
-"Cek jenis {0}": "Check the kind of {0}"
+"Cek jenis {0}": "Check the kind of {0}",
+"Catatan hanya tersimpan di browser ini.": "The records are kept in this browser only.",
+"Akun": "Account",
+"Cadangan lain": "Other backups",
+"Tampilan dan bahasa": "Look and language",
+"File hanya dibaca; catatanmu tidak diubah.": "The file is only read; your records stay as they are.",
+"Tanpa pengaturan kategori, dan tidak dihitung sebagai cadangan terakhir.": "Without the category settings, and not counted as the last backup."
 }

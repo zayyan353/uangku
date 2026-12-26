@@ -558,9 +558,11 @@ def run_new_look(browser, args, output, mobile):
 
     def choose(look):
         menu.click()
+        if look == 'lama':
+            page.get_by_test_id('account-sheet').get_by_text('Tampilan dan bahasa').click()
         page.get_by_test_id(f'look-{look}').click()
-        expect(page.get_by_test_id(f'look-{look}')).to_have_attribute('aria-pressed', 'true')
-        page.keyboard.press('Escape')
+        # The menu closes, so the chosen look is what is on screen.
+        expect(page.get_by_test_id(f'look-{look}')).to_have_count(0)
 
     try:
         page.goto(args.url, wait_until='networkidle')
@@ -590,7 +592,7 @@ def run_new_look(browser, args, output, mobile):
         expect(rows).to_have_count(count)
         # Importing has no tab here: the account menu on every screen, and the sidebar on a wide one.
         menu.click()
-        page.locator('.account-panel').get_by_role('button', name='Impor mutasi', exact=True).click()
+        page.get_by_test_id('account-sheet').get_by_role('button', name='Impor mutasi', exact=True).click()
         expect(title(page)).to_have_text('Impor mutasi')
         page.go_back()
         expect(title(page)).to_have_text('Rencana')
@@ -1900,6 +1902,71 @@ def run_review(browser, args, output, mobile):
         context.close()
 
 
+def run_account(browser, args, output, mobile):
+    """MW-406: the account in the new look. A backup leads, the rest are rows, and what is set once is folded."""
+    label = 'mobile' if mobile else 'desktop'
+    rows = [{'id': 'pasar', 'date': '2026-10-20', 'type': 'expense', 'walletId': 'bank-a', 'amount': 20_000, 'category': 'Belanja', 'note': 'Synthetic market'}]
+    context, page, raw = open_context(browser, mobile, ledger(rows, WALLETS[:3]))
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    sheet, dialog = page.get_by_test_id('account-sheet'), page.get_by_role('dialog')
+    menu = page.get_by_role('button', name='Menu akun', exact=True)
+
+    try:
+        page.clock.set_fixed_time('2026-10-25T09:00:00Z')
+        page.goto(args.url, wait_until='networkidle')
+        page.evaluate("() => { localStorage.setItem('uangku:new-look:v1', 'on'); location.hash = '#/transaksi'; }")
+        page.reload(wait_until='networkidle')
+        # The reminder is short, and its two buttons stand next to each other.
+        reminder = page.get_by_test_id('backup-reminder')
+        tops = reminder.get_by_role('button').evaluate_all('items => items.map(item => Math.round(item.getBoundingClientRect().top))')
+        assert len(tops) == 2 and tops[0] == tops[1], tops
+        assert reminder.bounding_box()['height'] < 160, reminder.bounding_box()
+        menu.click()
+        expect(sheet).to_be_visible()
+        expect(dialog.get_by_role('button', name='Tutup', exact=True)).to_be_visible()
+        # No field has the focus, so no keyboard covers the sheet on a phone.
+        assert page.evaluate("() => document.activeElement.textContent.trim()") == 'Cadangkan semuanya'
+        page.evaluate("() => Promise.all(document.getAnimations().map(item => item.finished.catch(() => {})))")
+        page.screenshot(path=str(output / f'{label}-account.png'), full_page=False)
+        for hidden in ('Uji file cadangan', 'Cadangkan transaksi saja'):
+            expect(sheet.get_by_text(hidden, exact=True)).to_be_hidden()
+        expect(page.get_by_test_id('readability')).to_be_hidden()
+        with page.expect_download() as saved:
+            sheet.get_by_role('button', name='Cadangkan semuanya', exact=True).click()
+        assert saved.value.suggested_filename.endswith('.json'), saved.value.suggested_filename
+        expect(sheet).to_have_count(0)
+        expect(reminder).to_have_count(0)
+        menu.click()
+        expect(page.get_by_test_id('last-backup-menu')).not_to_have_text(re.compile('belum ada'))
+        page.get_by_label('Nama panggilan', exact=True).fill('Contoh')
+        for fold in ('Cadangan lain', 'Tampilan dan bahasa'):
+            sheet.get_by_text(fold, exact=True).click()
+        expect(sheet.get_by_role('button', name=re.compile('^Uji file cadangan'))).to_be_visible()
+        page.get_by_label('Ukuran huruf', exact=True).select_option(index=1)
+        assert page.evaluate("() => { const body = document.querySelector('.account-sheet'); return body.scrollWidth <= body.clientWidth + 1; }"), 'The sheet scrolls sideways'
+        page.get_by_label('Ukuran huruf', exact=True).select_option(index=0)
+        sheet.get_by_role('button', name='Privasi', exact=True).click()
+        notice = page.locator('.privacy-notice')
+        expect(page.get_by_test_id('storage-persistence')).to_be_visible()
+        expect(page.get_by_test_id('home-screen-help')).to_be_hidden()
+        notice.get_by_text('Tambah ke Layar Utama', exact=True).click()
+        expect(page.get_by_test_id('home-screen-help')).to_be_visible()
+        page.keyboard.press('Escape')
+        expect(menu).to_have_text('C')
+        menu.click()
+        sheet.get_by_role('button', name='Panduan', exact=True).click()
+        expect(title(page)).to_have_text('Panduan')
+        assert page.evaluate('() => localStorage.getItem("uangku:v1")') == raw, 'The records changed'
+        assert not errors, errors
+        return {'name': f'{label}-account', 'status': 'passed', 'checks': ['MW-406 account']}
+    except Exception:
+        page.screenshot(path=str(output / f'{label}-account-failure.png'), full_page=False)
+        raise
+    finally:
+        context.close()
+
+
 FORMS = [('tabungan', 'Tambah target'), ('utang', 'Tambah utang'), ('patungan', 'Tambah patungan'), ('acara', 'Tambah acara'), ('dana-darurat', 'Atur dana darurat'), ('kartu-kredit', 'Tambah kartu kredit'),
          ('semester', 'Tambah biaya semester'), ('target-hemat', 'Tambah target hemat'), ('pantau-tempat', 'Tambah pantauan'), ('gajian', 'Atur tanggal gajian'), ('anggaran-mingguan', 'Atur batas mingguan'),
          ('tantangan-52', 'Mulai tantangan'), ('harga-per-pakai', 'Tambah barang'), ('jam-kerja', 'Isi upah per jam'), ('portofolio', 'Tambah aset portofolio'), ('bunga', 'Tambah bunga dompet'),
@@ -2469,7 +2536,7 @@ def main():
         try:
             for mobile in [False, True]:
                 # One column keeps the cards as the stylesheet lays them out, so the press case is for wide screens.
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_budget, run_bills, run_filled, run_forms, run_entry_form, run_entry_sheets, run_category_manager, run_dialogs, run_import, run_review, run_money, run_history, run_guide_topics, *([run_quick_sheet, run_readable] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_budget, run_bills, run_filled, run_forms, run_entry_form, run_entry_sheets, run_category_manager, run_dialogs, run_import, run_review, run_account, run_money, run_history, run_guide_topics, *([run_quick_sheet, run_readable] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:

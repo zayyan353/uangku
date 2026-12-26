@@ -1,8 +1,10 @@
 import { ArrowLeftRight, BookOpen, CalendarDays, ChevronRight, Download, FileCheck, Flag, History, Info, LayoutDashboard, Leaf, Lock, Plus, Share2, ShieldCheck, Undo2, Upload, Users, Wallet as WalletIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { NICKNAME_MAX } from '../lib/nickname';
 import type { OverviewMode } from '../lib/viewMode';
 import { useReadability } from '../hooks/useReadability';
+import AccountSheet from './AccountSheet';
 import LanguageSetting from './LanguageSetting';
 import ReadabilitySettings from './ReadabilitySettings';
 import { buildLabel, servedFromCache } from '../lib/offlineMode';
@@ -65,20 +67,34 @@ export function AccountMenu({ newLook = false, onNewLookChange, onImport, lastBa
   const trigger = useRef<HTMLButtonElement>(null);
   const panelId = useId();
   useEffect(() => {
-    if (!open) return;
+    if (!open || newLook) return;
     const outside = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false); };
     const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') { setOpen(false); trigger.current?.focus(); } };
     document.addEventListener('pointerdown', outside);
     document.addEventListener('keydown', escape);
     return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape); };
-  }, [open]);
+  }, [open, newLook]);
   const run = (action: () => void) => () => { setOpen(false); action(); };
+  const lookChoice = onNewLookChange && <div className="account-view-mode" role="group" aria-label="Tampilan aplikasi"><span>Tampilan aplikasi</span><div className="tab-group">{LOOK_LABELS.map(([on, label]) => <button key={label} type="button" className={newLook === on ? 'active' : undefined} aria-pressed={newLook === on} data-testid={`look-${on ? 'baru' : 'lama'}`} onClick={() => { if (newLook !== on) { setOpen(false); onNewLookChange(on); } }}>{label}</button>)}</div><small>{newLook ? 'Masih dikerjakan bertahap. Kamu bisa kembali ke yang lama kapan saja.' : 'Coba menu dan layar yang baru. Datamu tidak berubah.'}</small></div>;
+  const sheet = newLook && open && <AccountSheet initial={initial} profile={profileName ? `Profil ${profileName}` : 'Data di browser ini'} nickname={nickname} onNicknameChange={onNicknameChange}
+    lastBackupText={lastBackupText} onBackupAll={run(onBackupAll)} onClose={() => setOpen(false)}
+    backup={[...onShareBackup ? [{ label: 'Bagikan / simpan ke Files', icon: 'share' as const, run: run(onShareBackup) }] : [],
+      { label: 'Pulihkan cadangan', icon: 'restore', run: run(onRestore) },
+      ...undoStep ? [{ label: undoStep.reason === 'restore' ? 'Balikin ke sebelum pemulihan' : 'Balikin ke sebelum impor', hint: undoStep.detail, icon: 'undo' as const, testId: 'undo-step', run: run(undoStep.run) }] : []]}
+    moreBackup={[...onBackupLocked ? [{ label: 'Cadangkan dengan frasa sandi', hint: 'Frasa sandi yang terlupa tidak bisa dipulihkan.', icon: 'locked' as const, run: run(onBackupLocked) }] : [],
+      { label: 'Uji file cadangan', hint: 'File hanya dibaca; catatanmu tidak diubah.', icon: 'check', run: run(onCheckBackup) },
+      { label: 'Cadangkan transaksi saja', hint: 'Tanpa pengaturan kategori, dan tidak dihitung sebagai cadangan terakhir.', icon: 'plain', run: run(onBackupCurrent) }]}
+    places={[...onImport ? [{ label: 'Impor mutasi', icon: 'import' as const, run: run(onImport) }] : [], ...onProfiles ? [{ label: 'Profil', icon: 'profiles' as const, run: run(onProfiles) }] : [],
+      ...onGuide ? [{ label: GUIDE_LABEL, icon: 'guide' as const, run: run(onGuide) }] : [], { label: 'Privasi', icon: 'privacy', run: run(onPrivacy) },
+      ...persistenceNote ? [{ label: persistenceNote.full, icon: 'note' as const, testId: 'persistence-menu', run: run(onPrivacy) }] : [], ...autoBackupNote ? [{ label: autoBackupNote.full, icon: 'note' as const, testId: 'auto-backup-menu', run: run(onPrivacy) }] : []]}
+    settings={<>{lookChoice}<LanguageSetting /><ReadabilitySettings value={readability.value} onChange={readability.choose} /></>} />;
   return <div className="account-menu" ref={root}>
-    <button ref={trigger} type="button" className="avatar small account-trigger" aria-label="Menu akun" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(value => !value)}>{initial}</button>
-    {open && <div className="account-panel" id={panelId}>
+    <button ref={trigger} type="button" className="avatar small account-trigger" aria-label="Menu akun" aria-expanded={open} aria-controls={newLook ? undefined : panelId} aria-haspopup={newLook ? 'dialog' : undefined} onClick={() => setOpen(value => !value)}>{initial}</button>
+    {sheet && createPortal(sheet, document.body)}
+    {open && !newLook && <div className="account-panel" id={panelId}>
       <p className="account-heading"><strong>Ruang pribadi</strong><span data-testid="account-profile">{profileName ? `Profil ${profileName}` : 'Data di browser ini'}</span></p>
       <label className="account-nickname"><span>Nama panggilan</span><input className="field-input" aria-label="Nama panggilan" placeholder="Belum diisi" maxLength={NICKNAME_MAX} autoComplete="off" value={nickname} onChange={event => onNicknameChange(event.target.value)} /><small>Untuk sapaan di Ringkasan. Hanya tersimpan di browser ini.</small></label>
-      {onNewLookChange && <div className="account-view-mode" role="group" aria-label="Tampilan aplikasi"><span>Tampilan aplikasi</span><div className="tab-group">{LOOK_LABELS.map(([on, label]) => <button key={label} type="button" className={newLook === on ? 'active' : undefined} aria-pressed={newLook === on} data-testid={`look-${on ? 'baru' : 'lama'}`} onClick={() => { if (newLook !== on) onNewLookChange(on); }}>{label}</button>)}</div><small>{newLook ? 'Masih dikerjakan bertahap. Kamu bisa kembali ke yang lama kapan saja.' : 'Coba menu dan layar yang baru. Datamu tidak berubah.'}</small></div>}
+      {lookChoice}
       {onOverviewModeChange && <div className="account-view-mode" role="group" aria-label="Tampilan Ringkasan"><span>Tampilan Ringkasan</span><div className="tab-group">{OVERVIEW_MODE_LABELS.map(([mode, label]) => <button key={mode} type="button" className={overviewMode === mode ? 'active' : undefined} aria-pressed={overviewMode === mode} data-testid={`overview-mode-${mode}`} onClick={() => onOverviewModeChange(mode)}>{label}</button>)}</div><small>{overviewMode === 'sederhana' ? 'Saldo, arus uang, aman dibelanjakan, tagihan, kategori dan transaksi terbaru.' : 'Semua kartu tampil.'}</small></div>}
       <LanguageSetting />
       <ReadabilitySettings value={readability.value} onChange={readability.choose} />
