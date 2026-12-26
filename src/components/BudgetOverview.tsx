@@ -42,7 +42,7 @@ function Row({ row, currency, carry = 0, emoji, subcategories, pace, onOpen, onM
     <summary>
       <span className="today-row-icon" aria-hidden="true">{emoji ?? <Icon size={18} />}</span>
       <span className="today-row-name"><strong>{name}</strong>
-        {limit !== undefined && <span>dari <PrivateAmount value={limit} currency={currency} />{row.near && remaining > 0 && ', hampir habis'}</span>}</span>
+        {limit !== undefined && <span>dari batas <PrivateAmount value={limit} currency={currency} />{row.near && remaining > 0 && ', hampir habis'}</span>}</span>
       <span className="open-row-value" data-testid="budget-left" data-amount={hidden ? undefined : limit === undefined ? spent : Math.abs(remaining)}>
         {limit === undefined ? <PrivateAmount value={spent} currency={currency} />
           : row.over ? <>Lewat <PrivateAmount value={-remaining} currency={currency} /></>
@@ -78,7 +78,7 @@ export default function BudgetOverview({ currency, rows, spent, totalLimit, carr
   return <div className="budget-page" data-testid="budget-page">
     {period && <p className="plan-hero-note">{period}</p>}
     <PlanHero label={limit === undefined ? 'Keluar' : used > limit ? 'Lewat dari anggaran' : 'Sisa anggaran'} amount={left} testId="budget-figure" value={<PrivateAmount value={left} currency={currency} />}
-      note={limit !== undefined && <>Terpakai <PrivateAmount value={used} currency={currency} /> dari <PrivateAmount value={limit} currency={currency} /></>}>
+      note={limit !== undefined && <>Terpakai <PrivateAmount value={used} currency={currency} /> dari batas <PrivateAmount value={limit} currency={currency} /></>}>
       {limit !== undefined && <PlanBar spent={used} limit={limit} label={totalLimit === undefined ? 'Semua anggaran kategori' : 'Batas seluruh pengeluaran'} />}
     </PlanHero>
     {chart && <SpendingPaceChart pace={chart} currency={currency} />}

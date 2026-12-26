@@ -24,7 +24,7 @@ function Row({ row, currency, category, marking }: { row: RecurringOverviewRow; 
   return <li><details className="open-row" data-testid="recurring-open" data-status={row.status} data-state={row.late ? 'near' : undefined} data-type={pattern.type}>
     <summary>
       <span className="today-row-icon" aria-hidden="true"><Icon size={18} /></span>
-      <span className="today-row-name"><strong>{pattern.merchant}</strong><span>{when(row)}{rise && ', harga naik'}</span></span>
+      <span className="today-row-name"><strong>{pattern.merchant}</strong><span>{when(row)}{rise && <span>, harga naik</span>}</span></span>
       <span className="open-row-value" data-amount={hidden ? undefined : pattern.amount}><PrivateAmount value={pattern.amount} currency={currency} /></span>
       <ChevronDown size={18} aria-hidden="true" />
     </summary>

@@ -8,6 +8,8 @@ import { usePayPeriod } from '../hooks/usePayPeriod';
 import { useReceiptSplits } from '../hooks/useReceiptSplits';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import PartStart from './PartStart';
+import PlanHero from './PlanHero';
+import { useOwnPage } from '../hooks/useFold';
 
 interface Props {
   demo: boolean;
@@ -71,16 +73,21 @@ function PayPeriodBody({ data, currency, today, budgets, totalLimit }: Omit<Prop
   const rows = report ? categoryBudgetRows(report.categoryTotals, budgets, 0).rows.filter(row => row.limit !== undefined) : [];
   const spent = report?.categoryExpenseTotal ?? 0;
 
+  // MW-397b: on a page of its own the figure leads.
+  const own = useOwnPage();
   return <div className="pay-period-body">
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
     {!setting && form === null && <PartStart><p className="stat-foot">Kalau gajian tidak tanggal 1, isi tanggal gajianmu. Pengeluaran dan anggaran bulanan lalu dihitung dari hari gajian sampai sehari sebelum gajian berikutnya.</p></PartStart>}
     {setting && range && <>
+      {own ? <PlanHero label="Gajian lagi" testId="pay-period-days" amount={daysUntil(today, range.next)} value={`${daysUntil(today, range.next)} hari`}
+        note={`Periode ini ${formatDate(range.start)} sampai ${formatDate(range.end)}`} /> : <>
       <p className="pay-period-range" data-testid="pay-period-range">{formatDate(range.start)} sampai {formatDate(range.end)}</p>
       <p className="stat-foot" data-testid="pay-period-next">Gajian berikutnya {formatDate(range.next)}, {daysUntil(today, range.next)} hari lagi · tiap tanggal {setting.startDay}</p>
+      </>}
     </>}
     {problem && <p className="notice warning" role="status">{problem}</p>}
     {report && <dl className="forecast-steps">
-      <div><dt>Pengeluaran terkonfirmasi periode ini · {currency}</dt><dd data-testid="pay-period-spent" data-amount={shown(spent)}><PrivateAmount value={spent} currency={currency} /></dd></div>
+      <div><dt>{own ? 'Pengeluaran periode ini' : `Pengeluaran terkonfirmasi periode ini · ${currency}`}</dt><dd data-testid="pay-period-spent" data-amount={shown(spent)}><PrivateAmount value={spent} currency={currency} /></dd></div>
       {totalLimit !== undefined && <div><dt>{spent > totalLimit ? 'Lewat dari batas seluruh pengeluaran' : 'Sisa batas seluruh pengeluaran'}</dt>
         <dd data-testid="pay-period-total-left" data-amount={shown(Math.abs(totalLimit - spent))}><PrivateAmount value={Math.abs(totalLimit - spent)} currency={currency} /></dd></div>}
       {rows.map(row => <div key={row.name} data-testid="pay-period-budget" data-over={row.over}>

@@ -11,6 +11,8 @@ import { useSavingsGoals } from '../hooks/useSavingsGoals';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import PartStart from './PartStart';
+import PlanHero, { PlanBar } from './PlanHero';
+import { useOwnPage } from '../hooks/useFold';
 
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; currencies: readonly Currency[]; today: string; postings?: PostingContext }
 
@@ -45,6 +47,8 @@ function GoalList({ data, currency, currencies, today, postings }: Omit<Props, '
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const totals = useMemo(() => markedTotals(store.goals), [store.goals]);
+  // MW-397b: on a page of its own the total leads.
+  const own = useOwnPage();
   const balances = useMemo(() => { try { return currentCurrencyBalances(data.state, today, postings); } catch { return null; } }, [data.state, today, postings]);
   const choices = useMemo(() => {
     const list = [...currencies];
@@ -103,6 +107,14 @@ function GoalList({ data, currency, currencies, today, postings }: Omit<Props, '
     {totals.filter(row => row.marked > 0).map(row => {
       const balance = balances?.get(row.currency) ?? undefined;
       const over = balance !== undefined && row.marked > balance;
+      if (own) {
+        const mine = store.goals.filter(goal => goal.currency === row.currency), wanted = mine.reduce((sum, goal) => sum + goal.target, 0);
+        return <div key={row.currency} data-testid="goals-marked" data-currency={row.currency} data-over={over}>
+          <PlanHero label="Terkumpul" testId="goals-total" amount={row.marked} value={<PrivateAmount value={row.marked} currency={row.currency} />}
+            note={<>dari target <PrivateAmount value={wanted} currency={row.currency} /></>}><PlanBar spent={row.marked} limit={wanted} label="Semua target tabungan" /></PlanHero>
+          {over && <p className="notice warning" role="status" data-testid="goals-over">Yang ditandai untuk target lebih besar dari saldo {row.currency} sekarang.</p>}
+        </div>;
+      }
       return <dl className="forecast-steps" key={row.currency} data-testid="goals-marked" data-currency={row.currency} data-over={over}>
         <div><dt>Ditandai untuk target · {row.currency}</dt><dd data-amount={hidden ? undefined : row.marked}><PrivateAmount value={row.marked} currency={row.currency} /></dd></div>
         {balance !== undefined && <div><dt>Saldo rekening dan e-wallet</dt><dd data-amount={hidden ? undefined : balance}><PrivateAmount value={balance} currency={row.currency} /></dd></div>}

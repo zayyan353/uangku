@@ -10449,3 +10449,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   warna, tombol "Tambah" selebar layar, dan "Ubah" yang sendirian duduk di kanan namanya. Empat keterangan panjang
   dilipat. Tampilan lama tidak berubah. Angka utama di atas halamannya menyusul di MW-397b.
   *Tes:* `run_filled` di `kerangka_browser.py`.
+
+- [x] **MW-397b — Angka utama di fitur yang sudah diisi** (M)
+  Target tabungan, Utang, Dana darurat, Anggaran mingguan, Periode gajian, Tantangan 52 minggu, dan Harga dalam jam kerja
+  dibuka dengan satu angka besar, dengan batangnya kalau ada batas atau target. Hitungannya tidak berubah. Tampilan lama
+  tidak berubah.
+  *Tes:* `run_filled` di `kerangka_browser.py`.
