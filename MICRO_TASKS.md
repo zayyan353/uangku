@@ -10329,3 +10329,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   tampil hanya 13 baris yang jalan tanpa diatur, antara lain Anggaran, Tagihan rutin, Uang masuk dan keluar, dan rekap.
   Keputusan agen, mudah diubah: ke-13 baris itu dipilih agen. Pemakaian tidak dicatat, karena itu berarti data baru.
   *Tes:* `run_plan` di `kerangka_browser.py`.
+
+- [x] **MW-389 — Tes batas per tag memuat ulang sebelum simpanannya selesai** (S)
+  Skenario `scope-budgets` menekan "Simpan batas" lalu langsung memuat ulang, jadi kadang batas barunya belum tersimpan.
+  Ketahuan di mesin kerja: 3 kegagalan di antara 5 kali jalan pada versi terbaru, sedangkan versi lama kebetulan lulus.
+  Tesnya sekarang menunggu barisnya berubah dulu. Tempat lain yang bertindak lalu langsung memuat ulang sudah dicek, dan
+  tidak ada lagi yang menyimpan. Aplikasinya tidak diubah.
+  *Tes:* skenario `scope-budgets` diulang; hasilnya ada di PR.

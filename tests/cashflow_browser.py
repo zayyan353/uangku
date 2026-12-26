@@ -4190,6 +4190,8 @@ def scope_budgets(case):
     card.get_by_role('combobox', name='Tag', exact=True).fill('pipit')
     card.get_by_role('textbox', name='Batas per bulan', exact=True).fill('300')
     save()
+    # The row follows what is stored. Without this the reload could come first and drop the save (MW-389).
+    expect(rows.nth(0)).to_have_attribute('data-status', 'over')
     page.reload(wait_until='networkidle')
     card.scroll_into_view_if_needed()
     expect(rows).to_have_count(2)
