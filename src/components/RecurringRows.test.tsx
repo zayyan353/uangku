@@ -29,7 +29,7 @@ describe('MW-396 Tagihan rutin in the new look', () => {
   it('says in one line whether a bill has come, is late or got dearer', () => {
     const html = page([row('internet', 330_00, { late: true }), row('musik', 60_00, { status: 'arrived', rise: { from: 50_00, to: 60_00, date: '2026-11-09' } })]);
     expect(html).toMatch(/Telat, biasanya 9 Des 2026/);
-    expect(html).toMatch(/Tercatat 9 Nov 2026(<!-- -->)?, harga naik/);
+    expect(html).toMatch(/Tercatat 9 Nov 2026<span>, harga naik/);
   });
 
   it('says what the subscriptions cost once one is marked', () => {

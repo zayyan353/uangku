@@ -3146,7 +3146,6 @@
 "Gajian berikutnya": "Sonraki maaş günü",
 "hari lagi · tiap tanggal": "gün sonra · her ayın şu günü:",
 "Pengeluaran terkonfirmasi periode ini · {0}": "Bu dönemin onaylanmış harcaması · {0}",
-"Pengeluaran terkonfirmasi periode ini ·": "Bu dönemin onaylanmış harcaması ·",
 "Lewat dari batas seluruh pengeluaran": "Toplam harcama sınırının üstünde",
 "Sisa batas seluruh pengeluaran": "Toplam harcama sınırından kalan",
 "Tanggal gajian": "Maaş günü",
@@ -5810,5 +5809,17 @@
 "Soal mencatatnya": "Kaydetme hakkında",
 "Supaya tidak dobel": "İki kez sayılmasın diye",
 "Soal kalendernya": "Takvim hakkında",
-"Perkiraan kasar.": "Kabaca bir tahmin."
+"Perkiraan kasar.": "Kabaca bir tahmin.",
+"Sisa utang": "Kalan borç",
+"Gajian lagi": "Maaşa kalan",
+"Periode ini {0} sampai {1}": "Bu dönem {0} – {1}",
+"Pengeluaran periode ini": "Bu dönemki harcama",
+"Semua target tabungan": "Tüm birikim hedefleri",
+"Belanja {0} setara": "{0} harcaması eşittir",
+"kerja, dari {0} transaksi": "çalışma, {0} işlemden",
+"per bulan, {0} utang": "aylık, {0} borç",
+", cukup buat sekitar {0} bulan": ", yaklaşık {0} aya yeter",
+", sudah selesai": ", tamamlandı",
+", mulai {0}": ", başlangıç {0}",
+", minggu ke-{0}": ", {0}. hafta"
 }
