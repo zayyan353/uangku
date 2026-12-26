@@ -10490,3 +10490,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   dilipat. Pecah struk memimpin dengan sisa yang belum dibagi dan batangnya. Atur dompet menaruh isian yang terkunci dan
   arsip di "Lainnya". Yang disimpan tidak berubah. Tampilan lama tidak berubah.
   *Tes:* `run_entry_sheets` di `kerangka_browser.py`.
+
+- [x] **MW-404a — Kelola kategori di tampilan baru** (M)
+  Daftarnya langsung tampil: kategori dengan ikonnya, batas anggaran sebagai baris, dan aturan sebagai baris yang bisa
+  dibuka. Penjelasan, paket siap pakai, dan formulir aturan baru dilipat. Yang disimpan tidak berubah. Tampilan lama
+  tidak berubah.
+  *Tes:* `run_category_manager` di `kerangka_browser.py`.
