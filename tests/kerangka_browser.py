@@ -1053,6 +1053,10 @@ def run_plan(browser, args, output, mobile):
         expect(detail).to_be_visible()
         page.go_back()
         expect(listing).to_be_visible()
+        page.go_back()
+        expect(title(page)).to_have_text('Anggaran')
+        page.go_forward()
+        expect(listing).to_be_visible()
         # MW-373: a row says its figure, with a bar against a limit. October has 5.000,00 of food in this fixture.
         figure = lambda plan: page.locator(f'[data-plan="{plan}"] [data-testid="plan-figure"]')
         expect(figure('anggaran')).to_have_attribute('data-amount', '1180000')
@@ -1083,6 +1087,13 @@ def run_plan(browser, args, output, mobile):
             assert bar is None or abs(shown.evaluate('bar => bar.value') - bar) < 0.001, plan
         expect(figure('utang')).to_have_attribute('data-amount', '150000')
         expect(figure('patungan')).to_have_attribute('data-amount', '45000')
+        # MW-375: the amount in the row is the one its own page shows.
+        for plan in ['aman', 'utang', 'arus', 'rekap-mingguan', 'perkiraan-saldo', 'biaya-harian', 'kekayaan']:
+            amount = figure(plan).inner_text().split('Rp')[-1].strip()
+            page.locator(f'[data-plan="{plan}"]').click()
+            expect(detail).to_contain_text(amount)
+            page.get_by_test_id('plan-back').click()
+            expect(listing).to_have_attribute('data-ready', 'true')
         page.locator('[data-plan="tabungan"]').scroll_into_view_if_needed()
         page.screenshot(path=str(output / f'{label}-plan-long.png'), full_page=False)
         page.evaluate("() => localStorage.setItem('uangku:privacy:v1', 'on')")
@@ -1090,12 +1101,9 @@ def run_plan(browser, args, output, mobile):
         expect(figure('anggaran')).to_contain_text('Sisa')
         assert '3.000' not in listing.inner_text(), listing.inner_text()
         expect(page.locator('.plan-bar')).to_have_count(0)
-        page.evaluate("() => localStorage.removeItem('uangku:privacy:v1')")
-        page.go_back()
-        expect(title(page)).to_have_text('Anggaran')
         assert page.evaluate('() => localStorage.getItem("uangku:v1")') == raw
         assert not errors, errors
-        return {'name': f'{label}-plan', 'status': 'passed', 'checks': [f'MW-372 {len(plans)} rows open their card', 'address and Back', 'same place in the list', 'MW-373 and MW-374 figures and bars']}
+        return {'name': f'{label}-plan', 'status': 'passed', 'checks': [f'MW-372 {len(plans)} rows open their card', 'address and Back', 'same place in the list', 'MW-373 to MW-375 figures and bars', 'the same amount in the row and on its page']}
     except Exception:
         page.screenshot(path=str(output / f'{label}-plan-failure.png'), full_page=False)
         raise
