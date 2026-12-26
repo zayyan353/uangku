@@ -11,6 +11,7 @@ import ValueHistoryList from './ValueHistoryList';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import PartStart from './PartStart';
+import HowCounted from './HowCounted';
 
 interface Props { demo: boolean; currency: Currency; currencies: readonly Currency[]; today: string }
 
@@ -162,7 +163,7 @@ function PortfolioBody({ currency, currencies, today }: Omit<Props, 'demo'>) {
         currency={chart.currency} testId="portfolio-history" title={`Nilai portofolio per bulan · ${chart.currency}`} />
     </div>)}
     {charts.length > 0 && <p className="stat-foot" data-testid="portfolio-history-note">Nilai tiap bulan memakai harga yang kamu ketik saat itu; modal adalah uang yang masih di dalam.</p>}
-    {store.holdings.length > 0 && <p className="field-help">Nilainya ikut di “Kekayaan bersih”. Kalau sudah dicatat di sini, jangan dihitung lagi di “Aset lain” atau nilai investasi.</p>}
+    {store.holdings.length > 0 && <HowCounted label="Supaya tidak dobel"><p className="field-help">Nilainya ikut di “Kekayaan bersih”. Kalau sudah dicatat di sini, jangan dihitung lagi di “Aset lain” atau nilai investasi.</p></HowCounted>}
   </div>;
 }
 
