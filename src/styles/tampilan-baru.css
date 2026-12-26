@@ -2,7 +2,7 @@
 
 /* MW-365: tanggal dan satu angka besar di Hari ini. Stabilo hanya untuk angka yang masih aman dipakai. */
 .today-header { align-items: center; margin-bottom: 20px; }
-.today-header .page-title { margin: 0; font-size: 17px; letter-spacing: 0; }
+.today-header .page-title { margin: 0; font-size: calc(var(--text-xl) + 1px); letter-spacing: 0; }
 .today-header .currency-tabs { margin: 0 0 0 auto; }
 .today-header .currency-label { display: none; }
 .today-hero { margin-bottom: 32px; }
@@ -47,7 +47,7 @@
 .today-caption-more { display: flex; flex-wrap: wrap; gap: 0 16px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 /* MW-367: tagihan berikutnya dan transaksi hari ini. Baris polos bergaris bawah, tanpa kartu. */
 .today-section { max-width: 760px; margin-bottom: 32px; }
-.today-section h2 { margin: 0 0 4px; font-size: 19px; font-weight: 600; letter-spacing: 0; }
+.today-section h2 { margin: 0 0 4px; font-size: calc(var(--text-xl) + 3px); font-weight: 600; letter-spacing: 0; }
 .today-section > .text-link { min-height: 44px; padding: 0; font-size: var(--text-base); }
 .today-rows { margin: 0; padding: 0; list-style: none; }
 .today-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; font-size: var(--text-xl); text-align: left; }
@@ -95,7 +95,7 @@
 .quick-wallet select { min-width: 0; min-height: 44px; border: 0; background: transparent; color: var(--text); font: inherit; font-size: var(--text-xl); font-weight: 600; text-overflow: ellipsis; }
 .quick-amount { display: block; color: var(--text-emphasis, var(--text)); font-size: 56px; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; text-align: center; overflow-wrap: anywhere; outline: none; }
 .quick-categories { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.quick-categories button { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 4px; min-height: 68px; padding: 6px 4px; border: 0; border-radius: var(--radius-xl); background: var(--surface-raised); color: var(--text); font: inherit; font-size: var(--text-sm); font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.quick-categories button { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 4px; min-height: 68px; padding: 6px 1px; border: 0; border-radius: var(--radius-xl); background: var(--surface-raised); color: var(--text); font: inherit; font-size: var(--text-sm); font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
 .quick-categories button[aria-pressed="true"] { background: var(--stabilo); }
 .quick-keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .quick-keys button { display: grid; place-items: center; min-height: 52px; padding: 0; border: 0; border-radius: var(--radius-xl); background: var(--surface-raised); color: var(--text); font: inherit; font-size: 24px; font-weight: 500; touch-action: manipulation; }
@@ -107,7 +107,8 @@
 html[data-theme="dark"] .quick-save { background: var(--lime); color: #173b31; }
 :is(.quick-categories, .quick-keys) svg { width: var(--icon-md); height: var(--icon-md); }
 /* MW-372: Rencana, satu baris per bagian, dan halaman isinya. */
-.plan-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px 12px; min-height: 60px; color: var(--text-muted); }
+/* Nama baris tidak dipotong di tengah kata: kalau sempit, angkanya yang turun baris. */
+.plan-row { display: grid; grid-template-columns: minmax(min-content, 1fr) minmax(0, auto) auto; align-items: center; gap: 8px 12px; min-height: 60px; color: var(--text-muted); }
 .plan-row > svg { grid-area: 1 / 3; }
 .plan-row-figure { grid-area: 1 / 2; min-width: 0; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
 .plan-bar { grid-area: 2 / 1 / 3 / -1; display: block; width: 100%; height: 8px; border: 0; border-radius: var(--radius-pill); background: var(--line); overflow: hidden; appearance: none; }
@@ -116,7 +117,7 @@ html[data-theme="dark"] .quick-save { background: var(--lime); color: #173b31; }
 .plan-bar::-moz-progress-bar { background: var(--stabilo); border-radius: var(--radius-pill); }
 .plan-bar.is-over::-webkit-progress-value { background: var(--text-muted); }
 .plan-bar.is-over::-moz-progress-bar { background: var(--text-muted); }
-.plan-row strong { color: var(--text); }
+.plan-row strong { color: var(--text); overflow-wrap: break-word; }
 .plan-row svg { flex: none; width: var(--icon-md); height: var(--icon-md); }
 /* MW-376: yang belum pernah diatur, di balik satu tombol. */
 .plan-more { width: 100%; min-height: 52px; border: 1px solid var(--control-border, var(--line)); border-radius: var(--radius-xl); background: transparent; color: var(--text); font: inherit; font-size: var(--text-xl); font-weight: 600; }
@@ -173,8 +174,9 @@ html[data-theme="dark"] .quick-save { background: var(--lime); color: #173b31; }
   .today-figure[data-size="huge"] { font-size: 28px; }
   .quick-sheet { gap: 8px; padding-bottom: 12px; }
   .quick-amount { font-size: 44px; }
-  .quick-categories button { min-height: 60px; }
-  .quick-keys button { min-height: 48px; }
+  .quick-categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .quick-categories button { flex-direction: row; gap: 8px; min-height: 44px; }
+  .quick-keys button { min-height: 44px; }
 }
 @media (min-width: 761px) and (max-width: 1190px) {
   /* Tanggal, mata uang, dan dua tombol muat di satu baris. */
@@ -192,6 +194,25 @@ html[data-theme="dark"] .quick-save { background: var(--lime); color: #173b31; }
   .today-page :is(.backup-reminder, .demo-banner) { flex-wrap: wrap; }
   .today-page .demo-banner-copy { flex-basis: 70%; }
   .history-aside { position: sticky; top: 24px; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius-xl); }
-  .history-aside h2 { margin: 0 0 12px; font-size: 19px; font-weight: 600; letter-spacing: 0; }
+  .history-aside h2 { margin: 0 0 12px; font-size: calc(var(--text-xl) + 3px); font-weight: 600; letter-spacing: 0; }
   .history-aside .filter-fields { display: grid; gap: 8px; }
+}
+/* MW-380: dengan huruf Besar atau Lebih besar, nama kategori di lembar catat cepat tidak muat di empat kolom HP. */
+@media (max-width: 420px) {
+  html[data-text-size] .quick-categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-text-size] .quick-categories button { flex-direction: row; gap: 8px; min-height: 44px; }
+}
+/* MW-380: mode warna paksa menghapus latar, jadi stabilo, bilah, dan pilihan memakai warna sorot sistem. */
+@media (forced-colors: active) {
+  .today-day.is-within::before { background: Highlight; forced-color-adjust: none; }
+  .today-day.joins-after::before { right: 0; }
+  .today-day.is-within .today-day-number { color: HighlightText; forced-color-adjust: none; }
+  .today-day.is-today .today-day-number { outline: 2px solid CanvasText; outline-offset: -2px; }
+  :is(.quick-categories, .quick-keys, .plan-others, .history-chips) button, .quick-save, .week-story-open { border: 1px solid ButtonBorder; }
+  :is(.quick-categories, .history-kinds) button[aria-pressed="true"] { outline: 3px solid Highlight; outline-offset: -3px; }
+  .plan-bar { border: 1px solid CanvasText; background: Canvas; forced-color-adjust: none; }
+  .plan-bar::-webkit-progress-bar { background: Canvas; }
+  .plan-bar::-webkit-progress-value { background: Highlight; }
+  .plan-bar::-moz-progress-bar { background: Highlight; }
+  .money-line :is(polyline, circle) { stroke: CanvasText; }
 }
