@@ -5821,5 +5821,15 @@
 ", cukup buat sekitar {0} bulan": ", yaklaşık {0} aya yeter",
 ", sudah selesai": ", tamamlandı",
 ", mulai {0}": ", başlangıç {0}",
-", minggu ke-{0}": ", {0}. hafta"
+", minggu ke-{0}": ", {0}. hafta",
+"Per hari bulan ini": "Bu ay günlük",
+"Kira-kira masuk {0}": "{0} beklenen gelir, yaklaşık",
+"Harga yang kamu bayar turun": "Ödediğin fiyatlar düştü",
+"Harga yang kamu bayar naik": "Ödediğin fiyatlar arttı",
+"Setahun, dari {0} tempat yang sama": "Yıllık, aynı {0} yerden",
+"Keluar lebih banyak dari masuk": "Giren paradan fazlası çıktı",
+"Pemasukan yang tersisa": "Gelirden kalan",
+"Rata-rata {0} bulan penuh": "{0} tam ayın ortalaması",
+"Di {0} tempat": "{0} yerde",
+", tanpa nama tempat": ", yer adı olmayan"
 }

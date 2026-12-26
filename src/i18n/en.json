@@ -5821,5 +5821,15 @@
 ", cukup buat sekitar {0} bulan": ", enough for about {0} months",
 ", sudah selesai": ", finished",
 ", mulai {0}": ", starts {0}",
-", minggu ke-{0}": ", week {0}"
+", minggu ke-{0}": ", week {0}",
+"Per hari bulan ini": "Per day this month",
+"Kira-kira masuk {0}": "Expected income in {0}, roughly",
+"Harga yang kamu bayar turun": "The prices you pay went down",
+"Harga yang kamu bayar naik": "The prices you pay went up",
+"Setahun, dari {0} tempat yang sama": "Per year, from the same {0} places",
+"Keluar lebih banyak dari masuk": "More went out than came in",
+"Pemasukan yang tersisa": "Income left over",
+"Rata-rata {0} bulan penuh": "Average of {0} full months",
+"Di {0} tempat": "At {0} places",
+", tanpa nama tempat": ", without a place name"
 }
