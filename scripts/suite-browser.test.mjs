@@ -57,7 +57,7 @@ describe('bacaDaftar', () => {
 
   it('menerima daftar repo', () => {
     const daftar = daftarRepo();
-    expect(idKelompok(daftar)).toEqual([1, 2, 3]);
+    expect(idKelompok(daftar)).toEqual([1, 2, 3, 4]);
     for (const id of idKelompok(daftar)) expect(rencanaKelompok(daftar, id, 'webkit', 'b').length).toBeGreaterThan(0);
   });
 });

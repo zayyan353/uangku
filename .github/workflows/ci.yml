@@ -121,7 +121,7 @@ jobs:
           echo "hanya_dokumen=$hasil" >> "$GITHUB_OUTPUT"
 
   browser:
-    name: Tes browser ${{ matrix.browser }} (${{ matrix.kelompok }}/3)
+    name: Tes browser ${{ matrix.browser }} (${{ matrix.kelompok }}/4)
     needs: [test-and-build, perubahan]
     if: github.event_name != 'pull_request' || needs.perubahan.outputs.hanya_dokumen != 'true'
     runs-on: ubuntu-latest
@@ -132,7 +132,7 @@ jobs:
         # WebKit adalah mesin Safari (bukan Safari macOS/iOS sungguhan).
         browser: [chromium, firefox, webkit]
         # Kelompok suite tes browser; harus sama dengan id kelompok di tests/daftar-suite.json.
-        kelompok: [1, 2, 3]
+        kelompok: [1, 2, 3, 4]
     steps:
       - name: Ambil kode
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

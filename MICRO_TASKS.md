@@ -4901,6 +4901,14 @@ run tersusul push yang lebih baru di branch yang sama.
     *Belum terbukti:* tidak ada tes otomatis yang menjaga kedua skrip tetap ada.
     Hanya dicoba di Windows dengan Node 24.
 
+- [x] **MW-407 — Tes browser CI dibagi empat kelompok** (S)
+  Kelompok 3 sudah makan 24–27 dari batas 30 menit di Firefox dan WebKit. Di run 51988146686 (PR #547) mirror Ubuntu
+  lambat 6 menit, sehingga job WebKit 3/3 dibatalkan batas waktunya tanpa satu pun tes gagal. `cashflow_browser.py`
+  (±15 menit) sekarang satu kelompok sendiri, dan empat suite bank pindah ke kelompok 2. Kelompok terlama jadi ±15 menit.
+  Suite, urutan, dan argumennya tidak berubah.
+  *Tes:* `src/lib/ciWorkflow.test.ts` (tidak diubah) tetap memastikan setiap suite jalan tepat sekali per mesin, dengan
+  urutan yang sama.
+
 - [x] **MW-142 — Tes: varian HP `source_browser.py` dan satu daftar suite**
   - [x] **a.** (S) Jalankan `python tests/source_browser.py --mobile` di CI.
     *Selesai:* seperti di `LOCAL_WORKFLOW.md:75`, kedua job tes browser
