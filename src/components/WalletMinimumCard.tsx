@@ -6,6 +6,7 @@ import { removeWalletMinimum, setWalletMinimum, walletMinimumInput, walletMinimu
 import { useWalletMinimums } from '../hooks/useWalletMinimums';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import PartStart from './PartStart';
 
 interface Props { demo: boolean; data: SourceDocument; postings?: PostingContext }
 
@@ -82,7 +83,7 @@ function WalletMinimumBody({ data, postings }: Omit<Props, 'demo'>) {
     {result.problem && <p className="notice warning" role="alert">{result.problem}</p>}
     {below > 0 && <p className="notice warning" role="alert" data-testid="wallet-minimum-alert">{below} dompet di bawah saldo minimum.</p>}
     {below === 0 && near > 0 && <p className="notice" role="status" data-testid="wallet-minimum-alert">{near} dompet hampir menyentuh saldo minimum.</p>}
-    {store.minimums.length === 0 && !form && !store.error && <p className="stat-foot">Atur saldo yang gak boleh dilewati di satu dompet, misalnya saldo minimum rekening bank. Uangku kasih tanda kalau saldonya di bawah atau mendekati angka itu.</p>}
+    {store.minimums.length === 0 && !form && !store.error && <PartStart><p className="stat-foot">Atur saldo yang gak boleh dilewati di satu dompet, misalnya saldo minimum rekening bank. Uangku kasih tanda kalau saldonya di bawah atau mendekati angka itu.</p></PartStart>}
     {result.rows.length > 0 && <ul className="routine-list wallet-minimum-list" data-testid="wallet-minimum-list">{result.rows.map(row =>
       <li key={row.walletId} className={`wallet-minimum-row is-${row.state}`} data-testid="wallet-minimum-row" data-state={row.state} data-margin={hidden ? undefined : row.margin}>
         <span className="routine-name"><strong>{row.name}</strong><span>Saldo <PrivateAmount value={row.balance} currency={row.currency} />{' · minimum '}<PrivateAmount value={row.minimum} currency={row.currency} /></span></span>

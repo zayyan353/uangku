@@ -1,13 +1,14 @@
 import { useId, useMemo, useState } from 'react';
 import { FoldHeader } from './CashflowOverview';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import HowCounted from './HowCounted';
 import { formatDate, formatMoney, type Currency } from '../lib/finance';
 import { buildMonthlyTrend, trendDifference, type MonthlyTrend } from '../lib/monthlyTrend';
 import { readTrendRange, trendRangeLabel, trendRangeSpan, TREND_RANGES, trendStorage, writeTrendRange, type TrendRange } from '../lib/trendRange';
 import type { SourceDocument } from '../lib/sourceModel';
 import { useReportExclusions } from '../hooks/useReportExclusions';
 import { dateLocale } from '../lib/language';
-import { useFold } from '../hooks/useFold';
+import { useFold, useOwnPage } from '../hooks/useFold';
 
 interface Props { data: SourceDocument; currency: Currency; today: string }
 const monthName = new Intl.DateTimeFormat(dateLocale(), { month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -24,6 +25,7 @@ function MonthlyTrendChart({ trend, category }: { trend: MonthlyTrend; category?
   const series = (month: MonthlyTrend['months'][number]): Array<['income' | 'expense', number | null]> =>
     category ? [['expense', chosen(month)]] : [['income', month.income], ['expense', month.expense]];
   const largest = Math.max(0, ...months.flatMap(month => series(month).map(([, value]) => value ?? 0)));
+  const own = useOwnPage();
   if (largest === 0) return null;
   // Every month is labelled up to 6 months, then every second, third or fourth, so labels keep their room.
   const every = Math.ceil(months.length / 6);
@@ -53,7 +55,7 @@ function MonthlyTrendChart({ trend, category }: { trend: MonthlyTrend; category?
       <polyline className="trend-difference-line" points={points} vectorEffect="non-scaling-stroke" />
     </svg>}
     {!category && <p className="trend-legend" aria-hidden="true"><span className="trend-key income" />Pemasukan<span className="trend-key expense" />Pengeluaran
-      {difference && <><span className="trend-key difference" />Selisih (di atas garis putus-putus berarti pemasukan lebih besar)</>}</p>}
+      {difference && <><span className="trend-key difference" />{own ? 'Selisih' : 'Selisih (di atas garis putus-putus berarti pemasukan lebih besar)'}</>}</p>}
   </div>;
 }
 
@@ -63,6 +65,7 @@ function MonthlyTrendChart({ trend, category }: { trend: MonthlyTrend; category?
  */
 export function MonthlyTrendTable({ trend, category }: { trend: MonthlyTrend; category?: string }) {
   const { hidden } = usePrivacyAmounts();
+  const own = useOwnPage();
   const { currency, months } = trend;
   const chosen = (month: MonthlyTrend['months'][number]) => month.expense === null ? null : month.categories.find(([name]) => name === category)?.[1] ?? 0;
   const largest = Math.max(0, ...months.flatMap(month => category ? [chosen(month) ?? 0] : [month.income ?? 0, month.expense ?? 0]));
@@ -83,7 +86,7 @@ export function MonthlyTrendTable({ trend, category }: { trend: MonthlyTrend; ca
           {category ? cell('category', chosen(month)) : <>{cell('income', month.income)}{cell('expense', month.expense)}</>}
         </tr>)}</tbody>
       </table></div></>}
-    <p className="field-help trend-caption">{category ? `Hanya pengeluaran “${category}” yang terkonfirmasi di rekening dan e-wallet ${currency}.` : `Hanya yang terkonfirmasi di rekening dan e-wallet ${currency}, tanpa pindah uang antar dompetmu.`} Catatan “Perlu dicek” belum ikut.{!empty && !hidden && (category ? ' Panjang batang dibandingkan dengan bulan terbesar kategori ini.' : ' Panjang batang dibandingkan dengan angka terbesar di tabel ini.')}{tooLarge && ' “Terlalu besar” berarti jumlah bulan itu melampaui batas hitung aplikasi.'}{trend.undatedPostings > 0 && ` ${trend.undatedPostings} catatan tanpa tanggal tidak masuk bulan mana pun.`}</p>
+    <HowCounted>{own && !category && <p>Garis di bawah grafik adalah selisihnya. Di atas garis putus-putus berarti pemasukan lebih besar.</p>}<p className="field-help trend-caption">{category ? `Hanya pengeluaran “${category}” yang terkonfirmasi di rekening dan e-wallet ${currency}.` : `Hanya yang terkonfirmasi di rekening dan e-wallet ${currency}, tanpa pindah uang antar dompetmu.`} Catatan “Perlu dicek” belum ikut.{!empty && !hidden && (category ? ' Panjang batang dibandingkan dengan bulan terbesar kategori ini.' : ' Panjang batang dibandingkan dengan angka terbesar di tabel ini.')}{tooLarge && ' “Terlalu besar” berarti jumlah bulan itu melampaui batas hitung aplikasi.'}{trend.undatedPostings > 0 && ` ${trend.undatedPostings} catatan tanpa tanggal tidak masuk bulan mana pun.`}</p></HowCounted>
   </>;
 }
 
@@ -91,10 +94,11 @@ export function MonthlyTrendTable({ trend, category }: { trend: MonthlyTrend; ca
 export function MonthlyTrendView({ trend, category, onCategory }: { trend: MonthlyTrend; category: string; onCategory: (category: string) => void }) {
   // A category that left the window (other currency, new month) falls back to the totals.
   const active = trend.categories.includes(category) ? category : '';
+  const own = useOwnPage();
   return <>
     {trend.categories.length > 0 && <label className="field trend-category"><span className="field-label">Kategori</span>
       <select className="select-input" aria-label="Kategori tren" value={active} onChange={event => onCategory(event.target.value)}>
-        <option value="">Semua pemasukan dan pengeluaran</option>
+        <option value="">{own ? 'Semua' : 'Semua pemasukan dan pengeluaran'}</option>
         {trend.categories.map(name => <option key={name} value={name}>{name}</option>)}
       </select></label>}
     <MonthlyTrendTable trend={trend} category={active || undefined} />

@@ -582,7 +582,7 @@ def run_new_look(browser, args, output, mobile):
         assert page.evaluate('location.hash') == '#/rencana'
         rows = page.get_by_test_id('plan-row')
         count = rows.count()
-        others = int(page.get_by_test_id('plan-more').inner_text().split()[0])
+        others = int(re.search(r'\d+', page.get_by_test_id('plan-more').inner_text()).group())
         assert count + others == 42, (count, others)
         page.reload(wait_until='networkidle')
         expect(title(page)).to_have_text('Rencana')
@@ -1000,6 +1000,19 @@ def run_quick_sheet(browser, args, output, mobile):
         context.close()
 
 
+SMALL_TEXT_JS = """root => [...root.querySelectorAll('*')].filter(item => item.offsetParent && !item.closest('svg, option')
+  && [...item.childNodes].some(node => node.nodeType === 3 && node.data.trim()) && parseFloat(getComputedStyle(item).fontSize) < 13)
+  .map(item => `${item.innerText.trim().slice(0, 40)} ${getComputedStyle(item).fontSize} ${item.className}`)"""
+
+
+LONG_TEXT_JS = """root => [...root.querySelectorAll('p')].filter(item => item.offsetParent && !item.closest('form, .how-counted'))
+  .map(item => item.innerText.trim().replace(/\\s+/g, ' ')).filter(text => text.length > 160)"""
+
+
+EVERY_CURRENCY = {'kartu-kredit', 'jatuh-tempo', 'tabungan', 'utang', 'patungan', 'semester', 'acara', 'aturan-nabung', 'tantangan-52',
+                  'tempat-sering', 'harga-per-pakai', 'jam-kerja', 'pantau-tempat'}
+
+
 def run_plan(browser, args, output, mobile):
     """MW-372: every row of Rencana opens its card on a page of its own, with an address that survives a reload; Back and
     the link above return to the same place in the list."""
@@ -1020,21 +1033,38 @@ def run_plan(browser, args, output, mobile):
         page.evaluate("() => localStorage.setItem('uangku:new-look:v1', 'on')")
         open_address('#/rencana')
         expect(title(page)).to_have_text('Rencana')
-        # MW-376: nothing is set up in this fixture, so only what works by itself has a row; the rest waits by name.
+        # MW-376: nothing is set up in this fixture, so only what works by itself has a row; the rest is behind the last one.
         more = page.get_by_test_id('plan-more')
         assert page.get_by_test_id('plan-group').evaluate_all('items => items.map(item => item.dataset.group)') == ['bulan', 'laporan']
         expect(page.get_by_test_id('plan-row')).to_have_count(12)
-        expect(more).to_have_text('30 fitur lain')
+        expect(more).to_contain_text('30 lagi')
         page.screenshot(path=str(output / f'{label}-plan-list.png'), full_page=False)
         page.evaluate("() => addEventListener('pointerdown', event => { if (event.target.closest('[data-plan]')) window.__pressedAt = scrollY; }, true)")
         rows = page.get_by_test_id('plan-row')
+        names = lambda items: items.evaluate_all('items => items.map(item => [item.dataset.plan, item.querySelector("strong").innerText.trim()])')
+        shown = names(rows)
+        # MW-390: the rest has a page of its own, by what each part is good for, in the rows of Hari ini.
+        needs = page.get_by_test_id('plan-needs')
         more.click()
-        expect(more).to_have_attribute('aria-expanded', 'true')
+        expect(title(page)).to_have_text('Fitur lain')
+        assert page.evaluate('() => [location.hash, scrollY]') == ['#/rencana/lain', 0]
+        expect(needs).to_have_attribute('data-ready', 'true')
+        assert page.get_by_test_id('plan-need').evaluate_all('items => items.map(item => item.getAttribute("aria-label"))') == \
+            ['Biar gak boros', 'Buat nabung', 'Tagihan, gaji, dan utang', 'Kuliah dan jalan-jalan', 'Lihat lebih dalam']
+        assert needs.locator('.today-row-name > span').evaluate_all('items => items.every(item => item.innerText.trim().length > 1)')
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow on Fitur lain'
         page.screenshot(path=str(output / f'{label}-plan-more.png'), full_page=True)
-        plans = listing.locator('[data-plan]').evaluate_all('items => items.map(item => [item.dataset.plan, (item.querySelector("strong") ?? item).innerText.trim()])')
-        assert len(plans) == 42, len(plans)
-        for plan, name in plans:
-            row = listing.locator(f'[data-plan="{plan}"]')
+        rest = names(page.get_by_test_id('plan-other'))
+        expect(page.get_by_test_id('plan-back')).to_have_text('Rencana')
+        page.get_by_test_id('plan-back').click()
+        plans = [*((plan, name, listing) for plan, name in shown), *((plan, name, needs) for plan, name in rest)]
+        assert (len(shown), len(rest)) == (12, 30), (shown, rest)
+        starts = {}
+        for plan, name, home in plans:
+            if home is needs and not needs.is_visible():
+                more.click()
+                expect(needs).to_have_attribute('data-ready', 'true')
+            row = home.locator(f'[data-plan="{plan}"]')
             row.click()
             expect(title(page)).to_have_text(name)
             expect(detail).to_have_attribute('data-plan', plan)
@@ -1043,15 +1073,58 @@ def run_plan(browser, args, output, mobile):
             assert len(text) > 20, (plan, text)
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), f'Horizontal page overflow on {plan}'
             assert detail.locator('.fold-toggle[aria-expanded="false"]').count() == 0, f'{plan} is still folded'
+            # MW-391: no box inside the page, the title once, and nothing smaller than 13px.
+            card = detail.locator(':scope > :first-child')
+            assert card.evaluate('item => parseFloat(getComputedStyle(item).borderTopWidth) + parseFloat(getComputedStyle(item).paddingTop)') == 0, f'{plan} is still in a box'
+            assert name not in detail.locator('h2, h3').evaluate_all('items => items.filter(item => item.offsetParent).map(item => item.innerText.trim())'), f'{plan} says its title twice'
+            tiny = detail.evaluate(SMALL_TEXT_JS)
+            assert not tiny, (plan, tiny[:5])
+            # MW-394: the currencies are in the header, on the line of the link back, and only where the page follows them.
+            tabs = page.locator('.page-header .currency-tabs')
+            assert page.locator('.currency-toolbar .currency-tabs').count() == 0 and tabs.count() == (plan not in EVERY_CURRENCY), plan
+            if mobile and tabs.count():
+                edges = page.locator('.page-header :is(.plan-back, .currency-tabs)').evaluate_all('items => items.map(item => { const box = item.getBoundingClientRect(); return [box.top, box.bottom, box.left, box.right]; })')
+                assert edges[0][0] < edges[1][1] and edges[1][0] < edges[0][1] and edges[0][3] <= edges[1][2] and edges[1][3] <= 391, (plan, edges)
+            # MW-393: what is on the page is short; how it is counted is folded under one line.
+            assert detail.locator('.how-counted[open]').count() == 0, plan
+            long = detail.evaluate(LONG_TEXT_JS)
+            assert not long or plan == 'kebutuhan' and 'Belum ada pemasukan' in long[0], (plan, long)
+            # MW-392: with nothing in it yet, one sentence and one button as wide as the page.
+            if detail.get_by_test_id('part-start').count():
+                wide = detail.locator('.part-start ~ .button, .part-start ~ .fi-investment-actions > .button')
+                starts[plan] = wide.count()
+                if starts[plan]:
+                    size = wide.first.evaluate('item => [item.offsetHeight, item.offsetWidth]')
+                    assert size[0] >= 56 and size[1] >= min(420, detail.evaluate('item => item.clientWidth')), (plan, size)
+            # A part that is not in use yet leads back to the page it came from.
+            expect(page.get_by_test_id('plan-back')).to_have_text('Rencana' if home is listing else 'Fitur lain')
             page.get_by_test_id('plan-back').click()
-            expect(listing).to_be_visible()
+            expect(home).to_be_visible()
             settle(page)
             # Where the row was pressed, which Playwright may first have scrolled out from under the bottom menu.
             assert page.evaluate('() => Math.abs(scrollY - window.__pressedAt)') <= 2, plan
+        # Without spending in the months before there is nothing to save on yet, and places come from recorded locations.
+        assert len(starts) == 17 and [plan for plan, buttons in starts.items() if not buttons] == ['target-hemat', 'tempat-sering'], starts
+        open_address('#/rencana/aman')
+        how = detail.get_by_test_id('how-counted')
+        expect(how.locator('p').first).to_be_hidden()
+        how.locator('summary').click()
+        expect(how.locator('p').first).to_be_visible()
+        # A part that needs another one first leads there.
+        open_address('#/rencana/aturan-nabung')
+        detail.get_by_role('link', name='Buat target tabungan').click()
+        expect(title(page)).to_have_text('Target tabungan')
+        page.go_back()
+        expect(title(page)).to_have_text('Aturan nabung')
+        page.get_by_test_id('plan-back').click()
+        expect(needs).to_be_visible()
+        # From Fitur lain the way back is still where the list was left.
+        page.get_by_test_id('plan-back').click()
+        expect(listing).to_be_visible()
         # An address of its own, and the browser's Back.
         open_address('#/rencana/anggaran')
         expect(title(page)).to_have_text('Anggaran')
-        expect(detail.locator('.category-panel')).to_be_visible()
+        expect(detail.get_by_test_id('budget-page')).to_be_visible()
         # Only a page that reads a month has the month control.
         expect(page.locator('.month-stepper')).to_have_count(1)
         page.screenshot(path=str(output / f'{label}-plan-detail.png'), full_page=False)
@@ -1077,8 +1150,8 @@ def run_plan(browser, args, output, mobile):
         expect(figure('anggaran')).to_contain_text('Sisa')
         assert abs(page.locator('[data-plan="anggaran"] .plan-bar').evaluate('bar => bar.value') - 0.625) < 0.001
         expect(figure('anggaran-mingguan')).to_contain_text('Lewat')
-        # Set up now, so it left the button and joined its group.
-        expect(more).to_have_text('29 fitur lain')
+        # Set up now, so it left Fitur lain and joined its group.
+        expect(more).to_contain_text('29 lagi')
         expect(page.locator('[data-group="bulan"] [data-plan="anggaran-mingguan"]')).to_have_count(1)
         expect(page.locator('[data-plan="anggaran-mingguan"] .plan-bar')).to_have_class('plan-bar is-over')
         page.screenshot(path=str(output / f'{label}-plan-figures.png'), full_page=False)
@@ -1129,9 +1202,261 @@ def run_plan(browser, args, output, mobile):
         expect(page.locator('.plan-bar')).to_have_count(0)
         assert page.evaluate('() => localStorage.getItem("uangku:v1")') == raw
         assert not errors, errors
-        return {'name': f'{label}-plan', 'status': 'passed', 'checks': [f'MW-372 {len(plans)} rows open their card', 'address and Back', 'same place in the list', 'MW-373 to MW-375 figures and bars', 'the same amount in the row and on its page', 'MW-376 other features', 'MW-382 straight bars and amounts']}
+        return {'name': f'{label}-plan', 'status': 'passed', 'checks': [f'MW-372 {len(plans)} rows open their card', 'address and Back', 'same place in the list', 'MW-373 to MW-375 figures and bars', 'the same amount in the row and on its page', 'MW-390 other features by need', 'MW-382 straight bars and amounts']}
     except Exception:
         page.screenshot(path=str(output / f'{label}-plan-failure.png'), full_page=False)
+        raise
+    finally:
+        context.close()
+
+
+def run_budget(browser, args, output, mobile):
+    """MW-395: Anggaran says what is left as one figure, the same as its row on Rencana, then the categories with a limit
+    by themselves. A row opens to its pace and the way to its transactions."""
+    label = 'mobile' if mobile else 'desktop'
+    context, page, raw = open_context(browser, mobile, main_fixture())
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    figure, rows = page.get_by_test_id('budget-figure'), page.get_by_test_id('budget-row')
+
+    def show(address):
+        page.evaluate('address => { location.hash = address; }', address)
+        page.reload(wait_until='networkidle')
+
+    try:
+        page.clock.set_fixed_time('2026-10-25T09:00:00Z')
+        page.goto(args.url, wait_until='networkidle')
+        page.evaluate("() => localStorage.setItem('uangku:new-look:v1', 'on')")
+        show('#/rencana/anggaran')
+        # Without a limit it says what went out, and the first thing to press is setting one.
+        expect(figure).to_have_attribute('data-amount', '1180000')
+        expect(page.locator('.plan-hero-label')).to_have_text('Keluar')
+        expect(page.locator('.plan-hero progress')).to_have_count(0)
+        assert rows.evaluate_all('items => items.every(item => item.dataset.state === "open")')
+        page.get_by_role('button', name='Pasang batas', exact=True).first.click()
+        expect(page.get_by_role('dialog')).to_be_visible()
+        page.keyboard.press('Escape')
+        expect(page.get_by_role('dialog')).to_have_count(0)
+        names = rows.evaluate_all('items => items.map(item => item.dataset.category)')
+        spent = rows.evaluate_all('items => items.map(item => Number(item.querySelector("[data-testid=budget-left]").dataset.amount))')
+        # One category well within its limit, one nearly through it, one past it.
+        limits = {names[0]: spent[0] * 2, names[1]: spent[1] * 10 // 9, names[2]: spent[2] // 2}
+        page.evaluate("limits => localStorage.setItem('uangku:budgets:v1', JSON.stringify({ IDR: limits }))", limits)
+        show('#/rencana')
+        shown = page.locator('[data-plan="anggaran"] [data-testid="plan-figure"]').get_attribute('data-amount')
+        page.locator('[data-testid="plan-row"][data-plan="anggaran"]').click()
+        expect(figure).to_have_attribute('data-amount', shown)
+        assert abs(sum(limits.values()) - sum(spent[:3])) == int(shown), (limits, spent, shown)
+        assert rows.evaluate_all('items => items.slice(0, 3).map(item => item.dataset.state)') == ['within', 'near', 'over']
+        expect(rows.nth(1)).to_contain_text('hampir habis')
+        expect(rows.nth(2).get_by_test_id('budget-left')).to_contain_text('Lewat')
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow on Anggaran'
+        page.screenshot(path=str(output / f'{label}-budget.png'), full_page=True)
+        # The bar runs under its row, not over the words.
+        assert rows.first.evaluate("""item => item.querySelector('.plan-bar').getBoundingClientRect().top >= item.querySelector('.today-row-name').getBoundingClientRect().bottom""")
+        rows.first.locator('summary').click()
+        expect(rows.first.get_by_test_id('category-pace')).to_be_visible()
+        rows.first.get_by_role('button', name='Lihat transaksi').click()
+        expect(title(page)).to_have_text('Transaksi')
+        page.go_back()
+        expect(title(page)).to_have_text('Anggaran')
+        # Hidden amounts hide the bars too, which would say the share.
+        page.evaluate("() => localStorage.setItem('uangku:privacy:v1', 'on')")
+        page.reload(wait_until='networkidle')
+        expect(figure).to_be_visible()
+        expect(page.locator('.budget-page .plan-bar')).to_have_count(0)
+        assert figure.get_attribute('data-amount') is None
+        seen = page.get_by_test_id('budget-page').inner_text()
+        assert not re.search(r'\d{3}', seen), seen
+        assert not errors, errors
+        return {'name': f'{label}-budget', 'status': 'passed', 'checks': ['MW-395 budget page']}
+    finally:
+        context.close()
+
+
+def run_bills(browser, args, output, mobile):
+    """MW-396: safe to spend, recurring bills and the balance forecast each open with their one figure. A line with nothing
+    in it is left out, and a bill opens to the rest, where it can be marked as a subscription."""
+    label = 'mobile' if mobile else 'desktop'
+    wallet = WALLETS[0]
+    base = {'type': 'expense', 'walletId': wallet[0]}
+    rows = [{**base, 'id': f'net-{month}', 'date': f'2026-{month:02d}-12', 'amount': 33_000, 'category': 'Internet & pulsa', 'note': 'Synthetic internet'} for month in range(7, 12)]
+    rows += [{**base, 'id': f'pay-{month}', 'type': 'income', 'date': f'2026-{month:02d}-03', 'amount': 900_000, 'category': 'Gaji', 'note': 'Synthetic salary'} for month in range(7, 13)]
+    context, page, raw = open_context(browser, mobile, ledger(rows, [wallet]))
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    amount = lambda name: page.get_by_test_id(name).get_attribute('data-amount')
+
+    def show(plan):
+        page.evaluate('plan => { location.hash = `#/rencana/${plan}`; }', plan)
+        page.reload(wait_until='networkidle')
+        expect(page.get_by_test_id('plan-detail')).to_have_attribute('data-plan', plan)
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), f'Horizontal page overflow on {plan}'
+
+    try:
+        page.clock.set_fixed_time('2026-12-10T09:00:00Z')
+        page.goto(args.url, wait_until='networkidle')
+        page.evaluate("() => localStorage.setItem('uangku:new-look:v1', 'on')")
+        show('aman')
+        lines = page.locator('.safe-spend .forecast-steps > div')
+        expect(lines).to_have_count(2)
+        free = int(amount('safe-free'))
+        assert int(amount('safe-balance')) == free and int(amount('safe-per-day')) <= free // 22, free
+        page.evaluate("template => localStorage.setItem('uangku:templates:v1', template)",
+                      json.dumps([{'id': 't1', 'name': 'Synthetic rent', 'type': 'expense', 'walletId': wallet[0], 'currency': 'IDR', 'category': 'Tagihan', 'note': '', 'amount': 50_000, 'dueDay': 20}], separators=(',', ':')))
+        show('aman')
+        expect(lines).to_have_count(3)
+        assert int(amount('safe-free')) == free - 50_000
+        page.screenshot(path=str(output / f'{label}-safe.png'), full_page=True)
+        show('rutin')
+        # The owner's own routines first, then what the history shows.
+        expect(page.get_by_test_id('monthly-routines')).to_contain_text('Synthetic rent')
+        assert amount('recurring-yearly-total') == str(33_000 * 12)
+        bills = page.get_by_test_id('recurring-open')
+        assert bills.evaluate_all('items => items.map(item => item.dataset.type)') == ['expense', 'income']
+        expect(bills.first.locator('.recurring-mark')).to_be_hidden()
+        bills.first.locator('summary').click()
+        # Ticked only once it is saved, so not `check`, which wants to see it at once.
+        bills.first.get_by_label('Ini langganan').click()
+        expect(bills.first.get_by_label('Ini langganan')).to_be_checked()
+        expect(page.get_by_test_id('recurring-subscriptions')).to_have_attribute('data-amount', str(33_000 * 12))
+        page.screenshot(path=str(output / f'{label}-bills.png'), full_page=True)
+        page.reload(wait_until='networkidle')
+        expect(page.get_by_test_id('recurring-subscriptions')).to_be_visible()
+        show('perkiraan-saldo')
+        # The rent and the internet bill are still to come this month.
+        assert int(amount('forecast-total')) == int(amount('forecast-balance')) - int(amount('forecast-expense')), 'forecast'
+        assert int(amount('forecast-expense')) == 83_000 and page.get_by_test_id('forecast-income').count() == 0
+        page.screenshot(path=str(output / f'{label}-forecast.png'), full_page=True)
+        # MW-398a: the short reports lead with their figure too.
+        for plan, figure, value in [('rasio-tabungan', 'savings-rate-average', 96), ('tempat-teratas', 'top-merchants-total', 33_000 * 5), ('biaya-harian', 'daily-cost-now', 0), ('perkiraan-pemasukan', 'income-forecast-total', 900_000)]:
+            show(plan)
+            lead = page.locator('.plan-detail .plan-hero-figure').first
+            expect(lead).to_have_attribute('data-testid', figure)
+            assert int(lead.get_attribute('data-amount')) == value, (plan, lead.get_attribute('data-amount'))
+        # MW-398b: a report with a chart says its figure above it, and a picked day opens right under the calendar.
+        show('kalender')
+        assert amount('spending-calendar-summary') == str(33_000 * 5)
+        page.locator('.spending-day[aria-label*="12 Nov 2026"]').click()
+        expect(page.locator('.spending-details')).to_contain_text('Synthetic internet')
+        order = page.locator('.spending-details, [data-testid="spending-pattern"]').evaluate_all('items => items.map(item => item.className)')
+        assert order[0] == 'spending-details' and len(order) == 2, order
+        show('rekap-mingguan')
+        assert page.locator('.plan-hero-figure').get_attribute('data-testid') == 'recap-total' and amount('recap-total') == '0'
+        page.locator('.recap-week[data-total="33000"]').last.click()
+        expect(page.get_by_test_id('recap-total')).to_have_attribute('data-amount', '33000')
+        show('rekap-bulanan')
+        assert amount('monthly-recap-expense') == '33000'
+        # MW-399: what is left leads, in and out are its two bars, and the balance adds up below.
+        page.evaluate("() => { location.hash = '#/rencana'; }")
+        left = page.locator('[data-plan="arus"] [data-testid="plan-figure"]')
+        expect(left).to_have_attribute('data-amount', '900000')
+        show('arus')
+        assert amount('cashflow-purpose-net') == '900000' and page.locator('.plan-hero-label').inner_text() == 'Sisa'
+        assert page.locator('.flow-bars .plan-bar').evaluate_all('bars => bars.map(bar => bar.value)') == [1, 0]
+        assert int(amount('cashflow-opening')) + int(amount('cashflow-inflow')) - int(amount('cashflow-outflow')) == int(amount('cashflow-closing'))
+        page.get_by_role('button', name='Bulan sebelumnya').click()
+        expect(page.get_by_test_id('cashflow-expense-total')).to_have_attribute('data-amount', '33000')
+        assert abs(page.locator('.flow-bars .plan-bar').last.evaluate('bar => bar.value') - 33_000 / 900_000) < 0.001
+        expect(page.get_by_test_id('purpose-previous')).to_have_attribute('data-income', '900000')
+        page.screenshot(path=str(output / f'{label}-cashflow.png'), full_page=True)
+        show('tren')
+        fields = page.locator('.monthly-trend .field').evaluate_all('items => items.map(item => Math.round(item.getBoundingClientRect().top))')
+        assert len(fields) == 2 and fields[0] == fields[1], fields
+        page.evaluate("() => localStorage.setItem('uangku:privacy:v1', 'on')")
+        for plan, figure in [('aman', 'safe-per-day'), ('rutin', 'recurring-yearly-total'), ('perkiraan-saldo', 'forecast-total'), ('arus', 'cashflow-purpose-net')]:
+            show(plan)
+            expect(page.locator('.plan-detail progress')).to_have_count(0)
+            expect(page.get_by_test_id(figure)).to_be_visible()
+            assert amount(figure) is None and not re.search(r'\d', page.get_by_test_id(figure).inner_text()), plan
+        assert not errors, errors
+        return {'name': f'{label}-bills', 'status': 'passed', 'checks': ['MW-396 safe to spend, bills, forecast']}
+    finally:
+        context.close()
+
+
+FILLED = {
+    'uangku:savings-goals:v1': [{'id': 'g1', 'name': 'Synthetic ticket', 'currency': 'IDR', 'target': 2_500_000, 'saved': 900_000, 'startMonth': '2026-09', 'dueOn': '2027-06-01'},
+                                {'id': 'g2', 'name': 'Synthetic laptop', 'currency': 'IDR', 'target': 300_000, 'saved': 300_000, 'startMonth': '2026-05', 'dueOn': '2026-10-01'}],
+    'uangku:debts:v1': [{'id': 'd1', 'name': 'Synthetic paylater', 'currency': 'IDR', 'installment': 150_000, 'total': 12, 'paid': 2, 'dueDay': 28, 'firstMonth': '2026-08'}],
+    'uangku:challenge-52:v1': {'currency': 'IDR', 'unit': 1_000, 'start': '2026-08-03', 'done': 9},
+    'uangku:friend-splits:v1': [{'id': 's1', 'title': 'Synthetic dinner', 'date': '2026-10-02', 'currency': 'IDR', 'total': 90_000, 'payer': '',
+                                 'shares': [{'name': '', 'amount': 30_000, 'settled': False}, {'name': 'Synthetic one', 'amount': 30_000, 'settled': False}, {'name': 'Synthetic two', 'amount': 30_000, 'settled': True}]}],
+    'uangku:events:v1': [{'id': 'e1', 'name': 'Synthetic trip', 'from': '2026-10-01', 'to': '2026-10-20', 'excluded': []}],
+    'uangku:emergency-fund:v1': {'IDR': {'months': 6, 'wallets': ['bank-a']}},
+    'uangku:credit-cards:v1': [{'walletId': 'bank-a', 'statementDay': 15, 'dueDay': 5}],
+    'uangku:semester-costs:v1': [{'id': 'c1', 'name': 'Synthetic tuition', 'currency': 'IDR', 'amount': 1_200_000, 'dueOn': '2027-02-10', 'lastDueOn': '2026-09-10', 'category': 'Makan & minum'}],
+    'uangku:save-rules:v1': [{'id': 'r1', 'kind': 'habit', 'goalId': 'g1', 'match': 'category', 'value': 'Makan & minum', 'amount': 1_000, 'markedThrough': '2026-10-01'}],
+    'uangku:saving-targets:v1': [{'currency': 'IDR', 'category': 'Makan & minum', 'percent': 20}],
+    'uangku:merchant-watch:v1': [{'id': 'm1', 'name': 'Synthetic cafe', 'keyword': 'synthetic', 'currency': 'IDR', 'limit': 150_000}],
+    'uangku:pay-period:v1': {'startDay': 3}, 'uangku:weekly-budget:v1': {'IDR': 200_000},
+    'uangku:scope-budgets:v1': [{'id': 'b1', 'kind': 'wallet', 'target': 'bank-a', 'currency': 'IDR', 'limit': 2_200_000}],
+    'uangku:portfolio:v1': [{'id': 'p1', 'name': 'Synthetic coin', 'currency': 'IDR', 'price': 15_000, 'priceAsOf': '2026-10-10',
+                             'trades': [{'id': 't1', 'date': '2026-09-01', 'side': 'buy', 'units': 10_000_000_000, 'amount': 1_200_000}]}],
+    'uangku:wallet-interest:v1': [{'walletId': 'bank-a', 'rate': 350, 'tax': 2_000}], 'uangku:wallet-minimum:v1': [{'walletId': 'bank-a', 'minimum': 5_000}],
+    'uangku:cost-per-use:v1': [{'id': 'u1', 'name': 'Synthetic shoes', 'currency': 'IDR', 'price': 300_000, 'bought': '2026-06-01', 'uses': 12}],
+    'uangku:work-hours:v1': {'currency': 'IDR', 'wage': 18_000, 'months': [{'month': '2026-10', 'minutes': 5_190}]},
+}
+FILLED_PLANS = ['tabungan', 'utang', 'patungan', 'acara', 'dana-darurat', 'kartu-kredit', 'semester', 'aturan-nabung', 'tantangan-52', 'target-hemat', 'pantau-tempat', 'gajian',
+                'anggaran-mingguan', 'anggaran-tag', 'portofolio', 'bunga', 'saldo-minimum', 'harga-per-pakai', 'jam-kerja', 'jatuh-tempo']
+
+
+FILLED_FIGURES = {'tabungan': ('goals-total', 1_200_000), 'utang': ('debts-left', 1_500_000), 'dana-darurat': ('emergency-saved', None), 'anggaran-mingguan': ('weekly-budget-left', 200_000 - 20_019),
+                  'gajian': ('pay-period-days', 9), 'tantangan-52': ('challenge-saved', 45_000), 'jam-kerja': ('work-spending', None)}
+
+
+def run_filled(browser, args, output, mobile):
+    """MW-397: every feature with something in it reads as one app: no bullets or boxes, nothing tiny, no long text, bars of
+    one height, and buttons that fit their words."""
+    label = 'mobile' if mobile else 'desktop'
+    spent = [{'id': f'f-{month}-{day}', 'date': f'2026-{month:02d}-{day:02d}', 'type': 'expense', 'walletId': 'bank-a', 'amount': 20_000 + day, 'category': 'Makan & minum', 'note': 'Synthetic cafe'}
+             for month in range(4, 11) for day in (4, 12, 19)]
+    context, page, raw = open_context(browser, mobile, ledger(spent, WALLETS[:3]))
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    detail = page.get_by_test_id('plan-detail')
+    try:
+        page.clock.set_fixed_time('2026-10-25T09:00:00Z')
+        page.goto(args.url, wait_until='networkidle')
+        page.evaluate("""stores => { localStorage.setItem('uangku:new-look:v1', 'on'); for (const [key, value] of Object.entries(stores)) localStorage.setItem(key, JSON.stringify(value)); }""", FILLED)
+        page.evaluate("() => { location.hash = '#/rencana'; }")
+        page.reload(wait_until='networkidle')
+        for plan in FILLED_PLANS:
+            page.evaluate('plan => { location.hash = `#/rencana/${plan}`; }', plan)
+            expect(detail).to_have_attribute('data-plan', plan)
+            assert detail.get_by_test_id('part-start').count() == 0, f'{plan} is still empty'
+            assert detail.get_by_role('alert').count() == 0, (plan, detail.get_by_role('alert').all_inner_texts())
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), f'Horizontal page overflow on {plan}'
+            odd = detail.evaluate("""root => [...root.querySelectorAll('li')].filter(item => item.offsetParent && getComputedStyle(item).display === 'list-item' && getComputedStyle(item).listStyleType !== 'none').length""")
+            assert not odd, f'{plan} has {odd} bullets'
+            tiny, long = detail.evaluate(SMALL_TEXT_JS), detail.evaluate(LONG_TEXT_JS)
+            assert not tiny and not long, (plan, tiny[:3], long[:2])
+            # MW-397b: where one figure sums the page up, it leads.
+            if plan in FILLED_FIGURES:
+                figure, value = FILLED_FIGURES[plan]
+                lead = detail.locator('.plan-hero-figure').first
+                expect(lead).to_have_attribute('data-testid', figure)
+                assert value is None or lead.get_attribute('data-amount') == str(value), (plan, lead.get_attribute('data-amount'))
+            bars = detail.evaluate("root => [...root.querySelectorAll('progress, meter, .weekly-budget-bar, .merchant-track')].filter(item => item.offsetParent).map(item => item.offsetHeight)")
+            assert all(height in (8, 12) for height in bars), (plan, bars)
+            cut = detail.evaluate("root => [...root.querySelectorAll('.button')].filter(item => item.offsetParent && item.scrollWidth > item.clientWidth + 1).map(item => item.innerText)")
+            assert not cut, (plan, cut)
+        # MW-400: a long amount gets smaller letters instead of breaking in the middle, also on the smallest phone.
+        page.evaluate("() => { const goals = JSON.parse(localStorage.getItem('uangku:savings-goals:v1')); goals[0].target = 296494225001; goals[0].saved = 196494225001; localStorage.setItem('uangku:savings-goals:v1', JSON.stringify(goals)); }")
+        page.set_viewport_size({'width': 320, 'height': 640})
+        page.reload(wait_until='networkidle')
+        for plan in ['tabungan', 'dana-darurat', 'utang', 'jam-kerja', 'kekayaan']:
+            page.evaluate('plan => { location.hash = `#/rencana/${plan}`; }', plan)
+            expect(detail).to_have_attribute('data-plan', plan)
+            lead = page.locator('.plan-hero-figure').first.evaluate('item => [item.innerText.trim(), Math.round(item.offsetHeight / parseFloat(getComputedStyle(item).lineHeight)), item.scrollWidth <= item.clientWidth + 1]')
+            assert lead[1] == 1 and lead[2], (plan, lead)
+            assert plan != 'tabungan' or len(lead[0]) >= 18, lead
+        page.screenshot(path=str(output / f'{label}-filled-last.png'), full_page=True)
+        assert page.evaluate('() => localStorage.getItem("uangku:v1")') == raw
+        assert not errors, errors
+        return {'name': f'{label}-filled', 'status': 'passed', 'checks': [f'MW-397 {len(FILLED_PLANS)} filled features']}
+    except Exception:
+        page.screenshot(path=str(output / f'{label}-filled-failure.png'), full_page=True)
         raise
     finally:
         context.close()
@@ -1202,9 +1527,25 @@ def run_money(browser, args, output, mobile):
             expect(dialog).to_have_count(0)
         # The rows below open their page; the menu stays on Dompet and the link above leads back to the same place.
         listed = page.get_by_test_id('plan-list')
+        names = lambda items: items.evaluate_all('items => items.map(item => [item.dataset.plan, item.querySelector("strong").innerText.trim()])')
+        plans = names(listed.get_by_test_id('plan-row'))
+        assert [plan for plan, _ in plans] == ['semua-mata-uang', 'kekayaan', 'grafik-saldo'], plans
+        # MW-390: what is not in use yet has the same kind of page here, with the way back to Dompet.
         page.get_by_test_id('plan-more').click()
-        plans = listed.locator('[data-plan]').evaluate_all('items => items.map(item => [item.dataset.plan, (item.querySelector("strong") ?? item).innerText.trim()])')
-        assert len(plans) == 7, plans
+        expect(title(page)).to_have_text('Fitur lain')
+        assert page.evaluate('location.hash') == '#/rencana/lain-dompet'
+        rest = names(page.get_by_test_id('plan-other'))
+        assert [plan for plan, _ in rest] == ['portofolio', 'bunga', 'saldo-minimum', 'kunci-bulan'], rest
+        # MW-392: three of them have nothing in them yet, so they start with one button; a month can be locked right away.
+        for plan, name in rest:
+            page.locator(f'[data-testid="plan-other"][data-plan="{plan}"]').click()
+            expect(title(page)).to_have_text(name)
+            expect(page.locator('[data-testid="part-start"] ~ .button')).to_have_count(0 if plan == 'kunci-bulan' else 1)
+            page.get_by_test_id('plan-back').click()
+            expect(title(page)).to_have_text('Fitur lain')
+        expect(page.get_by_test_id('plan-back')).to_have_text('Dompet')
+        page.get_by_test_id('plan-back').click()
+        expect(money).to_be_visible()
         page.evaluate("() => addEventListener('pointerdown', event => { if (event.target.closest('[data-plan]')) window.__pressedAt = scrollY; }, true)")
         for plan, name in plans:
             listed.locator(f'[data-plan="{plan}"]').click()
@@ -1490,7 +1831,7 @@ def run_guide_topics(browser, args, output, mobile):
 
 
 # A name on one of these is ours and has to stay whole; a word that needs a second line was cut in the middle.
-CUT_WORDS_JS = """() => [...document.querySelectorAll('.quick-categories button span, .plan-row strong, .today-section h2, .mobile-nav button span')].flatMap(item => {
+CUT_WORDS_JS = """() => [...document.querySelectorAll('.quick-categories button span, .plan-row strong, .plan-needs strong, .today-section h2, .mobile-nav button span')].flatMap(item => {
   const walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT), cut = [];
   for (let node; (node = walker.nextNode());) for (const word of node.data.matchAll(/\\S+/g)) {
     const range = document.createRange(); range.setStart(node, word.index); range.setEnd(node, word.index + word[0].length);
@@ -1530,14 +1871,14 @@ def run_readable(browser, args, output, mobile):
                     assert not result['failures'], (where, result['failures'][:3])
                 page.screenshot(path=str(output / f'readable-{where.replace(" ", "-").replace("#/", "")}.png'), full_page=False)
 
-            for address in ['', 'dompet', 'transaksi', 'rencana']:
+            for address in ['', 'dompet', 'transaksi', 'rencana', 'rencana/lain']:
                 # The hash alone: see `open_address` in run_plan.
                 page.evaluate("address => { location.hash = address && `#/${address}`; }", address)
                 page.reload(wait_until='networkidle')
                 expect(title(page)).to_be_visible()
                 if address == 'rencana':
                     expect(page.get_by_test_id('plan-list')).to_have_attribute('data-ready', 'true')
-                look(f'{mode} {address or "hari-ini"}')
+                look(f'{mode} {address.replace("/", "-") or "hari-ini"}')
                 if address:
                     continue
                 marked = page.locator('.today-day.is-within')
@@ -1639,7 +1980,7 @@ def main():
         try:
             for mobile in [False, True]:
                 # One column keeps the cards as the stylesheet lays them out, so the press case is for wide screens.
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_money, run_history, run_guide_topics, *([run_quick_sheet, run_readable] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_budget, run_bills, run_filled, run_money, run_history, run_guide_topics, *([run_quick_sheet, run_readable] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:

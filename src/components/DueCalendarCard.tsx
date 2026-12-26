@@ -6,6 +6,8 @@ import type { SourceDocument } from '../lib/sourceModel';
 import { useCreditCards } from '../hooks/useCreditCards';
 import { useDebts } from '../hooks/useDebts';
 import { usePrivacyAmounts } from './PrivacyAmounts';
+import PartStart from './PartStart';
+import HowCounted from './HowCounted';
 
 interface Props { demo: boolean; data: SourceDocument; today: string }
 
@@ -48,7 +50,7 @@ function DueCalendarBody({ data, today }: Omit<Props, 'demo'>) {
     {unreadable.map(part => <p key={part} className="notice warning" role="alert">Isian {part} tersimpan tidak dapat dibaca, jadi tanggalnya belum ikut.</p>)}
     {result.problem && <p className="notice warning" role="alert">{result.problem}</p>}
     {result.events.length === 0
-      ? <p className="stat-foot" data-testid="due-calendar-empty">Belum ada cicilan atau kartu kredit yang jatuh tempo. Isi dulu di “Utang dan cicilan” atau “Kartu kredit”.</p>
+      ? <PartStart go={[{ plan: 'utang', label: 'Catat cicilan' }, { plan: 'kartu-kredit', label: 'Catat kartu kredit' }]}><p className="stat-foot" data-testid="due-calendar-empty">Belum ada cicilan atau kartu kredit yang jatuh tempo. Isi dulu di “Utang dan cicilan” atau “Kartu kredit”.</p></PartStart>
       : <>
         <p className="stat-foot" data-testid="due-calendar-count" data-count={result.events.length}>{result.events.length} tanggal jatuh tempo: sisa cicilan dan tagihan kartu kredit 12 bulan ke depan.</p>
         <ul className="goal-list" data-testid="due-calendar-list">
@@ -57,7 +59,7 @@ function DueCalendarBody({ data, today }: Omit<Props, 'demo'>) {
           </li>)}
         </ul>
         <button type="button" className="button secondary small" onClick={download}>Unduh untuk Kalender iPhone</button>
-        <p className="field-help">Tiap tanggal jadi acara seharian dengan pengingat jam 09.00 sehari sebelumnya.{hidden ? ' Nominal tidak ikut selama nominal disembunyikan.' : ''} Kalau cicilan berubah, unduh lagi; acara lama di kalender tidak terhapus sendiri.</p>
+        <HowCounted label="Soal kalendernya"><p className="field-help">Tiap tanggal jadi acara seharian dengan pengingat jam 09.00 sehari sebelumnya.{hidden ? ' Nominal tidak ikut selama nominal disembunyikan.' : ''} Kalau cicilan berubah, unduh lagi; acara lama di kalender tidak terhapus sendiri.</p></HowCounted>
       </>}
     {message && <p className={`notice ${message.ok ? 'success' : 'warning'}`} role={message.ok ? 'status' : 'alert'} data-testid="due-calendar-message">{message.text}</p>}
   </div>;

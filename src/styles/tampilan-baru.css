@@ -3,8 +3,8 @@
 /* MW-365: tanggal dan satu angka besar di Hari ini. Stabilo hanya untuk angka yang masih aman dipakai. */
 .today-header { align-items: center; margin-bottom: 20px; }
 .today-header .page-title { margin: 0; font-size: calc(var(--text-xl) + 1px); letter-spacing: 0; }
-.today-header .currency-tabs { margin: 0 0 0 auto; }
-.today-header .currency-label { display: none; }
+:is(.today-header, .plan-header) .currency-tabs { margin: 0 0 0 auto; }
+:is(.today-header, .plan-header) .currency-label { display: none; }
 .today-hero { margin-bottom: 32px; }
 .today-hero-label { margin: 0; color: var(--text-muted); font-size: var(--text-xl); font-weight: 400; letter-spacing: 0; }
 .today-figure { position: relative; width: fit-content; max-width: 100%; margin: 4px 0; padding: 0 12px 0 4px; left: -4px; color: var(--text-emphasis, var(--text)); font-size: 68px; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; isolation: isolate; }
@@ -119,10 +119,9 @@ html[data-theme="dark"] .quick-save { background: var(--lime); color: #173b31; }
 .plan-bar.is-over::-moz-progress-bar { background: var(--text-muted); }
 .plan-row strong { color: var(--text); overflow-wrap: break-word; }
 .plan-row svg { flex: none; width: var(--icon-md); height: var(--icon-md); }
-/* MW-376: yang belum pernah diatur, di balik satu tombol. */
-.plan-more { width: 100%; min-height: 52px; border: 1px solid var(--control-border, var(--line)); border-radius: var(--radius-xl); background: transparent; color: var(--text); font: inherit; font-size: var(--text-xl); font-weight: 600; }
-.plan-others { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
-.plan-others button { min-height: 44px; padding: 8px 12px; border: 0; border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--text); font: inherit; font-size: var(--text-base); text-align: left; }
+/* MW-390: "Fitur lain", baris yang sama dengan Hari ini, dikelompokkan menurut gunanya. */
+.plan-detail:has(> .plan-needs) { max-width: none; }
+.plan-needs .is-waiting { visibility: hidden; }
 /* MW-377: Dompet, satu total dan garis enam bulan per mata uang, lalu satu baris per dompet. */
 .money-block { max-width: 760px; margin-bottom: 32px; }
 .money-total { margin: 0; color: var(--text-emphasis, var(--text)); font-size: 36px; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -165,8 +164,177 @@ html[data-theme="dark"] .quick-save { background: var(--lime); color: #173b31; }
 .guide-topic-text { padding: 0 0 20px; font-size: var(--text-xl); line-height: 1.55; overflow-wrap: anywhere; }
 .guide-topic-text > p { margin: 0 0 12px; color: var(--text-muted); }
 .guide-topic-text > :is(.guide-steps, .guide-notes) { font-size: inherit; }
-.plan-detail { display: flex; flex-direction: column; gap: 16px; max-width: 760px; }
+/* Ukuran hurufnya naik lewat token (MW-391), jadi semua isi kartu ikut dan perbandingannya tetap. */
+.plan-detail { --text-xs: 13px; --text-sm: 14px; --text-md: 15px; --text-base: 16px; --text-lg: 17px; --text-xl: 17px; display: flex; flex-direction: column; gap: 16px; max-width: 760px; }
 .plan-detail > * { margin: 0; min-width: 0; }
+/* MW-391: kulit halaman dalam. Kartunya tidak lagi berkotak dan judulnya tidak diulang, karena halamannya sudah tentang
+   itu. */
+html[data-text-size="large"] .plan-detail { --text-xs: 14px; --text-sm: 15px; --text-md: 16px; --text-base: 17px; --text-lg: 18px; --text-xl: 19px; }
+html[data-text-size="larger"] .plan-detail { --text-xs: 15px; --text-sm: 16px; --text-md: 18px; --text-base: 19px; --text-lg: 20px; --text-xl: 21px; }
+.plan-detail .forecast-badge, .plan-detail .routine-panel h2 svg { display: none; }
+.plan-detail .routine-panel h2 { font-size: calc(var(--text-xl) + 3px); }
+.plan-detail .routine-panel .panel-header { margin-bottom: 4px; }
+.plan-detail > .routine-panel { margin-bottom: 16px; }
+.plan-detail .routine-list { gap: 0; }
+.plan-detail .routine-list > li { padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
+.plan-detail .forecast-steps > .is-total { border-bottom: 0; font-weight: 600; }
+.plan-detail .recurring-mark { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; color: var(--text); font-size: var(--text-base); }
+.plan-detail .recurring-mark input { width: 22px; height: 22px; margin: 0; }
+/* MW-395: angka utama satu halaman, lalu barisnya. */
+/* Hurufnya mengecil kalau angkanya panjang atau layarnya sempit, supaya angkanya tidak patah di tengah. */
+.plan-hero { container-type: inline-size; display: grid; gap: 8px; margin-bottom: 32px; }
+.plan-hero > * { margin: 0; }
+.plan-hero-label, .plan-hero-note { color: var(--text-muted); font-size: var(--text-base); }
+.plan-hero-figure { color: var(--text-emphasis, var(--text)); font-size: min(44px, calc(100cqi / (var(--figure-length, 12) * .57))); font-weight: 600; line-height: 1.1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.plan-hero > .plan-bar { grid-area: auto; height: 12px; margin-top: 4px; }
+.budget-page > .spending-pace { margin: -16px 0 32px; }
+.open-row { border-bottom: 1px solid var(--line); }
+.open-row > summary { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto 18px; align-items: center; gap: 8px 12px; min-height: 64px; padding: 8px 0 12px; cursor: pointer; list-style: none; }
+.open-row > summary::-webkit-details-marker { display: none; }
+.open-row > summary > svg { width: var(--icon-md); height: var(--icon-md); color: var(--text-muted); }
+.open-row[open] > summary > svg { transform: rotate(180deg); }
+.open-row .plan-bar { grid-area: 2 / 1 / 3 / -1; }
+.open-row-value { font-size: var(--text-base); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.open-row:is([data-state="near"], [data-state="over"]) .open-row-value { color: var(--warning-text); }
+.open-row-more { display: grid; gap: 16px; padding: 4px 0 20px; color: var(--text-muted); }
+.open-row-more > * { margin: 0; }
+.open-row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.open-row-actions .button { flex: 1 1 140px; }
+.plan-detail .category-budget-note { margin-left: 0; }
+.plan-detail .pace-legend { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 8px; }
+:is(.budget-suggest, .reference-rates) > summary > svg { display: none; }
+.plan-detail :is(.budget-suggest, .reference-rates) > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--text-muted); font-size: var(--text-md); font-weight: 600; list-style: none; }
+.plan-detail :is(.budget-suggest, .reference-rates) > summary::-webkit-details-marker { display: none; }
+.plan-detail :is(.budget-suggest, .reference-rates) > summary > svg { display: block; width: var(--icon-md); height: var(--icon-md); }
+.plan-detail :is(.budget-suggest, .reference-rates)[open] > summary > svg { transform: rotate(180deg); }
+.plan-detail .checkbox-row { align-items: center; min-height: 48px; color: var(--text); font-size: var(--text-base); }
+.plan-detail .checkbox-row input { width: 22px; height: 22px; margin: 0; }
+.budget-start { display: grid; gap: 12px; margin-bottom: 32px; }
+.budget-start p { margin: 0; font-size: 19px; line-height: 1.4; }
+/* MW-397a: fitur yang sudah diisi. Daftarnya satu gaya (tanpa titik dan kotak), tombolnya selebar barisnya, batangnya sama. */
+.plan-detail :is(.goal-list, .saving-target-list, .scope-budget-list, .portfolio-list, .split-shares) { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.plan-detail :is(.goal-list, .routine-list, .portfolio-list, .scope-budget-list) > li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.plan-detail :is(.portfolio-list, .scope-budget-list) > li { display: grid; }
+.plan-detail :is(.goal-list, .routine-list, .portfolio-list, .scope-budget-list, .saving-target-list) > li:last-child { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.plan-detail .goal-list > li > dl { flex: 1 1 100%; }
+.plan-detail .routine-name { flex: 1 1 55%; gap: 4px; }
+.plan-detail .routine-list.goal-list .routine-name, .plan-detail .debt-list .routine-name { flex-basis: 100%; }
+.plan-detail .goal-meter { max-width: none; }
+.plan-detail .challenge-body > .fi-investment-actions > .button { flex: 1 1 auto; }
+.plan-detail .challenge-body > .fi-investment-actions > .button.primary { flex-basis: 100%; min-height: 56px; }
+.plan-detail .routine-name strong { font-size: var(--text-lg); white-space: normal; overflow-wrap: anywhere; }
+.plan-detail .routine-name > span { font-size: var(--text-md); line-height: 1.45; }
+.plan-detail .split-share { padding: 8px 0; border: 0; border-radius: 0; background: transparent; }
+.plan-detail .debt-actions { flex: 1 1 100%; gap: 8px; margin: 0; }
+.plan-detail .debt-actions .button { flex: 1 1 auto; min-width: 120px; margin: 0; }
+.plan-detail .button.ghost { border: 1px solid var(--line); }
+/* Satu-satunya tombol di baris itu duduk di kanan namanya, bukan selebar layar. */
+.plan-detail .debt-actions:has(> .button:only-child) { flex: 0 0 auto; margin-left: auto; }
+.plan-detail .debt-actions > .button:only-child { flex: none; min-width: 0; }
+.plan-detail > section > .button.secondary, .plan-detail > section > div > .button.secondary { display: flex; width: 100%; max-width: 420px; min-height: 52px; margin: 20px 0 0; }
+.plan-detail :is(.weekly-budget-bar, .category-track) { height: 8px; border-radius: var(--radius-pill); background: var(--line); }
+.plan-detail :is(.weekly-budget-fill, .merchant-track .category-fill) { border-radius: var(--radius-pill); background: var(--stabilo); }
+.plan-detail .weekly-budget-bar[data-over="true"] .weekly-budget-fill { background: var(--text-muted); }
+.plan-detail :is(.storage-meter, .emergency-bar, .saving-target-bar) { width: 100%; height: 8px; border: 0; border-radius: var(--radius-pill); background: var(--line); overflow: hidden; appearance: none; }
+.plan-detail :is(.storage-meter, .emergency-bar, .saving-target-bar)::-webkit-progress-bar, .plan-detail .storage-meter::-webkit-meter-bar { border: 0; border-radius: 0; background: var(--line); }
+.plan-detail :is(.storage-meter, .emergency-bar, .saving-target-bar)::-webkit-progress-value, .plan-detail .storage-meter::-webkit-meter-optimum-value { background: var(--stabilo); }
+.plan-detail :is(.storage-meter, .emergency-bar, .saving-target-bar)::-moz-progress-bar, .plan-detail .storage-meter::-moz-meter-bar { background: var(--stabilo); }
+/* MW-398a: laporan pendek: angkanya di atas, barisnya setinggi baris lain, dan batangnya di bawah barisnya. */
+.plan-detail .tab-group { margin: 0 0 16px; }
+.plan-detail .savings-rate-list { gap: 0; }
+.plan-detail .savings-rate-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.plan-detail .savings-rate-month { font-size: var(--text-base); font-weight: 600; }
+.plan-detail .savings-rate-month small { font-weight: 400; }
+.plan-detail .savings-rate-value { font-size: var(--text-base); }
+.plan-detail .savings-rate-bar { grid-area: 2 / 1 / 3 / -1; height: 8px; border-radius: var(--radius-pill); }
+.plan-detail .savings-rate-track { fill: var(--line); }
+.plan-detail .savings-rate-fill { fill: var(--stabilo); }
+.plan-detail .top-merchants-list > li { flex-wrap: nowrap; }
+.plan-detail .top-merchants-rank { min-width: 24px; }
+.plan-detail :is(.income-forecast-row, .income-source-row, .unusual-item, .inflation-places li) { align-items: center; min-height: 52px; padding: 8px 0; border-top: 0; border-bottom: 1px solid var(--line); font-size: var(--text-base); }
+.plan-detail .income-forecast-list { gap: 0; }
+.plan-detail .inflation-heading { margin: 24px 0 4px; font-size: 19px; }
+.plan-detail :is(.income-forecast-recent, .daily-cost-recent) { margin: 0; padding: 12px 0; border-top: 0; }
+/* MW-398b: laporan bergrafik. Satu aksen untuk yang sedang dilihat, dan batangnya sama dengan halaman lain. */
+.plan-detail .monthly-trend > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+.plan-detail .monthly-trend > div > * { grid-column: 1 / -1; min-width: 0; }
+.plan-detail .monthly-trend > div > :is(.trend-range, .trend-category) { grid-column: auto; max-width: none; margin-bottom: 20px; }
+.plan-detail .trend-track { display: none; }
+.plan-detail .trend-table :is(th, td) { padding-block: 12px; font-size: var(--text-base); }
+.plan-detail :is(.spending-range, .custom-report-open, .custom-report-save) { max-width: 420px; margin-bottom: 20px; }
+.plan-detail .recap-week:not([aria-pressed="true"]) .recap-bar-fill { opacity: .45; }
+.plan-detail .recap-days .recap-bar-fill { background: var(--text); }
+.plan-detail .recap-list { margin-bottom: 0; }
+.plan-detail .recap-list li { align-items: center; min-height: 48px; margin: 0; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.plan-detail .recap-list li > span:last-child:not(.stat-foot), .plan-detail .recap-line > span:last-child { font-weight: 600; }
+.plan-detail .spending-pattern-bar { background: var(--line); border-radius: var(--radius-pill); }
+.plan-detail .spending-pattern-bar > span { background: var(--stabilo); border-radius: var(--radius-pill); }
+.plan-detail .spending-pattern-list { gap: 12px; }
+.plan-detail :is(.spending-pattern, .spending-details) { margin-top: 24px; padding-top: 24px; }
+.plan-detail :is(.spending-pattern, .spending-details) h3 { font-size: 19px; }
+.plan-detail .needs-wants-rows { gap: 20px; }
+.plan-detail .needs-wants-head { font-size: var(--text-base); }
+.plan-detail .needs-wants-edit > summary { min-height: 48px; font-size: var(--text-base); }
+.plan-detail .custom-report-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.plan-detail .custom-report-bars { gap: 16px; }
+/* MW-399: uang masuk dan keluar: dua batang di bawah sisanya, lalu baris biasa. */
+.cashflow-page .cashflow-controls { max-width: 420px; margin: 0 0 24px; }
+.flow-bars { display: grid; gap: 16px; margin: 0 0 16px; padding: 0; list-style: none; }
+.flow-bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; font-size: var(--text-base); }
+.flow-bars strong { font-variant-numeric: tabular-nums; }
+.flow-bars .plan-bar { height: 12px; }
+.flow-bars .is-out .plan-bar::-webkit-progress-value { background: var(--text-muted); }
+.flow-bars .is-out .plan-bar::-moz-progress-bar { background: var(--text-muted); }
+.cashflow-page > .today-section { margin-top: 32px; }
+.cashflow-before { display: grid; flex: none; gap: 2px; font-size: var(--text-base); font-variant-numeric: tabular-nums; text-align: right; }
+.cashflow-page .export-strip { margin-top: 32px; padding: 0; border: 0; border-radius: 0; background: transparent; }
+/* MW-400: halaman yang dibuka dari Dompet. */
+.plan-detail .net-worth-row + .net-worth-row { margin-top: 32px; }
+.plan-detail .value-history-list li { min-height: 44px; }
+.plan-detail .net-worth-row { padding: 0; border: 0; }
+.plan-detail .currency-balances dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: 12px 0 24px; }
+.plan-detail .currency-balances dl > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; border-bottom: 1px solid var(--line); }
+.plan-detail .currency-balances :is(dt, dd) { font-size: var(--text-lg); }
+.plan-detail .currency-balances dt { color: var(--text); }
+.plan-detail .reference-total { padding: 0; border: 0; }
+.plan-detail .wallet-balance-controls { display: grid; justify-items: start; gap: 16px; margin-bottom: 8px; }
+.plan-detail .wallet-balance-pick { width: 100%; max-width: 420px; }
+.plan-header:not(.is-inner) { align-items: center; }
+/* MW-394: bulan sebagai satu kendali, bukan tiga kotak terpisah. */
+.plan-header ~ .currency-toolbar .month-stepper { display: flex; gap: 0; width: 100%; max-width: 420px; margin: 0; border-radius: var(--radius-xl); background: var(--surface-raised); }
+.plan-header ~ .currency-toolbar .month-stepper .icon-button { flex: none; width: 48px; height: 48px; border: 0; background: transparent; }
+.plan-header ~ .currency-toolbar .month-stepper .date-pill { flex: 1; justify-content: center; min-width: 0; margin: 0; padding: 0; border: 0; background: transparent; }
+.plan-header ~ .currency-toolbar .month-stepper .date-pill > svg { display: none; }
+.plan-header ~ .currency-toolbar .month-stepper .date-pill select { width: 100%; max-width: none; min-height: 48px; font-size: var(--text-base); font-weight: 600; text-align: center; text-align-last: center; }
+/* MW-393: penjelasan hitungan dilipat di bawah satu baris. */
+.how-counted { margin-top: 12px; color: var(--text-muted); }
+.how-counted > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: var(--text-md); font-weight: 600; cursor: pointer; list-style: none; }
+.how-counted > summary::-webkit-details-marker { display: none; }
+.how-counted > summary svg { flex: none; width: var(--icon-md); height: var(--icon-md); }
+.how-counted[open] > summary svg { transform: rotate(180deg); }
+.how-counted > div { display: grid; gap: 12px; max-width: 60ch; padding: 0 0 8px; }
+.how-counted > div > * { margin: 0; }
+/* MW-392: bagian yang belum diisi: ikonnya, satu kalimat, dan satu tombol selebar layar. */
+.part-start { display: grid; gap: 16px; margin: 8px 0 24px; }
+.part-start .today-row-icon { width: 64px; height: 64px; }
+.part-start .today-row-icon svg { width: var(--icon-lg); height: var(--icon-lg); }
+.part-start p { max-width: 34ch; margin: 0; font-size: 19px; line-height: 1.4; text-wrap: pretty; }
+.plan-detail .part-start ~ .button.secondary, .plan-detail .part-start ~ .fi-investment-actions > .button.secondary { display: flex; width: 100%; max-width: 420px; min-height: 56px; margin: 0; border-color: transparent; background: var(--forest); color: #f7f8f3; font-size: 17px; }
+.plan-detail .part-start ~ .button.secondary ~ .button.secondary { margin-top: 12px; border-color: var(--line); background: transparent; color: var(--text); }
+.part-start ~ .weekly-start-field { margin-top: 32px; }
+html[data-theme="dark"] :is(.part-start + .button.secondary, .part-start ~ .fi-investment-actions > .button.secondary) { background: var(--lime); color: #173b31; }
+.plan-detail > :is(.panel, .currency-balances, .wallet-balance-chart) { padding: 0; border: 0; border-radius: 0; background: transparent; }
+.plan-detail > section > :is(h2.stat-label, #currency-balances-title, .section-heading) { display: none; }
+.plan-detail .stat-value { font-size: 36px; line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.plan-detail .cashflow-overview .stat-value { font-size: 22px; }
+.plan-detail .stat-value.is-empty { font-size: var(--text-lg); letter-spacing: 0; }
+.plan-detail :is(.stat-foot, .field-help) { font-size: var(--text-md); line-height: 1.55; }
+.plan-detail > section > :is(.stat-foot, .field-help) + :is(.stat-foot, .field-help, .button) { margin-top: 12px; }
+.plan-detail .recap-week-label { font-size: var(--text-xs); }
+.plan-detail .forecast-heading { margin: 24px 0 4px; font-size: 19px; }
+.plan-detail .forecast-steps > div { align-items: center; min-height: 52px; padding: 8px 0; border-top: 0; border-bottom: 1px solid var(--line); }
+.plan-detail .forecast-steps dt { color: var(--text); font-size: var(--text-base); }
+.plan-detail :is(.button, .select-input, .field-input) { min-height: 48px; border-radius: var(--radius-xl); font-size: var(--text-base); }
 .plan-back { display: flex; align-items: center; gap: 4px; min-height: 44px; margin: -12px 0 0 -4px; padding: 0; font-size: var(--text-base); }
 @keyframes stabilo { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
@@ -177,7 +345,13 @@ html[data-theme="dark"] .quick-save { background: var(--lime); color: #173b31; }
 }
 @media (max-width: 760px) {
   /* Tombol + di menu bawah sudah mencatat, jadi tombol yang sama di atas tidak diulang. */
-  .today-header .page-actions, .plan-header .page-actions, .today-header .currency-flag { display: none; }
+  .today-header .page-actions, .plan-header .page-actions, :is(.today-header, .plan-header) .currency-flag { display: none; }
+  /* MW-394: di halaman dalam mata uangnya sebaris dengan tombol kembali, jadi judulnya dapat selebar layar. */
+  .plan-header.is-inner { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 16px; }
+  .plan-header.is-inner > div:first-child { display: contents; }
+  .plan-header.is-inner .plan-back { margin: 0 0 0 -4px; }
+  .plan-header.is-inner .page-title { grid-area: 2 / 1 / 3 / -1; margin-top: 8px; }
+  .plan-header.is-inner .currency-tabs { grid-area: 1 / 2; justify-self: end; max-width: 100%; flex-wrap: nowrap; overflow-x: auto; }
 }
 @media (max-width: 370px) {
   .today-figure { font-size: 56px; }
@@ -193,7 +367,8 @@ html[data-theme="dark"] .quick-save { background: var(--lime); color: #173b31; }
 @media (min-width: 761px) and (max-width: 1190px) {
   /* Tanggal, mata uang, dan dua tombol muat di satu baris. */
   .today-header .page-title { white-space: nowrap; }
-  .today-header .currency-flag { display: none; }
+  :is(.today-header, .plan-header) .currency-flag { display: none; }
+  .plan-header :is(.currency-tabs, .page-actions) { flex: none; flex-wrap: nowrap; }
 }
 /* MW-379: iPad mendatar dan laptop, dua kolom. Urutannya sama dengan di HP, dari kiri ke kanan. */
 @media (min-width: 1001px) {
@@ -205,6 +380,8 @@ html[data-theme="dark"] .quick-save { background: var(--lime); color: #173b31; }
   /* Di kolom yang sempit, tombol pengingat turun ke bawah tulisannya. */
   .today-page :is(.backup-reminder, .demo-banner) { flex-wrap: wrap; }
   .today-page .demo-banner-copy { flex-basis: 70%; }
+  .plan-needs { columns: 2; column-gap: 48px; }
+  .plan-needs > .today-section { break-inside: avoid; }
   .history-aside { position: sticky; top: 24px; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius-xl); }
   .history-aside h2 { margin: 0 0 12px; font-size: calc(var(--text-xl) + 3px); font-weight: 600; letter-spacing: 0; }
   .history-aside .filter-fields { display: grid; gap: 8px; }
@@ -220,7 +397,7 @@ html[data-theme="dark"] .quick-save { background: var(--lime); color: #173b31; }
   .today-day.joins-after::before { right: 0; }
   .today-day.is-within .today-day-number { color: HighlightText; forced-color-adjust: none; }
   .today-day.is-today .today-day-number { outline: 2px solid CanvasText; outline-offset: -2px; }
-  :is(.quick-categories, .quick-keys, .plan-others, .history-chips) button, .quick-save, .week-story-open { border: 1px solid ButtonBorder; }
+  :is(.quick-categories, .quick-keys, .history-chips) button, .quick-save, .week-story-open { border: 1px solid ButtonBorder; }
   :is(.quick-categories, .history-kinds) button[aria-pressed="true"] { outline: 3px solid Highlight; outline-offset: -3px; }
   .plan-bar { border: 1px solid CanvasText; background: Canvas; forced-color-adjust: none; }
   .plan-bar::-webkit-progress-bar { background: Canvas; }

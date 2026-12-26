@@ -5,6 +5,9 @@ import { SAVINGS_RATE_RANGES, savingsRates, type SavingsRateMonth, type SavingsR
 import type { SourceDocument } from '../lib/sourceModel';
 import { choiceStorage, readSavingsRateRange, writeSavingsRateRange } from '../lib/viewChoices';
 import { usePrivacyAmounts } from './PrivacyAmounts';
+import HowCounted from './HowCounted';
+import PlanHero from './PlanHero';
+import { useOwnPage } from '../hooks/useFold';
 import { useReportExclusions } from '../hooks/useReportExclusions';
 import { dateLocale } from '../lib/language';
 
@@ -31,19 +34,22 @@ export default function SavingsRateCard({ data, currency, today }: { data: Sourc
     try { return savingsRates(buildMonthlyTrend(data, { currency, today, months: range, excluded })); }
     catch { return null; }
   }, [data, currency, today, range, excluded]);
+  // MW-398a: on a page of its own the average leads, above the choice of months.
+  const own = useOwnPage(), average = rates?.average ?? null;
   return <section className="panel savings-rate-card" aria-labelledby="savings-rate-title" data-testid="savings-rate" data-range={range}>
     <h2 className="stat-label" id="savings-rate-title">Rasio tabungan</h2>
+    {own && average !== null && <PlanHero label={average < 0 ? 'Keluar lebih banyak dari masuk' : 'Pemasukan yang tersisa'} testId="savings-rate-average" amount={average} value={`${Math.abs(average)}%`} note={`Rata-rata ${rates!.averageMonths} bulan penuh`} />}
     <div className="tab-group" role="group" aria-label="Rentang rasio tabungan">
       {SAVINGS_RATE_RANGES.map(months => <button key={months} type="button" className={range === months ? 'active' : ''} aria-pressed={range === months} onClick={() => setRange(months)}>{months} bulan</button>)}
     </div>
     {!rates ? <p className="stat-foot">Rasio tabungan belum bisa dihitung untuk mata uang ini.</p>
       // MW-277: months with nothing recorded at all would only repeat "Tanpa pemasukan".
       : rates.months.every(month => !month.income && !month.expense) ? <p className="stat-foot" data-testid="savings-rate-empty">Belum ada pemasukan atau pengeluaran {currency} dalam {range} bulan terakhir. Rasionya muncul setelah ada yang dicatat.</p> : <>
-      <p className="savings-rate-average" data-testid="savings-rate-average" data-average={rates.average ?? undefined} data-months={rates.averageMonths}>
+      {!(own && average !== null) && <p className="savings-rate-average" data-testid="savings-rate-average" data-average={rates.average ?? undefined} data-months={rates.averageMonths}>
         {rates.average === null ? 'Belum ada bulan penuh dengan pemasukan untuk dirata-rata.'
           : rates.average < 0 ? `Rata-rata ${rates.averageMonths} bulan penuh: pengeluaran ${-rates.average}% di atas pemasukan.`
           : `Rata-rata ${rates.averageMonths} bulan penuh: ${rates.average}% pemasukan tidak terpakai.`}
-      </p>
+      </p>}
       <ol className="savings-rate-list" data-testid="savings-rate-list">
         {[...rates.months].reverse().map(month => {
           const width = month.rate === null ? 0 : Math.max(0, Math.min(100, month.rate));
@@ -55,7 +61,7 @@ export default function SavingsRateCard({ data, currency, today }: { data: Sourc
           </li>;
         })}
       </ol>
-      <p className="stat-foot">Pemasukan dan pengeluaran terkonfirmasi, sama dengan Tren bulanan. Pindah antar dompet tidak dihitung.</p>
+      <HowCounted><p className="stat-foot">Pemasukan dan pengeluaran terkonfirmasi, sama dengan Tren bulanan. Pindah antar dompet tidak dihitung.</p></HowCounted>
     </>}
   </section>;
 }

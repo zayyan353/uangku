@@ -7,6 +7,9 @@ import type { SourceDocument } from '../lib/sourceModel';
 import type { PostingContext } from '../lib/transferPostings';
 import { useOfficialInflation } from '../hooks/useOfficialInflation';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import HowCounted from './HowCounted';
+import PlanHero from './PlanHero';
+import { useOwnPage } from '../hooks/useFold';
 
 interface Props {
   demo: boolean;
@@ -38,6 +41,7 @@ export default function PersonalInflationCard({ demo, ...props }: Props) {
 function PersonalInflationBody({ data, currency, today, postings }: Omit<Props, 'demo'>) {
   const { hidden } = usePrivacyAmounts();
   const store = useOfficialInflation();
+  const ownPage = useOwnPage();
   const [form, setForm] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
@@ -70,16 +74,18 @@ function PersonalInflationBody({ data, currency, today, postings }: Omit<Props, 
   const top = result ? result.places.slice(0, 3) : [];
   const difference = result && official !== undefined ? Math.round(result.annual * 1000) - Math.round(official / 10) : null;
 
+  const basis = result && <p className="stat-foot" data-testid="inflation-window">
+    Harga di tempat yang sama {result.change < 0 ? 'turun' : 'naik'} {percentText(Math.abs(result.change))} dari {windowLabel(result.before.from, result.before.to)} ke {windowLabel(result.after.from, result.after.to)}{result.gap === 3 ? ', lalu dihitung untuk setahun' : ''}.
+    {' '}Dari {result.places.length} tempat yang mencakup {percentText(result.coverage)} belanja 3 bulan terakhir.
+  </p>;
   return <div className="personal-inflation-body">
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
     {problem && <p className="notice warning" role="status">{problem}</p>}
-    {!problem && !result && <p className="stat-foot" data-testid="inflation-empty">Belum cukup data. Inflasi pribadi butuh belanja di paling sedikit 3 tempat yang sama, baik dalam 3 bulan terakhir maupun 3 bulan sebelumnya (atau bulan yang sama tahun lalu).</p>}
+    {!problem && !result && <HowCounted note="Belum cukup data." label="Yang dibutuhkan"><p className="stat-foot" data-testid="inflation-empty">Belum cukup data. Inflasi pribadi butuh belanja di paling sedikit 3 tempat yang sama, baik dalam 3 bulan terakhir maupun 3 bulan sebelumnya (atau bulan yang sama tahun lalu).</p></HowCounted>}
     {result && <>
-      <p className="inflation-annual" data-testid="inflation-annual" data-basis={Math.round(result.annual * 10000)}>{percentText(result.annual)} <span>per tahun</span></p>
-      <p className="stat-foot" data-testid="inflation-window">
-        Harga di tempat yang sama {result.change < 0 ? 'turun' : 'naik'} {percentText(Math.abs(result.change))} dari {windowLabel(result.before.from, result.before.to)} ke {windowLabel(result.after.from, result.after.to)}{result.gap === 3 ? ', lalu dihitung untuk setahun' : ''}.
-        {' '}Dari {result.places.length} tempat yang mencakup {percentText(result.coverage)} belanja 3 bulan terakhir.
-      </p>
+      {ownPage ? <PlanHero label={result.annual < 0 ? 'Harga yang kamu bayar turun' : 'Harga yang kamu bayar naik'} testId="inflation-annual" value={percentText(Math.abs(result.annual))} note={`Setahun, dari ${result.places.length} tempat yang sama`} />
+        : <p className="inflation-annual" data-testid="inflation-annual" data-basis={Math.round(result.annual * 10000)}>{percentText(result.annual)} <span>per tahun</span></p>}
+      {!ownPage && basis}
       {difference !== null && <p className="stat-foot" data-testid="inflation-official-compare">
         Inflasi resmi yang kamu isi {percentText(official! / 10000)} per tahun. Inflasimu {difference === 0 ? 'sama dengan angka itu' : `${difference > 0 ? 'lebih tinggi' : 'lebih rendah'} ${new Intl.NumberFormat('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Math.abs(difference) / 10)} poin`}.
       </p>}
@@ -99,7 +105,10 @@ function PersonalInflationBody({ data, currency, today, postings }: Omit<Props, 
           <span className="inflation-prices">{item.change < 0 ? '' : '+'}{percentText(item.change)} · bobot {percentText(item.weight)}</span>
         </li>)}
       </ul>
-      <p className="field-help">Harga per tempat memakai nilai tengah tiap belanja, jadi satu belanja besar tidak menentukan. Kartu kebebasan finansial meminta imbal hasil setelah inflasi: di formulir nilai investasinya, “Kurangi inflasi pribadi” menghitungnya dari angka di atas.</p>
+      <HowCounted>
+        {ownPage && basis}
+        <p className="field-help">Harga per tempat memakai nilai tengah tiap belanja, jadi satu belanja besar tidak menentukan. Kartu kebebasan finansial meminta imbal hasil setelah inflasi: di formulir nilai investasinya, “Kurangi inflasi pribadi” menghitungnya dari angka di atas.</p>
+      </HowCounted>
     </>}
     {form !== null ? <form className="fi-investment-form goal-form" onSubmit={submit} noValidate data-testid="inflation-form">
       <div className="field"><label className="field-label" htmlFor="official-inflation-input">Inflasi resmi per tahun · {currency} (%)</label>

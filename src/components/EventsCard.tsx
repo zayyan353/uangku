@@ -5,6 +5,7 @@ import type { SourceDocument } from '../lib/sourceModel';
 import { useEvents } from '../hooks/useEvents';
 import { useReceiptSplits } from '../hooks/useReceiptSplits';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import PartStart from './PartStart';
 
 interface Props { demo: boolean; data: SourceDocument; today: string }
 
@@ -80,7 +81,7 @@ function EventList({ data, today }: Omit<Props, 'demo'>) {
 
   return <div className="events-body">
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
-    {store.events.length === 0 && !form && <p className="stat-foot">Buat acara seperti “Trip Bali” dengan tanggal mulai dan selesai. Semua pengeluaran di rentang itu, dari dompet dan kategori mana pun, dijumlahkan jadi satu.</p>}
+    {store.events.length === 0 && !form && <PartStart><p className="stat-foot">Buat acara seperti “Trip Bali” dengan tanggal mulai dan selesai. Semua pengeluaran di rentang itu, dari dompet dan kategori mana pun, dijumlahkan jadi satu.</p></PartStart>}
     {store.events.length > 0 && <ul className="goal-list" data-testid="event-list">{store.events.map((event, index) => {
       const name = label(event, index);
       let summary: EventSummary | null = null, problem = '';

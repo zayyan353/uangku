@@ -79,6 +79,33 @@ rancangan ini yang berlaku untuk tampilan baru. Aturan lain di panduan itu tetap
   perlu untuk sentuhan.
 - [x] **MW-388** Tes pilihan bahasa tidak lagi menunggu jaringan sepi, yang kadang tidak terdeteksi di
   Firefox.
+- [x] **MW-390** "Fitur lain" jadi halaman sendiri, dikelompokkan menurut gunanya. Pilihan pemilik dari tiga
+  contoh, 26 Desember 2026.
+
+### Tahap 8: bagian dalam
+
+Masukan pemilik, 26 Desember 2026: halaman depannya sudah pas, tapi isinya masih gaya lama. Satu tugas satu PR,
+seperti sebelumnya. Kerjakan sebelum tahap 7. Tampilan lama tidak berubah: gayanya dibatasi ke `.plan-detail`, atau
+ke komponen yang tahu sedang di tampilan baru.
+
+- [x] **MW-391** Kulit halaman dalam: tanpa kotak, judul tidak dobel, huruf paling kecil 13px, baris dan tombol seragam.
+- [x] **MW-392** Halaman yang belum diisi: ikon, satu kalimat, dan satu tombol utama selebar layar.
+- [x] **MW-393** "Cara menghitungnya": penjelasan panjang dilipat, yang tampil satu kalimat.
+- [x] **MW-394** Kepala halaman dalam: pilihan mata uang dan bulan tidak memakan dua baris.
+- [x] **MW-395** Anggaran.
+- [x] **MW-396** Aman dibelanjakan, Tagihan rutin, dan Perkiraan saldo: angka utama di atas, lalu barisnya.
+- [x] **MW-397a** Fitur yang sudah diisi: daftar, tombol, dan batangnya satu gaya di 20 fitur.
+- [x] **MW-397b** Fitur yang sudah diisi: angka utama di atas, untuk target, utang, dana darurat, anggaran mingguan, dan lainnya.
+- [x] **MW-398a** Laporan pendek: Rasio, Tempat teratas, Biaya harian, Perkiraan pemasukan, dan Inflasi.
+- [x] **MW-398b** Laporan bergrafik: Tren, Kalender, Rekap, Kebutuhan dan keinginan, dan Laporan buatan sendiri.
+- [x] **MW-399** Uang masuk dan keluar.
+- [x] **MW-400** Halaman dari Dompet: Kekayaan bersih, Semua mata uang, Grafik saldo, Portofolio, Bunga.
+- [ ] **MW-401** Formulir di dalam fitur, misalnya tambah target atau utang.
+- [ ] **MW-402** Formulir transaksi lengkap dan pindah uang.
+- [ ] **MW-403** Rincian transaksi, pecah struk, dan atur dompet.
+- [ ] **MW-404** Kelola kategori, kategori otomatis, mata uang, dan dialog lain.
+- [ ] **MW-405** Impor mutasi dan antrean "Perlu dirapikan".
+- [ ] **MW-406** Menu akun, cadangan, dan profil.
 
 ### Tahap 7: ganti
 
@@ -176,8 +203,36 @@ Pilihan "Sederhana" dan "Lengkap" tidak dipakai di tampilan baru. Di tampilan la
 - MW-377: layar Dompet adalah `MoneyPage.tsx`, semua mata uang sekaligus. `WalletsPage` lama masih
   dipakai untuk dompet arsip, jadi jangan ikut terhapus di MW-385 sebelum arsipnya punya tempat lain.
   Baris kelompok `dompet` di `planRows.ts` tampil di sana, tapi alamat isinya tetap `#/rencana/<id>`.
+- MW-400: ukuran angka utama dihitung dari jumlah hurufnya (`--figure-length` di `PlanHero`), jadi angka panjang tidak
+  patah di layar sempit.
+- MW-399: Uang masuk dan keluar di tampilan baru adalah `CashflowPage`. `CashflowOverview` tetap menghitung dan memakai
+  tampilan lama di Ringkasan lama; potongan bersamanya (pilihan dompet, peringatan, catatan) dibuat sekali di sana.
+- MW-397a: gaya fitur yang sudah diisi ada di satu blok di `tampilan-baru.css`. `run_filled` mengisi ke-20 fitur dengan
+  data sintetis; fitur baru yang punya isian ditambahkan ke `FILLED` dan `FILLED_PLANS`.
+- MW-396: `PlanHero` dan `PlanBar` adalah angka utama satu halaman. Baris yang isinya nol tidak tampil di halaman
+  sendiri. `RecurringRows` menggantikan `RecurringList` di tampilan baru; `.open-row` adalah baris yang bisa dibuka.
+- MW-395: Anggaran di tampilan baru adalah `BudgetOverview`, terpisah dari panel lama di `App.tsx`. `.plan-hero`
+  (label, angka 44px, batang, satu keterangan) dan `.open-row` (baris yang bisa dibuka) dipakai lagi di MW-396 dan
+  seterusnya.
+- MW-394: pilihan mata uang ada di kepala halaman, di HP sebaris dengan tombol kembali, dan `everyCurrency` di
+  `planRows.ts` menandai halaman yang tidak mengikuti mata uang sehingga pilihannya tidak tampil. Bulan jadi satu
+  kendali selebar layar. Transaksi memakai kepala yang sama.
+- MW-393: `HowCounted` melipat penjelasan panjang di halaman sendiri; di Ringkasan lama teksnya tampil seperti biasa.
+  `note` untuk satu kalimat yang tidak boleh terlewat, misalnya "Perkiraan kasar". `run_plan` menolak paragraf di atas
+  160 huruf di luar lipatan. Satu kalimat di Kebutuhan dan keinginan dikecualikan, yang tampil saat
+  belum ada pemasukan.
+- MW-392: `PartStart` membungkus teks lama tiap kartu. Di halaman sendiri yang tampil ikon dan `hint` dari
+  `planNeeds.ts`; di Ringkasan lama tetap teks lamanya. Tombol sesudahnya melebar lewat CSS. Kartu yang butuh bagian
+  lain dulu memakai `go`, misalnya Aturan nabung ke Target tabungan.
+- MW-391: `.plan-detail` menaikkan token `--text-*`, jadi kartu lama ikut membesar tanpa diubah satu per satu.
+  Judul kartu (`.stat-label`) disembunyikan dan `FoldHeader` tidak tampil di halaman sendiri, kecuali yang di
+  Uang masuk dan keluar. `run_plan` memeriksa tiap halaman: tanpa kotak, judul sekali, huruf paling kecil 13px.
+- MW-390: halaman "Fitur lain" (`#/rencana/lain`, dan `#/rencana/lain-dompet` dari Dompet) ada di
+  `PlanOthers.tsx`. Kelompok, ikon, dan kalimatnya di `NEEDS`; fitur baru yang tidak `always` wajib ada di
+  sana, dan `PlanOthers.test.tsx` mengingatkannya. Kalimatnya paling panjang 36 huruf supaya satu baris:
+  baris kedua membuat halaman bergeser waktu kembali. Yang sudah punya angka menampilkan angkanya.
 - MW-376: baris bertanda `always` di `planRows.ts` selalu tampil. Sisanya tampil kalau penyimpanannya
-  berisi (`useUsedPlans.ts`), atau menunggu di balik tombol "fitur lain". Tidak ada catatan pemakaian
+  berisi (`useUsedPlans.ts`), atau menunggu di halaman "Fitur lain" (dulu tombol). Tidak ada catatan pemakaian
   yang disimpan, jadi laporan yang jalan sendiri tapi tidak bertanda (misalnya Umur uang) tetap di sana
   walaupun sering dibuka.
 - MW-373: angka tiap baris dari `PLAN_FIGURES` di `src/hooks/usePlanFigures.ts`, satu fungsi per baris,

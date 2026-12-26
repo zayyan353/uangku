@@ -6,6 +6,7 @@ import { useSavingsGoals } from '../hooks/useSavingsGoals';
 import type { SourceDocument } from '../lib/sourceModel';
 import { useSemesterCosts } from '../hooks/useSemesterCosts';
 import { maskedMoney, PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import PartStart from './PartStart';
 
 interface Props { data: SourceDocument; today: string }
 type Form = { id: string; isNew: boolean; input: SemesterCostInput };
@@ -70,7 +71,7 @@ export default function SemesterCostsCard({ data, today }: Props) {
   return <section className="panel semester-card" aria-labelledby="semester-title" data-testid="semester-costs">
     <h2 className="stat-label" id="semester-title">Biaya awal semester</h2>
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
-    {!store.error && store.rows.length === 0 && !form && <p className="stat-foot">Catat biaya yang datang tiap awal semester, misalnya biaya kuliah, buku, alat, atau perpanjang izin tinggal. Pilih kategorinya supaya Uangku bisa menunjukkan angka semester lalu sebagai patokan.</p>}
+    {!store.error && store.rows.length === 0 && !form && <PartStart><p className="stat-foot">Catat biaya yang datang tiap awal semester, misalnya biaya kuliah, buku, alat, atau perpanjang izin tinggal. Pilih kategorinya supaya Uangku bisa menunjukkan angka semester lalu sebagai patokan.</p></PartStart>}
     {totals.length > 0 && <dl className="forecast-steps semester-steps" data-testid="semester-totals">
       {totals.map(total => <div key={total.currency}>
         <dt>{`Perkiraan semester berikutnya · ${total.currency}`}</dt>

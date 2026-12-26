@@ -8,6 +8,10 @@ import {
 import { useDebts } from '../hooks/useDebts';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import PartStart from './PartStart';
+import HowCounted from './HowCounted';
+import PlanHero from './PlanHero';
+import { useOwnPage } from '../hooks/useFold';
 
 /**
  * MW-178a "Utang dan cicilan": the owner's installment debts, typed by hand and kept apart from the ledger.
@@ -31,6 +35,8 @@ function DebtList({ currency, currencies, today }: { currency: Currency; currenc
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const totals = useMemo(() => { try { return debtTotals(store.debts); } catch { return []; } }, [store.debts]);
+  // MW-397b: on a page of its own the total leads.
+  const own = useOwnPage();
   const choices = useMemo(() => {
     const list = [...currencies];
     for (const debt of store.debts) if (!list.includes(debt.currency)) list.push(debt.currency);
@@ -69,8 +75,11 @@ function DebtList({ currency, currencies, today }: { currency: Currency; currenc
 
   return <div className="debts-body" data-testid="debts-body">
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
-    {!store.debts.length && !form && !store.error && <p className="stat-foot">Catat paylater, pinjaman online, atau cicilan lain untuk melihat sisa yang harus dibayar, jatuh tempo berikutnya, dan perkiraan tanggal lunas.</p>}
-    {totals.filter(row => row.open > 0).map(row => <dl className="forecast-steps" key={row.currency} data-testid="debts-total" data-currency={row.currency}>
+    {!store.debts.length && !form && !store.error && <PartStart><p className="stat-foot">Catat paylater, pinjaman online, atau cicilan lain untuk melihat sisa yang harus dibayar, jatuh tempo berikutnya, dan perkiraan tanggal lunas.</p></PartStart>}
+    {totals.filter(row => row.open > 0).map(row => own
+      ? <PlanHero key={row.currency} label="Sisa utang" testId="debts-left" amount={row.remaining} value={<PrivateAmount value={row.remaining} currency={row.currency} />}
+        note={<><PrivateAmount value={row.monthly} currency={row.currency} />{` per bulan, ${row.open} utang`}</>} />
+      : <dl className="forecast-steps" key={row.currency} data-testid="debts-total" data-currency={row.currency}>
       <div><dt>Sisa yang harus dibayar · {row.currency} · {row.open} utang</dt><dd data-amount={hidden ? undefined : row.remaining}><PrivateAmount value={row.remaining} currency={row.currency} /></dd></div>
       <div><dt>Cicilan per bulan sekarang</dt><dd data-amount={hidden ? undefined : row.monthly}><PrivateAmount value={row.monthly} currency={row.currency} /></dd></div>
     </dl>)}
@@ -171,7 +180,7 @@ function ExtraPayment({ debts, today, label }: { debts: readonly Debt[]; today: 
         : plan.monthsSaved > 0
           ? `Lunas dalam ${plan.months} bulan (sekitar ${formatDate(plan.lastDueOn)}), ${plan.monthsSaved} bulan lebih cepat dari ${formatDate(status.lastDueOn)}.`
           : `Tambahan ini belum memajukan bulan lunas: tetap ${plan.months} bulan, sekitar ${formatDate(plan.lastDueOn)}.`}</p>
-    <p className="stat-foot">Perkiraan kasar: sisa dibagi cicilan plus tambahan. Potongan bunga bila melunasi lebih cepat tidak dihitung; cek aturan pemberi pinjaman.</p>
+    <HowCounted note="Perkiraan kasar."><p className="stat-foot">Perkiraan kasar: sisa dibagi cicilan plus tambahan. Potongan bunga bila melunasi lebih cepat tidak dihitung; cek aturan pemberi pinjaman.</p></HowCounted>
   </div>;
 }
 

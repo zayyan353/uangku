@@ -8,6 +8,7 @@ import { useSavingsGoals } from '../hooks/useSavingsGoals';
 import { usePayPeriod } from '../hooks/usePayPeriod';
 import { payPeriodOf } from '../lib/payPeriod';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import HowCounted from './HowCounted';
 
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; today: string; routines: readonly MonthlyRoutine[] }
 
@@ -51,7 +52,7 @@ function PaySplitBody({ data, currency, today, routines }: Props) {
       {result.value && <SplitView value={result.value} currency={currency} label={name(incomes.indexOf(income))} shown={shown} />}
       {debts.error && <p className="field-help">Daftar utang tersimpan tidak dapat dibaca, jadi cicilannya tidak ikut dibagi.</p>}
       {goals.error && <p className="field-help">Target tabungan tersimpan tidak dapat dibaca, jadi setorannya tidak ikut dibagi.</p>}
-      <p className="field-help">Cuma rencana: Uangku tidak memindahkan uang apa pun. Tagihan dan rutin diambil dari “Rutin bulan ini” yang belum dicatat, cicilan dari “Utang dan cicilan” yang belum ditandai dibayar sampai akhir bulan, dan setoran dari “Target tabungan” bulan ini.</p>
+      <HowCounted note="Cuma rencana, Uangku tidak memindahkan uang apa pun."><p className="field-help">Cuma rencana: Uangku tidak memindahkan uang apa pun. Tagihan dan rutin diambil dari “Rutin bulan ini” yang belum dicatat, cicilan dari “Utang dan cicilan” yang belum ditandai dibayar sampai akhir bulan, dan setoran dari “Target tabungan” bulan ini.</p></HowCounted>
     </>}
   </section>;
 }

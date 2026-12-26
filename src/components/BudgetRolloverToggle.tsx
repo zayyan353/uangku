@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import type { Currency } from '../lib/finance';
+import HowCounted from './HowCounted';
 
 interface Props { currency: Currency; on: boolean; error: string; onChange: (on: boolean) => Promise<void> }
 
@@ -21,7 +22,7 @@ export default function BudgetRolloverToggle({ currency, on, error, onChange }: 
   return <div className="budget-rollover" data-testid="budget-rollover">
     <label className="checkbox-row"><input type="checkbox" checked={pending ?? on} disabled={pending !== null || !!error} aria-describedby={helpId}
       onChange={event => void change(event.target.checked)} /><span>Sisa anggaran bulan lalu ikut ke bulan ini</span></label>
-    <p className="field-help" id={helpId}>Berlaku untuk semua anggaran kategori {currency}. Sisa bulan lalu menambah batas bulan ini, dan yang lewat menguranginya. Batas yang kamu atur tidak berubah.</p>
+    <HowCounted><p className="field-help" id={helpId}>Berlaku untuk semua anggaran kategori {currency}. Sisa bulan lalu menambah batas bulan ini, dan yang lewat menguranginya. Batas yang kamu atur tidak berubah.</p></HowCounted>
     {(error || message) && <p className={error || message?.failed ? 'notice warning' : 'field-help'} role={error || message?.failed ? 'alert' : 'status'} data-testid="budget-rollover-message">{error || message?.text}</p>}
   </div>;
 }

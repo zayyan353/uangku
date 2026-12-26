@@ -1,12 +1,14 @@
 import { useId, useMemo, useState } from 'react';
 import { FoldHeader } from './CashflowOverview';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import HowCounted from './HowCounted';
 import { formatDate, type Currency } from '../lib/finance';
-import { recurringOverview, type RecurringOverviewRow } from '../lib/recurringOverview';
-import { isSubscription, toggleSubscriptionMark, type SubscriptionMark } from '../lib/subscriptionMarks';
+import { recurringOverview, yearlySum, type RecurringOverviewRow } from '../lib/recurringOverview';
+import { isSubscription, toggleSubscriptionMark } from '../lib/subscriptionMarks';
 import { useSubscriptionMarks } from '../hooks/useSubscriptionMarks';
 import type { SourceDocument } from '../lib/sourceModel';
-import { useFold } from '../hooks/useFold';
+import { useFold, useOwnPage } from '../hooks/useFold';
+import RecurringRows, { type Marking } from './RecurringRows';
 
 interface Props { data: SourceDocument; currency: Currency; today: string; demo?: boolean }
 
@@ -18,15 +20,7 @@ function statusText({ pattern, status, late }: RecurringOverviewRow, today: stri
   return late ? `Belum tercatat bulan ini · biasanya ${next}` : `Belum tercatat bulan ini · perkiraan ${next}`;
 }
 
-const yearlySum = (rows: RecurringOverviewRow[]) =>
-  rows.reduce<number | null>((sum, row) => sum === null || row.yearly === undefined ? sum : Number.isSafeInteger(sum + row.yearly) ? sum + row.yearly : null, 0);
-
-interface Marking {
-  marks: readonly SubscriptionMark[];
-  /** Absent while marks cannot be saved, such as with sample data; the boxes are then not shown. */
-  onMark?: (row: RecurringOverviewRow, on: boolean) => void;
-  busy?: boolean;
-}
+const caption = (currency: Currency) => <HowCounted><p className="field-help recurring-caption">Tebakan dari riwayat rekening dan e-wallet {currency}: nominal mirip pada hari yang berdekatan, tiga kali atau lebih berturut-turut. Hanya untuk dibaca; tidak ada catatan yang dibuat atau diubah. Catatan “Perlu dicek” belum ikut.</p></HowCounted>;
 
 /**
  * List of what looks recurring, with this month's status. Nothing here records or changes an entry. MW-187b: an
@@ -66,7 +60,7 @@ export function RecurringList({ rows, currency, today, marking }: { rows: Recurr
           {row.rise && <p className="recurring-rise" data-testid="price-rise">Harga naik dari <PrivateAmount value={row.rise.from} currency={currency} /> jadi <PrivateAmount value={row.rise.to} currency={currency} /> pada {formatDate(row.rise.date)}</p>}
         </li>;
       })}</ul>}
-    <p className="field-help recurring-caption">Tebakan dari riwayat rekening dan e-wallet {currency}: nominal mirip pada hari yang berdekatan, tiga kali atau lebih berturut-turut. Hanya untuk dibaca; tidak ada catatan yang dibuat atau diubah. Catatan “Perlu dicek” belum ikut.</p>
+    {caption(currency)}
   </>;
 }
 
@@ -75,6 +69,7 @@ function RecurringBody({ data, currency, today, demo }: Props) {
     try { return { rows: recurringOverview(data, currency, today) }; }
     catch (error) { return { error: error instanceof Error ? error.message : 'Pola rutin belum dapat dicari.' }; }
   }, [data, currency, today]);
+  const ownPage = useOwnPage();
   const store = useSubscriptionMarks();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -86,8 +81,10 @@ function RecurringBody({ data, currency, today, demo }: Props) {
   }
   if (!result.rows) return <p className="notice warning" role="alert">{result.error}</p>;
   const canMark = !demo && !store.error;
+  const marking: Marking = { marks: store.marks, busy, ...(canMark ? { onMark: (row, on) => void mark(row, on) } : {}) };
   return <>
-    <RecurringList rows={result.rows} currency={currency} today={today} marking={{ marks: store.marks, busy, ...(canMark ? { onMark: (row, on) => void mark(row, on) } : {}) }} />
+    {ownPage ? <><RecurringRows rows={result.rows} currency={currency} marking={marking} entries={data.state.entries} />{caption(currency)}</>
+      : <RecurringList rows={result.rows} currency={currency} today={today} marking={marking} />}
     {(message || store.error) && <p className="notice warning" role="alert" data-testid="recurring-mark-error">{message || store.error}</p>}
   </>;
 }

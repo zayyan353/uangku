@@ -1,4 +1,6 @@
+import { ChevronDown } from 'lucide-react';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import { useOwnPage } from '../hooks/useFold';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { currentCurrencyBalances, formatDate, type Currency, type PostingDateIndex, type State } from '../lib/finance';
 import { useReferenceRates } from '../hooks/useReferenceRates';
@@ -6,11 +8,12 @@ import { estimateReferenceTotal, rateInputText, ratesFromForm, type ReferenceRat
 
 export default function CurrencyBalances({ state, day, postings, demo = false }: { state: State; day: string; postings: PostingDateIndex; demo?: boolean }) {
   const { hidden } = usePrivacyAmounts();
+  const own = useOwnPage();
   const balances = useMemo(() => currentCurrencyBalances(state, day, postings), [state, day, postings]);
   if (!balances.size) return null;
   return <section className="currency-balances" aria-labelledby="currency-balances-title">
     <h2 id="currency-balances-title">Semua mata uang</h2>
-    <p>Saldo aktual {formatDate(day)} · rekening dan e-wallet, termasuk dompet arsip.</p>
+    {own ? <p>Rekening dan e-wallet hari ini, termasuk yang diarsipkan.</p> : <p>Saldo aktual {formatDate(day)} · rekening dan e-wallet, termasuk dompet arsip.</p>}
     <dl>{Array.from(balances, ([currency, balance]) => <div key={currency}>
       <dt>{currency}</dt>
       <dd data-amount={hidden ? undefined : balance ?? undefined}>{balance === null ? 'Belum dapat dipastikan' : <PrivateAmount value={balance} currency={currency} />}</dd>
@@ -78,7 +81,7 @@ function ReferenceTotal({ balances }: { balances: ReadonlyMap<Currency, number |
             : 'Perkiraan total terlalu besar untuk ditampilkan.'}
       </p>}
     <details className="reference-rates">
-      <summary>{settings ? 'Atur kurs acuan' : 'Perkiraan total dengan kurs acuan'}</summary>
+      <summary>{settings ? 'Atur kurs acuan' : 'Perkiraan total dengan kurs acuan'}<ChevronDown size={18} aria-hidden="true" /></summary>
       <form onSubmit={event => void submit(event)}>
         <p className="field-help" id="reference-rates-help">Kurs diketik sendiri dan tidak diperbarui otomatis. Saldo dan catatan tidak diubah; angka ini hanya perkiraan. Kurs tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p>
         <label className="field">

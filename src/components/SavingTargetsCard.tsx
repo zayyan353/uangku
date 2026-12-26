@@ -8,6 +8,8 @@ import type { SourceDocument } from '../lib/sourceModel';
 import { useSavingTargets } from '../hooks/useSavingTargets';
 import { useReceiptSplits } from '../hooks/useReceiptSplits';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import PartStart from './PartStart';
+import HowCounted from './HowCounted';
 
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; today: string }
 
@@ -75,7 +77,7 @@ function TargetsBody({ data, currency, today }: Omit<Props, 'demo'>) {
   return <div className="saving-targets-body">
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
     {!model && <p className="stat-foot">Target hemat dihitung dari pengeluaran rekening {currency} bulan ini dan {SAVING_BASE_MONTHS} bulan sebelumnya.</p>}
-    {model && !targets.length && !form && <p className="stat-foot">Pilih satu kategori dan berapa persen mau dikurangi dari biasanya, misalnya Makan 20% lebih hemat dari rata-rata {SAVING_BASE_MONTHS} bulan terakhir. Kartu ini menunjukkan kemajuannya bulan {monthLabel(today.slice(0, 7))}.</p>}
+    {model && !targets.length && !form && <PartStart><p className="stat-foot">Pilih satu kategori dan berapa persen mau dikurangi dari biasanya, misalnya Makan 20% lebih hemat dari rata-rata {SAVING_BASE_MONTHS} bulan terakhir. Kartu ini menunjukkan kemajuannya bulan {monthLabel(today.slice(0, 7))}.</p></PartStart>}
     {model && targets.length > 0 && <ul className="saving-target-list">
       {targets.map(target => {
         let progress: SavingTargetProgress | null = null;
@@ -105,7 +107,7 @@ function TargetsBody({ data, currency, today }: Omit<Props, 'demo'>) {
         </li>;
       })}
     </ul>}
-    {model && targets.length > 0 && <p className="field-help" data-testid="saving-target-rounding">Batas = biasanya dikurangi persen potongannya. “Biasanya” dibulatkan ke atas dan batasnya ke bawah, jadi batas tidak pernah lebih longgar dari potongan yang kamu pilih.</p>}
+    {model && targets.length > 0 && <HowCounted><p className="field-help" data-testid="saving-target-rounding">Batas = biasanya dikurangi persen potongannya. “Biasanya” dibulatkan ke atas dan batasnya ke bawah, jadi batas tidak pernah lebih longgar dari potongan yang kamu pilih.</p></HowCounted>}
     {form && <form className="fi-investment-form saving-target-form" onSubmit={submit} noValidate data-testid="saving-target-form">
       <label className="field"><span className="field-label">Kategori</span>
         <select className="field-input" aria-label="Kategori target hemat" value={form.category} disabled={pending} onChange={event => { setForm({ ...form, category: event.target.value }); setMessage(null); }}>

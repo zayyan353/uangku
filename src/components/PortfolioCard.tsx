@@ -10,6 +10,8 @@ import { portfolioHistory } from '../lib/valueHistory';
 import ValueHistoryList from './ValueHistoryList';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import PartStart from './PartStart';
+import HowCounted from './HowCounted';
 
 interface Props { demo: boolean; currency: Currency; currencies: readonly Currency[]; today: string }
 
@@ -109,7 +111,7 @@ function PortfolioBody({ currency, currencies, today }: Omit<Props, 'demo'>) {
 
   return <div className="portfolio-body">
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
-    {!store.error && store.holdings.length === 0 && !panel && <p className="stat-foot">Catat tiap beli dan jual kripto, reksa dana, atau saham: jumlah unit dan total uangnya. Uangku menghitung harga beli rata-rata dan untung ruginya dari harga sekarang yang kamu ketik sendiri.</p>}
+    {!store.error && store.holdings.length === 0 && !panel && <PartStart><p className="stat-foot">Catat tiap beli dan jual kripto, reksa dana, atau saham: jumlah unit dan total uangnya. Uangku menghitung harga beli rata-rata dan untung ruginya dari harga sekarang yang kamu ketik sendiri.</p></PartStart>}
     {store.holdings.length > 0 && <ul className="portfolio-list" data-testid="portfolio-list">{store.holdings.map((holding, index) => {
       const summary = summaries.get(holding.id)!;
       const name = hidden ? `Aset ${index + 1}` : holding.name;
@@ -161,7 +163,7 @@ function PortfolioBody({ currency, currencies, today }: Omit<Props, 'demo'>) {
         currency={chart.currency} testId="portfolio-history" title={`Nilai portofolio per bulan · ${chart.currency}`} />
     </div>)}
     {charts.length > 0 && <p className="stat-foot" data-testid="portfolio-history-note">Nilai tiap bulan memakai harga yang kamu ketik saat itu; modal adalah uang yang masih di dalam.</p>}
-    {store.holdings.length > 0 && <p className="field-help">Nilainya ikut di “Kekayaan bersih”. Kalau sudah dicatat di sini, jangan dihitung lagi di “Aset lain” atau nilai investasi.</p>}
+    {store.holdings.length > 0 && <HowCounted label="Supaya tidak dobel"><p className="field-help">Nilainya ikut di “Kekayaan bersih”. Kalau sudah dicatat di sini, jangan dihitung lagi di “Aset lain” atau nilai investasi.</p></HowCounted>}
   </div>;
 }
 

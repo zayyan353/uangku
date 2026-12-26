@@ -8,6 +8,9 @@ import { useReportExclusions } from '../hooks/useReportExclusions';
 import { useWeekStart } from '../hooks/useWeekStart';
 import { firstWeekday, weekdayNames, type FirstWeekday } from '../lib/weekStart';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import PartStart from './PartStart';
+import PlanHero, { PlanBar } from './PlanHero';
+import { useOwnPage } from '../hooks/useFold';
 
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; today: string }
 
@@ -78,10 +81,16 @@ function WeeklyBody({ data, currency, today }: Omit<Props, 'demo'>) {
   const shown = (value: number) => hidden ? undefined : value;
   const used = status ? Math.min(100, Math.round(status.spent / status.limit * 100)) : 0;
 
+  // MW-397b: on a page of its own the figure leads.
+  const own = useOwnPage();
   return <div className="weekly-budget-body">
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
-    {!limit && form === null && <p className="stat-foot">Kalau batas sebulan terasa terlalu jauh, pasang batas belanja per minggu. Minggunya {names[0]} sampai {names[6]}, dari rekening dan e-wallet {currency}.</p>}
+    {!limit && form === null && <PartStart><p className="stat-foot">Kalau batas sebulan terasa terlalu jauh, pasang batas belanja per minggu. Minggunya {names[0]} sampai {names[6]}, dari rekening dan e-wallet {currency}.</p></PartStart>}
     {status && <>
+      {own ? <PlanHero label={`${status.left < 0 ? 'Lewat' : 'Sisa'} sampai ${formatDate(status.end)}`} testId="weekly-budget-left" amount={Math.abs(status.left)} value={<PrivateAmount value={Math.abs(status.left)} currency={currency} />}
+        note={<>Terpakai <PrivateAmount value={status.spent} currency={currency} /> dari batas <PrivateAmount value={status.limit} currency={currency} /></>}>
+        <PlanBar spent={status.spent} limit={status.limit} label="Pemakaian anggaran minggu ini" />
+      </PlanHero> : <>
       <p className="pay-period-range" data-testid="weekly-budget-range">{formatDate(status.start)} sampai {formatDate(status.end)}</p>
       <div className="weekly-budget-bar" role="progressbar" aria-label="Pemakaian anggaran minggu ini" aria-valuemin={0} aria-valuemax={100} aria-valuenow={used}
         data-over={status.left < 0}><span className="weekly-budget-fill" style={{ width: `${used}%` }} /></div>
@@ -90,6 +99,7 @@ function WeeklyBody({ data, currency, today }: Omit<Props, 'demo'>) {
         <div><dt>Batas per minggu</dt><dd data-testid="weekly-budget-limit" data-amount={shown(status.limit)}><PrivateAmount value={status.limit} currency={currency} /></dd></div>
         <div><dt>{status.left < 0 ? 'Lewat dari batas' : 'Sisa minggu ini'}</dt><dd data-testid="weekly-budget-left" data-over={status.left < 0} data-amount={shown(Math.abs(status.left))}><PrivateAmount value={Math.abs(status.left)} currency={currency} /></dd></div>
       </dl>
+      </>}
       <p className="stat-foot" data-testid="weekly-budget-day">{dayText(status, currency)}</p>
     </>}
     {problem && <p className="notice warning" role="status">{problem}</p>}

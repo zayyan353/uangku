@@ -5,6 +5,9 @@ import { useChallenge52 } from '../hooks/useChallenge52';
 import { exampleAmount, fixedAmountText } from '../lib/exampleAmount';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import PartStart from './PartStart';
+import PlanHero, { PlanBar } from './PlanHero';
+import { useOwnPage } from '../hooks/useFold';
 
 interface Props { demo: boolean; currency: Currency; currencies: readonly Currency[]; today: string }
 
@@ -64,10 +67,12 @@ function ChallengeBody({ currency, currencies, today }: Omit<Props, 'demo'>) {
   const set = (patch: Partial<NonNullable<typeof form>>) => { if (form) { setForm({ ...form, ...patch }); setMessage(null); } };
   const choices = currencies.includes(currency) ? currencies : [currency, ...currencies];
 
+  // MW-397b: on a page of its own the figure leads.
+  const own = useOwnPage();
   return <div className="challenge-body">
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
     {!challenge && !form && !store.error && <>
-      <p className="stat-foot">Minggu pertama sisihkan satu bagian, minggu kedua dua bagian, dan seterusnya sampai 52 bagian. {exampleText(currency, hidden)}</p>
+      <PartStart><p className="stat-foot">Minggu pertama sisihkan satu bagian, minggu kedua dua bagian, dan seterusnya sampai 52 bagian. {exampleText(currency, hidden)}</p></PartStart>
       <button type="button" className="button secondary small" disabled={pending} onClick={() => { setForm({ unit: '', currency, start: today }); setMessage(null); }}>Mulai tantangan</button>
     </>}
     {form && <form className="fi-investment-form challenge-form" onSubmit={submit} noValidate data-testid="challenge-form">
@@ -88,11 +93,16 @@ function ChallengeBody({ currency, currencies, today }: Omit<Props, 'demo'>) {
       </div>
     </form>}
     {challenge && status && <>
+      {own ? <PlanHero label="Terkumpul" testId="challenge-saved" amount={status.saved} value={<PrivateAmount value={status.saved} currency={challenge.currency} />}
+        note={<>dari target <PrivateAmount value={status.total} currency={challenge.currency} />{status.finished ? ', sudah selesai' : status.current === 0 ? `, mulai ${formatDate(challenge.start)}` : `, minggu ke-${status.current}`}</>}>
+        <PlanBar spent={status.saved} limit={status.total} label="Kemajuan tantangan 52 minggu" />
+      </PlanHero> : <>
       <dl className="forecast-steps">
         <div><dt>{status.finished ? 'Selesai' : status.current === 0 ? `Mulai ${formatDate(challenge.start)}` : `Minggu ke-${status.current} dari ${CHALLENGE_WEEKS}`}</dt>
           <dd data-testid="challenge-saved" data-amount={hidden ? undefined : status.saved}><PrivateAmount value={status.saved} currency={challenge.currency} /> dari <PrivateAmount value={status.total} currency={challenge.currency} /></dd></div>
       </dl>
       <meter className="storage-meter challenge-meter" aria-label="Kemajuan tantangan 52 minggu" min={0} max={status.total} value={status.saved} />
+      </>}
       {status.finished
         ? <p className="notice success" role="status" data-testid="challenge-finished">Tantangan selesai. Semua 52 minggu sudah dicentang.</p>
         : status.due > 0 && <p className="challenge-due" data-testid="challenge-due" data-amount={hidden ? undefined : status.due} data-missed={status.missed}>

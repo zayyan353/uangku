@@ -13,6 +13,9 @@ import { netWorthHistory, valueSnapshot, withSnapshot } from '../lib/valueHistor
 import ValueHistoryList from './ValueHistoryList';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import HowCounted from './HowCounted';
+import PlanHero from './PlanHero';
+import { useOwnPage } from '../hooks/useFold';
 import { dateLocale } from '../lib/language';
 
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; currencies: readonly Currency[]; today: string; postings?: PostingContext }
@@ -93,27 +96,30 @@ function NetWorthBody({ data, currency, currencies, today, postings }: Omit<Prop
   const set = (patch: Partial<AssetInput>) => { if (form) { setForm({ ...form, input: { ...form.input, ...patch } }); setMessage(null); } };
   const shown = (value: number | null) => hidden || value === null ? undefined : value;
 
+  // MW-400: on a page of its own the total leads, and its parts are listed only when there is more than the wallets.
+  const own = useOwnPage();
   return <div className="net-worth-body">
     {unreadable.map(part => <p key={part} className="notice warning" role="alert">Isian {part} tersimpan tidak dapat dibaca, jadi kekayaan bersih belum dihitung.</p>)}
     {result.problem && <p className="notice warning" role="alert">{result.problem}</p>}
     {result.rows.map(row => <div key={row.currency} className="net-worth-row" data-testid="net-worth-row" data-currency={row.currency}>
-      <p className="net-worth-total">
+      {own ? <PlanHero label={result.rows.length > 1 ? `Kekayaan bersih ${row.currency}` : 'Kekayaan bersih'} testId="net-worth-total" amount={row.total ?? undefined} value={row.total === null ? 'Belum dapat dihitung' : <PrivateAmount value={row.total} currency={row.currency} />} />
+        : <p className="net-worth-total">
         <span className="stat-foot">Kekayaan bersih · {row.currency}</span>
         <strong data-testid="net-worth-total" data-amount={shown(row.total)}>{row.total === null ? 'Belum dapat dihitung' : <PrivateAmount value={row.total} currency={row.currency} />}</strong>
-      </p>
-      <dl className="forecast-steps">
-        <div><dt>Saldo semua dompet, termasuk tunai</dt><dd data-testid="net-worth-wallets" data-amount={shown(row.wallets)}>{row.wallets === null ? 'Belum diketahui' : <PrivateAmount value={row.wallets} currency={row.currency} />}</dd></div>
+      </p>}
+      {(!own || row.total !== row.wallets) && <dl className="forecast-steps">
+        <div><dt>{own ? 'Dompet dan tunai' : 'Saldo semua dompet, termasuk tunai'}</dt><dd data-testid="net-worth-wallets" data-amount={shown(row.wallets)}>{row.wallets === null ? 'Belum diketahui' : <PrivateAmount value={row.wallets} currency={row.currency} />}</dd></div>
         {row.investments > 0 && <div><dt>+ Nilai investasi</dt><dd data-testid="net-worth-investments" data-amount={shown(row.investments)}><PrivateAmount value={row.investments} currency={row.currency} /></dd></div>}
         {row.assets > 0 && <div><dt>+ Aset lain</dt><dd data-testid="net-worth-assets" data-amount={shown(row.assets)}><PrivateAmount value={row.assets} currency={row.currency} /></dd></div>}
         {row.portfolio > 0 && <div><dt>+ Portofolio{row.portfolioAtCost > 0 ? ' (sebagian memakai modal karena harganya belum diisi)' : ''}</dt><dd data-testid="net-worth-portfolio" data-amount={shown(row.portfolio)}><PrivateAmount value={row.portfolio} currency={row.currency} /></dd></div>}
         {row.debts > 0 && <div><dt>− Sisa utang dan cicilan</dt><dd data-testid="net-worth-debts" data-amount={shown(row.debts)}><PrivateAmount value={row.debts} currency={row.currency} /></dd></div>}
-      </dl>
+      </dl>}
       {row.wallets === null && <p className="stat-foot">Ada dompet {row.currency} yang saldonya hari ini belum diketahui karena cek saldo berlaku sesudah tanggal ini.</p>}
       <NetWorthMonths data={data} entries={history.entries} currency={row.currency} today={today} postings={postings} />
     </div>)}
     {(history.error || historyProblem) && <p className="notice warning" role="alert" data-testid="net-worth-history-problem">{history.error || historyProblem}</p>}
     <h3 className="forecast-heading">Aset lain</h3>
-    {store.assets.length === 0 && !form && <p className="stat-foot">Catat yang kamu punya di luar dompet, misalnya emas atau kripto, dengan perkiraan nilainya sekarang. Nilai investasi diisi di “Angka kebebasan finansial”, beli dan jual kripto atau reksa dana bisa dicatat di “Portofolio”, utang di “Utang dan cicilan”.</p>}
+    {store.assets.length === 0 && !form && <HowCounted note="Punya emas atau aset lain? Catat perkiraan nilainya." label="Yang dicatat di sini"><p className="stat-foot">Catat yang kamu punya di luar dompet, misalnya emas atau kripto, dengan perkiraan nilainya sekarang. Nilai investasi diisi di “Angka kebebasan finansial”, beli dan jual kripto atau reksa dana bisa dicatat di “Portofolio”, utang di “Utang dan cicilan”.</p></HowCounted>}
     {store.assets.length > 0 && <ul className="goal-list" data-testid="asset-list">{store.assets.map((asset, index) => {
       const name = hidden ? `Aset ${index + 1}` : asset.name;
       return <li key={asset.id} data-testid="asset-row">

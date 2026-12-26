@@ -10330,6 +10330,12 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   Keputusan agen, mudah diubah: ke-13 baris itu dipilih agen. Pemakaian tidak dicatat, karena itu berarti data baru.
   *Tes:* `run_plan` di `kerangka_browser.py`.
 
+- [x] **MW-389 — Tes batas per tag memuat ulang sebelum simpanannya selesai** (S)
+  Skenario `scope-budgets` menekan "Simpan batas" lalu langsung memuat ulang, jadi kadang batas barunya belum tersimpan.
+  Ketahuan di mesin kerja: 3 kegagalan di antara 5 kali jalan pada versi terbaru, sedangkan versi lama kebetulan lulus.
+  Tesnya sekarang menunggu barisnya berubah dulu. Tempat lain yang bertindak lalu langsung memuat ulang sudah dicek, dan
+  tidak ada lagi yang menyimpan. Aplikasinya tidak diubah.
+  *Tes:* skenario `scope-budgets` diulang; hasilnya ada di PR.
 - [x] **MW-377 — Layar Dompet di tampilan baru** (M)
   Semua mata uang tampil sekaligus: satu total per mata uang dengan garis saldo enam bulan terakhir, lalu satu baris per
   dompet. Tekan barisnya untuk Riwayat, Catat di dompet ini, Cek saldo, dan Atur dompet. Di bawahnya Kekayaan bersih,
@@ -10382,3 +10388,88 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   Batang minggu yang di bawahnya tertulis nama bulan naik 14px dari yang lain; sekarang semuanya berdiri di satu garis.
   Nominal di Rekap bulanan, termasuk per kategori, rata kanan. Kartunya dipakai kedua tampilan, jadi keduanya ikut berubah.
   *Tes:* `run_plan` di `kerangka_browser.py`.
+
+- [x] **MW-390 — "Fitur lain" jadi halaman sendiri** (M)
+  Masukan pemilik, 26 Desember 2026: kumpulan tombol "fitur lain" di Rencana beda gaya dan terasa tidak diurus. Dari tiga
+  contoh, pemilik memilih yang ini. Di Rencana tinggal satu baris "Fitur lain", yang membuka halaman berisi fitur yang
+  belum dipakai, dikelompokkan menurut gunanya: Biar gak boros, Buat nabung, Tagihan, gaji, dan utang, Kuliah dan
+  jalan-jalan, dan Lihat lebih dalam. Barisnya sama dengan Hari ini: ikon, nama, dan satu kalimat, atau angkanya kalau
+  sudah bisa dihitung. Dompet punya halaman yang sama untuk empat fiturnya. Kembali dari satu fitur membawa ke tempat
+  semula di halaman ini.
+  *Tes:* `run_plan`, `run_money`, dan `run_readable` di `kerangka_browser.py`, serta `PlanOthers.test.tsx`.
+
+- [x] **MW-391 — Kulit halaman dalam di tampilan baru** (M)
+  Masukan pemilik, 26 Desember 2026: yang dirapikan baru halaman depannya. Ini lapisan pertama untuk ke-47 halaman di balik
+  Rencana dan Dompet: kartunya tidak lagi berkotak, judulnya tidak diulang, hurufnya naik (paling kecil 13px, isi 15 sampai
+  16px), angka utamanya 36px, dan baris, isian, serta tombolnya setinggi yang di layar depan. Daftar sisa kerjanya, MW-392
+  sampai MW-406, ada di `docs/tampilan-baru.md`. Tampilan lama tidak berubah.
+  *Tes:* `run_plan` di `kerangka_browser.py` memeriksa tiap halaman.
+
+- [x] **MW-392 — Halaman yang belum diisi di tampilan baru** (M)
+  20 fitur yang belum diisi sekarang menampilkan ikonnya, satu kalimat pendek, dan satu tombol utama selebar layar, bukan
+  paragraf kecil. Aturan nabung dan Jatuh tempo, yang tadinya buntu, punya tombol ke bagian yang harus diisi dulu.
+  Kalimatnya ada di `planNeeds.ts`. Tampilan lama tidak berubah.
+  *Tes:* `PartStart.test.tsx`; `run_plan` dan `run_money` di `kerangka_browser.py` memeriksa ke-20 halamannya.
+
+- [x] **MW-393 — Penjelasan panjang dilipat di tampilan baru** (M)
+  Penjelasan hitungan di 21 kartu sekarang di bawah satu baris "Cara menghitungnya", tertutup sampai ditekan. Yang tidak
+  boleh terlewat tetap tampil sebagai satu kalimat, misalnya "Perkiraan kasar" dan "bukan saran keuangan". Tidak ada
+  penjelasan yang dibuang. Tampilan lama tidak berubah.
+  *Tes:* `HowCounted.test.tsx`; `run_plan` di `kerangka_browser.py` menolak paragraf panjang di luar lipatan.
+
+- [x] **MW-394 — Kepala halaman dalam di tampilan baru** (S)
+  Pilihan mata uang pindah ke kepala halaman, sebaris dengan tombol kembali di HP, jadi isi halaman mulai lebih tinggi.
+  Di 19 halaman yang tidak mengikuti mata uang, misalnya Utang dan Kunci bulan, pilihannya tidak tampil lagi. Pilihan
+  bulan jadi satu kendali. Rencana dan Transaksi memakai kepala yang sama. Tampilan lama tidak berubah.
+  *Tes:* `run_plan` di `kerangka_browser.py`.
+
+- [x] **MW-395 — Halaman Anggaran di tampilan baru** (M)
+  Sisa anggaran jadi satu angka besar dengan batangnya, sama dengan angka di Rencana. Di bawahnya kategori yang ada
+  batasnya, lalu yang belum. Baris yang ditekan membuka laju belanja, sub-kategori, transaksinya, dan pengaturan batas.
+  Tanpa batas sama sekali, langkah pertamanya "Pasang batas". Pindahan sisa bulan lalu dan usulan dari riwayat tetap ada
+  di bawah. Hitungannya tidak berubah. Tampilan lama tidak berubah.
+  *Tes:* `BudgetOverview.test.tsx`; `run_budget` di `kerangka_browser.py`.
+
+- [x] **MW-396 — Aman dibelanjakan, Tagihan rutin, dan Perkiraan saldo di tampilan baru** (M)
+  Ketiganya dibuka dengan satu angka utama. Label barisnya dipendekkan dan baris yang nol tidak ditampilkan. Tagihan rutin
+  jadi satu baris per tagihan dengan tanggalnya; ditekan, isinya dompet, biaya setahun, harga yang naik, dan tanda
+  langganan. Hitungannya tidak berubah. Tampilan lama tidak berubah.
+  *Tes:* `RecurringRows.test.tsx`; `run_bills` di `kerangka_browser.py`.
+
+- [x] **MW-397a — Fitur yang sudah diisi satu gaya di tampilan baru** (M)
+  Di 20 fitur yang sudah diisi, daftarnya tidak lagi bertitik atau berkotak, batang kemajuannya sama tinggi dan sama
+  warna, tombol "Tambah" selebar layar, dan "Ubah" yang sendirian duduk di kanan namanya. Empat keterangan panjang
+  dilipat. Tampilan lama tidak berubah. Angka utama di atas halamannya menyusul di MW-397b.
+  *Tes:* `run_filled` di `kerangka_browser.py`.
+
+- [x] **MW-397b — Angka utama di fitur yang sudah diisi** (M)
+  Target tabungan, Utang, Dana darurat, Anggaran mingguan, Periode gajian, Tantangan 52 minggu, dan Harga dalam jam kerja
+  dibuka dengan satu angka besar, dengan batangnya kalau ada batas atau target. Hitungannya tidak berubah. Tampilan lama
+  tidak berubah.
+  *Tes:* `run_filled` di `kerangka_browser.py`.
+
+- [x] **MW-398a — Laporan pendek di tampilan baru** (S)
+  Rasio tabungan, Tempat belanja teratas, Biaya hidup per hari, Perkiraan pemasukan, dan Inflasi pribadi dibuka dengan
+  angka utamanya. Barisnya setinggi baris di halaman lain. Di Tempat belanja teratas, tanggal belanja terakhir tidak
+  tampil lagi di tampilan baru supaya barisnya muat; tanggalnya tetap ada di Transaksi. Hitungannya tidak berubah.
+  Tampilan lama tidak berubah.
+  *Tes:* `run_bills` di `kerangka_browser.py`.
+
+- [x] **MW-398b — Laporan bergrafik di tampilan baru** (M)
+  Kalender, Rekap mingguan, dan Rekap bulanan dibuka dengan angka utamanya. Di Kalender, hari yang ditekan terbuka tepat
+  di bawah kalendernya, bukan di bawah rata-rata. Di Tren, kedua pilihannya sebaris dan batang kecil di tabel dibuang
+  karena grafiknya sudah di atasnya. Kebutuhan dan Laporan buatan sendiri dipadatkan. Hitungannya tidak berubah. Tampilan
+  lama tidak berubah.
+  *Tes:* `run_bills` di `kerangka_browser.py`.
+
+- [x] **MW-399 — Uang masuk dan keluar di tampilan baru** (M)
+  Halamannya dibuka dengan sisanya, lalu masuk dan keluar sebagai dua batang, perbandingan dengan bulan lalu dan tahun
+  lalu, hitungan saldo, dan rinciannya per jenis. Kartu saldo hijau tidak tampil lagi di halaman ini karena saldo
+  akhirnya ada di hitungan. Hitungannya tidak berubah. Tampilan lama tidak berubah.
+  *Tes:* `run_bills` di `kerangka_browser.py`.
+
+- [x] **MW-400 — Halaman dari Dompet di tampilan baru** (S)
+  Kekayaan bersih dan Grafik saldo dibuka dengan angka utamanya, juga Kebebasan finansial dan Umur uang. Semua mata uang
+  jadi baris biasa. Di Kekayaan bersih, rinciannya hanya tampil kalau isinya lebih dari saldo dompet, dan pilihan mata
+  uangnya tidak tampil karena halamannya menampilkan semua. Hitungannya tidak berubah. Tampilan lama tidak berubah.
+  *Tes:* `run_filled` di `kerangka_browser.py`, juga angka 18 huruf di layar 320px.
