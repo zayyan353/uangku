@@ -3,8 +3,8 @@
 /* MW-365: tanggal dan satu angka besar di Hari ini. Stabilo hanya untuk angka yang masih aman dipakai. */
 .today-header { align-items: center; margin-bottom: 20px; }
 .today-header .page-title { margin: 0; font-size: calc(var(--text-xl) + 1px); letter-spacing: 0; }
-.today-header .currency-tabs { margin: 0 0 0 auto; }
-.today-header .currency-label { display: none; }
+:is(.today-header, .plan-header) .currency-tabs { margin: 0 0 0 auto; }
+:is(.today-header, .plan-header) .currency-label { display: none; }
 .today-hero { margin-bottom: 32px; }
 .today-hero-label { margin: 0; color: var(--text-muted); font-size: var(--text-xl); font-weight: 400; letter-spacing: 0; }
 .today-figure { position: relative; width: fit-content; max-width: 100%; margin: 4px 0; padding: 0 12px 0 4px; left: -4px; color: var(--text-emphasis, var(--text)); font-size: 68px; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; isolation: isolate; }
@@ -171,6 +171,13 @@ html[data-theme="dark"] .quick-save { background: var(--lime); color: #173b31; }
    itu. */
 html[data-text-size="large"] .plan-detail { --text-xs: 14px; --text-sm: 15px; --text-md: 16px; --text-base: 17px; --text-lg: 18px; --text-xl: 19px; }
 html[data-text-size="larger"] .plan-detail { --text-xs: 15px; --text-sm: 16px; --text-md: 18px; --text-base: 19px; --text-lg: 20px; --text-xl: 21px; }
+.plan-header:not(.is-inner) { align-items: center; }
+/* MW-394: bulan sebagai satu kendali, bukan tiga kotak terpisah. */
+.plan-header ~ .currency-toolbar .month-stepper { display: flex; gap: 0; width: 100%; max-width: 420px; margin: 0; border-radius: var(--radius-xl); background: var(--surface-raised); }
+.plan-header ~ .currency-toolbar .month-stepper .icon-button { flex: none; width: 48px; height: 48px; border: 0; background: transparent; }
+.plan-header ~ .currency-toolbar .month-stepper .date-pill { flex: 1; justify-content: center; min-width: 0; margin: 0; padding: 0; border: 0; background: transparent; }
+.plan-header ~ .currency-toolbar .month-stepper .date-pill > svg { display: none; }
+.plan-header ~ .currency-toolbar .month-stepper .date-pill select { width: 100%; max-width: none; min-height: 48px; font-size: var(--text-base); font-weight: 600; text-align: center; text-align-last: center; }
 /* MW-393: penjelasan hitungan dilipat di bawah satu baris. */
 .how-counted { margin-top: 12px; color: var(--text-muted); }
 .how-counted > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: var(--text-md); font-weight: 600; cursor: pointer; list-style: none; }
@@ -210,7 +217,13 @@ html[data-theme="dark"] :is(.part-start + .button.secondary, .part-start ~ .fi-i
 }
 @media (max-width: 760px) {
   /* Tombol + di menu bawah sudah mencatat, jadi tombol yang sama di atas tidak diulang. */
-  .today-header .page-actions, .plan-header .page-actions, .today-header .currency-flag { display: none; }
+  .today-header .page-actions, .plan-header .page-actions, :is(.today-header, .plan-header) .currency-flag { display: none; }
+  /* MW-394: di halaman dalam mata uangnya sebaris dengan tombol kembali, jadi judulnya dapat selebar layar. */
+  .plan-header.is-inner { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 16px; }
+  .plan-header.is-inner > div:first-child { display: contents; }
+  .plan-header.is-inner .plan-back { margin: 0 0 0 -4px; }
+  .plan-header.is-inner .page-title { grid-area: 2 / 1 / 3 / -1; margin-top: 8px; }
+  .plan-header.is-inner .currency-tabs { grid-area: 1 / 2; justify-self: end; max-width: 100%; flex-wrap: nowrap; overflow-x: auto; }
 }
 @media (max-width: 370px) {
   .today-figure { font-size: 56px; }
@@ -226,7 +239,8 @@ html[data-theme="dark"] :is(.part-start + .button.secondary, .part-start ~ .fi-i
 @media (min-width: 761px) and (max-width: 1190px) {
   /* Tanggal, mata uang, dan dua tombol muat di satu baris. */
   .today-header .page-title { white-space: nowrap; }
-  .today-header .currency-flag { display: none; }
+  :is(.today-header, .plan-header) .currency-flag { display: none; }
+  .plan-header :is(.currency-tabs, .page-actions) { flex: none; flex-wrap: nowrap; }
 }
 /* MW-379: iPad mendatar dan laptop, dua kolom. Urutannya sama dengan di HP, dari kiri ke kanan. */
 @media (min-width: 1001px) {
