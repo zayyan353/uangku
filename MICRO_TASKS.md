@@ -10435,3 +10435,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   jadi satu baris per tagihan dengan tanggalnya; ditekan, isinya dompet, biaya setahun, harga yang naik, dan tanda
   langganan. Hitungannya tidak berubah. Tampilan lama tidak berubah.
   *Tes:* `RecurringRows.test.tsx`; `run_bills` di `kerangka_browser.py`.
+
+- [x] **MW-397a — Fitur yang sudah diisi satu gaya di tampilan baru** (M)
+  Di 20 fitur yang sudah diisi, daftarnya tidak lagi bertitik atau berkotak, batang kemajuannya sama tinggi dan sama
+  warna, tombol "Tambah" selebar layar, dan "Ubah" yang sendirian duduk di kanan namanya. Empat keterangan panjang
+  dilipat. Tampilan lama tidak berubah. Angka utama di atas halamannya menyusul di MW-397b.
+  *Tes:* `run_filled` di `kerangka_browser.py`.

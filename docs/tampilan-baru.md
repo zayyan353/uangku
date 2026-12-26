@@ -94,7 +94,8 @@ ke komponen yang tahu sedang di tampilan baru.
 - [x] **MW-394** Kepala halaman dalam: pilihan mata uang dan bulan tidak memakan dua baris.
 - [x] **MW-395** Anggaran.
 - [x] **MW-396** Aman dibelanjakan, Tagihan rutin, dan Perkiraan saldo: angka utama di atas, lalu barisnya.
-- [ ] **MW-397** Fitur yang sudah diisi: target, dana darurat, utang, patungan, acara, kartu kredit, dan lainnya.
+- [x] **MW-397a** Fitur yang sudah diisi: daftar, tombol, dan batangnya satu gaya di 20 fitur.
+- [ ] **MW-397b** Fitur yang sudah diisi: angka utama di atas, untuk target, utang, dana darurat, anggaran mingguan, dan lainnya.
 - [ ] **MW-398** Laporan dan grafik: Tren, Kalender, Rasio, Tempat teratas, Inflasi, dan Laporan buatan sendiri.
 - [ ] **MW-399** Uang masuk dan keluar.
 - [ ] **MW-400** Halaman dari Dompet: Kekayaan bersih, Semua mata uang, Grafik saldo, Portofolio, Bunga.
@@ -201,6 +202,8 @@ Pilihan "Sederhana" dan "Lengkap" tidak dipakai di tampilan baru. Di tampilan la
 - MW-377: layar Dompet adalah `MoneyPage.tsx`, semua mata uang sekaligus. `WalletsPage` lama masih
   dipakai untuk dompet arsip, jadi jangan ikut terhapus di MW-385 sebelum arsipnya punya tempat lain.
   Baris kelompok `dompet` di `planRows.ts` tampil di sana, tapi alamat isinya tetap `#/rencana/<id>`.
+- MW-397a: gaya fitur yang sudah diisi ada di satu blok di `tampilan-baru.css`. `run_filled` mengisi ke-20 fitur dengan
+  data sintetis; fitur baru yang punya isian ditambahkan ke `FILLED` dan `FILLED_PLANS`.
 - MW-396: `PlanHero` dan `PlanBar` adalah angka utama satu halaman. Baris yang isinya nol tidak tampil di halaman
   sendiri. `RecurringRows` menggantikan `RecurringList` di tampilan baru; `.open-row` adalah baris yang bisa dibuka.
 - MW-395: Anggaran di tampilan baru adalah `BudgetOverview`, terpisah dari panel lama di `App.tsx`. `.plan-hero`
