@@ -582,7 +582,8 @@ def run_new_look(browser, args, output, mobile):
         assert page.evaluate('location.hash') == '#/rencana'
         rows = page.get_by_test_id('plan-row')
         count = rows.count()
-        assert count > 40, count
+        others = int(page.get_by_test_id('plan-more').inner_text().split()[0])
+        assert count + others > 40, (count, others)
         page.reload(wait_until='networkidle')
         expect(title(page)).to_have_text('Rencana')
         expect(rows).to_have_count(count)
@@ -600,7 +601,7 @@ def run_new_look(browser, args, output, mobile):
         assert page.get_by_test_id('overview-cards').locator(':scope > *').count() > 40
         assert stored() == [None, raw]
         assert not errors, errors
-        return {'name': f'{label}-new-look', 'status': 'passed', 'checks': ['MW-364 switch', 'four places', f'{count} rows under Rencana', 'import from the account menu', 'back to the old look']}
+        return {'name': f'{label}-new-look', 'status': 'passed', 'checks': ['MW-364 switch', 'four places', f'{count} rows and {others} more under Rencana', 'import from the account menu', 'back to the old look']}
     except Exception:
         page.screenshot(path=str(output / f'{label}-new-look-failure.png'), full_page=False)
         raise
@@ -1019,13 +1020,21 @@ def run_plan(browser, args, output, mobile):
         page.evaluate("() => localStorage.setItem('uangku:new-look:v1', 'on')")
         open_address('#/rencana')
         expect(title(page)).to_have_text('Rencana')
-        assert page.get_by_test_id('plan-group').evaluate_all('items => items.map(item => item.dataset.group)') == ['bulan', 'panjang', 'laporan', 'dompet']
+        # MW-376: nothing is set up in this fixture, so only what works by itself has a row; the rest waits by name.
+        more = page.get_by_test_id('plan-more')
+        assert page.get_by_test_id('plan-group').evaluate_all('items => items.map(item => item.dataset.group)') == ['bulan', 'laporan', 'dompet']
+        expect(page.get_by_test_id('plan-row')).to_have_count(13)
+        expect(more).to_have_text('35 fitur lain')
         page.screenshot(path=str(output / f'{label}-plan-list.png'), full_page=False)
-        page.evaluate("() => addEventListener('pointerdown', event => { if (event.target.closest('[data-testid=plan-row]')) window.__pressedAt = scrollY; }, true)")
+        page.evaluate("() => addEventListener('pointerdown', event => { if (event.target.closest('[data-plan]')) window.__pressedAt = scrollY; }, true)")
         rows = page.get_by_test_id('plan-row')
-        plans = rows.evaluate_all('items => items.map(item => [item.dataset.plan, item.querySelector("strong").innerText.trim()])')
+        more.click()
+        expect(more).to_have_attribute('aria-expanded', 'true')
+        page.screenshot(path=str(output / f'{label}-plan-more.png'), full_page=True)
+        plans = listing.locator('[data-plan]').evaluate_all('items => items.map(item => [item.dataset.plan, (item.querySelector("strong") ?? item).innerText.trim()])')
+        assert len(plans) == 48, len(plans)
         for plan, name in plans:
-            row = page.locator(f'[data-plan="{plan}"][data-testid="plan-row"]')
+            row = listing.locator(f'[data-plan="{plan}"]')
             row.click()
             expect(title(page)).to_have_text(name)
             expect(detail).to_have_attribute('data-plan', plan)
@@ -1068,6 +1077,9 @@ def run_plan(browser, args, output, mobile):
         expect(figure('anggaran')).to_contain_text('Sisa')
         assert abs(page.locator('[data-plan="anggaran"] .plan-bar').evaluate('bar => bar.value') - 0.625) < 0.001
         expect(figure('anggaran-mingguan')).to_contain_text('Lewat')
+        # Set up now, so it left the button and joined its group.
+        expect(more).to_have_text('34 fitur lain')
+        expect(page.locator('[data-group="bulan"] [data-plan="anggaran-mingguan"]')).to_have_count(1)
         expect(page.locator('[data-plan="anggaran-mingguan"] .plan-bar')).to_have_class('plan-bar is-over')
         page.screenshot(path=str(output / f'{label}-plan-figures.png'), full_page=False)
         # MW-374: goals, debts and the rest under "Jangka panjang", each from its own store.
@@ -1103,7 +1115,7 @@ def run_plan(browser, args, output, mobile):
         expect(page.locator('.plan-bar')).to_have_count(0)
         assert page.evaluate('() => localStorage.getItem("uangku:v1")') == raw
         assert not errors, errors
-        return {'name': f'{label}-plan', 'status': 'passed', 'checks': [f'MW-372 {len(plans)} rows open their card', 'address and Back', 'same place in the list', 'MW-373 to MW-375 figures and bars', 'the same amount in the row and on its page']}
+        return {'name': f'{label}-plan', 'status': 'passed', 'checks': [f'MW-372 {len(plans)} rows open their card', 'address and Back', 'same place in the list', 'MW-373 to MW-375 figures and bars', 'the same amount in the row and on its page', 'MW-376 other features']}
     except Exception:
         page.screenshot(path=str(output / f'{label}-plan-failure.png'), full_page=False)
         raise
