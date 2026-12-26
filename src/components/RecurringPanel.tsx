@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import { FoldHeader } from './CashflowOverview';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import HowCounted from './HowCounted';
 import { formatDate, type Currency } from '../lib/finance';
 import { recurringOverview, type RecurringOverviewRow } from '../lib/recurringOverview';
 import { isSubscription, toggleSubscriptionMark, type SubscriptionMark } from '../lib/subscriptionMarks';
@@ -66,7 +67,7 @@ export function RecurringList({ rows, currency, today, marking }: { rows: Recurr
           {row.rise && <p className="recurring-rise" data-testid="price-rise">Harga naik dari <PrivateAmount value={row.rise.from} currency={currency} /> jadi <PrivateAmount value={row.rise.to} currency={currency} /> pada {formatDate(row.rise.date)}</p>}
         </li>;
       })}</ul>}
-    <p className="field-help recurring-caption">Tebakan dari riwayat rekening dan e-wallet {currency}: nominal mirip pada hari yang berdekatan, tiga kali atau lebih berturut-turut. Hanya untuk dibaca; tidak ada catatan yang dibuat atau diubah. Catatan “Perlu dicek” belum ikut.</p>
+    <HowCounted><p className="field-help recurring-caption">Tebakan dari riwayat rekening dan e-wallet {currency}: nominal mirip pada hari yang berdekatan, tiga kali atau lebih berturut-turut. Hanya untuk dibaca; tidak ada catatan yang dibuat atau diubah. Catatan “Perlu dicek” belum ikut.</p></HowCounted>
   </>;
 }
 

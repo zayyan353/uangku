@@ -5755,5 +5755,20 @@
 "Pilih dompet dan batas bawahnya, nanti ada tanda kalau saldonya mendekati.": "Bir cüzdan ve alt sınırını seç, bakiye yaklaşınca işaret görünsün.",
 "Buat target tabungan": "Birikim hedefi oluştur",
 "Catat cicilan": "Taksit kaydet",
-"Catat kartu kredit": "Kredi kartı kaydet"
+"Catat kartu kredit": "Kredi kartı kaydet",
+"Cara menghitungnya": "Nasıl hesaplanıyor",
+"Yang dicatat di sini": "Buraya ne yazılır",
+"Yang ikut terkunci": "Neler kilitlenir",
+"Mulai dari mana": "Nereden başlıyor",
+"Perkiraan kasar. Pemasukan yang belum masuk tidak dihitung.": "Kabaca bir tahmin. Henüz gelmeyen gelir sayılmaz.",
+"Cuma rencana, Uangku tidak memindahkan uang apa pun.": "Yalnızca bir plan, Uangku hiçbir parayı taşımaz.",
+"Punya emas atau aset lain? Catat perkiraan nilainya.": "Altının veya başka varlığın mı var? Yaklaşık değerini kaydet.",
+"Kunci bulan yang saldonya sudah cocok dengan rekening koran.": "Bakiyesi hesap ekstresiyle uyuşan ayı kilitle.",
+"Geser untuk melihat kapan angkanya tercapai.": "Rakama ne zaman ulaşacağını görmek için kaydır.",
+"Modal yang cukup buat hidup dari 4% setahun. Patokan kasar, bukan saran keuangan.": "Yılda %4 ile yaşamaya yetecek sermaye. Kabaca bir ölçü, finansal tavsiye değildir.",
+"Rata-rata lama uangmu di rekening sebelum dipakai.": "Paranın harcanmadan önce hesapta ortalama kalma süresi.",
+"Ada transfer yang tanggalnya belum diketahui.": "Tarihi bilinmeyen bir transfer var.",
+"Baru {0} dari {1} pengeluaran yang bisa ditelusuri asal uangnya.": "Parasının kaynağı izlenebilen harcama sayısı henüz {0}/{1}.",
+"Belum cukup data.": "Henüz yeterli veri yok.",
+"Yang dibutuhkan": "Gerekenler"
 }

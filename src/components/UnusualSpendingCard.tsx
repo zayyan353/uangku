@@ -4,6 +4,7 @@ import type { SourceDocument } from '../lib/sourceModel';
 import { monthLabel } from '../lib/historyView';
 import { UNUSUAL_FACTOR, UNUSUAL_MIN_SAMPLES, unusualExpenses, type UnusualResult } from '../lib/unusualSpending';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import HowCounted from './HowCounted';
 
 interface Props { data: SourceDocument; currency: Currency; today: string }
 const STEP = 5;
@@ -46,6 +47,6 @@ export default function UnusualSpendingCard({ data, currency, today }: Props) {
           </ul>
           {result.total > limit && <button type="button" className="text-link" data-testid="unusual-more" onClick={() => setLimit(limit + STEP)}>{`Tampilkan ${Math.min(STEP, result.total - limit)} lagi`}</button>}
         </>}
-    <p className="field-help">{`Ditandai kalau satu pengeluaran setidaknya ${UNUSUAL_FACTOR} kali nilai tengah kategori yang sama dalam 6 bulan sebelum bulan ini, setelah ada minimal ${UNUSUAL_MIN_SAMPLES} catatan. Hanya tanda; catatannya tidak diubah.`}</p>
+    <HowCounted><p className="field-help">{`Ditandai kalau satu pengeluaran setidaknya ${UNUSUAL_FACTOR} kali nilai tengah kategori yang sama dalam 6 bulan sebelum bulan ini, setelah ada minimal ${UNUSUAL_MIN_SAMPLES} catatan. Hanya tanda; catatannya tidak diubah.`}</p></HowCounted>
   </section>;
 }

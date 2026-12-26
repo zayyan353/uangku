@@ -1,7 +1,7 @@
 import { ArrowDownLeft, ArrowUpRight, ChevronDown, Wallet as WalletIcon } from 'lucide-react';
-import { useContext, useId, useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useMediaQuery } from '../hooks/useMediaQuery';
-import { OwnPageContext } from '../hooks/useFold';
+import { useOwnPage } from '../hooks/useFold';
 import { formatDate, formatMoney, type Currency, type Wallet } from '../lib/finance';
 import { monthLabel, spendingChangeText } from '../lib/historyView';
 import type { CashflowReport } from '../lib/cashflowReport';
@@ -46,7 +46,7 @@ export function FoldHeader({ title, description, summary, open, controls, onTogg
   /** Which group of folding panels this header belongs to; the cashflow pair is addressed together by tests. */
   mark?: 'cashflow' | 'category' | 'calendar' | 'trend' | 'recurring' | 'forecast' | 'merchants' | 'icons' }) {
   // MW-391: on a page of its own the card is what the page is about, so its title would be there twice and there is nothing to fold.
-  const ownPage = useContext(OwnPageContext) !== null;
+  const ownPage = useOwnPage();
   if (ownPage && mark !== 'cashflow') return null;
   return <h2 className="fold-header"><button type="button" className="fold-toggle" aria-expanded={open} aria-controls={controls} {...({ [`data-${mark}-fold`]: true })} onClick={onToggle}><span className="fold-text"><span className="fold-title">{title}</span><span className="fold-desc">{open || !summary ? description : summary}</span></span><ChevronDown className="fold-chevron" size={18} aria-hidden="true" /></button></h2>;
 }
@@ -92,7 +92,7 @@ export default function CashflowOverview({ report, error, currency, month, perio
   const mobile = useMobileOverview();
   const [folds, setFoldState] = useState<Folds>(rememberedFolds);
   const setFolds = (update: (current: Folds) => Folds) => setFoldState(current => rememberedFolds = update(current));
-  const ownPage = useContext(OwnPageContext) !== null;
+  const ownPage = useOwnPage();
   const reconciliationOpen = folds.reconciliation ?? (ownPage || !mobile), breakdownOpen = folds.breakdown ?? (ownPage || !mobile);
   const reconciliationId = useId(), breakdownId = useId();
   const matched = !!report?.isComplete && report.difference === 0;

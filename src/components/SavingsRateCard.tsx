@@ -5,6 +5,7 @@ import { SAVINGS_RATE_RANGES, savingsRates, type SavingsRateMonth, type SavingsR
 import type { SourceDocument } from '../lib/sourceModel';
 import { choiceStorage, readSavingsRateRange, writeSavingsRateRange } from '../lib/viewChoices';
 import { usePrivacyAmounts } from './PrivacyAmounts';
+import HowCounted from './HowCounted';
 import { useReportExclusions } from '../hooks/useReportExclusions';
 import { dateLocale } from '../lib/language';
 
@@ -55,7 +56,7 @@ export default function SavingsRateCard({ data, currency, today }: { data: Sourc
           </li>;
         })}
       </ol>
-      <p className="stat-foot">Pemasukan dan pengeluaran terkonfirmasi, sama dengan Tren bulanan. Pindah antar dompet tidak dihitung.</p>
+      <HowCounted><p className="stat-foot">Pemasukan dan pengeluaran terkonfirmasi, sama dengan Tren bulanan. Pindah antar dompet tidak dihitung.</p></HowCounted>
     </>}
   </section>;
 }

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { maskedMoney, PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import HowCounted from './HowCounted';
 import { useReportExclusions } from '../hooks/useReportExclusions';
 import { formatMoney, type Currency } from '../lib/finance';
 import { monthLabel } from '../lib/historyView';
@@ -86,6 +87,6 @@ function RecapMonth({ recap, currency, hidden }: { recap: MonthRecap; currency: 
       {recap.rise && change(recap.rise, 'Paling naik', 'monthly-recap-rise')}
       {recap.fall && change(recap.fall, 'Paling turun', 'monthly-recap-fall')}
     </dl>}
-    <p className="field-help">Hanya yang terkonfirmasi di rekening dan e-wallet, tanpa pindah uang antar dompetmu, sama seperti ringkasan bulanan.</p>
+    <HowCounted><p className="field-help">Hanya yang terkonfirmasi di rekening dan e-wallet, tanpa pindah uang antar dompetmu, sama seperti ringkasan bulanan.</p></HowCounted>
   </>;
 }

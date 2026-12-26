@@ -171,6 +171,14 @@ html[data-theme="dark"] .quick-save { background: var(--lime); color: #173b31; }
    itu. */
 html[data-text-size="large"] .plan-detail { --text-xs: 14px; --text-sm: 15px; --text-md: 16px; --text-base: 17px; --text-lg: 18px; --text-xl: 19px; }
 html[data-text-size="larger"] .plan-detail { --text-xs: 15px; --text-sm: 16px; --text-md: 18px; --text-base: 19px; --text-lg: 20px; --text-xl: 21px; }
+/* MW-393: penjelasan hitungan dilipat di bawah satu baris. */
+.how-counted { margin-top: 12px; color: var(--text-muted); }
+.how-counted > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: var(--text-md); font-weight: 600; cursor: pointer; list-style: none; }
+.how-counted > summary::-webkit-details-marker { display: none; }
+.how-counted > summary svg { flex: none; width: var(--icon-md); height: var(--icon-md); }
+.how-counted[open] > summary svg { transform: rotate(180deg); }
+.how-counted > div { display: grid; gap: 12px; max-width: 60ch; padding: 0 0 8px; }
+.how-counted > div > * { margin: 0; }
 /* MW-392: bagian yang belum diisi: ikonnya, satu kalimat, dan satu tombol selebar layar. */
 .part-start { display: grid; gap: 16px; margin: 8px 0 24px; }
 .part-start .today-row-icon { width: 64px; height: 64px; }

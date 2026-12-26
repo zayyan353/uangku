@@ -4,6 +4,7 @@ import type { Currency } from '../lib/finance';
 import { monthLabel } from '../lib/historyView';
 import type { SourceDocument } from '../lib/sourceModel';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import HowCounted from './HowCounted';
 
 interface Props { data: SourceDocument; currency: Currency; today: string }
 
@@ -53,6 +54,6 @@ export default function DailyCostCard({ data, currency, today }: Props) {
             {!hidden && change !== null && changeText(change, cost.perDay, cost.recent.perDay)}
           </p>}
         </>}
-    <p className="field-help">Dari pengeluaran terkonfirmasi, tanpa pindah uang antar dompetmu. Hari ini ikut dihitung.</p>
+    <HowCounted><p className="field-help">Dari pengeluaran terkonfirmasi, tanpa pindah uang antar dompetmu. Hari ini ikut dihitung.</p></HowCounted>
   </section>;
 }

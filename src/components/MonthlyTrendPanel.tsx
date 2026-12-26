@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import { FoldHeader } from './CashflowOverview';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import HowCounted from './HowCounted';
 import { formatDate, formatMoney, type Currency } from '../lib/finance';
 import { buildMonthlyTrend, trendDifference, type MonthlyTrend } from '../lib/monthlyTrend';
 import { readTrendRange, trendRangeLabel, trendRangeSpan, TREND_RANGES, trendStorage, writeTrendRange, type TrendRange } from '../lib/trendRange';
@@ -83,7 +84,7 @@ export function MonthlyTrendTable({ trend, category }: { trend: MonthlyTrend; ca
           {category ? cell('category', chosen(month)) : <>{cell('income', month.income)}{cell('expense', month.expense)}</>}
         </tr>)}</tbody>
       </table></div></>}
-    <p className="field-help trend-caption">{category ? `Hanya pengeluaran “${category}” yang terkonfirmasi di rekening dan e-wallet ${currency}.` : `Hanya yang terkonfirmasi di rekening dan e-wallet ${currency}, tanpa pindah uang antar dompetmu.`} Catatan “Perlu dicek” belum ikut.{!empty && !hidden && (category ? ' Panjang batang dibandingkan dengan bulan terbesar kategori ini.' : ' Panjang batang dibandingkan dengan angka terbesar di tabel ini.')}{tooLarge && ' “Terlalu besar” berarti jumlah bulan itu melampaui batas hitung aplikasi.'}{trend.undatedPostings > 0 && ` ${trend.undatedPostings} catatan tanpa tanggal tidak masuk bulan mana pun.`}</p>
+    <HowCounted><p className="field-help trend-caption">{category ? `Hanya pengeluaran “${category}” yang terkonfirmasi di rekening dan e-wallet ${currency}.` : `Hanya yang terkonfirmasi di rekening dan e-wallet ${currency}, tanpa pindah uang antar dompetmu.`} Catatan “Perlu dicek” belum ikut.{!empty && !hidden && (category ? ' Panjang batang dibandingkan dengan bulan terbesar kategori ini.' : ' Panjang batang dibandingkan dengan angka terbesar di tabel ini.')}{tooLarge && ' “Terlalu besar” berarti jumlah bulan itu melampaui batas hitung aplikasi.'}{trend.undatedPostings > 0 && ` ${trend.undatedPostings} catatan tanpa tanggal tidak masuk bulan mana pun.`}</p></HowCounted>
   </>;
 }
 

@@ -13,6 +13,7 @@ import { netWorthHistory, valueSnapshot, withSnapshot } from '../lib/valueHistor
 import ValueHistoryList from './ValueHistoryList';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import HowCounted from './HowCounted';
 import { dateLocale } from '../lib/language';
 
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; currencies: readonly Currency[]; today: string; postings?: PostingContext }
@@ -113,7 +114,7 @@ function NetWorthBody({ data, currency, currencies, today, postings }: Omit<Prop
     </div>)}
     {(history.error || historyProblem) && <p className="notice warning" role="alert" data-testid="net-worth-history-problem">{history.error || historyProblem}</p>}
     <h3 className="forecast-heading">Aset lain</h3>
-    {store.assets.length === 0 && !form && <p className="stat-foot">Catat yang kamu punya di luar dompet, misalnya emas atau kripto, dengan perkiraan nilainya sekarang. Nilai investasi diisi di “Angka kebebasan finansial”, beli dan jual kripto atau reksa dana bisa dicatat di “Portofolio”, utang di “Utang dan cicilan”.</p>}
+    {store.assets.length === 0 && !form && <HowCounted note="Punya emas atau aset lain? Catat perkiraan nilainya." label="Yang dicatat di sini"><p className="stat-foot">Catat yang kamu punya di luar dompet, misalnya emas atau kripto, dengan perkiraan nilainya sekarang. Nilai investasi diisi di “Angka kebebasan finansial”, beli dan jual kripto atau reksa dana bisa dicatat di “Portofolio”, utang di “Utang dan cicilan”.</p></HowCounted>}
     {store.assets.length > 0 && <ul className="goal-list" data-testid="asset-list">{store.assets.map((asset, index) => {
       const name = hidden ? `Aset ${index + 1}` : asset.name;
       return <li key={asset.id} data-testid="asset-row">
