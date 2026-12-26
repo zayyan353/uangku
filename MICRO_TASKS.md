@@ -10429,3 +10429,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   Tanpa batas sama sekali, langkah pertamanya "Pasang batas". Pindahan sisa bulan lalu dan usulan dari riwayat tetap ada
   di bawah. Hitungannya tidak berubah. Tampilan lama tidak berubah.
   *Tes:* `BudgetOverview.test.tsx`; `run_budget` di `kerangka_browser.py`.
+
+- [x] **MW-396 — Aman dibelanjakan, Tagihan rutin, dan Perkiraan saldo di tampilan baru** (M)
+  Ketiganya dibuka dengan satu angka utama. Label barisnya dipendekkan dan baris yang nol tidak ditampilkan. Tagihan rutin
+  jadi satu baris per tagihan dengan tanggalnya; ditekan, isinya dompet, biaya setahun, harga yang naik, dan tanda
+  langganan. Hitungannya tidak berubah. Tampilan lama tidak berubah.
+  *Tes:* `RecurringRows.test.tsx`; `run_bills` di `kerangka_browser.py`.
