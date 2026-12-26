@@ -185,7 +185,7 @@ function HoldingForm({ panel, choices, pending, onChange, onSubmit, onCancel, on
       <input className="field-input" aria-label={`Harga sekarang per unit (${input.currency})`} inputMode="decimal" autoComplete="off" maxLength={24} placeholder="Contoh: 1.500.000" value={input.price} disabled={pending}
         onChange={event => onChange({ price: event.target.value })} />
       <MoneyEcho text={input.price} currency={input.currency} /></label>
-    <p className="field-help">Harga diketik sendiri; Uangku tidak mengambil harga dari mana pun. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p>
+    <HowCounted label="Yang perlu kamu tahu"><p className="field-help">Harga diketik sendiri; Uangku tidak mengambil harga dari mana pun. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p></HowCounted>
     <div className="fi-investment-actions">
       <button type="submit" className="button primary small" disabled={pending}>Simpan aset portofolio</button>
       <button type="button" className="button ghost small" disabled={pending} onClick={onCancel}>Batal</button>
@@ -214,7 +214,7 @@ function TradeForm({ input, currency, name, pending, onChange, onSubmit, onCance
       <input className="field-input" aria-label={`${total} (${currency})`} inputMode="decimal" autoComplete="off" maxLength={24} placeholder="Contoh: 500.000" value={input.amount} disabled={pending}
         onChange={event => onChange({ amount: event.target.value })} />
       <MoneyEcho text={input.amount} currency={currency} /></label>
-    <p className="field-help">Pakai koma untuk desimal unit. Ini hanya catatan portofolio; saldo dompet tidak berubah.</p>
+    <HowCounted label="Yang perlu kamu tahu"><p className="field-help">Pakai koma untuk desimal unit. Ini hanya catatan portofolio; saldo dompet tidak berubah.</p></HowCounted>
     <div className="fi-investment-actions">
       <button type="submit" className="button primary small" disabled={pending}>Simpan transaksi</button>
       <button type="button" className="button ghost small" disabled={pending} onClick={onCancel}>Batal</button>

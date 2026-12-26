@@ -9,6 +9,7 @@ import { useReceiptSplits } from '../hooks/useReceiptSplits';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import PartStart from './PartStart';
 import PlanHero from './PlanHero';
+import HowCounted from './HowCounted';
 import { useOwnPage } from '../hooks/useFold';
 
 interface Props {
@@ -99,7 +100,7 @@ function PayPeriodBody({ data, currency, today, budgets, totalLimit }: Omit<Prop
       <label className="field"><span className="field-label">Tanggal gajian</span>
         <input className="field-input" aria-label="Tanggal gajian" inputMode="numeric" autoComplete="off" maxLength={2} placeholder="Contoh: 25" value={form} disabled={pending}
           onChange={event => { setForm(event.target.value); setMessage(null); }} /></label>
-      <p className="field-help">Isi angka tanggalnya saja (1 sampai 31); bulan yang lebih pendek memakai tanggal terakhirnya. Isi 1 untuk kembali ke bulan biasa. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p>
+      <HowCounted label="Yang perlu kamu tahu"><p className="field-help">Isi angka tanggalnya saja (1 sampai 31); bulan yang lebih pendek memakai tanggal terakhirnya. Isi 1 untuk kembali ke bulan biasa. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p></HowCounted>
       <div className="fi-investment-actions">
         <button type="submit" className="button primary small" disabled={pending}>Simpan tanggal gajian</button>
         <button type="button" className="button ghost small" disabled={pending} onClick={() => { setForm(null); setMessage(null); }}>Batal</button>

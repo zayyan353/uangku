@@ -10,6 +10,7 @@ import { useReceiptSplits } from '../hooks/useReceiptSplits';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import PartStart from './PartStart';
+import HowCounted from './HowCounted';
 import { exampleAmount, fixedAmountText } from '../lib/exampleAmount';
 
 interface Props { demo: boolean; data: SourceDocument; today: string; postings?: PostingContext }
@@ -146,9 +147,9 @@ function RuleList({ data, today, postings }: Omit<Props, 'demo'>) {
         <input className="field-input" aria-label="Sisihkan tiap kali" inputMode="decimal" autoComplete="off" maxLength={24} placeholder="Contoh: 10.000" value={form.amount} disabled={pending}
           onChange={event => set({ amount: event.target.value })} />
         {formGoal && <MoneyEcho text={form.amount} currency={formGoal.currency} />}</label>}
-      <p className="field-help">{form.kind === 'habit'
+      <HowCounted label="Yang perlu kamu tahu"><p className="field-help">{form.kind === 'habit'
         ? 'Dihitung dari pengeluaran yang kamu catat mulai hari ini, di semua dompet dengan mata uang target.'
-        : 'Biasanya = rata-rata 8 minggu sebelumnya. Minggu dihitung setelah selesai (Senin sampai Minggu).'} Uangnya tidak dipindah: kamu yang menandai ke target, dan tidak ada transaksi yang dibuat.</p>
+        : 'Biasanya = rata-rata 8 minggu sebelumnya. Minggu dihitung setelah selesai (Senin sampai Minggu).'} Uangnya tidak dipindah: kamu yang menandai ke target, dan tidak ada transaksi yang dibuat.</p></HowCounted>
       <div className="fi-investment-actions">
         <button type="submit" className="button primary small" disabled={pending}>Simpan aturan</button>
         <button type="button" className="button ghost small" disabled={pending} onClick={() => { setForm(null); setMessage(null); }}>Batal</button>

@@ -15,6 +15,7 @@ import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import CardInstallments from './CardInstallments';
 import CardExtrasForm from './CardExtrasForm';
 import PartStart from './PartStart';
+import HowCounted from './HowCounted';
 
 interface Props { demo: boolean; data: SourceDocument; today: string; postings?: PostingContext }
 
@@ -151,7 +152,7 @@ function CardForm({ form, wallets, pending, onChange, onSubmit, onCancel, onRemo
     <label className="field"><span className="field-label">Tanggal jatuh tempo</span>
       <input className="field-input" aria-label="Tanggal jatuh tempo kartu" inputMode="numeric" autoComplete="off" maxLength={2} placeholder="Contoh: 5" value={input.dueDay} disabled={pending}
         onChange={event => onChange({ dueDay: event.target.value })} /></label>
-    <p className="field-help">Isi angka tanggalnya saja (1 sampai 31); bulan yang lebih pendek memakai tanggal terakhirnya. Uangku tidak membayar atau mencatat apa pun di sini. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p>
+    <HowCounted label="Yang perlu kamu tahu"><p className="field-help">Isi angka tanggalnya saja (1 sampai 31); bulan yang lebih pendek memakai tanggal terakhirnya. Uangku tidak membayar atau mencatat apa pun di sini. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p></HowCounted>
     <div className="fi-investment-actions">
       <button type="submit" className="button primary small" disabled={pending}>Simpan kartu</button>
       <button type="button" className="button ghost small" disabled={pending} onClick={onCancel}>Batal</button>

@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
 import { FoldHeader } from './CashflowOverview';
+import HowCounted from './HowCounted';
 import { categoryIconMap, setCategoryIcon, SUGGESTED_ICONS, type CategoryIcon } from '../lib/categoryIcons';
 import { useCategoryIcons } from '../hooks/useCategoryIcons';
 import { useFold } from '../hooks/useFold';
@@ -69,7 +70,7 @@ export default function CategoryIconsCard({ names }: { names: readonly string[] 
         {SUGGESTED_ICONS.map(icon => <button key={icon} type="button" className="button ghost small" aria-label={`Pakai ${icon}`} aria-pressed={value.trim() === icon} disabled={pending}
           onClick={() => { setText(icon); setMessage(null); }}>{icon}</button>)}
       </div>
-      <p className="field-help">Kosongkan lalu simpan untuk kembali ke ikon bawaan. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p>
+      <HowCounted label="Yang perlu kamu tahu"><p className="field-help">Kosongkan lalu simpan untuk kembali ke ikon bawaan. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p></HowCounted>
       <div className="fi-investment-actions">
         <button type="submit" className="button primary small" disabled={pending}>Simpan ikon</button>
       </div>

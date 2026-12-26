@@ -11,6 +11,7 @@ import type { PostingContext } from '../lib/transferPostings';
 import { useKakeibo } from '../hooks/useKakeibo';
 import { useReceiptSplits } from '../hooks/useReceiptSplits';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import HowCounted from './HowCounted';
 
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; month: string; postings?: PostingContext }
 
@@ -141,7 +142,7 @@ function KakeiboBody({ data, currency, month, postings }: Omit<Props, 'demo'>) {
       <label className="field"><span className="field-label">Apa yang mau kamu perbaiki bulan depan?</span>
         <textarea className="field-input" aria-label="Apa yang mau kamu perbaiki bulan depan?" rows={3} maxLength={500} value={draft.improve} disabled={pending}
           onChange={event => setDraft({ ...draft, improve: event.target.value })} /></label>
-      <p className="field-help">Kelompok berlaku untuk semua bulan. Tersimpan di browser ini, terpisah dari catatan transaksi, dan ikut file “Cadangkan semuanya”.</p>
+      <HowCounted label="Yang perlu kamu tahu"><p className="field-help">Kelompok berlaku untuk semua bulan. Tersimpan di browser ini, terpisah dari catatan transaksi, dan ikut file “Cadangkan semuanya”.</p></HowCounted>
       <div className="fi-investment-actions">
         <button type="submit" className="button primary small" disabled={pending}>Simpan refleksi</button>
         <button type="button" className="button ghost small" disabled={pending} onClick={() => { setDraft(null); setMessage(null); }}>Batal</button>

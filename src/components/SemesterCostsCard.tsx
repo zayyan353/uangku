@@ -7,6 +7,7 @@ import type { SourceDocument } from '../lib/sourceModel';
 import { useSemesterCosts } from '../hooks/useSemesterCosts';
 import { maskedMoney, PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import PartStart from './PartStart';
+import HowCounted from './HowCounted';
 
 interface Props { data: SourceDocument; today: string }
 type Form = { id: string; isNew: boolean; input: SemesterCostInput };
@@ -128,7 +129,7 @@ function SemesterForm({ form, currencies, categories, pending, onChange, onSubmi
         <option value="">Tanpa kategori</option>
         {listed.map(name => <option key={name} value={name}>{name}</option>)}
       </select></label>
-    <p className="field-help">Angka semester lalu dihitung dari pengeluaran di kategori itu, 30 hari sebelum sampai 30 hari sesudah tanggal semester lalu. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p>
+    <HowCounted label="Yang perlu kamu tahu"><p className="field-help">Angka semester lalu dihitung dari pengeluaran di kategori itu, 30 hari sebelum sampai 30 hari sesudah tanggal semester lalu. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p></HowCounted>
     <div className="fi-investment-actions">
       <button type="submit" className="button primary small" disabled={pending}>Simpan biaya</button>
       <button type="button" className="button ghost small" disabled={pending} onClick={onCancel}>Batal</button>

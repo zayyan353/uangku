@@ -5,6 +5,7 @@ import { useFriendSplits } from '../hooks/useFriendSplits';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import PartStart from './PartStart';
+import HowCounted from './HowCounted';
 
 interface Props {
   demo: boolean; currency: Currency; currencies: readonly Currency[]; today: string;
@@ -170,7 +171,7 @@ function SplitForm({ form, choices, pending, onChange, onSubmit, onCancel, onRem
           onChange={event => onChange({ amounts: { ...input.amounts, [name]: event.target.value } })} />
         <MoneyEcho text={input.amounts[name] ?? ''} currency={input.currency} /></label>;
     })}
-    <p className="field-help">Uangku hanya menghitung siapa utang ke siapa; tidak ada transaksi yang dibuat. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p>
+    <HowCounted label="Yang perlu kamu tahu"><p className="field-help">Uangku hanya menghitung siapa utang ke siapa; tidak ada transaksi yang dibuat. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p></HowCounted>
     <div className="fi-investment-actions">
       <button type="submit" className="button primary small" disabled={pending}>Simpan patungan</button>
       <button type="button" className="button ghost small" disabled={pending} onClick={onCancel}>Batal</button>

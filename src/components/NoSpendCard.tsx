@@ -6,6 +6,7 @@ import type { SourceDocument } from '../lib/sourceModel';
 import { useNoSpend } from '../hooks/useNoSpend';
 import { useReceiptSplits } from '../hooks/useReceiptSplits';
 import { useReportExclusions } from '../hooks/useReportExclusions';
+import HowCounted from './HowCounted';
 
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; today: string; categoryNames: readonly string[] }
 
@@ -108,7 +109,7 @@ function NoSpendBody({ data, currency, today, categoryNames }: Omit<Props, 'demo
           <input type="checkbox" checked={picking.includes(name)} onChange={event => toggle(name, event.target.checked)} /> {name}
         </label>)}
       </fieldset>
-      <p className="field-help">Tidak dicentang sama sekali berarti semua pengeluaran dihitung. Kalau kategori diganti namanya, centangnya ikut pindah. Pilihan ini ikut file “Cadangkan semuanya”.</p>
+      <HowCounted label="Yang perlu kamu tahu"><p className="field-help">Tidak dicentang sama sekali berarti semua pengeluaran dihitung. Kalau kategori diganti namanya, centangnya ikut pindah. Pilihan ini ikut file “Cadangkan semuanya”.</p></HowCounted>
       <div className="fi-investment-actions">
         <button type="submit" className="button primary small" disabled={pending}>Simpan pilihan jajan</button>
         <button type="button" className="button ghost small" disabled={pending} onClick={() => { setPicking(null); setMessage(null); }}>Batal</button>

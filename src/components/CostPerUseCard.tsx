@@ -5,6 +5,7 @@ import { useCostPerUse } from '../hooks/useCostPerUse';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import PartStart from './PartStart';
+import HowCounted from './HowCounted';
 
 interface Props { demo: boolean; currency: Currency; currencies: readonly Currency[]; today: string; state?: State }
 
@@ -127,7 +128,7 @@ function UseItemForm({ form, choices, today, state, pending, onChange, onSubmit,
     <label className="field"><span className="field-label">Sudah dipakai (kali)</span>
       <input className="field-input" aria-label="Sudah dipakai" inputMode="numeric" autoComplete="off" maxLength={7} value={input.uses} disabled={pending}
         onChange={event => onChange({ uses: event.target.value })} /></label>
-    <p className="field-help">Tidak mencatat transaksi apa pun; memilih transaksi pembelian hanya mengisi harga, tanggal, dan nama yang masih kosong. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p>
+    <HowCounted label="Yang perlu kamu tahu"><p className="field-help">Tidak mencatat transaksi apa pun; memilih transaksi pembelian hanya mengisi harga, tanggal, dan nama yang masih kosong. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p></HowCounted>
     <div className="fi-investment-actions">
       <button type="submit" className="button primary small" disabled={pending}>Simpan barang</button>
       <button type="button" className="button ghost small" disabled={pending} onClick={onCancel}>Batal</button>

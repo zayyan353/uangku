@@ -7,6 +7,7 @@ import { useWalletMinimums } from '../hooks/useWalletMinimums';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import PartStart from './PartStart';
+import HowCounted from './HowCounted';
 
 interface Props { demo: boolean; data: SourceDocument; postings?: PostingContext }
 
@@ -102,7 +103,7 @@ function WalletMinimumBody({ data, postings }: Omit<Props, 'demo'>) {
         <input className="field-input" aria-label="Saldo minimum" inputMode="decimal" autoComplete="off" maxLength={24} placeholder="Contoh: 50.000" value={form.text} disabled={pending}
           onChange={event => { setForm({ ...form, text: event.target.value }); setMessage(null); }} />
         {currencyOf(form.walletId) && <MoneyEcho text={form.text} currency={currencyOf(form.walletId)!} />}</label>
-      <p className="field-help">Dibandingkan dengan saldo dompet hari ini. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p>
+      <HowCounted label="Yang perlu kamu tahu"><p className="field-help">Dibandingkan dengan saldo dompet hari ini. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p></HowCounted>
       <div className="fi-investment-actions">
         <button type="submit" className="button primary small" disabled={pending}>Simpan saldo minimum</button>
         <button type="button" className="button ghost small" disabled={pending} onClick={() => { setForm(null); setMessage(null); }}>Batal</button>

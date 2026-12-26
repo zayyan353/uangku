@@ -116,7 +116,7 @@ function TargetsBody({ data, currency, today }: Omit<Props, 'demo'>) {
       <label className="field"><span className="field-label">Kurangi berapa persen dari biasanya</span>
         <input className="field-input" aria-label="Potongan persen" inputMode="numeric" autoComplete="off" maxLength={2} value={form.percent} disabled={pending}
           onChange={event => { setForm({ ...form, percent: event.target.value }); setMessage(null); }} /></label>
-      <p className="field-help">Biasanya dihitung dari rata-rata pengeluaran kategori ini di {SAVING_BASE_MONTHS} bulan sebelumnya. Anggaran tidak diubah. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p>
+      <HowCounted label="Yang perlu kamu tahu"><p className="field-help">Biasanya dihitung dari rata-rata pengeluaran kategori ini di {SAVING_BASE_MONTHS} bulan sebelumnya. Anggaran tidak diubah. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p></HowCounted>
       <div className="fi-investment-actions">
         <button type="submit" className="button primary small" disabled={pending}>Simpan target</button>
         <button type="button" className="button ghost small" disabled={pending} onClick={() => { setForm(null); setMessage(null); }}>Batal</button>

@@ -7,6 +7,7 @@ import { applyInterestInput, interestInput, interestView, rateText, removeIntere
 import { useWalletInterest } from '../hooks/useWalletInterest';
 import { maskedMoney, PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import PartStart from './PartStart';
+import HowCounted from './HowCounted';
 
 interface Props { data: SourceDocument; today: string; postings?: PostingContext }
 type Form = { editing?: string; input: InterestInput };
@@ -85,7 +86,7 @@ function InterestForm({ form, wallets, pending, onChange, onSubmit, onCancel, on
     <label className="field"><span className="field-label">Tanggal cair deposito</span>
       <input className="field-input" type="date" aria-label="Tanggal cair deposito" value={input.maturesOn} disabled={pending}
         onChange={event => onChange({ maturesOn: event.target.value })} /></label>
-    <p className="field-help">Kosongkan tanggal cair untuk tabungan biasa. Pajak boleh kosong. Bunga yang masuk tetap dicatat sebagai pemasukan dengan kategori atau catatan “Bunga”. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p>
+    <HowCounted label="Yang perlu kamu tahu"><p className="field-help">Kosongkan tanggal cair untuk tabungan biasa. Pajak boleh kosong. Bunga yang masuk tetap dicatat sebagai pemasukan dengan kategori atau catatan “Bunga”. Tersimpan di browser ini dan ikut file “Cadangkan semuanya”.</p></HowCounted>
     <div className="fi-investment-actions">
       <button type="submit" className="button primary small" disabled={pending}>Simpan bunga</button>
       <button type="button" className="button ghost small" disabled={pending} onClick={onCancel}>Batal</button>

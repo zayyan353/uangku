@@ -3,6 +3,7 @@ import { formatDate, formatMoney, type Currency, type Entry, type State } from '
 import type { CreditCardSetting } from '../lib/creditCards';
 import { installmentRows, monthsInput, setInstallment, splittableEntries, type CardInstallment } from '../lib/cardInstallments';
 import { maskedMoney, usePrivacyAmounts } from './PrivacyAmounts';
+import HowCounted from './HowCounted';
 
 interface Props {
   state: State;
@@ -79,7 +80,7 @@ export default function CardInstallments({ state, card, cardName, currency, plan
       <label className="field"><span className="field-label">Lama cicilan (bulan)</span>
         <input className="field-input" aria-label="Lama cicilan (bulan)" inputMode="numeric" autoComplete="off" maxLength={2} placeholder="Contoh: 6" value={form.months} disabled={pending}
           onChange={event => { setForm({ ...form, months: event.target.value }); setMessage(null); }} /></label>
-      <p className="field-help">Belanjanya tetap satu pengeluaran di catatan. Uangku hanya membagi tagihannya rata ke tiap tagihan mulai dari tagihan yang mencakup tanggal belinya; sisa pembagian dan biaya transaksinya masuk ke cicilan pertama. Bunga cicilan catat sebagai pengeluaran sendiri.</p>
+      <HowCounted label="Yang perlu kamu tahu"><p className="field-help">Belanjanya tetap satu pengeluaran di catatan. Uangku hanya membagi tagihannya rata ke tiap tagihan mulai dari tagihan yang mencakup tanggal belinya; sisa pembagian dan biaya transaksinya masuk ke cicilan pertama. Bunga cicilan catat sebagai pengeluaran sendiri.</p></HowCounted>
       <div className="fi-investment-actions">
         <button type="submit" className="button primary small" disabled={pending}>Simpan cicilan</button>
         <button type="button" className="button ghost small" disabled={pending} onClick={() => { setForm(null); setMessage(null); }}>Batal</button>
