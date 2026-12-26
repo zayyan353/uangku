@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import type { PlanId } from '../lib/planRows';
-import { useCategoryIcons } from './useCategoryIcons';
 import { useChallenge52 } from './useChallenge52';
 import { useCostPerUse } from './useCostPerUse';
 import { useCreditCards } from './useCreditCards';
@@ -40,7 +39,7 @@ export function useUsedPlans(): ReadonlySet<PlanId> {
     acara: useEvents(), kebebasan: useInvestmentValues(), 'aturan-nabung': useSaveRules(), 'tantangan-52': useChallenge52(),
     'tempat-sering': useEntryPlaces(), refleksi: useKakeibo(), 'harga-per-pakai': useCostPerUse(), 'jam-kerja': useWorkHours(),
     'laporan-sendiri': useCustomReports(), portofolio: usePortfolio(), bunga: useWalletInterest(), 'saldo-minimum': useWalletMinimums(),
-    'kunci-bulan': useMonthLocks(), 'ikon-kategori': useCategoryIcons(),
+    'kunci-bulan': useMonthLocks(),
   };
   // Every store removes its key with the last thing in it, so a key that exists means something is there.
   const used = Object.entries(stores).filter(([, store]) => store.raw !== null).map(([id]) => id).join();

@@ -1171,7 +1171,8 @@ def run_money(browser, args, output, mobile):
         expect(sheet).to_contain_text('Catatan terakhir 20 Okt')
         page.screenshot(path=str(output / f'{label}-money-sheet.png'), full_page=False)
         sheet.get_by_role('button', name='Riwayat', exact=True).click()
-        expect(page.get_by_label('Dompet riwayat', exact=True)).to_have_value('lira')
+        # MW-378: the wallet shows as a filter in use.
+        expect(page.get_by_test_id('history-chip')).to_have_text('Synthetic lira')
         nav.get_by_role('button', name='Dompet', exact=True).click()
         for action, heading in [('Catat di dompet ini', 'Catat transaksi'), ('Cek saldo', None), ('Atur dompet', None)]:
             row('bank-b').click()
@@ -1189,7 +1190,7 @@ def run_money(browser, args, output, mobile):
         listed = page.get_by_test_id('plan-list')
         page.get_by_test_id('plan-more').click()
         plans = listed.locator('[data-plan]').evaluate_all('items => items.map(item => [item.dataset.plan, (item.querySelector("strong") ?? item).innerText.trim()])')
-        assert len(plans) == 8, plans
+        assert len(plans) == 7, plans
         page.evaluate("() => addEventListener('pointerdown', event => { if (event.target.closest('[data-plan]')) window.__pressedAt = scrollY; }, true)")
         for plan, name in plans:
             listed.locator(f'[data-plan="{plan}"]').click()
@@ -1242,6 +1243,119 @@ def run_money(browser, args, output, mobile):
         return {'name': f'{label}-money', 'status': 'passed', 'checks': ['MW-377 totals and lines per currency', 'wallet sheet', f'{len(plans)} rows below', 'archive', 'privacy']}
     except Exception:
         page.screenshot(path=str(output / f'{label}-money-failure.png'), full_page=False)
+        raise
+    finally:
+        context.close()
+
+
+def run_history(browser, args, output, mobile):
+    """MW-378: Transaksi in the new look: a search box, three kinds and the records under their day. Other filters and the
+    tools are on two sheets, a filter in use is a chip, and the review queue and picking several keep the table."""
+    label = 'mobile' if mobile else 'desktop'
+    context, page, raw = open_context(browser, mobile, main_fixture())
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    listing, chips, days = page.get_by_test_id('history-list'), page.get_by_test_id('history-chip'), page.get_by_test_id('history-day')
+    rows, scope = listing.locator('[data-entry-id]'), page.get_by_test_id('history-scope')
+    search = page.get_by_label('Cari transaksi', exact=True)
+    kind = lambda name: page.get_by_role('group', name='Filter jenis transaksi').get_by_role('button', name=name, exact=True)
+    tool = lambda name: (listing.get_by_role('button', name='Lainnya', exact=True).click(), page.get_by_test_id('history-more').get_by_role('button', name=name, exact=True).click())
+
+    def reopen():
+        # The hash alone: see `open_address` in run_plan.
+        page.evaluate("() => { location.hash = '#/transaksi'; }")
+        page.reload(wait_until='networkidle')
+        expect(listing).to_be_visible()
+
+    try:
+        page.clock.set_fixed_time('2026-10-25T09:00:00Z')
+        page.goto(args.url, wait_until='networkidle')
+        page.evaluate("() => localStorage.setItem('uangku:new-look:v1', 'on')")
+        reopen()
+        # October has seven records of 20 October and 110 of the 10th: a page ends inside a day, whose sum is still the whole day's.
+        expect(scope).to_contain_text('117 transaksi')
+        assert days.evaluate_all('items => items.map(item => item.dataset.day)') == ['2026-10-20', '2026-10-10']
+        assert page.get_by_test_id('history-day-spent').evaluate_all('items => items.map(item => item.dataset.amount)') == ['1070000', '110000']
+        expect(page.get_by_test_id('history-outflow')).to_have_attribute('data-amount', '1180000')
+        expect(page.get_by_test_id('history-inflow')).to_have_count(0)
+        expect(rows).to_have_count(50)
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow on Transaksi'
+        page.screenshot(path=str(output / f'{label}-history.png'), full_page=False)
+        page.get_by_role('button', name='Halaman berikutnya', exact=True).click()
+        expect(days).to_have_count(1)
+        expect(page.get_by_test_id('history-day-spent')).to_have_attribute('data-amount', '110000')
+        settle(page)
+        assert abs(scope.evaluate('item => item.getBoundingClientRect().top') - 84) <= 3
+        # A kind, then a filter from the sheet, which shows as a chip that takes it away.
+        kind('Masuk').click()
+        expect(rows).to_have_count(0)
+        expect(page.get_by_test_id('history-empty-filtered')).to_be_visible()
+        kind('Semua').click()
+        expect(kind('Semua')).to_have_attribute('aria-pressed', 'true')
+        listing.get_by_role('button', name='Saring', exact=True).click()
+        sheet = page.get_by_test_id('history-filters')
+        sheet.get_by_label('Filter kategori', exact=True).select_option('Transportasi')
+        sheet.get_by_label('Urutan transaksi', exact=True).select_option('largest')
+        page.screenshot(path=str(output / f'{label}-history-filters.png'), full_page=False)
+        sheet.get_by_role('button', name='Lihat 1 transaksi', exact=True).click()
+        expect(sheet).to_have_count(0)
+        expect(chips).to_have_text(['Transportasi', 'Nominal terbesar'])
+        expect(rows).to_have_count(1)
+        # Without days to stand under, a row says its own date.
+        expect(rows.first).to_contain_text('20 Okt 2026')
+        chips.first.click()
+        expect(chips).to_have_text(['Nominal terbesar'])
+        expect(rows).to_have_count(50)
+        chips.first.click()
+        expect(chips).to_have_count(0)
+        # Search widens to every period and gives the month back when it is emptied.
+        search.fill(PENDING_NOTE)
+        expect(rows).to_have_count(1)
+        expect(rows.first).to_contain_text('Perlu dicek')
+        search.fill('')
+        expect(scope).to_contain_text('117 transaksi')
+        # A row opens its record.
+        rows.first.click()
+        expect(page.get_by_role('dialog')).to_be_visible()
+        page.keyboard.press('Escape')
+        expect(page.get_by_role('dialog')).to_have_count(0)
+        # The review queue is the page it was, and leads back.
+        page.get_by_test_id('history-review').click()
+        expect(page.get_by_test_id('review-total')).to_have_attribute('data-count', '1')
+        page.locator('.review-back').click()
+        expect(listing).to_be_visible()
+        # The tools: picking several, the CSV, the categories and their icons.
+        tool('Pilih beberapa')
+        page.locator('.transactions-table tbody .selection-checkbox').first.check()
+        expect(page.get_by_role('button', name='Selesai', exact=True)).to_be_visible()
+        page.screenshot(path=str(output / f'{label}-history-pick.png'), full_page=False)
+        page.get_by_role('button', name='Selesai', exact=True).click()
+        expect(listing).to_be_visible()
+        with page.expect_download() as download:
+            tool('Unduh CSV')
+        assert download.value.suggested_filename.startswith('uangku-riwayat-IDR-oktober-2026'), download.value.suggested_filename
+        tool('Kelola kategori')
+        expect(page.get_by_role('dialog')).to_have_count(1)
+        page.keyboard.press('Escape')
+        expect(page.get_by_role('dialog')).to_have_count(0)
+        tool('Ikon kategori')
+        expect(title(page)).to_have_text('Ikon kategori')
+        expect(page.locator('.mobile-nav' if mobile else '.sidebar nav').locator('[aria-current="page"]')).to_contain_text('Transaksi')
+        page.get_by_test_id('plan-back').click()
+        expect(listing).to_be_visible()
+        listing.get_by_role('button', name='Lainnya', exact=True).click()
+        expect(page.get_by_test_id('tidy-check')).to_be_visible()
+        page.keyboard.press('Escape')
+        # Privacy mode: no amount and no note.
+        page.evaluate("() => localStorage.setItem('uangku:privacy:v1', 'on')")
+        reopen()
+        text = listing.inner_text()
+        assert 'Synthetic' not in text and not re.search(r'\d[.,]\d{3}', text), text[:400]
+        assert page.evaluate('() => localStorage.getItem("uangku:v1")') == raw
+        assert not errors, errors
+        return {'name': f'{label}-history', 'status': 'passed', 'checks': ['MW-378 days and their sums', 'kinds, filters and chips', 'search', 'review queue', 'tools', 'privacy']}
+    except Exception:
+        page.screenshot(path=str(output / f'{label}-history-failure.png'), full_page=False)
         raise
     finally:
         context.close()
@@ -1329,7 +1443,7 @@ def main():
         try:
             for mobile in [False, True]:
                 # One column keeps the cards as the stylesheet lays them out, so the press case is for wide screens.
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_money, *([run_quick_sheet] if mobile else [run_press_hold, run_press_target]), run_language, run_language_picker]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_money, run_history, *([run_quick_sheet] if mobile else [run_press_hold, run_press_target]), run_language, run_language_picker]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:

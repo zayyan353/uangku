@@ -42,7 +42,6 @@ import { weeklyRecap } from '../lib/weeklyRecap';
 import { firstWeekday } from '../lib/weekStart';
 import { useAssets } from './useAssets';
 import { useCardInstallments } from './useCardInstallments';
-import { useCategoryIcons } from './useCategoryIcons';
 import { useChallenge52 } from './useChallenge52';
 import { useCostPerUse } from './useCostPerUse';
 import { useCreditCards } from './useCreditCards';
@@ -365,9 +364,5 @@ export const PLAN_FIGURES: Partial<Record<PlanId, (source: PlanSource) => PlanFi
   'kunci-bulan': function useLocks() {
     const count = new Set(useMonthLocks().rows.map(row => row.month)).size;
     return count ? { text: `${count} bulan` } : null;
-  },
-  'ikon-kategori': function useIcons() {
-    const count = useCategoryIcons().icons.length;
-    return count ? { text: `${count} ikon` } : null;
   },
 };
