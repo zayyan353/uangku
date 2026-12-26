@@ -299,6 +299,22 @@ html[data-text-size="larger"] .plan-detail { --text-xs: 15px; --text-sm: 16px; -
 .plan-detail .reference-total { padding: 0; border: 0; }
 .plan-detail .wallet-balance-controls { display: grid; justify-items: start; gap: 16px; margin-bottom: 8px; }
 .plan-detail .wallet-balance-pick { width: 100%; max-width: 420px; }
+/* MW-404b: dasar semua dialog di tampilan baru: kepala tanpa garis, isian lega, dan tombol utama selebar dialognya. */
+.modal[data-look="new"] > .modal-header { padding-bottom: 4px; border-bottom: 0; }
+:where(.modal[data-look="new"]) .modal-footer { display: flex; flex-wrap: wrap; gap: 8px; }
+:where(.modal[data-look="new"]) .modal-footer .button { flex: 1 1 40%; min-width: 0; min-height: 48px; margin: 0; border-radius: var(--radius-xl); font-size: var(--text-xl); }
+:where(.modal[data-look="new"]) .modal-footer .button.primary { flex-basis: 100%; order: -1; min-height: 56px; }
+:where(.modal[data-look="new"] .modal-body) :is(.field-input, .select-input) { min-height: 48px; border-radius: var(--radius-xl); }
+.currency-manager.is-new .currency-manager-list { gap: 0; margin: 12px 0; }
+.currency-manager.is-new .currency-manager-list li { flex-wrap: nowrap; padding: 8px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+.currency-manager.is-new .currency-manager-list li > div:first-child { flex: 1; }
+.currency-manager.is-new .currency-manager-list strong { font-size: var(--text-xl); }
+.currency-manager.is-new .currency-manager-row-actions { flex: none; flex-wrap: nowrap; width: auto; gap: 0; }
+.currency-manager.is-new .currency-manager-row-actions :is(.icon-button, .button:has(> svg:only-child)) { min-width: 44px; min-height: 44px; border-color: transparent; background: transparent; }
+.currency-manager.is-new .currency-manager-add { margin: 0; }
+.history-sheet .tidy-check { margin: 0; padding: 0; border: 0; }
+.history-sheet .tidy-check > summary { min-height: 64px; gap: 12px; color: var(--text); font-size: var(--text-xl); }
+.history-sheet .tidy-check > summary svg { width: var(--icon-md); height: var(--icon-md); margin: 12px; border-radius: 2px; background: var(--surface-raised); box-shadow: 0 0 0 12px var(--surface-raised); color: var(--text-emphasis, var(--text)); }
 /* MW-402: formulir transaksi: jenisnya, nominal besar, kategori sebagai tombol, lalu sisanya. */
 .modal:has(> :is(.tx-form, .entry-sheet)) .modal-header { padding-bottom: 0; border-bottom: 0; }
 .tx-form .form-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }

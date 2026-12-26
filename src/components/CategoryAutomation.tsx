@@ -2,6 +2,7 @@ import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { FailureText } from './FailureText';
 import { CheckCheck } from 'lucide-react';
 import Modal from './Modal';
+import { useNewLook } from '../hooks/useNewLook';
 import HistoryRuleDialog, { type HistoryRuleSource } from './HistoryRuleDialog';
 import { CategorySettingsContext } from '../hooks/useCategorySettings';
 import { entryCategorySuggestions } from '../lib/categorySuggestions';
@@ -59,6 +60,7 @@ export default function CategoryAutomation({ data, settingsRaw, settingsError, o
   const waiting = rows.length - auto;
   // MW-320: count only what is there, in plain words: "2 terisi dari aturan · 1 menunggu pilihanmu".
   const summary = [auto > 0 && `${auto} terisi dari aturan`, waiting > 0 && `${waiting} menunggu pilihanmu`].filter(Boolean).join(' · ');
+  const newLook = useNewLook();
   async function apply() {
     if (saving.current || disabled || !assignments.length || stale) return;
     saving.current = true; setBusy(true); setError('');
@@ -66,7 +68,7 @@ export default function CategoryAutomation({ data, settingsRaw, settingsError, o
     catch (error) { setError(error instanceof Error ? error.message : 'Kategori belum tersimpan.'); }
     finally { saving.current = false; setBusy(false); }
   }
-  return <><Modal title="Isi kategori otomatis" subtitle="Kategori yang masih kosong dan jenis mutasi bank yang dikenali diisi dari aturan dan riwayatmu, dari semua periode. Periksa dulu sebelum Terapkan." onClose={() => { if (!saving.current) onClose(); }}>
+  return <><Modal title="Isi kategori otomatis" subtitle={newLook ? undefined : 'Kategori yang masih kosong dan jenis mutasi bank yang dikenali diisi dari aturan dan riwayatmu, dari semua periode. Periksa dulu sebelum Terapkan.'} onClose={() => { if (!saving.current) onClose(); }}>
     <div className="modal-body">
     {rows.length > 0 && <><div className="notice success">{summary}. Catatan lain tetap belum dikategorikan.</div>
     <details className="automation-rules"><summary>Apa yang terjadi saat Terapkan?</summary><p className="field-help">Semua periode dan mata uang. Kategori manual dipertahankan. Saat Terapkan, mutasi bank yang dikenali juga dikonfirmasi: tarik ATM menjadi pengeluaran, setor ATM menjadi pemasukan, dan transfer bank tetap perpindahan dana; PREPAID masuk menjadi pemasukan Cashback; refund masalah ATM yang jelas menjadi Pengembalian dana. Pembayaran kartu tanpa kecocokan merchant memakai Belanja sebagai kategori umum, tanpa menebak barang yang dibeli. Nominal, saldo rekening, tanggal, dan data bank tetap. Mutasi lainnya tetap perlu dicek.</p></details></>}
