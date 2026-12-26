@@ -5,13 +5,13 @@ import { formatMinorMoney } from '../lib/moneyFormatting';
 import { PrivateAmount, PrivateValue, usePrivacyAmounts } from './PrivacyAmounts';
 
 /** Read-only facts. Mutable book annotations never stand in for bank evidence. */
-export default function SourceDetails({ data, entry }: { data: StoredData; entry: Entry }) {
+export default function SourceDetails({ data, entry, bare = false }: { data: StoredData; entry: Entry; /** The heading is already on screen. */ bare?: boolean }) {
   const { hidden } = usePrivacyAmounts();
   if (!data.state.entries.some(item => item.id === entry.id)) return <p className="notice warning">Catatan ini sudah berubah atau dihapus di tab lain. Muat ulang data sebelum melanjutkan.</p>;
   const comparison = sourceEntryComparison(data, entry.id);
   const dates = entry.type === 'transfer' ? transferPostingDates(entry, data.metadata) : null;
   return <section className="field full" aria-label="Data bank transaksi">
-    <strong>Asal dan data bank</strong>
+    {!bare && <strong>Asal dan data bank</strong>}
     {!comparison.facts.length && <p className="field-help">{entry.sourceKey || entry.toSourceKey
       ? 'Catatan impor lama: mutasi aslinya dari bank tidak tersimpan, hanya kode pengenalnya. Nominal, tanggal, dan riwayat perubahan lama belum dapat dibuktikan dari catatan ini.'
       : 'Catatan manual. Tidak ada data bank untuk transaksi ini.'}</p>}
