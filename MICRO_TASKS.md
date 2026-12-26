@@ -10467,3 +10467,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   lalu, hitungan saldo, dan rinciannya per jenis. Kartu saldo hijau tidak tampil lagi di halaman ini karena saldo
   akhirnya ada di hitungan. Hitungannya tidak berubah. Tampilan lama tidak berubah.
   *Tes:* `run_bills` di `kerangka_browser.py`.
+
+- [x] **MW-400 — Halaman dari Dompet di tampilan baru** (S)
+  Kekayaan bersih dan Grafik saldo dibuka dengan angka utamanya, juga Kebebasan finansial dan Umur uang. Semua mata uang
+  jadi baris biasa. Di Kekayaan bersih, rinciannya hanya tampil kalau isinya lebih dari saldo dompet, dan pilihan mata
+  uangnya tidak tampil karena halamannya menampilkan semua. Hitungannya tidak berubah. Tampilan lama tidak berubah.
+  *Tes:* `run_filled` di `kerangka_browser.py`, juga angka 18 huruf di layar 320px.

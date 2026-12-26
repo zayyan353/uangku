@@ -5845,5 +5845,10 @@
 "Saldo awal catatan": "Kayıtların başındaki bakiye",
 "Saldo awal bulan": "Ay başı bakiyesi",
 "Saldo seluruh catatan": "Tüm kayıtların bakiyesi",
-"Per jenis": "Türe göre"
+"Per jenis": "Türe göre",
+"Rekening dan e-wallet hari ini, termasuk yang diarsipkan.": "Bugünkü hesaplar ve e-cüzdanlar, arşivdekiler dahil.",
+"Kekayaan bersih {0}": "Net varlık {0}",
+"Dompet dan tunai": "Cüzdanlar ve nakit",
+"Modal yang dibutuhkan": "Gereken sermaye",
+"Rata-rata umur uangmu": "Paranın ortalama yaşı"
 }

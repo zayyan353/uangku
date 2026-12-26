@@ -1441,6 +1441,16 @@ def run_filled(browser, args, output, mobile):
             assert all(height in (8, 12) for height in bars), (plan, bars)
             cut = detail.evaluate("root => [...root.querySelectorAll('.button')].filter(item => item.offsetParent && item.scrollWidth > item.clientWidth + 1).map(item => item.innerText)")
             assert not cut, (plan, cut)
+        # MW-400: a long amount gets smaller letters instead of breaking in the middle, also on the smallest phone.
+        page.evaluate("() => { const goals = JSON.parse(localStorage.getItem('uangku:savings-goals:v1')); goals[0].target = 296494225001; goals[0].saved = 196494225001; localStorage.setItem('uangku:savings-goals:v1', JSON.stringify(goals)); }")
+        page.set_viewport_size({'width': 320, 'height': 640})
+        page.reload(wait_until='networkidle')
+        for plan in ['tabungan', 'dana-darurat', 'utang', 'jam-kerja', 'kekayaan']:
+            page.evaluate('plan => { location.hash = `#/rencana/${plan}`; }', plan)
+            expect(detail).to_have_attribute('data-plan', plan)
+            lead = page.locator('.plan-hero-figure').first.evaluate('item => [item.innerText.trim(), Math.round(item.offsetHeight / parseFloat(getComputedStyle(item).lineHeight)), item.scrollWidth <= item.clientWidth + 1]')
+            assert lead[1] == 1 and lead[2], (plan, lead)
+            assert plan != 'tabungan' or len(lead[0]) >= 18, lead
         page.screenshot(path=str(output / f'{label}-filled-last.png'), full_page=True)
         assert page.evaluate('() => localStorage.getItem("uangku:v1")') == raw
         assert not errors, errors

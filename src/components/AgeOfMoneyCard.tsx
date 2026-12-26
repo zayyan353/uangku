@@ -3,6 +3,8 @@ import { ageOfMoneyDetail } from '../lib/ageOfMoney';
 import type { Currency } from '../lib/finance';
 import type { SourceDocument } from '../lib/sourceModel';
 import HowCounted from './HowCounted';
+import PlanHero from './PlanHero';
+import { useOwnPage } from '../hooks/useFold';
 
 export default function AgeOfMoneyCard({ data, currency, today }: { data: SourceDocument; currency: Currency; today: string }) {
   const value = useMemo(() => {
@@ -23,9 +25,10 @@ export default function AgeOfMoneyCard({ data, currency, today }: { data: Source
     }
   }, [data, currency, today]);
 
+  const own = useOwnPage();
   return <section className="panel age-of-money" aria-labelledby="age-of-money-title">
     <h2 className="stat-label" id="age-of-money-title">Umur uang</h2>
-    <strong className={`stat-value${value.empty ? ' is-empty' : ''}`}>{value.text}</strong>
+    {own && !value.empty ? <PlanHero label="Rata-rata umur uangmu" testId="age-of-money" value={value.text} /> : <strong className={`stat-value${value.empty ? ' is-empty' : ''}`}>{value.text}</strong>}
     <HowCounted note={value.short}>
       {value.note && <p className="field-help" data-testid="age-of-money-note">{value.note}</p>}
       <p className="stat-foot">Rata-rata waktu dari uang diterima sampai dipakai untuk sepuluh pengeluaran terakhir yang dapat ditelusuri di semua rekening {currency}.</p>

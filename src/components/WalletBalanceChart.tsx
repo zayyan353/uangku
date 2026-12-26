@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react';
 import { formatDate, formatMoney, type State, type Wallet } from '../lib/finance';
 import type { PostingContext } from '../lib/transferPostings';
 import { BALANCE_RANGES, summarizeBalances, walletBalancePoints, type BalanceRange, type BalanceSummary } from '../lib/walletBalanceHistory';
-import { usePrivacyAmounts } from './PrivacyAmounts';
+import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import PlanHero from './PlanHero';
+import { useOwnPage } from '../hooks/useFold';
 import { choiceStorage, readWalletChart, writeWalletChart } from '../lib/viewChoices';
 
 const CHART_W = 320, CHART_H = 100;
@@ -37,6 +39,8 @@ export default function WalletBalanceChart({ state, wallets, today, context }: {
   const summary = summarizeBalances(points);
   // MW-271: a wallet at zero all along (a new, empty one) has no line worth drawing.
   const flatZero = !!summary && summary.low.balance === 0 && summary.high.balance === 0;
+  // MW-400: on a page of its own the balance of today leads.
+  const own = useOwnPage(), latest = points.at(-1)?.balance ?? null;
   const known = points.flatMap(point => point.balance === null ? [] : [point.balance]);
   const top = Math.max(0, ...known), bottom = Math.min(0, ...known);
   const span = top - bottom || 1;
@@ -45,6 +49,7 @@ export default function WalletBalanceChart({ state, wallets, today, context }: {
   const line = points.flatMap((point, index) => point.balance === null ? [] : [`${x(index)},${y(point.balance)}`]).join(' ');
   return <section className="wallet-balance-chart" data-testid="wallet-balance-chart" data-wallet-id={wallet.id} data-range={range}>
     <div className="section-heading"><div><h2 className="section-title">Grafik saldo per dompet</h2><p className="section-description">Saldo di akhir tiap bulan dan hari ini.</p></div></div>
+    {own && latest !== null && <PlanHero label={`Saldo ${wallet.name}`} testId="wallet-balance-now" amount={latest} value={<PrivateAmount value={latest} currency={wallet.currency} />} />}
     <div className="wallet-balance-controls">
       {wallets.length > 1 && <label className="wallet-balance-pick"><span>Dompet</span>
         <select className="field-input" aria-label="Dompet untuk grafik saldo" value={wallet.id} onChange={event => setPicked(event.target.value)}>
