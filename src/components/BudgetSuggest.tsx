@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import type { Currency } from '../lib/finance';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import type { BudgetSuggestion } from '../lib/budgetSuggest';
@@ -33,7 +34,7 @@ export default function BudgetSuggest({ currency, current, average, lastMonth, o
     } finally { setPending(false); }
   }
   return <details className="budget-suggest" data-testid="budget-suggest">
-    <summary>Isi batas anggaran dari riwayat</summary>
+    <summary>Isi batas anggaran dari riwayat<ChevronDown size={18} aria-hidden="true" /></summary>
     <div className="segmented-control compact" role="group" aria-label="Dasar usulan anggaran">
       {([['average', average], ['last', lastMonth]] as const).map(([key, option]) =>
         <button key={key} type="button" aria-pressed={basis === key} className={basis === key ? 'active' : ''} disabled={!option}
