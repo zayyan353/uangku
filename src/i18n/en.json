@@ -5770,5 +5770,15 @@
 "Ada transfer yang tanggalnya belum diketahui.": "There is a transfer with an unknown date.",
 "Baru {0} dari {1} pengeluaran yang bisa ditelusuri asal uangnya.": "Only {0} of {1} expenses can be traced back to where the money came from.",
 "Belum cukup data.": "Not enough data yet.",
-"Yang dibutuhkan": "What is needed"
+"Yang dibutuhkan": "What is needed",
+"Habis": "Used up",
+"Ditambah sisa bulan lalu:": "Added from last month:",
+"Dipotong yang lewat bulan lalu:": "Taken off for last month’s overspending:",
+"Pasang batas": "Set a limit",
+"Ubah batas": "Change the limit",
+"Semua anggaran kategori": "All category budgets",
+"Belum ada pengeluaran bulan ini.": "No spending this month yet.",
+"Pasang batas, nanti di sini kelihatan sisanya.": "Set a limit to see here what is left of it.",
+"Ada batasnya": "With a limit",
+"Belum ada batas": "No limit yet"
 }

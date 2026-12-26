@@ -1124,7 +1124,7 @@ def run_plan(browser, args, output, mobile):
         # An address of its own, and the browser's Back.
         open_address('#/rencana/anggaran')
         expect(title(page)).to_have_text('Anggaran')
-        expect(detail.locator('.category-panel')).to_be_visible()
+        expect(detail.get_by_test_id('budget-page')).to_be_visible()
         # Only a page that reads a month has the month control.
         expect(page.locator('.month-stepper')).to_have_count(1)
         page.screenshot(path=str(output / f'{label}-plan-detail.png'), full_page=False)
@@ -1206,6 +1206,70 @@ def run_plan(browser, args, output, mobile):
     except Exception:
         page.screenshot(path=str(output / f'{label}-plan-failure.png'), full_page=False)
         raise
+    finally:
+        context.close()
+
+
+def run_budget(browser, args, output, mobile):
+    """MW-395: Anggaran says what is left as one figure, the same as its row on Rencana, then the categories with a limit
+    by themselves. A row opens to its pace and the way to its transactions."""
+    label = 'mobile' if mobile else 'desktop'
+    context, page, raw = open_context(browser, mobile, main_fixture())
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    figure, rows = page.get_by_test_id('budget-figure'), page.get_by_test_id('budget-row')
+
+    def show(address):
+        page.evaluate('address => { location.hash = address; }', address)
+        page.reload(wait_until='networkidle')
+
+    try:
+        page.clock.set_fixed_time('2026-10-25T09:00:00Z')
+        page.goto(args.url, wait_until='networkidle')
+        page.evaluate("() => localStorage.setItem('uangku:new-look:v1', 'on')")
+        show('#/rencana/anggaran')
+        # Without a limit it says what went out, and the first thing to press is setting one.
+        expect(figure).to_have_attribute('data-amount', '1180000')
+        expect(page.locator('.plan-hero-label')).to_have_text('Keluar')
+        expect(page.locator('.plan-hero progress')).to_have_count(0)
+        assert rows.evaluate_all('items => items.every(item => item.dataset.state === "open")')
+        page.get_by_role('button', name='Pasang batas', exact=True).first.click()
+        expect(page.get_by_role('dialog')).to_be_visible()
+        page.keyboard.press('Escape')
+        expect(page.get_by_role('dialog')).to_have_count(0)
+        names = rows.evaluate_all('items => items.map(item => item.dataset.category)')
+        spent = rows.evaluate_all('items => items.map(item => Number(item.querySelector("[data-testid=budget-left]").dataset.amount))')
+        # One category well within its limit, one nearly through it, one past it.
+        limits = {names[0]: spent[0] * 2, names[1]: spent[1] * 10 // 9, names[2]: spent[2] // 2}
+        page.evaluate("limits => localStorage.setItem('uangku:budgets:v1', JSON.stringify({ IDR: limits }))", limits)
+        show('#/rencana')
+        shown = page.locator('[data-plan="anggaran"] [data-testid="plan-figure"]').get_attribute('data-amount')
+        page.locator('[data-testid="plan-row"][data-plan="anggaran"]').click()
+        expect(figure).to_have_attribute('data-amount', shown)
+        assert abs(sum(limits.values()) - sum(spent[:3])) == int(shown), (limits, spent, shown)
+        assert rows.evaluate_all('items => items.slice(0, 3).map(item => item.dataset.state)') == ['within', 'near', 'over']
+        expect(rows.nth(1)).to_contain_text('hampir habis')
+        expect(rows.nth(2).get_by_test_id('budget-left')).to_contain_text('Lewat')
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow on Anggaran'
+        page.screenshot(path=str(output / f'{label}-budget.png'), full_page=True)
+        # The bar runs under its row, not over the words.
+        assert rows.first.evaluate("""item => item.querySelector('.plan-bar').getBoundingClientRect().top >= item.querySelector('.today-row-name').getBoundingClientRect().bottom""")
+        rows.first.locator('summary').click()
+        expect(rows.first.get_by_test_id('category-pace')).to_be_visible()
+        rows.first.get_by_role('button', name='Lihat transaksi').click()
+        expect(title(page)).to_have_text('Transaksi')
+        page.go_back()
+        expect(title(page)).to_have_text('Anggaran')
+        # Hidden amounts hide the bars too, which would say the share.
+        page.evaluate("() => localStorage.setItem('uangku:privacy:v1', 'on')")
+        page.reload(wait_until='networkidle')
+        expect(figure).to_be_visible()
+        expect(page.locator('.budget-page .plan-bar')).to_have_count(0)
+        assert figure.get_attribute('data-amount') is None
+        seen = page.get_by_test_id('budget-page').inner_text()
+        assert not re.search(r'\d{3}', seen), seen
+        assert not errors, errors
+        return {'name': f'{label}-budget', 'status': 'passed', 'checks': ['MW-395 budget page']}
     finally:
         context.close()
 
@@ -1728,7 +1792,7 @@ def main():
         try:
             for mobile in [False, True]:
                 # One column keeps the cards as the stylesheet lays them out, so the press case is for wide screens.
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_money, run_history, run_guide_topics, *([run_quick_sheet, run_readable] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_budget, run_money, run_history, run_guide_topics, *([run_quick_sheet, run_readable] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:
