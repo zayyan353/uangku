@@ -10484,3 +10484,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   dipakai jadi tombol bergambar, dan tombol simpannya selebar layar. Perpindahan dana, Cek saldo, template, dan lokasi ada
   di "Lainnya". Isian, pemeriksaan, dan yang disimpan tidak berubah. Tampilan lama tidak berubah.
   *Tes:* `run_entry_form` di `kerangka_browser.py`.
+
+- [x] **MW-403 — Rincian transaksi, pecah struk, dan atur dompet di tampilan baru** (M)
+  Rincian transaksi dibuka dengan nominal besar, lalu fakta yang belum disebut, lalu tindakannya sebagai baris; data bank
+  dilipat. Pecah struk memimpin dengan sisa yang belum dibagi dan batangnya. Atur dompet menaruh isian yang terkunci dan
+  arsip di "Lainnya". Yang disimpan tidak berubah. Tampilan lama tidak berubah.
+  *Tes:* `run_entry_sheets` di `kerangka_browser.py`.

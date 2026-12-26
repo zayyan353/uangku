@@ -2043,6 +2043,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
     <ModalConflictContext.Provider value={conflictInForm ? saveProblem : null}>
     {walletModal &&
     <WalletEditor
+      newLook={newLook}
       prompt={walletPrompt}
       key={walletModal === 'new' ? 'new' : walletModal.id}
       existing={walletModal === 'new' ? undefined : walletModal}
@@ -2105,7 +2106,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       }}
       onDelete={txModal.existing ? () => { if (mutationInFlight.current) return; const entry = txModal.existing!; const token = editorBaseToken.current; setTxModal(null); deleteEntry(entry, token); } : undefined}
     />}
-    {amountDetail && <AmountDetailModal entry={amountDetail} state={state} data={data} onClose={() => setAmountDetail(null)} onEdit={isCashLinkedEntry(state, amountDetail) || readOnlyEntryIds.has(amountDetail.id) ? undefined : () => { const entry = amountDetail; setAmountDetail(null); editEntry(entry); }}
+    {amountDetail && <AmountDetailModal newLook={newLook} entry={amountDetail} state={state} data={data} onClose={() => setAmountDetail(null)} onEdit={isCashLinkedEntry(state, amountDetail) || readOnlyEntryIds.has(amountDetail.id) ? undefined : () => { const entry = amountDetail; setAmountDetail(null); editEntry(entry); }}
       onRepeat={canRepeatEntry(amountDetail, availableWallets) ? () => { const entry = amountDetail; setAmountDetail(null); openTx(entry.type as TxMode, entry.walletId, undefined, entry); } : undefined}
       split={activeReceiptSplit(receiptSplits.setting, amountDetail)} staleSplit={staleReceiptSplit(receiptSplits.setting, amountDetail)}
       onSplit={amountDetail.type !== 'expense' || data.demo || isCashLinkedEntry(state, amountDetail) || readOnlyEntryIds.has(amountDetail.id) ? undefined : () => { const entry = amountDetail; setAmountDetail(null); setSplitEntry(entry); }}
@@ -2114,7 +2115,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
         await reportExclusions.save(withReportExclusion(reportExcluded, amountDetail.id, on));
         notify(on ? 'Transaksi dikecualikan dari laporan. Saldo tetap menghitungnya.' : 'Transaksi dihitung lagi di laporan.');
       }} />}
-    {splitEntry && <ReceiptSplitDialog entry={splitEntry} currency={state.wallets.find(wallet => wallet.id === splitEntry.walletId)?.currency ?? currency}
+    {splitEntry && <ReceiptSplitDialog newLook={newLook} entry={splitEntry} currency={state.wallets.find(wallet => wallet.id === splitEntry.walletId)?.currency ?? currency}
       categoryNames={categoryPreferences.settings.names.filter(name => name !== 'Belum dikategorikan')} lines={receiptSplits.setting?.get(splitEntry.id) ?? null}
       onClose={() => setSplitEntry(null)}
       onSave={async lines => {
