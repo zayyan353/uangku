@@ -10416,3 +10416,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   boleh terlewat tetap tampil sebagai satu kalimat, misalnya "Perkiraan kasar" dan "bukan saran keuangan". Tidak ada
   penjelasan yang dibuang. Tampilan lama tidak berubah.
   *Tes:* `HowCounted.test.tsx`; `run_plan` di `kerangka_browser.py` menolak paragraf panjang di luar lipatan.
+
+- [x] **MW-394 — Kepala halaman dalam di tampilan baru** (S)
+  Pilihan mata uang pindah ke kepala halaman, sebaris dengan tombol kembali di HP, jadi isi halaman mulai lebih tinggi.
+  Di 19 halaman yang tidak mengikuti mata uang, misalnya Utang dan Kunci bulan, pilihannya tidak tampil lagi. Pilihan
+  bulan jadi satu kendali. Rencana dan Transaksi memakai kepala yang sama. Tampilan lama tidak berubah.
+  *Tes:* `run_plan` di `kerangka_browser.py`.

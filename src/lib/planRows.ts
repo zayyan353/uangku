@@ -19,21 +19,21 @@ const ROWS = [
   { id: 'anggaran-tag', group: 'bulan', label: 'Anggaran per tag atau dompet', own: true },
   { id: 'kebutuhan', group: 'bulan', label: 'Kebutuhan dan keinginan', month: true },
   { id: 'target-hemat', group: 'bulan', label: 'Target hemat', own: true },
-  { id: 'pantau-tempat', group: 'bulan', label: 'Pantau tempat belanja', own: true },
+  { id: 'pantau-tempat', group: 'bulan', label: 'Pantau tempat belanja', own: true, everyCurrency: true },
   { id: 'tanpa-jajan', group: 'bulan', label: 'Hari tanpa jajan', own: true },
-  { id: 'kartu-kredit', group: 'bulan', label: 'Kartu kredit', own: true },
-  { id: 'jatuh-tempo', group: 'bulan', label: 'Jatuh tempo ke kalender', own: true },
+  { id: 'kartu-kredit', group: 'bulan', label: 'Kartu kredit', own: true, everyCurrency: true },
+  { id: 'jatuh-tempo', group: 'bulan', label: 'Jatuh tempo ke kalender', own: true, everyCurrency: true },
   { id: 'gajian', group: 'bulan', label: 'Periode gajian', own: true },
   { id: 'pembagi-gaji', group: 'bulan', label: 'Pembagi gaji' },
-  { id: 'tabungan', group: 'panjang', label: 'Target tabungan', own: true },
+  { id: 'tabungan', group: 'panjang', label: 'Target tabungan', own: true, everyCurrency: true },
   { id: 'dana-darurat', group: 'panjang', label: 'Dana darurat', own: true },
-  { id: 'utang', group: 'panjang', label: 'Utang dan cicilan', own: true },
-  { id: 'patungan', group: 'panjang', label: 'Patungan', own: true },
-  { id: 'semester', group: 'panjang', label: 'Biaya semester', own: true },
-  { id: 'acara', group: 'panjang', label: 'Acara dan trip', own: true },
+  { id: 'utang', group: 'panjang', label: 'Utang dan cicilan', own: true, everyCurrency: true },
+  { id: 'patungan', group: 'panjang', label: 'Patungan', own: true, everyCurrency: true },
+  { id: 'semester', group: 'panjang', label: 'Biaya semester', own: true, everyCurrency: true },
+  { id: 'acara', group: 'panjang', label: 'Acara dan trip', own: true, everyCurrency: true },
   { id: 'kebebasan', group: 'panjang', label: 'Kebebasan finansial' },
-  { id: 'aturan-nabung', group: 'panjang', label: 'Aturan nabung', own: true },
-  { id: 'tantangan-52', group: 'panjang', label: 'Tantangan 52 minggu', own: true },
+  { id: 'aturan-nabung', group: 'panjang', label: 'Aturan nabung', own: true, everyCurrency: true },
+  { id: 'tantangan-52', group: 'panjang', label: 'Tantangan 52 minggu', own: true, everyCurrency: true },
   { id: 'pembulatan', group: 'panjang', label: 'Nabung dari pembulatan' },
   { id: 'arus', group: 'laporan', label: 'Uang masuk dan keluar', month: true, always: true },
   { id: 'rekap-bulanan', group: 'laporan', label: 'Rekap bulanan', always: true },
@@ -43,7 +43,7 @@ const ROWS = [
   { id: 'kalender', group: 'laporan', label: 'Kalender setahun', always: true },
   { id: 'rasio-tabungan', group: 'laporan', label: 'Rasio tabungan', always: true },
   { id: 'tempat-teratas', group: 'laporan', label: 'Tempat belanja teratas' },
-  { id: 'tempat-sering', group: 'laporan', label: 'Tempat yang sering didatangi', own: true },
+  { id: 'tempat-sering', group: 'laporan', label: 'Tempat yang sering didatangi', own: true, everyCurrency: true },
   { id: 'pemasukan', group: 'laporan', label: 'Pemasukan per sumber' },
   { id: 'perkiraan-saldo', group: 'laporan', label: 'Perkiraan saldo akhir bulan', always: true },
   { id: 'perkiraan-pemasukan', group: 'laporan', label: 'Perkiraan pemasukan' },
@@ -52,22 +52,22 @@ const ROWS = [
   { id: 'gak-biasa', group: 'laporan', label: 'Pengeluaran gak biasa', always: true },
   { id: 'inflasi', group: 'laporan', label: 'Inflasi pribadi', own: true },
   { id: 'refleksi', group: 'laporan', label: 'Refleksi bulanan', month: true, own: true },
-  { id: 'harga-per-pakai', group: 'laporan', label: 'Harga per pakai', own: true },
-  { id: 'jam-kerja', group: 'laporan', label: 'Harga dalam jam kerja', own: true },
+  { id: 'harga-per-pakai', group: 'laporan', label: 'Harga per pakai', own: true, everyCurrency: true },
+  { id: 'jam-kerja', group: 'laporan', label: 'Harga dalam jam kerja', own: true, everyCurrency: true },
   { id: 'laporan-sendiri', group: 'laporan', label: 'Laporan buatan sendiri', own: true },
-  { id: 'semua-mata-uang', group: 'dompet', label: 'Semua mata uang', always: true },
+  { id: 'semua-mata-uang', group: 'dompet', label: 'Semua mata uang', always: true, everyCurrency: true },
   { id: 'kekayaan', group: 'dompet', label: 'Kekayaan bersih', own: true, always: true },
   { id: 'grafik-saldo', group: 'dompet', label: 'Grafik saldo per dompet', always: true },
-  { id: 'portofolio', group: 'dompet', label: 'Portofolio', own: true },
-  { id: 'bunga', group: 'dompet', label: 'Bunga dan deposito', own: true },
-  { id: 'saldo-minimum', group: 'dompet', label: 'Saldo minimum dompet', own: true },
-  { id: 'kunci-bulan', group: 'dompet', label: 'Kunci bulan', own: true },
+  { id: 'portofolio', group: 'dompet', label: 'Portofolio', own: true, everyCurrency: true },
+  { id: 'bunga', group: 'dompet', label: 'Bunga dan deposito', own: true, everyCurrency: true },
+  { id: 'saldo-minimum', group: 'dompet', label: 'Saldo minimum dompet', own: true, everyCurrency: true },
+  { id: 'kunci-bulan', group: 'dompet', label: 'Kunci bulan', own: true, everyCurrency: true },
   // MW-378: opened from “Lainnya” on “Transaksi”, so it has no row in a list.
-  { id: 'ikon-kategori', group: 'transaksi', label: 'Ikon kategori' },
+  { id: 'ikon-kategori', group: 'transaksi', label: 'Ikon kategori', everyCurrency: true },
   // MW-390: the page behind the last row of “Rencana”, and the one of “Dompet”.
   { id: 'lain', group: 'lain', label: 'Fitur lain' },
   { id: 'lain-dompet', group: 'lain', label: 'Fitur lain' },
-] as const satisfies readonly { id: string; group: PlanGroup; label: string; month?: boolean; own?: boolean; always?: boolean }[];
+] as const satisfies readonly { id: string; group: PlanGroup; label: string; month?: boolean; own?: boolean; always?: boolean; everyCurrency?: boolean }[];
 
 export type PlanId = typeof ROWS[number]['id'];
 export interface PlanRow {
@@ -78,6 +78,8 @@ export interface PlanRow {
   own?: boolean;
   /** MW-376: works without being set up and is of use to everyone, so it is never moved to “Fitur lain”. */
   always?: boolean;
+  /** MW-394: shows every currency at once, or asks for one in its form, so its page has no currency to pick. */
+  everyCurrency?: boolean;
 }
 export const PLAN_ROWS: readonly PlanRow[] = ROWS;
 

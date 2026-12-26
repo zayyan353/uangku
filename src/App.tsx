@@ -1470,6 +1470,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
   const navPage: Page = shownPlan ? planHome(shownPlan) : page;
   const phoneOverview = mobileOverview && page === 'overview' && !newLook;
   const currencyTabs = <div className="currency-tabs tab-group" role="group" aria-label="Mata uang">{shownCurrencyTabs.map(c => <button key={c.code} className={`currency-tab ${currency === c.code ? 'active' : ''}`} onClick={() => setCurrency(c.code)} aria-label={`${c.code === 'TRY' ? 'TL' : c.code} ${currencyName(c.code)}`} aria-pressed={currency === c.code}>{currencyFlag(c.code) && <span className="currency-flag" aria-hidden="true">{currencyFlag(c.code)}</span>}<span className="currency-code">{c.code === 'TRY' ? 'TL' : c.code}</span><span className="currency-label">{currencyName(c.code)}{!visibleCurrencies.includes(c.code) ? ' · riwayat' : ''}</span></button>)}</div>;
+  // MW-394: the new look has the currencies beside the title, and only where the page follows them.
+  const headTabs = newLook && (page === 'overview' || page === 'transactions' && !isReviewQueue);
   const currencyManageButton = <button className="button secondary small currency-manage-button" onClick={openCurrencyManager}>Kelola mata uang</button>;
   // One control for the period: step a month, pick any month, or switch to the whole ledger.
   const periodAll = page === 'overview' ? cashflowPeriod === 'all' : page === 'transactions' ? historyPeriod === 'all' : false;
@@ -1799,7 +1801,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
           className="notice warning"
           role="alert"
         >{categoryPreferences.error}</p>}
-        <div className={page === 'today' ? 'page-header today-header' : newLook && (page === 'overview' || page === 'transactions') || moneyPage ? 'page-header plan-header' : 'page-header'}>
+        <div className={page === 'today' ? 'page-header today-header' : newLook && (page === 'overview' || page === 'transactions') || moneyPage ? `page-header plan-header${shownPlan ? ' is-inner' : ''}` : 'page-header'}>
           <div>{page === 'overview' && !newLook &&
             <div className="eyebrow">Sedikit dicatat, banyak terbantu</div>}
             {shownPlan && <PlanBack row={shownPlan} home={titles[navPage][0]} onBack={others => others ? navigate('overview', others) : navigate(navPage)} />}
@@ -1807,7 +1809,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
             <h1 className="page-title">{shownPlan?.label ?? titles[page][0]}</h1>
             {titles[page][1] && <p className="page-subtitle">{titles[page][1]}</p>}
           </div>
-          {page === 'today' && shownCurrencyTabs.length > 1 && currencyTabs}
+          {(page === 'today' || headTabs && !shownPlan?.everyCurrency) && shownCurrencyTabs.length > 1 && currencyTabs}
           <div className="page-actions">{page === 'guide' || newLook && page === 'wallets' ? null : page === 'wallets' ? <button
               className="button primary"
               onClick={() => openWallet('new')}
@@ -1843,7 +1845,8 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       {!conflictInForm && saveProblem}
       {journalSetAside}
       {!phoneOverview && page !== 'today' && !(newLook && page === 'overview') && banners}
-      {page !== 'import' && page !== 'guide' && page !== 'today' && !moneyPage && !isReviewQueue && <div className="currency-toolbar">{currencyTabs}{!phoneOverview && !newLook && currencyManageButton}{!phoneOverview && (!(newLook && page === 'overview') || shownPlan?.month) && monthControl}</div>}
+      {page !== 'import' && page !== 'guide' && page !== 'today' && !moneyPage && !isReviewQueue && (headTabs ? (page !== 'overview' || shownPlan?.month) && <div className="currency-toolbar">{monthControl}</div>
+        : <div className="currency-toolbar">{currencyTabs}{!phoneOverview && !newLook && currencyManageButton}{!phoneOverview && monthControl}</div>)}
       {phoneOverview && balanceCard}
       {page === 'today' && <div className="today-page"><div>
         <TodayHero receipt={quickReceipt && quickReceipt.currency === currency ? { id: quickReceipt.entry.id, amount: quickReceipt.entry.amount, undo: () => void undoQuickRecord(quickReceipt.entry) } : null} demo={data.demo} data={data} currency={currency} today={clockDay} routines={routines} postings={postingContext} excluded={reportExcluded} />
