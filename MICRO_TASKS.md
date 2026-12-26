@@ -10478,3 +10478,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   Jarak antar isian dilegakan, tombol simpannya selebar formulir, "Batal" di bawahnya, dan penjelasan panjang di atas
   tombol dilipat di bawah "Yang perlu kamu tahu". Isiannya sendiri tidak berubah. Tampilan lama tidak berubah.
   *Tes:* `run_forms` di `kerangka_browser.py`.
+
+- [x] **MW-402 — Formulir transaksi di tampilan baru** (M)
+  Nominal pindah ke atas dengan angka besar, jenisnya tiga kata biasa (Keluar, Masuk, Pindah), kategori yang sering
+  dipakai jadi tombol bergambar, dan tombol simpannya selebar layar. Perpindahan dana, Cek saldo, template, dan lokasi ada
+  di "Lainnya". Isian, pemeriksaan, dan yang disimpan tidak berubah. Tampilan lama tidak berubah.
+  *Tes:* `run_entry_form` di `kerangka_browser.py`.

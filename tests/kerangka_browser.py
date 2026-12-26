@@ -1462,6 +1462,82 @@ def run_filled(browser, args, output, mobile):
         context.close()
 
 
+def run_entry_form(browser, args, output, mobile):
+    """MW-402: the full form in the new look asks for the amount first, offers the usual categories as buttons, and keeps
+    what is seldom needed under Lainnya. What it saves is what the old form saves."""
+    label = 'mobile' if mobile else 'desktop'
+    spent = [{'id': f'f-{day}', 'date': f'2026-10-{day:02d}', 'type': 'expense', 'walletId': 'bank-a', 'amount': 20_000, 'category': category, 'note': 'Synthetic row'}
+             for day, category in ((3, 'Makan & minum'), (5, 'Makan & minum'), (9, 'Transportasi'))]
+    context, page, raw = open_context(browser, mobile, ledger(spent, WALLETS[:3]))
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    dialog = page.get_by_role('dialog')
+    amount = dialog.locator('.amount-input')
+    kinds = dialog.get_by_role('group', name='Jenis transaksi')
+    entries = lambda: page.evaluate('() => JSON.parse(localStorage.getItem("uangku:v1")).state.entries')
+
+    def full_form():
+        if mobile:
+            page.locator('.mobile-nav button').nth(2).click()
+            dialog.get_by_role('button', name='Lengkapi').click()
+        else:
+            page.get_by_role('button', name='Catat transaksi').first.click()
+            if dialog.get_by_role('button', name='Lengkapi').count():
+                dialog.get_by_role('button', name='Lengkapi').click()
+        expect(amount).to_be_visible()
+
+    try:
+        page.clock.set_fixed_time('2026-10-25T09:00:00Z')
+        page.goto(args.url, wait_until='networkidle')
+        page.evaluate("() => { localStorage.setItem('uangku:new-look:v1', 'on'); location.hash = '#/hari-ini'; }")
+        page.reload(wait_until='networkidle')
+        full_form()
+        assert kinds.locator('button').all_inner_texts() == ['Keluar', 'Masuk', 'Pindah']
+        # The amount is above everything else to fill in, on screen and for the keyboard.
+        order = dialog.locator('form').evaluate("""form => { const top = selector => form.querySelector(selector).getBoundingClientRect().top;
+          const fields = [...form.querySelectorAll('.form-grid :is(input, select, button)')]; return [top('.amount-input') < top('.quick-categories'), top('.quick-categories') < top('[aria-label="Kategori"]'),
+          top('[aria-label="Kategori"]') < top('[aria-labelledby="transaction-wallet-label"]'), fields[0].classList.contains('amount-input'), fields[1].closest('.quick-categories') !== null]; }""")
+        assert all(order), order
+        expect(dialog.get_by_text('Simpan lokasi sekarang')).to_be_hidden()
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow in the entry form'
+        small = dialog.locator('form').evaluate("form => [...form.querySelectorAll('input, select')].filter(item => item.offsetParent && parseFloat(getComputedStyle(item).fontSize) < 16 && item.type !== 'checkbox').length")
+        assert not small, f'{small} fields would make an iPhone zoom in'
+        # Nothing is saved without an amount.
+        dialog.get_by_role('button', name='Simpan transaksi').click()
+        expect(dialog.get_by_role('alert')).to_be_visible()
+        assert len(entries()) == 3
+        amount.fill('12500')
+        dialog.locator('.quick-categories').get_by_role('button', name='Transportasi').click()
+        expect(dialog.get_by_label('Kategori', exact=True).last).to_have_value('Transportasi')
+        dialog.get_by_label('Keterangan').fill('Synthetic bus')
+        page.screenshot(path=str(output / f'{label}-entry-form.png'), full_page=False)
+        dialog.get_by_role('button', name='Simpan transaksi').click()
+        expect(dialog).to_have_count(0)
+        saved = [entry for entry in entries() if entry['note'] == 'Synthetic bus']
+        assert len(saved) == 1 and {key: saved[0][key] for key in ('type', 'walletId', 'amount', 'category', 'date')} == \
+            {'type': 'expense', 'walletId': 'bank-a', 'amount': 1_250_000, 'category': 'Transportasi', 'date': '2026-10-25'}, saved
+        # A transfer, and what is under Lainnya.
+        full_form()
+        kinds.get_by_role('button', name='Pindah').click()
+        expect(dialog.get_by_role('heading', name='Pindah uang')).to_be_visible()
+        expect(dialog.get_by_label('Ke dompet')).to_be_visible()
+        dialog.locator('.tx-more summary').click()
+        dialog.get_by_role('group', name='Jenis lain').get_by_role('button', name='Cek saldo').click()
+        expect(dialog.get_by_role('heading', name='Cek saldo')).to_be_visible()
+        assert kinds.locator('button').all_inner_texts() == ['Keluar', 'Masuk', 'Pindah', 'Cek saldo']
+        page.keyboard.press('Escape')
+        # Something was chosen, so leaving asks first.
+        dialog.get_by_role('button', name='Buang isian').click()
+        expect(dialog).to_have_count(0)
+        assert len(entries()) == 4 and not errors, errors
+        return {'name': f'{label}-entry-form', 'status': 'passed', 'checks': ['MW-402 full entry form']}
+    except Exception:
+        page.screenshot(path=str(output / f'{label}-entry-form-failure.png'), full_page=False)
+        raise
+    finally:
+        context.close()
+
+
 FORMS = [('tabungan', 'Tambah target'), ('utang', 'Tambah utang'), ('patungan', 'Tambah patungan'), ('acara', 'Tambah acara'), ('dana-darurat', 'Atur dana darurat'), ('kartu-kredit', 'Tambah kartu kredit'),
          ('semester', 'Tambah biaya semester'), ('target-hemat', 'Tambah target hemat'), ('pantau-tempat', 'Tambah pantauan'), ('gajian', 'Atur tanggal gajian'), ('anggaran-mingguan', 'Atur batas mingguan'),
          ('tantangan-52', 'Mulai tantangan'), ('harga-per-pakai', 'Tambah barang'), ('jam-kerja', 'Isi upah per jam'), ('portofolio', 'Tambah aset portofolio'), ('bunga', 'Tambah bunga dompet'),
@@ -2030,7 +2106,7 @@ def main():
         try:
             for mobile in [False, True]:
                 # One column keeps the cards as the stylesheet lays them out, so the press case is for wide screens.
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_budget, run_bills, run_filled, run_forms, run_money, run_history, run_guide_topics, *([run_quick_sheet, run_readable] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_budget, run_bills, run_filled, run_forms, run_entry_form, run_money, run_history, run_guide_topics, *([run_quick_sheet, run_readable] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:
