@@ -10520,3 +10520,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   baris dengan yang masih kurang saja: cek jenis, pilih kategori, atau keduanya. "Periksa kelengkapan mutasi" di halaman
   impor ikut jadi baris biasa. Yang disimpan tidak berubah. Tampilan lama tidak berubah.
   *Tes:* `run_review` di `kerangka_browser.py`.
+
+- [x] **MW-406 — Menu akun, cadangan, dan profil di tampilan baru** (M)
+  Menu akun jadi satu lembar: nama, tombol besar "Cadangkan semuanya", lalu tempat lain sebagai baris. Cadangan yang jarang
+  dipakai, bahasa, ukuran huruf, dan pilihan tampilan dilipat. Penjelasan privasi dibuka per bagian. Pengingat cadangan
+  jadi lebih pendek, tombolnya sebaris. Isi dan cara mencadangkan tidak berubah. Tampilan lama tidak berubah, kecuali
+  menunya menutup sesudah tampilannya diganti.
+  *Tes:* `run_account` di `kerangka_browser.py`.

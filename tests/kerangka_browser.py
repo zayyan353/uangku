@@ -26,6 +26,8 @@ from bank_auto_browser import write_statement
 from theme_browser import CONTROL_CONTRAST_JS, TEXT_CONTRAST_JS
 
 KEY = 'uangku:v1'
+# A control is at least 44 px. A box that starts on a fraction of a pixel can measure 43.9999 in Firefox.
+TAP = 43.9
 NICKNAME_KEY = 'uangku:nickname:v1'
 WALLETS = [('bank-a', 'Bank A'), ('bank-b', 'Bank B'), ('bank-c', 'Bank C'),
            ('bank-d', 'Bank D'), ('bank-e', 'Bank E'), ('bank-f', 'Bank F')]
@@ -558,9 +560,11 @@ def run_new_look(browser, args, output, mobile):
 
     def choose(look):
         menu.click()
+        if look == 'lama':
+            page.get_by_test_id('account-sheet').get_by_text('Tampilan dan bahasa').click()
         page.get_by_test_id(f'look-{look}').click()
-        expect(page.get_by_test_id(f'look-{look}')).to_have_attribute('aria-pressed', 'true')
-        page.keyboard.press('Escape')
+        # The menu closes, so the chosen look is what is on screen.
+        expect(page.get_by_test_id(f'look-{look}')).to_have_count(0)
 
     try:
         page.goto(args.url, wait_until='networkidle')
@@ -590,7 +594,7 @@ def run_new_look(browser, args, output, mobile):
         expect(rows).to_have_count(count)
         # Importing has no tab here: the account menu on every screen, and the sidebar on a wide one.
         menu.click()
-        page.locator('.account-panel').get_by_role('button', name='Impor mutasi', exact=True).click()
+        page.get_by_test_id('account-sheet').get_by_role('button', name='Impor mutasi', exact=True).click()
         expect(title(page)).to_have_text('Impor mutasi')
         page.go_back()
         expect(title(page)).to_have_text('Rencana')
@@ -642,7 +646,7 @@ def run_today_calendar(browser, args, output, mobile):
         expect(caption).to_contain_text('8 dari 9 hari di bawah jatah')
         for cell in [days.nth(0), days.nth(9)]:
             area = cell.get_by_role('button').bounding_box()
-            assert area['width'] >= 40 and area['height'] >= 44, area
+            assert area['width'] >= 40 and area['height'] >= TAP, area
         before = calendar.bounding_box()['height']
         over = calendar.get_by_role('button', name=re.compile('^3 Des 2026: lewat jatah'))
         over.click()
@@ -706,7 +710,7 @@ def run_today_lists(browser, args, output, mobile):
         expect(entries.locator('.today-row')).to_have_count(1)
         for box in [rows.nth(2).get_by_role('button'), entries.locator('.today-row').first]:
             area = box.bounding_box()
-            assert area['width'] >= 44 and area['height'] >= 44, area
+            assert area['width'] >= TAP and area['height'] >= TAP, area
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow'
         # An installment is counted in the debt list and can be taken back; the ledger stays as it is.
         bills.get_by_role('button', name='Sudah bayar Synthetic paylater · cicilan ke-3', exact=True).click()
@@ -924,7 +928,7 @@ def run_quick_sheet(browser, args, output, mobile):
         expect(typed).to_have_attribute('data-amount', '2500000')
         for control in sheet.get_by_role('button').all():
             area = control.bounding_box()
-            assert area['height'] >= 44 and area['y'] + area['height'] <= 844, area
+            assert area['height'] >= TAP and area['y'] + area['height'] <= 844, area
         press('Belanja')
         page.screenshot(path=str(output / f'{label}-quick-sheet.png'), full_page=False)
         # Storage refuses once: nothing is recorded and the sheet keeps the amount.
@@ -1807,7 +1811,7 @@ def run_import(browser, args, output, mobile):
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow on the import page'
         pick = page.get_by_role('button', name='Pilih file .xlsx')
         assert pick.evaluate("(item, bar) => item.getBoundingClientRect().bottom < innerHeight - bar", 80 if mobile else 0), 'The file button is below the fold'
-        assert pick.bounding_box()['height'] >= 48
+        assert pick.bounding_box()['height'] >= 47.9
         page.screenshot(path=str(output / f'{label}-import.png'), full_page=False)
         page.get_by_label('Dompet impor', exact=True).select_option('ziraat')
         page.get_by_label('File mutasi Ziraat', exact=True).set_input_files(statement)
@@ -1868,7 +1872,7 @@ def run_review(browser, args, output, mobile):
         assert queue.locator('.today-row').evaluate_all('items => items.map(item => item.dataset.entryId)') == ['review-3', 'review-2']
         assert queue.locator('.review-needs').evaluate_all('items => items.map(item => [item.querySelectorAll("button").length, item.querySelectorAll("select").length])') == [[1, 1], [0, 1]]
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow in the review queue'
-        low = queue.locator('.review-needs').evaluate_all('items => items.flatMap(item => [...item.children]).filter(item => item.getBoundingClientRect().height < 44).length')
+        low = queue.locator('.review-needs').evaluate_all('items => items.flatMap(item => [...item.children]).filter(item => item.getBoundingClientRect().height < 43.9).length')
         assert low == 0, f'{low} controls are too low to press'
         page.screenshot(path=str(output / f'{label}-review.png'), full_page=False)
         # The search stays inside the queue, and taking it off brings the rest back.
@@ -1895,6 +1899,71 @@ def run_review(browser, args, output, mobile):
         return {'name': f'{label}-review', 'status': 'passed', 'checks': ['MW-405c review queue']}
     except Exception:
         page.screenshot(path=str(output / f'{label}-review-failure.png'), full_page=False)
+        raise
+    finally:
+        context.close()
+
+
+def run_account(browser, args, output, mobile):
+    """MW-406: the account in the new look. A backup leads, the rest are rows, and what is set once is folded."""
+    label = 'mobile' if mobile else 'desktop'
+    rows = [{'id': 'pasar', 'date': '2026-10-20', 'type': 'expense', 'walletId': 'bank-a', 'amount': 20_000, 'category': 'Belanja', 'note': 'Synthetic market'}]
+    context, page, raw = open_context(browser, mobile, ledger(rows, WALLETS[:3]))
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    sheet, dialog = page.get_by_test_id('account-sheet'), page.get_by_role('dialog')
+    menu = page.get_by_role('button', name='Menu akun', exact=True)
+
+    try:
+        page.clock.set_fixed_time('2026-10-25T09:00:00Z')
+        page.goto(args.url, wait_until='networkidle')
+        page.evaluate("() => { localStorage.setItem('uangku:new-look:v1', 'on'); location.hash = '#/transaksi'; }")
+        page.reload(wait_until='networkidle')
+        # The reminder is short, and its two buttons stand next to each other.
+        reminder = page.get_by_test_id('backup-reminder')
+        tops = reminder.get_by_role('button').evaluate_all('items => items.map(item => Math.round(item.getBoundingClientRect().top))')
+        assert len(tops) == 2 and tops[0] == tops[1], tops
+        assert reminder.bounding_box()['height'] < 160, reminder.bounding_box()
+        menu.click()
+        expect(sheet).to_be_visible()
+        expect(dialog.get_by_role('button', name='Tutup', exact=True)).to_be_visible()
+        # No field has the focus, so no keyboard covers the sheet on a phone.
+        assert page.evaluate("() => document.activeElement.textContent.trim()") == 'Cadangkan semuanya'
+        page.evaluate("() => Promise.all(document.getAnimations().map(item => item.finished.catch(() => {})))")
+        page.screenshot(path=str(output / f'{label}-account.png'), full_page=False)
+        for hidden in ('Uji file cadangan', 'Cadangkan transaksi saja'):
+            expect(sheet.get_by_text(hidden, exact=True)).to_be_hidden()
+        expect(page.get_by_test_id('readability')).to_be_hidden()
+        with page.expect_download() as saved:
+            sheet.get_by_role('button', name='Cadangkan semuanya', exact=True).click()
+        assert saved.value.suggested_filename.endswith('.json'), saved.value.suggested_filename
+        expect(sheet).to_have_count(0)
+        expect(reminder).to_have_count(0)
+        menu.click()
+        expect(page.get_by_test_id('last-backup-menu')).not_to_have_text(re.compile('belum ada'))
+        page.get_by_label('Nama panggilan', exact=True).fill('Contoh')
+        for fold in ('Cadangan lain', 'Tampilan dan bahasa'):
+            sheet.get_by_text(fold, exact=True).click()
+        expect(sheet.get_by_role('button', name=re.compile('^Uji file cadangan'))).to_be_visible()
+        page.get_by_label('Ukuran huruf', exact=True).select_option(index=1)
+        assert page.evaluate("() => { const body = document.querySelector('.account-sheet'); return body.scrollWidth <= body.clientWidth + 1; }"), 'The sheet scrolls sideways'
+        page.get_by_label('Ukuran huruf', exact=True).select_option(index=0)
+        sheet.get_by_role('button', name='Privasi', exact=True).click()
+        notice = page.locator('.privacy-notice')
+        expect(page.get_by_test_id('storage-persistence')).to_be_visible()
+        expect(page.get_by_test_id('home-screen-help')).to_be_hidden()
+        notice.get_by_text('Tambah ke Layar Utama', exact=True).click()
+        expect(page.get_by_test_id('home-screen-help')).to_be_visible()
+        page.keyboard.press('Escape')
+        expect(menu).to_have_text('C')
+        menu.click()
+        sheet.get_by_role('button', name='Panduan', exact=True).click()
+        expect(title(page)).to_have_text('Panduan')
+        assert page.evaluate('() => localStorage.getItem("uangku:v1")') == raw, 'The records changed'
+        assert not errors, errors
+        return {'name': f'{label}-account', 'status': 'passed', 'checks': ['MW-406 account']}
+    except Exception:
+        page.screenshot(path=str(output / f'{label}-account-failure.png'), full_page=False)
         raise
     finally:
         context.close()
@@ -2469,7 +2538,7 @@ def main():
         try:
             for mobile in [False, True]:
                 # One column keeps the cards as the stylesheet lays them out, so the press case is for wide screens.
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_budget, run_bills, run_filled, run_forms, run_entry_form, run_entry_sheets, run_category_manager, run_dialogs, run_import, run_review, run_money, run_history, run_guide_topics, *([run_quick_sheet, run_readable] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_budget, run_bills, run_filled, run_forms, run_entry_form, run_entry_sheets, run_category_manager, run_dialogs, run_import, run_review, run_account, run_money, run_history, run_guide_topics, *([run_quick_sheet, run_readable] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:
