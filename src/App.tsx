@@ -2065,6 +2065,7 @@ function LedgerApp({ ledger }: { ledger: ReturnType<typeof useLedgerStorage> }) 
       onClose={() => { if (!mutationInFlight.current) setQuickSheet(null); }} />}
     {txModal &&
     <TransactionModal
+      newLook={newLook}
       receipt={toast?.inTransactionForm ? notification : null}
       data={data}
       state={state}

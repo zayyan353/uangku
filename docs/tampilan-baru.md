@@ -101,7 +101,7 @@ ke komponen yang tahu sedang di tampilan baru.
 - [x] **MW-399** Uang masuk dan keluar.
 - [x] **MW-400** Halaman dari Dompet: Kekayaan bersih, Semua mata uang, Grafik saldo, Portofolio, Bunga.
 - [x] **MW-401** Formulir di dalam fitur, misalnya tambah target atau utang.
-- [ ] **MW-402** Formulir transaksi lengkap dan pindah uang.
+- [x] **MW-402** Formulir transaksi lengkap dan pindah uang.
 - [ ] **MW-403** Rincian transaksi, pecah struk, dan atur dompet.
 - [ ] **MW-404** Kelola kategori, kategori otomatis, mata uang, dan dialog lain.
 - [ ] **MW-405** Impor mutasi dan antrean "Perlu dirapikan".
@@ -203,6 +203,8 @@ Pilihan "Sederhana" dan "Lengkap" tidak dipakai di tampilan baru. Di tampilan la
 - MW-377: layar Dompet adalah `MoneyPage.tsx`, semua mata uang sekaligus. `WalletsPage` lama masih
   dipakai untuk dompet arsip, jadi jangan ikut terhapus di MW-385 sebelum arsipnya punya tempat lain.
   Baris kelompok `dompet` di `planRows.ts` tampil di sana, tapi alamat isinya tetap `#/rencana/<id>`.
+- MW-402: `TransactionModal` menerima `newLook`. Isiannya dibuat sekali (`amountField`, `categoryFields`,
+  `templateField`, `placeField`) dan hanya letaknya yang beda antara dua tampilan; pemeriksaan dan penyimpanannya sama.
 - MW-401: penjelasan di atas tombol simpan dilipat `HowCounted` berlabel "Yang perlu kamu tahu". `run_forms` membuka
   tiap formulir; fitur baru yang punya formulir ditambahkan ke `FORMS`.
 - MW-400: ukuran angka utama dihitung dari jumlah hurufnya (`--figure-length` di `PlanHero`), jadi angka panjang tidak
