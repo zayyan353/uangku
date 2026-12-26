@@ -1845,6 +1845,61 @@ def run_import(browser, args, output, mobile):
         context.close()
 
 
+def run_review(browser, args, output, mobile):
+    """MW-405c: Perlu dirapikan in the new look is how many are left and a row for each with what it still needs."""
+    label = 'mobile' if mobile else 'desktop'
+    row = lambda number, kind, amount, category, note: {'id': f'review-{number}', 'date': f'2026-10-{number:02d}', 'type': kind, 'walletId': 'bank-a', 'amount': amount, 'category': category, 'note': note}
+    rows = [row(1, 'expense', 20_000, 'Makan & minum', 'Synthetic lunch'), row(2, 'expense', 30_000, 'Belum dikategorikan', 'Synthetic parking'),
+            {**row(3, 'unreviewed', 70_000, 'Belum dikategorikan', 'Synthetic credit'), 'sourceKey': 'synthetic-key'}]
+    context, page, raw = open_context(browser, mobile, ledger(rows, WALLETS[:3]))
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    entries = lambda: {entry['id']: entry for entry in stored_document(page)['state']['entries']}
+    total, queue, dialog = page.get_by_test_id('review-total'), page.get_by_test_id('review-list'), page.get_by_role('dialog')
+
+    try:
+        page.clock.set_fixed_time('2026-10-25T09:00:00Z')
+        page.goto(args.url, wait_until='networkidle')
+        page.evaluate("() => { localStorage.setItem('uangku:new-look:v1', 'on'); location.hash = '#/transaksi'; }")
+        page.reload(wait_until='networkidle')
+        page.get_by_test_id('history-review').click()
+        expect(title(page)).to_have_text('Perlu dirapikan')
+        expect(total).to_have_text('2 catatan')
+        assert queue.locator('.today-row').evaluate_all('items => items.map(item => item.dataset.entryId)') == ['review-3', 'review-2']
+        assert queue.locator('.review-needs').evaluate_all('items => items.map(item => [item.querySelectorAll("button").length, item.querySelectorAll("select").length])') == [[1, 1], [0, 1]]
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow in the review queue'
+        low = queue.locator('.review-needs').evaluate_all('items => items.flatMap(item => [...item.children]).filter(item => item.getBoundingClientRect().height < 44).length')
+        assert low == 0, f'{low} controls are too low to press'
+        page.screenshot(path=str(output / f'{label}-review.png'), full_page=False)
+        # The search stays inside the queue, and taking it off brings the rest back.
+        queue.get_by_label('Cari transaksi').fill('parking')
+        expect(queue.locator('.today-row')).to_have_count(1)
+        queue.get_by_role('button', name='Reset filter').click()
+        expect(queue.locator('.today-row')).to_have_count(2)
+        # A category from the row itself; the record leaves the queue.
+        queue.get_by_label('Kategori untuk Synthetic parking').select_option('Transportasi')
+        expect(total).to_have_text('1 catatan')
+        assert entries()['review-2'] == {**rows[1], 'category': 'Transportasi'}, entries()['review-2']
+        # The kind is decided in the form.
+        queue.get_by_role('button', name='Cek jenis Synthetic credit').click()
+        expect(dialog.get_by_role('heading', name='Cek transaksi ini')).to_be_visible()
+        dialog.get_by_role('group', name='Jenis transaksi').get_by_role('button', name='Masuk', exact=True).click()
+        dialog.get_by_role('combobox', name='Kategori', exact=True).select_option('Hadiah & donasi')
+        dialog.get_by_role('button', name='Simpan hasil cek').click()
+        expect(page.get_by_test_id('review-empty')).to_be_visible()
+        after = entries()['review-3']
+        assert (after['type'], after['amount'], after['category']) == ('income', 70_000, 'Hadiah & donasi'), after
+        page.get_by_test_id('plan-back').click()
+        expect(title(page)).to_have_text('Transaksi')
+        assert not errors, errors
+        return {'name': f'{label}-review', 'status': 'passed', 'checks': ['MW-405c review queue']}
+    except Exception:
+        page.screenshot(path=str(output / f'{label}-review-failure.png'), full_page=False)
+        raise
+    finally:
+        context.close()
+
+
 FORMS = [('tabungan', 'Tambah target'), ('utang', 'Tambah utang'), ('patungan', 'Tambah patungan'), ('acara', 'Tambah acara'), ('dana-darurat', 'Atur dana darurat'), ('kartu-kredit', 'Tambah kartu kredit'),
          ('semester', 'Tambah biaya semester'), ('target-hemat', 'Tambah target hemat'), ('pantau-tempat', 'Tambah pantauan'), ('gajian', 'Atur tanggal gajian'), ('anggaran-mingguan', 'Atur batas mingguan'),
          ('tantangan-52', 'Mulai tantangan'), ('harga-per-pakai', 'Tambah barang'), ('jam-kerja', 'Isi upah per jam'), ('portofolio', 'Tambah aset portofolio'), ('bunga', 'Tambah bunga dompet'),
@@ -2113,8 +2168,8 @@ def run_history(browser, args, output, mobile):
         expect(page.get_by_role('dialog')).to_have_count(0)
         # The review queue is the page it was, and leads back.
         page.get_by_test_id('history-review').click()
-        expect(page.get_by_test_id('review-total')).to_have_attribute('data-count', '1')
-        page.locator('.review-back').click()
+        expect(page.get_by_test_id('review-total')).to_have_attribute('data-amount', '1')
+        page.get_by_test_id('plan-back').click()
         expect(listing).to_be_visible()
         # The tools: picking several, the CSV, the categories and their icons.
         tool('Pilih beberapa')
@@ -2414,7 +2469,7 @@ def main():
         try:
             for mobile in [False, True]:
                 # One column keeps the cards as the stylesheet lays them out, so the press case is for wide screens.
-                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_budget, run_bills, run_filled, run_forms, run_entry_form, run_entry_sheets, run_category_manager, run_dialogs, run_import, run_money, run_history, run_guide_topics, *([run_quick_sheet, run_readable] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
+                for case in [run_main, run_start_guide, run_currency_search, run_guide, run_about, run_new_look, run_today_calendar, run_today_lists, run_week_story, run_today_alerts, run_plan, run_budget, run_bills, run_filled, run_forms, run_entry_form, run_entry_sheets, run_category_manager, run_dialogs, run_import, run_review, run_money, run_history, run_guide_topics, *([run_quick_sheet, run_readable] if mobile else [run_press_hold, run_press_target, run_wide]), run_language, run_language_picker]:
                     began = time.monotonic()
                     name = f"{'mobile' if mobile else 'desktop'}-{case.__name__.removeprefix('run_').replace('_', '-')}"
                     try:

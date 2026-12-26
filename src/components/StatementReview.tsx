@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { FailureText } from './FailureText';
+import HowCounted from './HowCounted';
+import { useNewLook } from '../hooks/useNewLook';
 import { maskedMoney, PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import { formatDate, formatMoney } from '../lib/finance';
 import { inspectStoredStatement, prepareStatementCompletion } from '../lib/reconciliation';
@@ -67,6 +69,7 @@ function StatementCard({ data, statement, commit, disabled, order }: { data: Sto
 }
 
 export default function StatementReview({ data, onCommit, disabled }: { data: StoredData; onCommit: Commit; disabled: boolean }) {
+  const newLook = useNewLook();
   const { hidden } = usePrivacyAmounts();
   const [limit, setLimit] = useState(10);
   const readOnlyEntryIds = useMemo(() => archivedReadOnlyEntryIds(data), [data]);
@@ -84,10 +87,12 @@ export default function StatementReview({ data, onCommit, disabled }: { data: St
       setError('');
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Transfer belum dapat dipulihkan.'); }
   }
-  return <section className="panel statement-review" aria-label="Rekonsiliasi file tersimpan">
-    <div className="panel-header"><div><h2>Periksa kelengkapan mutasi</h2><p>Bandingkan saldo catatan dengan saldo di file mutasi yang sudah kamu simpan. Bila ada mutasi di file yang belum menjadi transaksi, lengkapi dari sini; hasilnya selalu ditampilkan dulu sebelum disimpan.</p></div></div>
+  const about = <p>Bandingkan saldo catatan dengan saldo di file mutasi yang sudah kamu simpan. Bila ada mutasi di file yang belum menjadi transaksi, lengkapi dari sini; hasilnya selalu ditampilkan dulu sebelum disimpan.</p>;
+  return <section className={newLook ? 'panel statement-review is-new' : 'panel statement-review'} aria-label="Rekonsiliasi file tersimpan">
+    <div className="panel-header"><div><h2>Periksa kelengkapan mutasi</h2>{!newLook && about}</div></div>
     {statements.slice(-limit).reverse().map((statement, index) => <StatementCard key={statement.id} order={index} data={data} statement={statement} commit={onCommit} disabled={disabled || isWalletArchived(data, statement.walletId)} />)}
     {statements.length > limit && <button className="button secondary small" onClick={() => setLimit(value => value + 10)}>Tampilkan file sumber sebelumnya</button>}
+    {newLook && <HowCounted label="Cara kerjanya">{about}</HowCounted>}
     {deleted.length > 0 && <div className="deleted-transfers"><h3>Transfer dari mutasi bank yang dihapus</h3><p className="field-help">Data banknya masih tersimpan. Memulihkan mengembalikan seluruh transfer: kedua sisi, kedua tanggal, biaya, dan koreksinya.</p><label className="field"><span className="field-label">Alasan pemulihan transfer</span><input className="field-input" aria-label="Alasan pemulihan transfer" maxLength={2000} value={reason} disabled={disabled} onChange={event => setReason(event.target.value)} /><span className="field-help">Isi alasan dulu; tombol Pulihkan aktif setelah itu.</span></label><ul className="deleted-transfer-list">{deleted.slice(0, 20).map(item => {
       const from = data.state.wallets.find(wallet => wallet.id === item.entry.walletId), to = data.state.wallets.find(wallet => wallet.id === item.entry.toWalletId);
       return <li key={item.entry.id}><span className="deleted-transfer-copy"><strong>{hidden ? 'Transfer' : item.entry.note || 'Transfer'}</strong><span>{formatDate(item.entry.date)}{from && <> · <PrivateAmount value={item.entry.amount} currency={from.currency} /> · {from.name}{to && ` → ${to.name}`}</>}</span><span>Alasan dihapus: {hidden ? 'Disamarkan' : item.reason}</span></span><button className="button secondary small" disabled={disabled || !reason.trim() || readOnlyEntryIds.has(item.entry.id) || isWalletArchived(data, item.entry.walletId) || !!item.entry.toWalletId && isWalletArchived(data, item.entry.toWalletId)} onClick={() => void restore(item.entry.id)}>Pulihkan seluruh transfer</button></li>;

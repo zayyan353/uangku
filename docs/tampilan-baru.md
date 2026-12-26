@@ -107,7 +107,7 @@ ke komponen yang tahu sedang di tampilan baru.
 - [x] **MW-404b** Kategori otomatis, mata uang, cek kerapian, dan dialog lain.
 - [x] **MW-405a** Halaman impor mutasi sebelum file dipilih.
 - [x] **MW-405b** Hasil bacaan file, yang diperiksa sebelum disimpan.
-- [ ] **MW-405c** Antrean "Perlu dirapikan".
+- [x] **MW-405c** Antrean "Perlu dirapikan".
 - [ ] **MW-406** Menu akun, cadangan, dan profil.
 
 ### Tahap 7: ganti
@@ -206,6 +206,8 @@ Pilihan "Sederhana" dan "Lengkap" tidak dipakai di tampilan baru. Di tampilan la
 - MW-377: layar Dompet adalah `MoneyPage.tsx`, semua mata uang sekaligus. `WalletsPage` lama masih
   dipakai untuk dompet arsip, jadi jangan ikut terhapus di MW-385 sebelum arsipnya punya tempat lain.
   Baris kelompok `dompet` di `planRows.ts` tampil di sana, tapi alamat isinya tetap `#/rencana/<id>`.
+- MW-405c: antrean "Perlu dirapikan" punya `ReviewList` sendiri dan judul halaman sendiri. Pilihan kategorinya
+  (`QuickCategory`) sama dengan yang di tabel lama.
 - MW-405b: bagian-bagian hasil bacaan dibuat sekali (`parts` di `RecoveryImportView`) lalu disusun sebagai tabel di
   tampilan lama dan sebagai `.import-row` di tampilan baru. Baris yang butuh keputusan terbuka sendiri.
 - MW-405a: `RecoveryImportView` dibungkus `.import-new` di tampilan baru; judul dan keterangannya hilang, "Cara

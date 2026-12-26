@@ -6,8 +6,10 @@ import { entryIcon, movesMoneyIn } from './entryIcon';
 import { PrivateValue, usePrivacyAmounts } from './PrivacyAmounts';
 
 /** One record in the new look: what it was, at most one line of detail, and the amount. Pressing it opens the record. */
-export default function EntryRow({ entry, wallet, shown, emojis, detail, onDetail }: {
+export default function EntryRow({ entry, wallet, shown, emojis, detail, onDetail, children }: {
   entry: Entry; wallet: Wallet; shown: BankEntryPresentation; emojis: ReadonlyMap<string, string>; detail?: ReactNode; onDetail: (entry: Entry) => void;
+  /** What can be done with the record from its row, under it. */
+  children?: ReactNode;
 }) {
   const { hidden } = usePrivacyAmounts();
   const incoming = movesMoneyIn(entry), Icon = entryIcon(entry);
@@ -17,5 +19,5 @@ export default function EntryRow({ entry, wallet, shown, emojis, detail, onDetai
     <span className="today-row-name"><strong>{hidden ? shown.bank.kind === 'none' ? typeLabels[entry.type] : shown.bank.label : !entry.note && entry.category ? entry.category : shown.title}</strong>
       {detail && <span>{detail}</span>}</span>
     <span className="today-row-amount"><PrivateValue text={`${incoming ? '+' : ''}${formatMoney(Math.abs(entry.amount), wallet.currency)}`} currency={wallet.currency} /></span>
-  </button></li>;
+  </button>{children}</li>;
 }

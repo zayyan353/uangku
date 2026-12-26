@@ -10514,3 +10514,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   dan nominal; jenis dan kategorinya diubah dengan membuka barisnya. Baris yang butuh keputusan terbuka sendiri. Selisih
   saldo tetap tampil satu baris, rinciannya dilipat. Yang dibaca dan disimpan tidak berubah. Tampilan lama tidak berubah.
   *Tes:* `run_import` di `kerangka_browser.py`.
+
+- [x] **MW-405c — Antrean "Perlu dirapikan" di tampilan baru** (M)
+  Judulnya sendiri, sisa catatan jadi angka besar, dan satu tombol lebar untuk mengisi kategori otomatis. Tiap catatan satu
+  baris dengan yang masih kurang saja: cek jenis, pilih kategori, atau keduanya. "Periksa kelengkapan mutasi" di halaman
+  impor ikut jadi baris biasa. Yang disimpan tidak berubah. Tampilan lama tidak berubah.
+  *Tes:* `run_review` di `kerangka_browser.py`.
