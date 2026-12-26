@@ -1328,6 +1328,12 @@ def run_bills(browser, args, output, mobile):
         assert int(amount('forecast-total')) == int(amount('forecast-balance')) - int(amount('forecast-expense')), 'forecast'
         assert int(amount('forecast-expense')) == 83_000 and page.get_by_test_id('forecast-income').count() == 0
         page.screenshot(path=str(output / f'{label}-forecast.png'), full_page=True)
+        # MW-398a: the short reports lead with their figure too.
+        for plan, figure, value in [('rasio-tabungan', 'savings-rate-average', 96), ('tempat-teratas', 'top-merchants-total', 33_000 * 5), ('biaya-harian', 'daily-cost-now', 0), ('perkiraan-pemasukan', 'income-forecast-total', 900_000)]:
+            show(plan)
+            lead = page.locator('.plan-detail .plan-hero-figure').first
+            expect(lead).to_have_attribute('data-testid', figure)
+            assert int(lead.get_attribute('data-amount')) == value, (plan, lead.get_attribute('data-amount'))
         page.evaluate("() => localStorage.setItem('uangku:privacy:v1', 'on')")
         for plan, figure in [('aman', 'safe-per-day'), ('rutin', 'recurring-yearly-total'), ('perkiraan-saldo', 'forecast-total')]:
             show(plan)

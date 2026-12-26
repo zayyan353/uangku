@@ -5,6 +5,7 @@ import { incomeForecast, type IncomeForecast } from '../lib/incomeForecast';
 import type { SourceDocument } from '../lib/sourceModel';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import HowCounted from './HowCounted';
+import PlanHero from './PlanHero';
 import { useOwnPage } from '../hooks/useFold';
 
 interface Props { data: SourceDocument; currency: Currency; today: string }
@@ -29,9 +30,10 @@ export default function IncomeForecastCard({ data, currency, today }: Props) {
       : forecast.basis === 'none'
         ? <p className="stat-foot" data-testid="income-forecast-empty">Belum ada pemasukan {currency} terkonfirmasi untuk diperkirakan.</p>
         : <>
-          <p className="income-forecast-total" data-testid="income-forecast-total" data-amount={hidden ? undefined : forecast.estimate} data-basis={forecast.basis}>
+          {ownPage ? <PlanHero label={`Kira-kira masuk ${monthLabel(forecast.month)}`} testId="income-forecast-total" amount={forecast.estimate} value={<PrivateAmount value={forecast.estimate} currency={currency} />} />
+            : <p className="income-forecast-total" data-testid="income-forecast-total" data-amount={hidden ? undefined : forecast.estimate} data-basis={forecast.basis}>
             <strong><PrivateAmount value={forecast.estimate} currency={currency} /></strong>{` di ${monthLabel(forecast.month)}`}
-          </p>
+          </p>}
           {!(ownPage && forecast.basis === 'recurring') && basis}
           {forecast.sources.length > 0 && <ul className="income-forecast-list" data-testid="income-forecast-list">{forecast.sources.map(source =>
             <li key={`${source.walletName}:${source.merchant}:${source.cadence}`} className="income-forecast-row" data-amount={hidden ? undefined : source.amount * source.times} data-times={source.times}>

@@ -10447,3 +10447,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   dibuka dengan satu angka besar, dengan batangnya kalau ada batas atau target. Hitungannya tidak berubah. Tampilan lama
   tidak berubah.
   *Tes:* `run_filled` di `kerangka_browser.py`.
+
+- [x] **MW-398a — Laporan pendek di tampilan baru** (S)
+  Rasio tabungan, Tempat belanja teratas, Biaya hidup per hari, Perkiraan pemasukan, dan Inflasi pribadi dibuka dengan
+  angka utamanya. Barisnya setinggi baris di halaman lain. Di Tempat belanja teratas, tanggal belanja terakhir tidak
+  tampil lagi di tampilan baru supaya barisnya muat; tanggalnya tetap ada di Transaksi. Hitungannya tidak berubah.
+  Tampilan lama tidak berubah.
+  *Tes:* `run_bills` di `kerangka_browser.py`.
