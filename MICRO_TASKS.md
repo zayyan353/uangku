@@ -10388,3 +10388,12 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   Batang minggu yang di bawahnya tertulis nama bulan naik 14px dari yang lain; sekarang semuanya berdiri di satu garis.
   Nominal di Rekap bulanan, termasuk per kategori, rata kanan. Kartunya dipakai kedua tampilan, jadi keduanya ikut berubah.
   *Tes:* `run_plan` di `kerangka_browser.py`.
+
+- [x] **MW-390 — "Fitur lain" jadi halaman sendiri** (M)
+  Masukan pemilik, 26 Desember 2026: kumpulan tombol "fitur lain" di Rencana beda gaya dan terasa tidak diurus. Dari tiga
+  contoh, pemilik memilih yang ini. Di Rencana tinggal satu baris "Fitur lain", yang membuka halaman berisi fitur yang
+  belum dipakai, dikelompokkan menurut gunanya: Biar gak boros, Buat nabung, Tagihan, gaji, dan utang, Kuliah dan
+  jalan-jalan, dan Lihat lebih dalam. Barisnya sama dengan Hari ini: ikon, nama, dan satu kalimat, atau angkanya kalau
+  sudah bisa dihitung. Dompet punya halaman yang sama untuk empat fiturnya. Kembali dari satu fitur membawa ke tempat
+  semula di halaman ini.
+  *Tes:* `run_plan`, `run_money`, dan `run_readable` di `kerangka_browser.py`, serta `PlanOthers.test.tsx`.

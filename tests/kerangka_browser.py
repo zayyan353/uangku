@@ -582,7 +582,7 @@ def run_new_look(browser, args, output, mobile):
         assert page.evaluate('location.hash') == '#/rencana'
         rows = page.get_by_test_id('plan-row')
         count = rows.count()
-        others = int(page.get_by_test_id('plan-more').inner_text().split()[0])
+        others = int(re.search(r'\d+', page.get_by_test_id('plan-more').inner_text()).group())
         assert count + others == 42, (count, others)
         page.reload(wait_until='networkidle')
         expect(title(page)).to_have_text('Rencana')
@@ -1020,21 +1020,37 @@ def run_plan(browser, args, output, mobile):
         page.evaluate("() => localStorage.setItem('uangku:new-look:v1', 'on')")
         open_address('#/rencana')
         expect(title(page)).to_have_text('Rencana')
-        # MW-376: nothing is set up in this fixture, so only what works by itself has a row; the rest waits by name.
+        # MW-376: nothing is set up in this fixture, so only what works by itself has a row; the rest is behind the last one.
         more = page.get_by_test_id('plan-more')
         assert page.get_by_test_id('plan-group').evaluate_all('items => items.map(item => item.dataset.group)') == ['bulan', 'laporan']
         expect(page.get_by_test_id('plan-row')).to_have_count(12)
-        expect(more).to_have_text('30 fitur lain')
+        expect(more).to_contain_text('30 lagi')
         page.screenshot(path=str(output / f'{label}-plan-list.png'), full_page=False)
         page.evaluate("() => addEventListener('pointerdown', event => { if (event.target.closest('[data-plan]')) window.__pressedAt = scrollY; }, true)")
         rows = page.get_by_test_id('plan-row')
+        names = lambda items: items.evaluate_all('items => items.map(item => [item.dataset.plan, item.querySelector("strong").innerText.trim()])')
+        shown = names(rows)
+        # MW-390: the rest has a page of its own, by what each part is good for, in the rows of Hari ini.
+        needs = page.get_by_test_id('plan-needs')
         more.click()
-        expect(more).to_have_attribute('aria-expanded', 'true')
+        expect(title(page)).to_have_text('Fitur lain')
+        assert page.evaluate('() => [location.hash, scrollY]') == ['#/rencana/lain', 0]
+        expect(needs).to_have_attribute('data-ready', 'true')
+        assert page.get_by_test_id('plan-need').evaluate_all('items => items.map(item => item.getAttribute("aria-label"))') == \
+            ['Biar gak boros', 'Buat nabung', 'Tagihan, gaji, dan utang', 'Kuliah dan jalan-jalan', 'Lihat lebih dalam']
+        assert needs.locator('.today-row-name > span').evaluate_all('items => items.every(item => item.innerText.trim().length > 1)')
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Horizontal page overflow on Fitur lain'
         page.screenshot(path=str(output / f'{label}-plan-more.png'), full_page=True)
-        plans = listing.locator('[data-plan]').evaluate_all('items => items.map(item => [item.dataset.plan, (item.querySelector("strong") ?? item).innerText.trim()])')
-        assert len(plans) == 42, len(plans)
-        for plan, name in plans:
-            row = listing.locator(f'[data-plan="{plan}"]')
+        rest = names(page.get_by_test_id('plan-other'))
+        expect(page.get_by_test_id('plan-back')).to_have_text('Rencana')
+        page.get_by_test_id('plan-back').click()
+        plans = [*((plan, name, listing) for plan, name in shown), *((plan, name, needs) for plan, name in rest)]
+        assert (len(shown), len(rest)) == (12, 30), (shown, rest)
+        for plan, name, home in plans:
+            if home is needs and not needs.is_visible():
+                more.click()
+                expect(needs).to_have_attribute('data-ready', 'true')
+            row = home.locator(f'[data-plan="{plan}"]')
             row.click()
             expect(title(page)).to_have_text(name)
             expect(detail).to_have_attribute('data-plan', plan)
@@ -1043,11 +1059,16 @@ def run_plan(browser, args, output, mobile):
             assert len(text) > 20, (plan, text)
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), f'Horizontal page overflow on {plan}'
             assert detail.locator('.fold-toggle[aria-expanded="false"]').count() == 0, f'{plan} is still folded'
+            # A part that is not in use yet leads back to the page it came from.
+            expect(page.get_by_test_id('plan-back')).to_have_text('Rencana' if home is listing else 'Fitur lain')
             page.get_by_test_id('plan-back').click()
-            expect(listing).to_be_visible()
+            expect(home).to_be_visible()
             settle(page)
             # Where the row was pressed, which Playwright may first have scrolled out from under the bottom menu.
             assert page.evaluate('() => Math.abs(scrollY - window.__pressedAt)') <= 2, plan
+        # From Fitur lain the way back is still where the list was left.
+        page.get_by_test_id('plan-back').click()
+        expect(listing).to_be_visible()
         # An address of its own, and the browser's Back.
         open_address('#/rencana/anggaran')
         expect(title(page)).to_have_text('Anggaran')
@@ -1077,8 +1098,8 @@ def run_plan(browser, args, output, mobile):
         expect(figure('anggaran')).to_contain_text('Sisa')
         assert abs(page.locator('[data-plan="anggaran"] .plan-bar').evaluate('bar => bar.value') - 0.625) < 0.001
         expect(figure('anggaran-mingguan')).to_contain_text('Lewat')
-        # Set up now, so it left the button and joined its group.
-        expect(more).to_have_text('29 fitur lain')
+        # Set up now, so it left Fitur lain and joined its group.
+        expect(more).to_contain_text('29 lagi')
         expect(page.locator('[data-group="bulan"] [data-plan="anggaran-mingguan"]')).to_have_count(1)
         expect(page.locator('[data-plan="anggaran-mingguan"] .plan-bar')).to_have_class('plan-bar is-over')
         page.screenshot(path=str(output / f'{label}-plan-figures.png'), full_page=False)
@@ -1129,7 +1150,7 @@ def run_plan(browser, args, output, mobile):
         expect(page.locator('.plan-bar')).to_have_count(0)
         assert page.evaluate('() => localStorage.getItem("uangku:v1")') == raw
         assert not errors, errors
-        return {'name': f'{label}-plan', 'status': 'passed', 'checks': [f'MW-372 {len(plans)} rows open their card', 'address and Back', 'same place in the list', 'MW-373 to MW-375 figures and bars', 'the same amount in the row and on its page', 'MW-376 other features', 'MW-382 straight bars and amounts']}
+        return {'name': f'{label}-plan', 'status': 'passed', 'checks': [f'MW-372 {len(plans)} rows open their card', 'address and Back', 'same place in the list', 'MW-373 to MW-375 figures and bars', 'the same amount in the row and on its page', 'MW-390 other features by need', 'MW-382 straight bars and amounts']}
     except Exception:
         page.screenshot(path=str(output / f'{label}-plan-failure.png'), full_page=False)
         raise
@@ -1202,9 +1223,22 @@ def run_money(browser, args, output, mobile):
             expect(dialog).to_have_count(0)
         # The rows below open their page; the menu stays on Dompet and the link above leads back to the same place.
         listed = page.get_by_test_id('plan-list')
+        names = lambda items: items.evaluate_all('items => items.map(item => [item.dataset.plan, item.querySelector("strong").innerText.trim()])')
+        plans = names(listed.get_by_test_id('plan-row'))
+        assert [plan for plan, _ in plans] == ['semua-mata-uang', 'kekayaan', 'grafik-saldo'], plans
+        # MW-390: what is not in use yet has the same kind of page here, with the way back to Dompet.
         page.get_by_test_id('plan-more').click()
-        plans = listed.locator('[data-plan]').evaluate_all('items => items.map(item => [item.dataset.plan, (item.querySelector("strong") ?? item).innerText.trim()])')
-        assert len(plans) == 7, plans
+        expect(title(page)).to_have_text('Fitur lain')
+        assert page.evaluate('location.hash') == '#/rencana/lain-dompet'
+        rest = names(page.get_by_test_id('plan-other'))
+        assert [plan for plan, _ in rest] == ['portofolio', 'bunga', 'saldo-minimum', 'kunci-bulan'], rest
+        page.get_by_role('button', name=re.compile('^Portofolio')).click()
+        expect(title(page)).to_have_text('Portofolio')
+        page.get_by_test_id('plan-back').click()
+        expect(title(page)).to_have_text('Fitur lain')
+        expect(page.get_by_test_id('plan-back')).to_have_text('Dompet')
+        page.get_by_test_id('plan-back').click()
+        expect(money).to_be_visible()
         page.evaluate("() => addEventListener('pointerdown', event => { if (event.target.closest('[data-plan]')) window.__pressedAt = scrollY; }, true)")
         for plan, name in plans:
             listed.locator(f'[data-plan="{plan}"]').click()
@@ -1490,7 +1524,7 @@ def run_guide_topics(browser, args, output, mobile):
 
 
 # A name on one of these is ours and has to stay whole; a word that needs a second line was cut in the middle.
-CUT_WORDS_JS = """() => [...document.querySelectorAll('.quick-categories button span, .plan-row strong, .today-section h2, .mobile-nav button span')].flatMap(item => {
+CUT_WORDS_JS = """() => [...document.querySelectorAll('.quick-categories button span, .plan-row strong, .plan-needs strong, .today-section h2, .mobile-nav button span')].flatMap(item => {
   const walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT), cut = [];
   for (let node; (node = walker.nextNode());) for (const word of node.data.matchAll(/\\S+/g)) {
     const range = document.createRange(); range.setStart(node, word.index); range.setEnd(node, word.index + word[0].length);
@@ -1530,14 +1564,14 @@ def run_readable(browser, args, output, mobile):
                     assert not result['failures'], (where, result['failures'][:3])
                 page.screenshot(path=str(output / f'readable-{where.replace(" ", "-").replace("#/", "")}.png'), full_page=False)
 
-            for address in ['', 'dompet', 'transaksi', 'rencana']:
+            for address in ['', 'dompet', 'transaksi', 'rencana', 'rencana/lain']:
                 # The hash alone: see `open_address` in run_plan.
                 page.evaluate("address => { location.hash = address && `#/${address}`; }", address)
                 page.reload(wait_until='networkidle')
                 expect(title(page)).to_be_visible()
                 if address == 'rencana':
                     expect(page.get_by_test_id('plan-list')).to_have_attribute('data-ready', 'true')
-                look(f'{mode} {address or "hari-ini"}')
+                look(f'{mode} {address.replace("/", "-") or "hari-ini"}')
                 if address:
                     continue
                 marked = page.locator('.today-day.is-within')

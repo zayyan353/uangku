@@ -79,6 +79,8 @@ rancangan ini yang berlaku untuk tampilan baru. Aturan lain di panduan itu tetap
   perlu untuk sentuhan.
 - [x] **MW-388** Tes pilihan bahasa tidak lagi menunggu jaringan sepi, yang kadang tidak terdeteksi di
   Firefox.
+- [x] **MW-390** "Fitur lain" jadi halaman sendiri, dikelompokkan menurut gunanya. Pilihan pemilik dari tiga
+  contoh, 26 Desember 2026.
 
 ### Tahap 7: ganti
 
@@ -176,8 +178,12 @@ Pilihan "Sederhana" dan "Lengkap" tidak dipakai di tampilan baru. Di tampilan la
 - MW-377: layar Dompet adalah `MoneyPage.tsx`, semua mata uang sekaligus. `WalletsPage` lama masih
   dipakai untuk dompet arsip, jadi jangan ikut terhapus di MW-385 sebelum arsipnya punya tempat lain.
   Baris kelompok `dompet` di `planRows.ts` tampil di sana, tapi alamat isinya tetap `#/rencana/<id>`.
+- MW-390: halaman "Fitur lain" (`#/rencana/lain`, dan `#/rencana/lain-dompet` dari Dompet) ada di
+  `PlanOthers.tsx`. Kelompok, ikon, dan kalimatnya di `NEEDS`; fitur baru yang tidak `always` wajib ada di
+  sana, dan `PlanOthers.test.tsx` mengingatkannya. Kalimatnya paling panjang 36 huruf supaya satu baris:
+  baris kedua membuat halaman bergeser waktu kembali. Yang sudah punya angka menampilkan angkanya.
 - MW-376: baris bertanda `always` di `planRows.ts` selalu tampil. Sisanya tampil kalau penyimpanannya
-  berisi (`useUsedPlans.ts`), atau menunggu di balik tombol "fitur lain". Tidak ada catatan pemakaian
+  berisi (`useUsedPlans.ts`), atau menunggu di halaman "Fitur lain" (dulu tombol). Tidak ada catatan pemakaian
   yang disimpan, jadi laporan yang jalan sendiri tapi tidak bertanda (misalnya Umur uang) tetap di sana
   walaupun sering dibuka.
 - MW-373: angka tiap baris dari `PLAN_FIGURES` di `src/hooks/usePlanFigures.ts`, satu fungsi per baris,

@@ -3,7 +3,7 @@
  * opens on a page of its own at `#/rencana/<id>`. The order is the order on screen. An id is part of an address people
  * may have saved, so it is not renamed.
  */
-export type PlanGroup = 'bulan' | 'panjang' | 'laporan' | 'dompet' | 'transaksi';
+export type PlanGroup = 'bulan' | 'panjang' | 'laporan' | 'dompet' | 'transaksi' | 'lain';
 
 export const PLAN_GROUPS: readonly { id: PlanGroup; label: string }[] = [
   { id: 'bulan', label: 'Bulan ini' }, { id: 'panjang', label: 'Jangka panjang' }, { id: 'laporan', label: 'Laporan' },
@@ -64,6 +64,9 @@ const ROWS = [
   { id: 'kunci-bulan', group: 'dompet', label: 'Kunci bulan', own: true },
   // MW-378: opened from “Lainnya” on “Transaksi”, so it has no row in a list.
   { id: 'ikon-kategori', group: 'transaksi', label: 'Ikon kategori' },
+  // MW-390: the page behind the last row of “Rencana”, and the one of “Dompet”.
+  { id: 'lain', group: 'lain', label: 'Fitur lain' },
+  { id: 'lain-dompet', group: 'lain', label: 'Fitur lain' },
 ] as const satisfies readonly { id: string; group: PlanGroup; label: string; month?: boolean; own?: boolean; always?: boolean }[];
 
 export type PlanId = typeof ROWS[number]['id'];
@@ -73,11 +76,21 @@ export interface PlanRow {
   month?: boolean;
   /** Needs the owner's own data, so it is left out while the sample is shown. */
   own?: boolean;
-  /** MW-376: works without being set up and is of use to everyone, so it is never moved to “fitur lain”. */
+  /** MW-376: works without being set up and is of use to everyone, so it is never moved to “Fitur lain”. */
   always?: boolean;
 }
 export const PLAN_ROWS: readonly PlanRow[] = ROWS;
 
 export function planRow(id: string): PlanRow | undefined {
   return PLAN_ROWS.find(row => row.id === id);
+}
+
+/** The page of the menu a row belongs to. */
+export function planHome(row: PlanRow): 'overview' | 'wallets' | 'transactions' {
+  return row.group === 'dompet' || row.id === 'lain-dompet' ? 'wallets' : row.group === 'transaksi' ? 'transactions' : 'overview';
+}
+
+/** The rows the owner never set up: they wait on “Fitur lain” until they are. */
+export function othersOf(rows: readonly PlanRow[], used: ReadonlySet<PlanId>): PlanRow[] {
+  return rows.filter(row => !row.always && row.group !== 'transaksi' && row.group !== 'lain' && !used.has(row.id));
 }

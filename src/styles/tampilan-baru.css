@@ -119,10 +119,9 @@ html[data-theme="dark"] .quick-save { background: var(--lime); color: #173b31; }
 .plan-bar.is-over::-moz-progress-bar { background: var(--text-muted); }
 .plan-row strong { color: var(--text); overflow-wrap: break-word; }
 .plan-row svg { flex: none; width: var(--icon-md); height: var(--icon-md); }
-/* MW-376: yang belum pernah diatur, di balik satu tombol. */
-.plan-more { width: 100%; min-height: 52px; border: 1px solid var(--control-border, var(--line)); border-radius: var(--radius-xl); background: transparent; color: var(--text); font: inherit; font-size: var(--text-xl); font-weight: 600; }
-.plan-others { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
-.plan-others button { min-height: 44px; padding: 8px 12px; border: 0; border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--text); font: inherit; font-size: var(--text-base); text-align: left; }
+/* MW-390: "Fitur lain", baris yang sama dengan Hari ini, dikelompokkan menurut gunanya. */
+.plan-detail:has(> .plan-needs) { max-width: none; }
+.plan-needs .is-waiting { visibility: hidden; }
 /* MW-377: Dompet, satu total dan garis enam bulan per mata uang, lalu satu baris per dompet. */
 .money-block { max-width: 760px; margin-bottom: 32px; }
 .money-total { margin: 0; color: var(--text-emphasis, var(--text)); font-size: 36px; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -205,6 +204,8 @@ html[data-theme="dark"] .quick-save { background: var(--lime); color: #173b31; }
   /* Di kolom yang sempit, tombol pengingat turun ke bawah tulisannya. */
   .today-page :is(.backup-reminder, .demo-banner) { flex-wrap: wrap; }
   .today-page .demo-banner-copy { flex-basis: 70%; }
+  .plan-needs { columns: 2; column-gap: 48px; }
+  .plan-needs > .today-section { break-inside: avoid; }
   .history-aside { position: sticky; top: 24px; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius-xl); }
   .history-aside h2 { margin: 0 0 12px; font-size: calc(var(--text-xl) + 3px); font-weight: 600; letter-spacing: 0; }
   .history-aside .filter-fields { display: grid; gap: 8px; }
@@ -220,7 +221,7 @@ html[data-theme="dark"] .quick-save { background: var(--lime); color: #173b31; }
   .today-day.joins-after::before { right: 0; }
   .today-day.is-within .today-day-number { color: HighlightText; forced-color-adjust: none; }
   .today-day.is-today .today-day-number { outline: 2px solid CanvasText; outline-offset: -2px; }
-  :is(.quick-categories, .quick-keys, .plan-others, .history-chips) button, .quick-save, .week-story-open { border: 1px solid ButtonBorder; }
+  :is(.quick-categories, .quick-keys, .history-chips) button, .quick-save, .week-story-open { border: 1px solid ButtonBorder; }
   :is(.quick-categories, .history-kinds) button[aria-pressed="true"] { outline: 3px solid Highlight; outline-offset: -3px; }
   .plan-bar { border: 1px solid CanvasText; background: Canvas; forced-color-adjust: none; }
   .plan-bar::-webkit-progress-bar { background: Canvas; }

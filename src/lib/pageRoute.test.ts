@@ -37,7 +37,9 @@ describe('MW-113a page routes', () => {
   });
   it('MW-372: has no two rows alike, and no group without rows', () => {
     expect(new Set(PLAN_ROWS.map(row => row.id)).size).toBe(PLAN_ROWS.length);
-    expect(new Set(PLAN_ROWS.map(row => row.label)).size).toBe(PLAN_ROWS.length);
+    // MW-390: “Fitur lain” has two pages, from “Rencana” and from “Dompet”; neither is a row of its own in PLAN_ROWS' lists.
+    const named = PLAN_ROWS.filter(row => row.group !== 'lain');
+    expect(new Set(named.map(row => row.label)).size).toBe(named.length);
     for (const group of PLAN_GROUPS) expect(PLAN_ROWS.some(row => row.group === group.id), group.id).toBe(true);
   });
   it('writes the page into the address it is given, whatever the path looks like', () => {
