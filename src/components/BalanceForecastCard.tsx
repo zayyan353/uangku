@@ -14,6 +14,7 @@ import { currencyScale } from '../lib/currencyCatalog';
 import { estimatedPay, formatWork, monthMinutes, type WorkHours } from '../lib/workHours';
 import { useWorkHours } from '../hooks/useWorkHours';
 import LowBalanceView from './LowBalanceView';
+import HowCounted from './HowCounted';
 import { useFold } from '../hooks/useFold';
 
 interface Props { data: SourceDocument; currency: Currency; today: string; postings?: PostingContext; routines?: readonly MonthlyRoutine[] }
@@ -72,7 +73,7 @@ export function BalanceForecastView({ forecast, currency, today, pay }: { foreca
         </li>)}</ul>}
     {overdue > 0 && <p className="field-help forecast-overdue" data-testid="forecast-overdue">{overdue} pola rutin sudah lewat tanggal biasanya dan belum tercatat. Yang sudah lewat tidak ikut dihitung; lihat “Kelihatannya rutin”.</p>}
     {merged > 0 && <p className="field-help" data-testid="forecast-merged">{merged} pola dari riwayat nominalnya sama dengan rutin atau cicilan di atas, jadi dihitung sekali saja.</p>}
-    <p className="field-help recurring-caption forecast-caption">Ini perkiraan, bukan saldo bank: saldo rekening dan e-wallet {currency} hari ini, ditambah pemasukan dan dikurangi pengeluaran dari “Rutin bulan ini” yang belum dicatat, cicilan di “Utang dan cicilan” yang belum ditandai dibayar, dan pola rutin yang ditebak dari riwayat dan belum lewat tanggalnya bulan ini. Belanja lain, biaya admin, dan catatan “Perlu dicek” tidak ikut. Hanya untuk dibaca; tidak ada catatan yang dibuat atau diubah.</p>
+    <HowCounted><p className="field-help recurring-caption forecast-caption">Ini perkiraan, bukan saldo bank: saldo rekening dan e-wallet {currency} hari ini, ditambah pemasukan dan dikurangi pengeluaran dari “Rutin bulan ini” yang belum dicatat, cicilan di “Utang dan cicilan” yang belum ditandai dibayar, dan pola rutin yang ditebak dari riwayat dan belum lewat tanggalnya bulan ini. Belanja lain, biaya admin, dan catatan “Perlu dicek” tidak ikut. Hanya untuk dibaca; tidak ada catatan yang dibuat atau diubah.</p></HowCounted>
     <DailySpendingView forecast={forecast} currency={currency} />
   </>;
 }
@@ -91,7 +92,7 @@ function DailySpendingView({ forecast, currency }: { forecast: BalanceForecast; 
           <div><dt>− Sekitar <PrivateAmount value={daily.perDay} currency={currency} /> per hari × {daily.days} hari lagi</dt><dd data-testid="forecast-daily-total" data-amount={shown(daily.total)}><PrivateAmount value={daily.total} currency={currency} /></dd></div>
           <div><dt>Saldo {formatDate(forecast.monthEnd)} bila ini ikut dihitung</dt><dd data-testid="forecast-daily-balance" data-amount={daily.forecast === null ? undefined : shown(daily.forecast)}>{daily.forecast === null ? 'Belum dapat diperkirakan' : <PrivateAmount value={daily.forecast} currency={currency} />}</dd></div>
         </dl>
-        <p className="field-help forecast-daily-caption">Tebakan statistik, terpisah dari perkiraan di atas: nilai tengah (median) pengeluaran yang tidak rutin per hari selama {DAILY_SPENDING_DAYS} hari terakhir ({formatDate(daily.from)}–{formatDate(daily.to)}); hari tanpa pengeluaran dihitung nol. Belanja sebulan ini bisa jauh lebih besar atau lebih kecil.</p>
+        <HowCounted><p className="field-help forecast-daily-caption">Tebakan statistik, terpisah dari perkiraan di atas: nilai tengah (median) pengeluaran yang tidak rutin per hari selama {DAILY_SPENDING_DAYS} hari terakhir ({formatDate(daily.from)}–{formatDate(daily.to)}); hari tanpa pengeluaran dihitung nol. Belanja sebulan ini bisa jauh lebih besar atau lebih kecil.</p></HowCounted>
       </>}
   </div>;
 }
@@ -126,7 +127,7 @@ export function YearEndView({ projection, currency, yearsAhead, onYears }: { pro
           <div><dt>{averageNet < 0 ? '−' : '+'} Rata-rata sisa per bulan × {projection.monthsLeft.toLocaleString('id-ID', { maximumFractionDigits: 1 })} bulan lagi</dt><dd data-testid="year-end-average" data-amount={shown(averageNet)}><PrivateAmount value={Math.abs(averageNet)} currency={currency} /> per bulan</dd></div>
           <div><dt>Saldo {formatDate(target)}</dt><dd data-testid="year-end-total" data-amount={projected === null ? undefined : shown(projected)}><strong>{projected === null ? 'Belum dapat diperkirakan' : <PrivateAmount value={projected} currency={currency} />}</strong></dd></div>
         </dl>
-        <p className="field-help forecast-daily-caption">Garis lurus, bukan janji: rata-rata pemasukan dikurangi pengeluaran {months.length === 1 ? `bulan ${monthLabel(months[0])}` : `${months.length} bulan terakhir yang sudah selesai (${monthLabel(months[0])}–${monthLabel(months[months.length - 1])})`}, maksimal {PROJECTION_MONTHS} bulan, dianggap terus sama sampai {formatDate(target)}. Kenaikan gaji, cicilan baru, atau belanja besar sekali jalan bisa mengubahnya.</p>
+        <HowCounted><p className="field-help forecast-daily-caption">Garis lurus, bukan janji: rata-rata pemasukan dikurangi pengeluaran {months.length === 1 ? `bulan ${monthLabel(months[0])}` : `${months.length} bulan terakhir yang sudah selesai (${monthLabel(months[0])}–${monthLabel(months[months.length - 1])})`}, maksimal {PROJECTION_MONTHS} bulan, dianggap terus sama sampai {formatDate(target)}. Kenaikan gaji, cicilan baru, atau belanja besar sekali jalan bisa mengubahnya.</p></HowCounted>
       </>}
   </div>;
 }

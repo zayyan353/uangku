@@ -5755,5 +5755,20 @@
 "Pilih dompet dan batas bawahnya, nanti ada tanda kalau saldonya mendekati.": "Pick a wallet and its lowest balance, and get a sign when it comes close.",
 "Buat target tabungan": "Create a savings goal",
 "Catat cicilan": "Record instalments",
-"Catat kartu kredit": "Record a credit card"
+"Catat kartu kredit": "Record a credit card",
+"Cara menghitungnya": "How it is counted",
+"Yang dicatat di sini": "What goes here",
+"Yang ikut terkunci": "What gets locked",
+"Mulai dari mana": "Where it starts",
+"Perkiraan kasar. Pemasukan yang belum masuk tidak dihitung.": "A rough estimate. Income that has not arrived is not counted.",
+"Cuma rencana, Uangku tidak memindahkan uang apa pun.": "Just a plan, Uangku does not move any money.",
+"Punya emas atau aset lain? Catat perkiraan nilainya.": "Do you own gold or other assets? Record what they are roughly worth.",
+"Kunci bulan yang saldonya sudah cocok dengan rekening koran.": "Lock a month whose balance matches the bank statement.",
+"Geser untuk melihat kapan angkanya tercapai.": "Slide to see when you would reach the number.",
+"Modal yang cukup buat hidup dari 4% setahun. Patokan kasar, bukan saran keuangan.": "Enough capital to live on 4% a year. A rough guide, not financial advice.",
+"Rata-rata lama uangmu di rekening sebelum dipakai.": "How long your money stays in the account on average before it is spent.",
+"Ada transfer yang tanggalnya belum diketahui.": "There is a transfer with an unknown date.",
+"Baru {0} dari {1} pengeluaran yang bisa ditelusuri asal uangnya.": "Only {0} of {1} expenses can be traced back to where the money came from.",
+"Belum cukup data.": "Not enough data yet.",
+"Yang dibutuhkan": "What is needed"
 }

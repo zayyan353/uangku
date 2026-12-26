@@ -5,6 +5,8 @@ import type { PlanId } from '../lib/planRows';
  *  The context says which page that is, or null when the card has none. */
 export const OwnPageContext = createContext<PlanId | null>(null);
 
+export const useOwnPage = () => useContext(OwnPageContext) !== null;
+
 export function useFold() {
-  return useState(useContext(OwnPageContext) !== null);
+  return useState(useOwnPage());
 }
