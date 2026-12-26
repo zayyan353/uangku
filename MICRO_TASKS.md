@@ -10422,3 +10422,10 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   Di 19 halaman yang tidak mengikuti mata uang, misalnya Utang dan Kunci bulan, pilihannya tidak tampil lagi. Pilihan
   bulan jadi satu kendali. Rencana dan Transaksi memakai kepala yang sama. Tampilan lama tidak berubah.
   *Tes:* `run_plan` di `kerangka_browser.py`.
+
+- [x] **MW-395 — Halaman Anggaran di tampilan baru** (M)
+  Sisa anggaran jadi satu angka besar dengan batangnya, sama dengan angka di Rencana. Di bawahnya kategori yang ada
+  batasnya, lalu yang belum. Baris yang ditekan membuka laju belanja, sub-kategori, transaksinya, dan pengaturan batas.
+  Tanpa batas sama sekali, langkah pertamanya "Pasang batas". Pindahan sisa bulan lalu dan usulan dari riwayat tetap ada
+  di bawah. Hitungannya tidak berubah. Tampilan lama tidak berubah.
+  *Tes:* `BudgetOverview.test.tsx`; `run_budget` di `kerangka_browser.py`.
