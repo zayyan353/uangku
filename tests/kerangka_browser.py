@@ -1347,12 +1347,26 @@ def run_bills(browser, args, output, mobile):
         expect(page.get_by_test_id('recap-total')).to_have_attribute('data-amount', '33000')
         show('rekap-bulanan')
         assert amount('monthly-recap-expense') == '33000'
+        # MW-399: what is left leads, in and out are its two bars, and the balance adds up below.
+        page.evaluate("() => { location.hash = '#/rencana'; }")
+        left = page.locator('[data-plan="arus"] [data-testid="plan-figure"]')
+        expect(left).to_have_attribute('data-amount', '900000')
+        show('arus')
+        assert amount('cashflow-purpose-net') == '900000' and page.locator('.plan-hero-label').inner_text() == 'Sisa'
+        assert page.locator('.flow-bars .plan-bar').evaluate_all('bars => bars.map(bar => bar.value)') == [1, 0]
+        assert int(amount('cashflow-opening')) + int(amount('cashflow-inflow')) - int(amount('cashflow-outflow')) == int(amount('cashflow-closing'))
+        page.get_by_role('button', name='Bulan sebelumnya').click()
+        expect(page.get_by_test_id('cashflow-expense-total')).to_have_attribute('data-amount', '33000')
+        assert abs(page.locator('.flow-bars .plan-bar').last.evaluate('bar => bar.value') - 33_000 / 900_000) < 0.001
+        expect(page.get_by_test_id('purpose-previous')).to_have_attribute('data-income', '900000')
+        page.screenshot(path=str(output / f'{label}-cashflow.png'), full_page=True)
         show('tren')
         fields = page.locator('.monthly-trend .field').evaluate_all('items => items.map(item => Math.round(item.getBoundingClientRect().top))')
         assert len(fields) == 2 and fields[0] == fields[1], fields
         page.evaluate("() => localStorage.setItem('uangku:privacy:v1', 'on')")
-        for plan, figure in [('aman', 'safe-per-day'), ('rutin', 'recurring-yearly-total'), ('perkiraan-saldo', 'forecast-total')]:
+        for plan, figure in [('aman', 'safe-per-day'), ('rutin', 'recurring-yearly-total'), ('perkiraan-saldo', 'forecast-total'), ('arus', 'cashflow-purpose-net')]:
             show(plan)
+            expect(page.locator('.plan-detail progress')).to_have_count(0)
             expect(page.get_by_test_id(figure)).to_be_visible()
             assert amount(figure) is None and not re.search(r'\d', page.get_by_test_id(figure).inner_text()), plan
         assert not errors, errors

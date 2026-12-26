@@ -10461,3 +10461,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   karena grafiknya sudah di atasnya. Kebutuhan dan Laporan buatan sendiri dipadatkan. Hitungannya tidak berubah. Tampilan
   lama tidak berubah.
   *Tes:* `run_bills` di `kerangka_browser.py`.
+
+- [x] **MW-399 — Uang masuk dan keluar di tampilan baru** (M)
+  Halamannya dibuka dengan sisanya, lalu masuk dan keluar sebagai dua batang, perbandingan dengan bulan lalu dan tahun
+  lalu, hitungan saldo, dan rinciannya per jenis. Kartu saldo hijau tidak tampil lagi di halaman ini karena saldo
+  akhirnya ada di hitungan. Hitungannya tidak berubah. Tampilan lama tidak berubah.
+  *Tes:* `run_bills` di `kerangka_browser.py`.

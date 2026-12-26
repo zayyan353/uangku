@@ -5839,5 +5839,11 @@
 "Keluar 53 minggu terakhir": "Spent in the last 53 weeks",
 "{0} hari ada pengeluaran, {1} hari tidak": "{0} days with spending, {1} without",
 "Paling besar {0}": "Biggest on {0}",
-"{0}Pilih hari untuk melihat transaksi.": "{0}Pick a day to see its transactions."
+"{0}Pilih hari untuk melihat transaksi.": "{0}Pick a day to see its transactions.",
+"Dibandingkan": "Compared",
+"Tahun lalu": "Last year",
+"Saldo awal catatan": "Balance when records start",
+"Saldo awal bulan": "Balance at the start of the month",
+"Saldo seluruh catatan": "Balance over all records",
+"Per jenis": "By kind"
 }
