@@ -34,10 +34,12 @@ export default function FinancialIndependenceCard({ data, currency, today, posti
       <p className="stat-foot">Kira-kira modal yang cukup menutup pengeluaran rutinmu bila setiap tahun ditarik 4% darinya. Hanya pengeluaran terkonfirmasi di rekening dan e-wallet {currency}; kategori Investasi tidak dihitung sebagai biaya hidup. Patokan kasar, bukan saran keuangan.</p>
     </HowCounted>
     {result?.months.length ? <ContributionPart data={data} currency={currency} today={today} /> : null}
+    {/* The two parts below start afresh for another currency. As neighbours they need keys of their own: with the same one
+        React keeps an old copy of the first on the page. */}
     {data.demo
       ? <p className="stat-foot fi-investment-demo">Nilai investasi bisa dicatat setelah kamu memakai data sendiri.</p>
-      : <InvestmentPart key={currency} data={data} postings={postings} currency={currency} today={today} monthlySpending={result?.monthlyMedian ?? null} />}
-    {result?.monthlyMedian != null && result.monthlyMedian > 0 && <FiScenario key={currency} demo={data.demo} currency={currency} today={today} monthlySpending={result.monthlyMedian} />}
+      : <InvestmentPart key={`investasi-${currency}`} data={data} postings={postings} currency={currency} today={today} monthlySpending={result?.monthlyMedian ?? null} />}
+    {result?.monthlyMedian != null && result.monthlyMedian > 0 && <FiScenario key={`skenario-${currency}`} demo={data.demo} currency={currency} today={today} monthlySpending={result.monthlyMedian} />}
   </section>;
 }
 
