@@ -4,9 +4,9 @@ import { NICKNAME_MAX } from '../lib/nickname';
 import Modal from './Modal';
 import More from './More';
 
-export interface AccountRow { label: string; icon: LucideIcon; run: () => void; hint?: string; testId?: string }
+interface AccountRow { label: string; icon: LucideIcon; run: () => void; hint?: string; testId?: string }
 const ICONS = { profiles: Users, import: Upload, share: Share2, restore: History, undo: Undo2, locked: Lock, check: FileCheck, plain: FileText, privacy: ShieldCheck, guide: BookOpen, note: Info };
-export type AccountIcon = keyof typeof ICONS;
+type AccountIcon = keyof typeof ICONS;
 
 function Rows({ rows }: { rows: readonly (Omit<AccountRow, 'icon'> & { icon: AccountIcon })[] }) {
   if (!rows.length) return null;
