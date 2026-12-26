@@ -171,6 +171,15 @@ html[data-theme="dark"] .quick-save { background: var(--lime); color: #173b31; }
    itu. */
 html[data-text-size="large"] .plan-detail { --text-xs: 14px; --text-sm: 15px; --text-md: 16px; --text-base: 17px; --text-lg: 18px; --text-xl: 19px; }
 html[data-text-size="larger"] .plan-detail { --text-xs: 15px; --text-sm: 16px; --text-md: 18px; --text-base: 19px; --text-lg: 20px; --text-xl: 21px; }
+/* MW-392: bagian yang belum diisi: ikonnya, satu kalimat, dan satu tombol selebar layar. */
+.part-start { display: grid; gap: 16px; margin: 8px 0 24px; }
+.part-start .today-row-icon { width: 64px; height: 64px; }
+.part-start .today-row-icon svg { width: var(--icon-lg); height: var(--icon-lg); }
+.part-start p { max-width: 34ch; margin: 0; font-size: 19px; line-height: 1.4; text-wrap: pretty; }
+.part-start ~ .button.secondary, .part-start ~ .fi-investment-actions > .button.secondary { display: flex; width: 100%; max-width: 420px; min-height: 56px; margin: 0; border-color: transparent; background: var(--forest); color: #f7f8f3; font-size: 17px; }
+.part-start ~ .button.secondary ~ .button.secondary { margin-top: 12px; border-color: var(--line); background: transparent; color: var(--text); }
+.part-start ~ .weekly-start-field { margin-top: 32px; }
+html[data-theme="dark"] :is(.part-start + .button.secondary, .part-start ~ .fi-investment-actions > .button.secondary) { background: var(--lime); color: #173b31; }
 .plan-detail > :is(.panel, .currency-balances, .wallet-balance-chart) { padding: 0; border: 0; border-radius: 0; background: transparent; }
 .plan-detail > section > :is(h2.stat-label, #currency-balances-title, .section-heading) { display: none; }
 .plan-detail .stat-value { font-size: 36px; line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

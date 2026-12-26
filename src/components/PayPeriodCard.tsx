@@ -7,6 +7,7 @@ import type { SourceDocument } from '../lib/sourceModel';
 import { usePayPeriod } from '../hooks/usePayPeriod';
 import { useReceiptSplits } from '../hooks/useReceiptSplits';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import PartStart from './PartStart';
 
 interface Props {
   demo: boolean;
@@ -72,7 +73,7 @@ function PayPeriodBody({ data, currency, today, budgets, totalLimit }: Omit<Prop
 
   return <div className="pay-period-body">
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
-    {!setting && form === null && <p className="stat-foot">Kalau gajian tidak tanggal 1, isi tanggal gajianmu. Pengeluaran dan anggaran bulanan lalu dihitung dari hari gajian sampai sehari sebelum gajian berikutnya.</p>}
+    {!setting && form === null && <PartStart><p className="stat-foot">Kalau gajian tidak tanggal 1, isi tanggal gajianmu. Pengeluaran dan anggaran bulanan lalu dihitung dari hari gajian sampai sehari sebelum gajian berikutnya.</p></PartStart>}
     {setting && range && <>
       <p className="pay-period-range" data-testid="pay-period-range">{formatDate(range.start)} sampai {formatDate(range.end)}</p>
       <p className="stat-foot" data-testid="pay-period-next">Gajian berikutnya {formatDate(range.next)}, {daysUntil(today, range.next)} hari lagi · tiap tanggal {setting.startDay}</p>

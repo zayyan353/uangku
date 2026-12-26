@@ -5,6 +5,7 @@ import type { SourceDocument } from '../lib/sourceModel';
 import { useMerchantWatches } from '../hooks/useMerchantWatches';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import PartStart from './PartStart';
 
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; currencies: readonly Currency[]; today: string }
 
@@ -68,7 +69,7 @@ function MerchantWatchBody({ data, currency, currencies, today }: Omit<Props, 'd
   return <div className="merchant-watch-body">
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
     {result.problem && <p className="notice warning" role="alert">{result.problem}</p>}
-    {store.watches.length === 0 && !form && !store.error && <p className="stat-foot">Kasih batas sendiri buat satu tempat, misalnya GoFood atau kantin, di luar anggaran kategori. Transaksi yang catatannya memuat nama tempat itu dihitung bulan ini.</p>}
+    {store.watches.length === 0 && !form && !store.error && <PartStart><p className="stat-foot">Kasih batas sendiri buat satu tempat, misalnya GoFood atau kantin, di luar anggaran kategori. Transaksi yang catatannya memuat nama tempat itu dihitung bulan ini.</p></PartStart>}
     {result.rows.length > 0 && <ul className="routine-list merchant-list" data-testid="merchant-list">{result.rows.map((row, index) => {
       const { watch } = row;
       const name = hidden ? `Tempat ${index + 1}` : watch.name;
