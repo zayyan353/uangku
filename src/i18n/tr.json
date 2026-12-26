@@ -5867,5 +5867,11 @@
 "Perlu keputusanmu": "Kararını bekliyor",
 "Untuk {0}": "{0} için",
 "Saldo sudah tercatat": "Bakiyelere zaten işlendi",
-"Cek jenis {0}": "{0} türünü kontrol et"
+"Cek jenis {0}": "{0} türünü kontrol et",
+"Catatan hanya tersimpan di browser ini.": "Kayıtlar yalnızca bu tarayıcıda durur.",
+"Akun": "Hesap",
+"Cadangan lain": "Diğer yedekler",
+"Tampilan dan bahasa": "Görünüm ve dil",
+"File hanya dibaca; catatanmu tidak diubah.": "Dosya yalnızca okunur; kayıtların değişmez.",
+"Tanpa pengaturan kategori, dan tidak dihitung sebagai cadangan terakhir.": "Kategori ayarları olmadan; son yedek sayılmaz."
 }
