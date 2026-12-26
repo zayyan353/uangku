@@ -1,7 +1,7 @@
 {
   "keterangan": [
     "Satu-satunya daftar suite tes browser. Dibaca CI (job browser di .github/workflows/ci.yml lewat scripts/suite-browser.mjs) dan npm run tes-browser -- --kelompok <n>.",
-    "Setiap kelompok adalah satu job matriks per mesin; pembagiannya menurut lama tiap suite di run 47035233698 (WebKit, yang paling lambat): ±395, ±450, dan ±400 detik.",
+    "Setiap kelompok adalah satu job matriks per mesin; pembagiannya menurut lama tiap suite di run 51988000583 (WebKit, yang paling lambat): ±8, ±13, ±15, dan ±5 menit. Batas satu job 30 menit, termasuk memasang browser yang bisa makan 6 menit bila mirror Ubuntu lambat.",
     "Setiap suite ada di tepat satu kelompok (dijaga src/lib/ciWorkflow.test.ts). Kasus offline (offline_browser.py) ikut berjalan di dalam ux_browser.py; full_backup_browser.py di dalam category_browser.py.",
     "bukti: subfolder bukti di bawah folder bukti mesin. browser: bila ada, suite hanya dijalankan di mesin itu."
   ],
@@ -22,17 +22,22 @@
         { "berkas": "keyword_pack_browser.py", "bukti": "keywords" },
         { "berkas": "confirmed_mapping_browser.py", "bukti": "confirmed-mappings" },
         { "berkas": "bank_description_browser.py", "bukti": "bank-descriptions" },
-        { "berkas": "bank_auto_browser.py", "bukti": "bank-auto" }
+        { "berkas": "bank_auto_browser.py", "bukti": "bank-auto" },
+        { "berkas": "bank_review_browser.py", "bukti": "bank-review" },
+        { "berkas": "wallet_browser.py", "bukti": "wallets" },
+        { "berkas": "currency_import_browser.py", "bukti": "currency-import" },
+        { "berkas": "jago_browser.py", "bukti": "jago" }
       ]
     },
     {
       "id": 3,
       "suite": [
-        { "berkas": "bank_review_browser.py", "bukti": "bank-review" },
-        { "berkas": "wallet_browser.py", "bukti": "wallets" },
-        { "berkas": "currency_import_browser.py", "bukti": "currency-import" },
-        { "berkas": "jago_browser.py", "bukti": "jago" },
-        { "berkas": "cashflow_browser.py", "bukti": "cashflow" },
+        { "berkas": "cashflow_browser.py", "bukti": "cashflow" }
+      ]
+    },
+    {
+      "id": 4,
+      "suite": [
         { "berkas": "source_browser.py", "bukti": "source" },
         { "berkas": "source_browser.py", "argumen": ["--mobile"], "bukti": "source-mobile" },
         { "berkas": "backfill_browser.py", "bukti": "backfill" },
