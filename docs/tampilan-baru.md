@@ -95,7 +95,7 @@ ke komponen yang tahu sedang di tampilan baru.
 - [x] **MW-395** Anggaran.
 - [x] **MW-396** Aman dibelanjakan, Tagihan rutin, dan Perkiraan saldo: angka utama di atas, lalu barisnya.
 - [x] **MW-397a** Fitur yang sudah diisi: daftar, tombol, dan batangnya satu gaya di 20 fitur.
-- [ ] **MW-397b** Fitur yang sudah diisi: angka utama di atas, untuk target, utang, dana darurat, anggaran mingguan, dan lainnya.
+- [x] **MW-397b** Fitur yang sudah diisi: angka utama di atas, untuk target, utang, dana darurat, anggaran mingguan, dan lainnya.
 - [ ] **MW-398** Laporan dan grafik: Tren, Kalender, Rasio, Tempat teratas, Inflasi, dan Laporan buatan sendiri.
 - [ ] **MW-399** Uang masuk dan keluar.
 - [ ] **MW-400** Halaman dari Dompet: Kekayaan bersih, Semua mata uang, Grafik saldo, Portofolio, Bunga.

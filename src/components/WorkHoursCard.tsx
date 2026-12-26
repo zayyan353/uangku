@@ -7,6 +7,8 @@ import { useWorkHours } from '../hooks/useWorkHours';
 import MoneyEcho from './MoneyEcho';
 import { PrivateAmount, PrivateValue, usePrivacyAmounts } from './PrivacyAmounts';
 import PartStart from './PartStart';
+import PlanHero from './PlanHero';
+import { useOwnPage } from '../hooks/useFold';
 
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; currencies: readonly Currency[]; today: string }
 
@@ -78,9 +80,13 @@ function WorkBody({ data, currency, currencies, today }: Omit<Props, 'demo'>) {
   const priceMinor = value ? parseMoney(price, value.currency) : null;
   const priceWork = value && priceMinor !== null && Number.isSafeInteger(priceMinor) && priceMinor > 0 ? work(priceMinor) : '';
 
+  // MW-397b: on a page of its own the figure leads.
+  const own = useOwnPage();
   return <div className="work-hours-body">
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
     {!value && !wageForm && <PartStart><p className="stat-foot">Isi upah per jam dari shift kamu. Uangku lalu menghitung perkiraan gaji bulan ini dan menampilkan belanja sebagai jam kerja.</p></PartStart>}
+    {own && value && !wageForm && spending && spending.count > 0 && <PlanHero label={`Belanja ${monthName} setara`} testId="work-spending" value={<PrivateValue text={work(spending.total)} currency={value.currency} />}
+      note={`kerja, dari ${spending.count} transaksi`} />}
     {value && !wageForm && <dl className="work-hours-facts">
       <div><dt>Upah per jam</dt><dd data-testid="work-wage"><PrivateAmount value={value.wage} currency={value.currency} /></dd></div>
       <div><dt>Jam kerja {monthName}</dt><dd data-testid="work-month-hours">{minutes ? `${hoursInput(minutes)} jam` : 'belum diisi'}</dd></div>
@@ -89,7 +95,7 @@ function WorkBody({ data, currency, currencies, today }: Omit<Props, 'demo'>) {
     {value && !wageForm && spending && (spending.count === 0
       ? <p className="stat-foot" data-testid="work-spending">Belum ada belanja {value.currency} di {monthName}.</p>
       : <>
-        <p className="work-spending" data-testid="work-spending">Belanja {monthName} setara <strong><PrivateValue text={work(spending.total)} currency={value.currency} /></strong> kerja, dari {spending.count} transaksi.</p>
+        {!own && <p className="work-spending" data-testid="work-spending">Belanja {monthName} setara <strong><PrivateValue text={work(spending.total)} currency={value.currency} /></strong> kerja, dari {spending.count} transaksi.</p>}
         <ul className="routine-list work-largest" data-testid="work-largest">{spending.largest.map(row =>
           <li key={row.id} className="work-row">
             <span className="routine-name"><strong>{hidden ? row.category || 'Belanja' : row.note || row.category || 'Belanja'}</strong><span>{formatDate(row.date)}</span></span>

@@ -10,6 +10,8 @@ import type { CardTransfer } from '../lib/cardTransfer';
 import { isWalletArchived } from '../lib/walletLifecycle';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import PartStart from './PartStart';
+import PlanHero, { PlanBar } from './PlanHero';
+import { useOwnPage } from '../hooks/useFold';
 
 interface Props {
   demo: boolean; data: SourceDocument; currency: Currency; today: string; postings?: PostingContext;
@@ -86,11 +88,17 @@ function FundBody({ data, currency, today, postings, onRecord }: Omit<Props, 'de
     setMessage(null);
   };
 
+  // MW-397b: on a page of its own the figure leads.
+  const own = useOwnPage();
   return <div className="emergency-body">
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
     {!setting && !form && <PartStart><p className="stat-foot">Dana darurat biasanya 3 sampai 6 bulan pengeluaran, disimpan terpisah dari uang harian. Pilih berapa bulan dan rekening mana yang menyimpannya.</p></PartStart>}
     {setting && !form && spending === null && <p className="stat-foot" data-testid="emergency-wait">Target dihitung dari median pengeluaran bulanan. Butuh catatan minimal {FI_MIN_MONTHS} bulan penuh di rekening {currency}.</p>}
     {setting && !form && progress && <>
+      {own ? <PlanHero label="Terkumpul" testId="emergency-saved" amount={progress.saved} value={<PrivateAmount value={progress.saved} currency={currency} />}
+        note={<>{hidden ? '' : `${progress.percent}% `}dari target <PrivateAmount value={progress.target} currency={currency} />{`, cukup buat sekitar ${progress.covered.toLocaleString('id-ID', { maximumFractionDigits: 1 })} bulan`}</>}>
+        <PlanBar spent={Math.min(progress.saved, progress.target)} limit={progress.target} label="Kemajuan dana darurat" />
+      </PlanHero> : <>
       <p className="emergency-summary" data-testid="emergency-summary" data-percent={progress.percent}>
         <strong>{progress.percent}%</strong> dari target {setting.months} bulan pengeluaran. Cukup untuk sekitar {progress.covered.toLocaleString('id-ID', { maximumFractionDigits: 1 })} bulan.
       </p>
@@ -102,6 +110,7 @@ function FundBody({ data, currency, today, postings, onRecord }: Omit<Props, 'de
           ? <div><dt>Kurang</dt><dd data-testid="emergency-missing"><PrivateAmount value={progress.missing} currency={currency} /></dd></div>
           : <div><dt>Status</dt><dd data-testid="emergency-missing">Target tercapai</dd></div>}
       </dl>
+      </>}
       {onRecord && progress.missing > 0 && (() => {
         const target = wallets.find(wallet => setting.wallets.includes(wallet.id) && !isWalletArchived(data, wallet.id));
         return target && <button type="button" className="button secondary small emergency-record" data-testid="emergency-record" disabled={pending}
