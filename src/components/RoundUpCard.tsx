@@ -5,6 +5,7 @@ import { roundUpSavings, roundUpSteps, type RoundUpResult } from '../lib/roundUp
 import type { CardTransfer } from '../lib/cardTransfer';
 import type { SourceDocument } from '../lib/sourceModel';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import HowCounted from './HowCounted';
 
 interface Props { data: SourceDocument; currency: Currency; today: string; onRecord?: (fill: CardTransfer) => void }
 
@@ -46,8 +47,8 @@ export default function RoundUpCard({ data, currency, today, onRecord }: Props) 
         </p>}
     {onRecord && result && result.saved > 0 && <button type="button" className="button secondary small round-up-record" data-testid="round-up-record"
       onClick={() => onRecord(roundUpTransfer(currency, result.saved, stepText))}>Catat ke tabungan</button>}
-    <p className="field-help">{onRecord
+    <HowCounted><p className="field-help">{onRecord
       ? 'Hanya hitungan dari pengeluaran terkonfirmasi; tidak ada uang yang dipindah. “Catat ke tabungan” membuka formulir transfer terisi yang kamu cek dan simpan sendiri.'
-      : 'Hanya hitungan dari pengeluaran terkonfirmasi; tidak ada uang yang dipindah. Kalau mau, sisihkan jumlah itu sendiri ke tabungan.'}</p>
+      : 'Hanya hitungan dari pengeluaran terkonfirmasi; tidak ada uang yang dipindah. Kalau mau, sisihkan jumlah itu sendiri ke tabungan.'}</p></HowCounted>
   </section>;
 }

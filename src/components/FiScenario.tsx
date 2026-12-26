@@ -5,6 +5,7 @@ import { durationWords, fiScenario } from '../lib/fiScenario';
 import { monthLabel } from '../lib/historyView';
 import { useInvestmentValues } from '../hooks/useInvestmentValues';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import HowCounted from './HowCounted';
 import { choiceStorage, FI_SCENARIO_LIMITS, readFiScenario, writeFiScenario, type FiScenarioChoice } from '../lib/viewChoices';
 
 interface Props { demo: boolean; currency: Currency; today: string; monthlySpending: number }
@@ -37,7 +38,7 @@ export default function FiScenario({ demo, currency, today, monthlySpending }: P
   const month = result?.months ? monthLabel(addMonths(today.slice(0, 7), result.months)) : '';
   return <div className="fi-scenario" data-testid="fi-scenario">
     <h3 className="forecast-heading">Coba skenario</h3>
-    <p className="stat-foot">Geser untuk melihat kapan angka kebebasan finansial tercapai. {item ? 'Mulai dari nilai investasi yang kamu catat.' : 'Mulai dari nol karena belum ada nilai investasi yang dicatat.'} Geseranmu diingat di perangkat ini sampai kamu pilih “Kembalikan”.</p>
+    <HowCounted note="Geser untuk melihat kapan angkanya tercapai." label="Mulai dari mana"><p className="stat-foot">Geser untuk melihat kapan angka kebebasan finansial tercapai. {item ? 'Mulai dari nilai investasi yang kamu catat.' : 'Mulai dari nol karena belum ada nilai investasi yang dicatat.'} Geseranmu diingat di perangkat ini sampai kamu pilih “Kembalikan”.</p></HowCounted>
     <Slider label="Setoran per bulan" {...FI_SCENARIO_LIMITS.depositPct} value={current.depositPct} onChange={set('depositPct')}
       text={<><PrivateAmount value={deposit} currency={currency} /> · {current.depositPct}% dari pengeluaran</>} valueText={money(deposit, current.depositPct)} testId="fi-scenario-deposit" amount={hidden ? undefined : deposit} />
     <Slider label="Imbal hasil per tahun setelah inflasi" {...FI_SCENARIO_LIMITS.returnBp} value={current.returnBp} onChange={set('returnBp')}
@@ -55,7 +56,7 @@ export default function FiScenario({ demo, currency, today, monthlySpending }: P
           : `Tercapai dalam sekitar ${durationWords(result.months)} (sekitar ${month}).`}</p>
     </div>}
     {choice && <button type="button" className="button ghost small" onClick={() => setChoice(null)}>Kembalikan</button>}
-    <p className="field-help">Setoran ditambahkan tiap akhir bulan dan nilainya tumbuh tiap bulan. Perkiraan kasar, bukan saran keuangan atau janji hasil investasi.</p>
+    <HowCounted><p className="field-help">Setoran ditambahkan tiap akhir bulan dan nilainya tumbuh tiap bulan. Perkiraan kasar, bukan saran keuangan atau janji hasil investasi.</p></HowCounted>
   </div>;
 }
 

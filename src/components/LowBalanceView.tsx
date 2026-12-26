@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import HowCounted from './HowCounted';
 import { useDebts } from '../hooks/useDebts';
 import { useSavingsGoals } from '../hooks/useSavingsGoals';
 import { formatDate, formatMoney, type Currency } from '../lib/finance';
@@ -81,7 +82,7 @@ export default function LowBalanceView({ data, currency, today, postings, routin
         Paling tipis {path.lowest.date === today ? 'hari ini' : formatDate(path.lowest.date)}{hidden ? '.' : <>: <strong><PrivateAmount value={path.lowest.balance} currency={currency} /></strong>.</>}
       </p>
       {negative && <p className="notice warning" data-testid="low-point-negative" data-date={negative.date}>Saldo diperkirakan minus mulai {formatDate(negative.date)}. Ada yang perlu digeser atau disiapkan sebelum tanggal itu.</p>}
-      <p className="field-help forecast-daily-caption">Saldo rekening bank dan dompet digital hari ini, ditambah {sourcesText(path.counts)} sampai {formatDate(path.to)}. Belanja sekali jalan belum masuk, jadi saldo aslinya biasanya lebih rendah.</p>
+      <HowCounted><p className="field-help forecast-daily-caption">Saldo rekening bank dan dompet digital hari ini, ditambah {sourcesText(path.counts)} sampai {formatDate(path.to)}. Belanja sekali jalan belum masuk, jadi saldo aslinya biasanya lebih rendah.</p></HowCounted>
     </>}
   </div>;
 }

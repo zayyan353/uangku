@@ -1005,6 +1005,10 @@ SMALL_TEXT_JS = """root => [...root.querySelectorAll('*')].filter(item => item.o
   .map(item => `${item.innerText.trim().slice(0, 40)} ${getComputedStyle(item).fontSize} ${item.className}`)"""
 
 
+LONG_TEXT_JS = """root => [...root.querySelectorAll('p')].filter(item => item.offsetParent && !item.closest('form, .how-counted'))
+  .map(item => item.innerText.trim().replace(/\\s+/g, ' ')).filter(text => text.length > 160)"""
+
+
 def run_plan(browser, args, output, mobile):
     """MW-372: every row of Rencana opens its card on a page of its own, with an address that survives a reload; Back and
     the link above return to the same place in the list."""
@@ -1071,6 +1075,10 @@ def run_plan(browser, args, output, mobile):
             assert name not in detail.locator('h2, h3').evaluate_all('items => items.filter(item => item.offsetParent).map(item => item.innerText.trim())'), f'{plan} says its title twice'
             tiny = detail.evaluate(SMALL_TEXT_JS)
             assert not tiny, (plan, tiny[:5])
+            # MW-393: what is on the page is short; how it is counted is folded under one line.
+            assert detail.locator('.how-counted[open]').count() == 0, plan
+            long = detail.evaluate(LONG_TEXT_JS)
+            assert not long or plan == 'kebutuhan', (plan, long)
             # MW-392: with nothing in it yet, one sentence and one button as wide as the page.
             if detail.get_by_test_id('part-start').count():
                 wide = detail.locator('.part-start ~ .button, .part-start ~ .fi-investment-actions > .button')
@@ -1087,6 +1095,11 @@ def run_plan(browser, args, output, mobile):
             assert page.evaluate('() => Math.abs(scrollY - window.__pressedAt)') <= 2, plan
         # Without spending in the months before there is nothing to save on yet, and places come from recorded locations.
         assert len(starts) == 17 and [plan for plan, buttons in starts.items() if not buttons] == ['target-hemat', 'tempat-sering'], starts
+        open_address('#/rencana/aman')
+        how = detail.get_by_test_id('how-counted')
+        expect(how.locator('p').first).to_be_hidden()
+        how.locator('summary').click()
+        expect(how.locator('p').first).to_be_visible()
         # A part that needs another one first leads there.
         open_address('#/rencana/aturan-nabung')
         detail.get_by_role('link', name='Buat target tabungan').click()

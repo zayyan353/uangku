@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { maskedMoney, PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import { FoldHeader } from './CashflowOverview';
+import HowCounted from './HowCounted';
 import { formatDate, formatMoney, type Currency, type Entry } from '../lib/finance';
 import { buildSpendingCalendar, spendingCalendarYears, spendingPattern, summarizeSpendingCalendar, type CalendarDay, type SpendingPatternRow } from '../lib/spendingCalendar';
 import type { SourceDocument } from '../lib/sourceModel';
@@ -52,7 +53,7 @@ function SpendingPatternView({ days, currency }: { days: readonly CalendarDay[];
   };
   return <section className="spending-pattern" aria-label="Pola pengeluaran" data-testid="spending-pattern">
     <h3>Paling boros di hari {pattern.topWeekday.label}</h3>
-    <p className="field-help">Rata-rata pengeluaran per hari di rentang kalender ini. Jam belanja tidak tercatat, jadi polanya dihitung per hari.</p>
+    <HowCounted><p className="field-help">Rata-rata pengeluaran per hari di rentang kalender ini. Jam belanja tidak tercatat, jadi polanya dihitung per hari.</p></HowCounted>
     <div className="spending-pattern-grid">
       <div><h4>Per hari dalam seminggu</h4>{bars(pattern.weekdays, 'Rata-rata per hari dalam seminggu', 'spending-weekday-pattern')}</div>
       <div><h4>Per bagian bulan</h4>{bars(pattern.monthParts, 'Rata-rata per bagian bulan', 'spending-month-pattern')}</div>

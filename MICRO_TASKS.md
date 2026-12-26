@@ -10410,3 +10410,9 @@ menambah tempat penyimpanan dan juga menunggu pemilik.
   paragraf kecil. Aturan nabung dan Jatuh tempo, yang tadinya buntu, punya tombol ke bagian yang harus diisi dulu.
   Kalimatnya ada di `planNeeds.ts`. Tampilan lama tidak berubah.
   *Tes:* `PartStart.test.tsx`; `run_plan` dan `run_money` di `kerangka_browser.py` memeriksa ke-20 halamannya.
+
+- [x] **MW-393 — Penjelasan panjang dilipat di tampilan baru** (M)
+  Penjelasan hitungan di 21 kartu sekarang di bawah satu baris "Cara menghitungnya", tertutup sampai ditekan. Yang tidak
+  boleh terlewat tetap tampil sebagai satu kalimat, misalnya "Perkiraan kasar" dan "bukan saran keuangan". Tidak ada
+  penjelasan yang dibuang. Tampilan lama tidak berubah.
+  *Tes:* `HowCounted.test.tsx`; `run_plan` di `kerangka_browser.py` menolak paragraf panjang di luar lipatan.

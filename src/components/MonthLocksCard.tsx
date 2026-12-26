@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import HowCounted from './HowCounted';
 import { useMonthLocks } from '../hooks/useMonthLocks';
 import { makeId } from '../lib/finance';
 import { monthLabel } from '../lib/historyView';
@@ -59,7 +60,7 @@ export default function MonthLocksCard({ data, today }: Props) {
 
   return <section className="panel month-locks-card" aria-labelledby="month-locks-title" data-testid="month-locks">
     <h2 className="stat-label" id="month-locks-title">Kunci bulan</h2>
-    <p className="stat-foot">Kunci bulan yang saldo akhirnya sudah cocok dengan rekening koran. Setelah dikunci, nominal, tanggal, dan dompet transaksi bulan itu tidak bisa diubah sampai kuncinya dibuka. Kategori dan catatan tetap bisa diubah.</p>
+    <HowCounted note="Kunci bulan yang saldonya sudah cocok dengan rekening koran." label="Yang ikut terkunci"><p className="stat-foot">Kunci bulan yang saldo akhirnya sudah cocok dengan rekening koran. Setelah dikunci, nominal, tanggal, dan dompet transaksi bulan itu tidak bisa diubah sampai kuncinya dibuka. Kategori dan catatan tetap bisa diubah.</p></HowCounted>
     {store.error && <p className="notice warning" role="alert">{store.error}</p>}
     {shown.length > 0 && <ul className="month-lock-list" data-testid="month-lock-rows">
       {shown.map(lock => {

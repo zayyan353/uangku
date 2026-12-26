@@ -8,6 +8,7 @@ import { useDebts } from '../hooks/useDebts';
 import { useSavingsGoals } from '../hooks/useSavingsGoals';
 import { useCreditCards } from '../hooks/useCreditCards';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
+import HowCounted from './HowCounted';
 
 interface Props { demo: boolean; data: SourceDocument; currency: Currency; today: string; routines: readonly MonthlyRoutine[]; postings?: PostingContext }
 
@@ -77,6 +78,6 @@ function SafeToSpendView({ value, currency, today, debtsUnreadable, goalsUnreada
     {debtsUnreadable && <p className="field-help">Daftar utang tersimpan tidak dapat dibaca, jadi cicilannya tidak ikut disisihkan.</p>}
     {goalsUnreadable && <p className="field-help">Target tabungan tersimpan tidak dapat dibaca, jadi setorannya tidak ikut disisihkan.</p>}
     {cardCount > 0 && <p className="field-help" data-testid="safe-credit-cards">Utang {cardCount === 1 ? 'kartu kredit' : `${cardCount} kartu kredit`} {currency} sudah mengurangi saldo di atas, jadi tagihannya tidak disisihkan lagi. Jatuh temponya ada di “Akan datang”.</p>}
-    <p className="field-help safe-spend-caption">Perkiraan kasar: saldo rekening dan e-wallet {currency} hari ini (tanpa cash), dikurangi pengeluaran di “Rutin bulan ini” yang belum dicatat dan cicilan di “Utang dan cicilan” yang belum ditandai dibayar sampai akhir bulan, juga uang yang sudah ditandai untuk “Target tabungan” dan setoran target bulan ini yang belum ditandai, lalu dibagi sisa hari. Pemasukan yang belum masuk tidak dihitung. Tagihan yang dicatat tanpa lewat “Catat” di rutin dianggap belum dibayar sampai ditandai “Sudah dicatat”.</p>
+    <HowCounted note="Perkiraan kasar. Pemasukan yang belum masuk tidak dihitung."><p className="field-help safe-spend-caption">Perkiraan kasar: saldo rekening dan e-wallet {currency} hari ini (tanpa cash), dikurangi pengeluaran di “Rutin bulan ini” yang belum dicatat dan cicilan di “Utang dan cicilan” yang belum ditandai dibayar sampai akhir bulan, juga uang yang sudah ditandai untuk “Target tabungan” dan setoran target bulan ini yang belum ditandai, lalu dibagi sisa hari. Pemasukan yang belum masuk tidak dihitung. Tagihan yang dicatat tanpa lewat “Catat” di rutin dianggap belum dibayar sampai ditandai “Sudah dicatat”.</p></HowCounted>
   </div>;
 }
