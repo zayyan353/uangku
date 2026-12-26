@@ -4,6 +4,7 @@ import { installmentsDueThisMonth, markInstallment } from '../lib/debts';
 import { monthLabel } from '../lib/historyView';
 import type { MonthlyRoutine, TransactionTemplate } from '../lib/transactionTemplates';
 import { useDebts } from '../hooks/useDebts';
+import HowCounted from './HowCounted';
 import { PrivateAmount, usePrivacyAmounts } from './PrivacyAmounts';
 import { dateLocale } from '../lib/language';
 
@@ -90,6 +91,6 @@ export default function MonthlyRoutines({ demo = false, routines, today, onRecor
       </li>;
     })}</ul>}
     {message && <p className={`notice ${message.ok ? 'success' : 'warning'}`} role={message.ok ? 'status' : 'alert'} data-testid="routine-message">{message.text}</p>}
-    <p className="field-help">Tidak ada yang dicatat otomatis. Catat membuka formulir yang sudah terisi; transaksi baru tersimpan setelah kamu menyimpannya. Tagihan yang sudah dicatat dengan cara lain, misalnya dari mutasi bank, bisa ditandai dengan Sudah dicatat.{installments.length > 0 && ' Sudah bayar hanya menghitung cicilan di “Utang dan cicilan”; transaksinya tetap dicatat sendiri.'}</p>
+    <HowCounted label="Soal mencatatnya"><p className="field-help">Tidak ada yang dicatat otomatis. Catat membuka formulir yang sudah terisi; transaksi baru tersimpan setelah kamu menyimpannya. Tagihan yang sudah dicatat dengan cara lain, misalnya dari mutasi bank, bisa ditandai dengan Sudah dicatat.{installments.length > 0 && ' Sudah bayar hanya menghitung cicilan di “Utang dan cicilan”; transaksinya tetap dicatat sendiri.'}</p></HowCounted>
   </section>;
 }

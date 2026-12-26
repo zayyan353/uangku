@@ -15,7 +15,8 @@ import { estimatedPay, formatWork, monthMinutes, type WorkHours } from '../lib/w
 import { useWorkHours } from '../hooks/useWorkHours';
 import LowBalanceView from './LowBalanceView';
 import HowCounted from './HowCounted';
-import { useFold } from '../hooks/useFold';
+import PlanHero from './PlanHero';
+import { useFold, useOwnPage } from '../hooks/useFold';
 
 interface Props { data: SourceDocument; currency: Currency; today: string; postings?: PostingContext; routines?: readonly MonthlyRoutine[] }
 
@@ -37,16 +38,19 @@ export function BalanceForecastView({ forecast, currency, today, pay }: { foreca
   const { balance, items, overdue, merged } = forecast;
   const payId = useId();
   const added = pay?.included ? pay.amount : 0;
+  // MW-396: on a page of its own the figure leads, and a line with nothing in it is left out.
+  const own = useOwnPage();
   const total = forecast.forecast === null || !Number.isSafeInteger(forecast.forecast + added) ? null : forecast.forecast + added;
   return <>
-    <p className="forecast-total" data-testid="forecast-total" data-amount={total === null ? undefined : shown(total)}>
+    {own ? <PlanHero label={`Kira-kira saldo ${formatDate(forecast.monthEnd)}`} testId="forecast-total" amount={total ?? undefined} value={total === null ? 'Belum dapat diperkirakan' : <PrivateAmount value={total} currency={currency} />} />
+    : <p className="forecast-total" data-testid="forecast-total" data-amount={total === null ? undefined : shown(total)}>
       <span className="forecast-total-label"><span className="forecast-badge">Perkiraan</span> Saldo {formatDate(forecast.monthEnd)}</span>
       <strong>{total === null ? 'Belum dapat diperkirakan' : <PrivateAmount value={total} currency={currency} />}</strong>
-    </p>
+    </p>}
     <dl className="forecast-steps">
-      <div><dt>Saldo hari ini · {formatDate(today)}</dt><dd data-testid="forecast-balance" data-amount={balance === null ? undefined : shown(balance)}>{balance === null ? 'Belum dapat dipastikan' : <PrivateAmount value={balance} currency={currency} />}</dd></div>
-      <div><dt>+ Pemasukan rutin yang ditunggu</dt><dd data-testid="forecast-income" data-amount={shown(forecast.income)}><PrivateAmount value={forecast.income} currency={currency} /></dd></div>
-      <div><dt>− Pengeluaran rutin dan cicilan yang ditunggu</dt><dd data-testid="forecast-expense" data-amount={shown(forecast.expense)}><PrivateAmount value={forecast.expense} currency={currency} /></dd></div>
+      <div><dt>{own ? 'Saldo hari ini' : `Saldo hari ini · ${formatDate(today)}`}</dt><dd data-testid="forecast-balance" data-amount={balance === null ? undefined : shown(balance)}>{balance === null ? 'Belum dapat dipastikan' : <PrivateAmount value={balance} currency={currency} />}</dd></div>
+      {(!own || forecast.income > 0) && <div><dt>{own ? '+ Pemasukan yang ditunggu' : '+ Pemasukan rutin yang ditunggu'}</dt><dd data-testid="forecast-income" data-amount={shown(forecast.income)}><PrivateAmount value={forecast.income} currency={currency} /></dd></div>}
+      {(!own || forecast.expense > 0) && <div><dt>{own ? '− Tagihan dan cicilan' : '− Pengeluaran rutin dan cicilan yang ditunggu'}</dt><dd data-testid="forecast-expense" data-amount={shown(forecast.expense)}><PrivateAmount value={forecast.expense} currency={currency} /></dd></div>}
       {pay?.included && <div><dt><span className="forecast-badge">Rencana</span> + Perkiraan gaji · {formatWork(pay.minutes)} bulan ini</dt><dd data-testid="forecast-pay" data-amount={shown(pay.amount)}><PrivateAmount value={pay.amount} currency={currency} /></dd></div>}
     </dl>
     {pay && <div className="forecast-pay-option">
@@ -55,9 +59,9 @@ export function BalanceForecastView({ forecast, currency, today, pay }: { foreca
       <p className="field-help" id={payId}>Upah per jam × jam yang sudah dicatat bulan ini. Jangan dicentang bila gajinya sudah muncul di daftar pola rutin di bawah, supaya tidak terhitung dua kali. Centangnya tidak disimpan dan tidak membuat catatan apa pun.</p>
     </div>}
     {balance === null && <p className="notice warning" role="status">Saldo hari ini belum dapat dipastikan, jadi perkiraannya belum bisa dihitung. Lihat “Saldo per mata uang” untuk penyebabnya.</p>}
-    <h3 className="forecast-heading">Yang ikut dihitung</h3>
+    {(!own || items.length > 0) && <h3 className="forecast-heading">Yang ikut dihitung</h3>}
     {items.length === 0
-      ? <p className="field-help" data-testid="forecast-empty">Tidak ada rutin, cicilan, atau pola rutin yang ditunggu dari hari ini sampai akhir bulan, jadi perkiraannya sama dengan saldo hari ini.</p>
+      ? <p className="field-help" data-testid="forecast-empty">{own ? 'Sampai akhir bulan tidak ada tagihan atau pemasukan yang ditunggu.' : 'Tidak ada rutin, cicilan, atau pola rutin yang ditunggu dari hari ini sampai akhir bulan, jadi perkiraannya sama dengan saldo hari ini.'}</p>
       : <ul className="recurring-list" data-testid="forecast-list">{items.map(({ pattern, plan, walletName, date, signed }) =>
         <li key={pattern ? `${pattern.entryIds[0]}-${date}` : `${plan?.kind}-${plan?.name}-${plan?.installment ?? ''}-${date}`} className="recurring-row forecast-row"
           data-type={signed < 0 ? 'expense' : 'income'} data-date={date} data-source={plan?.kind ?? 'pattern'}>
@@ -65,7 +69,7 @@ export function BalanceForecastView({ forecast, currency, today, pay }: { foreca
             <strong className="recurring-name">{pattern ? pattern.merchant : plan?.name}</strong>
             <span className="recurring-amount" data-amount={shown(signed)}>{signed < 0 ? '− ' : '+ '}{pattern && !pattern.amountExact ? 'sekitar ' : ''}<PrivateAmount value={Math.abs(signed)} currency={currency} /></span>
           </div>
-          <p className="recurring-meta">{pattern
+          <p className="recurring-meta">{own ? `${plan?.kind === 'debt' ? `Cicilan ke-${plan.installment}, ` : ''}${plan?.overdue ? 'lewat' : 'sekitar'} ${formatDate(date)}` : pattern
             ? <>{pattern.type === 'income' ? 'Pemasukan' : 'Pengeluaran'} {pattern.cadence === 'weekly' ? 'tiap minggu' : 'tiap bulan'} · {walletName} · perkiraan {pattern.dateExact ? '' : 'sekitar '}{formatDate(date)}</>
             : plan?.kind === 'debt'
               ? <>Cicilan ke-{plan.installment} dari “Utang dan cicilan” · {plan.overdue ? `lewat ${formatDate(date)}, belum ditandai dibayar` : `jatuh tempo ${formatDate(date)}`}</>
@@ -83,14 +87,15 @@ function DailySpendingView({ forecast, currency }: { forecast: BalanceForecast; 
   const { hidden } = usePrivacyAmounts();
   const shown = (value: number) => hidden ? undefined : value;
   const { daily } = forecast;
+  const own = useOwnPage();
   return <div className="forecast-daily" data-testid="forecast-daily">
-    <h3 className="forecast-heading"><span className="forecast-badge">Tebakan</span> Pengeluaran harian biasa</h3>
+    <h3 className="forecast-heading"><span className="forecast-badge">Tebakan</span> {own ? 'Kalau belanja seperti biasa' : 'Pengeluaran harian biasa'}</h3>
     {daily === null
       ? <p className="field-help" data-testid="forecast-daily-none">Riwayat rekening dan e-wallet {currency} belum sampai {DAILY_SPENDING_DAYS} hari, jadi pengeluaran harian biasa belum ditebak.</p>
       : <>
         <dl className="forecast-steps">
           <div><dt>− Sekitar <PrivateAmount value={daily.perDay} currency={currency} /> per hari × {daily.days} hari lagi</dt><dd data-testid="forecast-daily-total" data-amount={shown(daily.total)}><PrivateAmount value={daily.total} currency={currency} /></dd></div>
-          <div><dt>Saldo {formatDate(forecast.monthEnd)} bila ini ikut dihitung</dt><dd data-testid="forecast-daily-balance" data-amount={daily.forecast === null ? undefined : shown(daily.forecast)}>{daily.forecast === null ? 'Belum dapat diperkirakan' : <PrivateAmount value={daily.forecast} currency={currency} />}</dd></div>
+          <div><dt>{own ? `Saldo ${formatDate(forecast.monthEnd)}` : `Saldo ${formatDate(forecast.monthEnd)} bila ini ikut dihitung`}</dt><dd data-testid="forecast-daily-balance" data-amount={daily.forecast === null ? undefined : shown(daily.forecast)}>{daily.forecast === null ? 'Belum dapat diperkirakan' : <PrivateAmount value={daily.forecast} currency={currency} />}</dd></div>
         </dl>
         <HowCounted><p className="field-help forecast-daily-caption">Tebakan statistik, terpisah dari perkiraan di atas: nilai tengah (median) pengeluaran yang tidak rutin per hari selama {DAILY_SPENDING_DAYS} hari terakhir ({formatDate(daily.from)}–{formatDate(daily.to)}); hari tanpa pengeluaran dihitung nol. Belanja sebulan ini bisa jauh lebih besar atau lebih kecil.</p></HowCounted>
       </>}

@@ -53,3 +53,7 @@ export function recurringOverview(data: SourceDocument, currency: Currency, toda
   // `sort` is stable, so the order of `detectRecurring` (next day first) holds inside a group.
   return rows.sort((a, b) => RANK[a.status] - RANK[b.status]);
 }
+
+/** What the rows cost in a year; null when the sum is too large to be exact. */
+export const yearlySum = (rows: readonly RecurringOverviewRow[]) =>
+  rows.reduce<number | null>((sum, row) => sum === null || row.yearly === undefined ? sum : Number.isSafeInteger(sum + row.yearly) ? sum + row.yearly : null, 0);
